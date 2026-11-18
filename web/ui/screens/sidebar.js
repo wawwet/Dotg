@@ -502,7 +502,7 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
             </li>
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
               <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class="side-reference-link"
-                disabled=${!onOpenFiles} onClick=${onOpenFiles}><${ReferenceSidebarIcon} kind="files" /><span>Files</span></button>
+                disabled=${!onOpenFiles || (!frontendOnly && !(bots || []).length)} onClick=${onOpenFiles}><${ReferenceSidebarIcon} kind="files" /><span>Files</span></button>
             </li>
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
               <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
