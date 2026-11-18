@@ -68,7 +68,7 @@ export function DiscoverScreen({ catalog, onOpen, onTemplates, bot, models, mode
   return html`<section class="discover" ref=${root} data-screen="discover">
     <${DiscoverHero} title=${t("botapp.discover.title")} subtitle=${t("botapp.discover.lead")} bot=${bot}
       models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel} onGenerate=${onGenerate}
-      onExplore=${() => library.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+      onExplore=${() => document.getElementById("studio-hex-showcase")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
     <${StudioHexShowcase} />
     <div class="discover-catalog" ref=${library} id="discover-library">
       ${list.length >= SEARCH_MIN && html`<header class="discover-library-head">
