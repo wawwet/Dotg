@@ -1,0 +1,30 @@
+// avatar · zh-CN：机器人头像角色（components/avatar.js）。名字和介绍与官网一致（site/src/i18n/zh.ts 的 bots.looks）
+export default {
+  label: "头像",
+  /** 每个角色：name 名字、about 一句介绍（头像选择器的提示里显示）。只讲长相和配饰，不写岗位：机器人做什么由人设决定 */
+  chars: {
+    blue: { name: "天天", about: "头顶的天线天天在线，消息一到就接住。" },
+    yellow: { name: "闪闪", about: "头顶一颗小星星，一笑就闪闪发亮，还会脸红。" },
+    green: { name: "芽芽", about: "头顶一株嫩芽，每天都长高一点。" },
+    red: { name: "哒哒", about: "耳机一戴，节拍就哒哒哒响个不停。" },
+    purple: { name: "晶晶", about: "头顶结着一颗水晶，转起来亮晶晶。" },
+    orange: { name: "飞飞", about: "飞行护目镜一戴，随时准备起飞。" },
+    law: { name: "衡衡", field: "法律", about: "头顶一架小天平，什么事都先称一称。" },
+    health: { name: "安安", field: "医疗健康", about: "挂着听诊器，头顶一颗小爱心，总想让你安心。" },
+    finance: { name: "元元", field: "金融", about: "头顶一枚金币，算清楚了就翻个面。" },
+    code: { name: "码码", field: "编程", about: "头顶一串霓虹代码符号，一写起来就亮。" },
+    design: { name: "彩彩", field: "设计", about: "头顶一块调色盘，五种颜色随手取。" },
+    writing: { name: "墨墨", field: "写作", about: "头插一支羽毛笔，面罩边缝着一圈墨蓝线。" },
+    education: { name: "学学", field: "教育", about: "学士帽戴得稳稳的，流苏垂在一边。" },
+    science: { name: "泡泡", field: "科研", about: "头顶一只烧瓶，里面的泡泡一直往上冒。" },
+    data: { name: "数数", field: "数据分析", about: "头顶三根发光的柱子，一根比一根高。" },
+    marketing: { name: "响响", field: "营销", about: "头顶一只小喇叭，有好消息就喊出来。" },
+    cooking: { name: "香香", field: "烹饪", about: "戴着厨师帽，脸上两团奶油色的腮红。" },
+    translate: { name: "通通", field: "翻译", about: "头顶一只小地球仪，转到哪儿都聊得通。" },
+    slides: { name: "演演", field: "演示文稿", about: "头顶一叠扇形展开的幻灯片卡，耳边缝着一圈奶白线。" },
+    film: { name: "咔咔", field: "影视创作", about: "头顶一块场记板，耳朵是两只黄铜胶片盘，面罩外缝着一圈白线。" },
+    dossier: { name: "察察", field: "公司尽调", about: "芥末黄粗花呢配皮革耳贴，头顶一把黄铜放大镜，什么都要细细看。" },
+    ticker: { name: "盘盘", field: "美股研究", about: "额前一条行情灯带，头顶一支发光的趋势箭头。" },
+  },
+  groups: { expert: "领域专家", own: "专属形象", base: "基础角色" },
+};

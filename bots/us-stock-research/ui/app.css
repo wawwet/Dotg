@@ -1,0 +1,90 @@
+/* 桌面工作区（kit.css 的 .kit-ws）：左边研究记录，右边工具栏 + 报告 / 研究过程。颜色、间距、字号只用设计系统的 token。 */
+.us-report { display: grid; gap: var(--space-5); min-width: 0; max-width: 46rem; }
+.us-process { display: grid; gap: var(--space-6); min-width: 0; max-width: 46rem; }
+.us-sec { display: grid; gap: var(--space-2); min-width: 0; }
+.us-sec > h2 { margin: 0; }
+.us-summary { padding-block: var(--space-2); }
+.us-data > summary { cursor: pointer; color: var(--fg-2); font-size: var(--fs-sm); padding-block: var(--space-2); }
+.us-data[open] > summary { margin-bottom: var(--space-2); }
+
+.plan, .calls { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.step { display: grid; grid-template-columns: var(--space-4) minmax(0, 1fr); gap: var(--space-2); line-height: var(--lh-snug); }
+.step-mark { color: var(--muted); }
+.step.done .step-mark { color: var(--fg); }
+
+/* 取数记录：一行一条（工具 | 取了什么 + 地址 | 状态），地址一行省略，悬停看全文 */
+.calls { gap: var(--space-2); }
+.call { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: var(--space-3); align-items: baseline; min-width: 0; font-size: var(--fs-sm); }
+.call-tool { font-weight: var(--fw-medium); font-family: var(--code); font-size: var(--fs-xs); color: var(--fg-2); }
+.call-main { display: grid; gap: var(--space-0-5); min-width: 0; }
+.call-target, .call-url { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.call-url { font-size: var(--fs-xs); color: var(--muted); }
+.call-state { font-size: var(--fs-xs); color: var(--muted); }
+
+/* 报告正文 */
+.md { display: grid; gap: var(--space-3); line-height: var(--lh-relaxed); min-width: 0; }
+.md-h, .md-p, .md-quote, .md-list { margin: 0; }
+.md-h { font-weight: var(--fw-semibold); line-height: var(--lh-snug); }
+.md-h1 { font-size: var(--fs-xl); }
+.md-h2 { margin-top: var(--space-3); font-size: var(--fs-lg); }
+.md-h3, .md-h4 { font-size: var(--fs-md); }
+.md-list { display: grid; gap: var(--space-1); padding-inline-start: var(--space-5); }
+.md-quote { color: var(--fg-2); font-size: var(--fs-sm); }
+.md-rule { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--line); }   /* 描边：正文 hr */
+.md-code { margin: 0; padding: var(--space-3); overflow-x: auto; border-radius: var(--r-md); background: var(--well); font-size: var(--fs-sm); }
+.md-url { margin: 0; overflow-wrap: anywhere; }
+.md-scroll { overflow-x: auto; }
+.md-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.md-table th, .md-table td { padding: var(--space-1-5) var(--space-2); text-align: left; white-space: nowrap; }
+.md-table th:first-child, .md-table td:first-child { padding-inline-start: 0; }
+.md-table th { color: var(--fg-2); font-weight: var(--fw-medium); border-bottom: 1px solid var(--line-2); }   /* 描边：表头下沿 */
+.md-table .num, .md-table .right { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 图表：面板中纵排，内容区够宽再并排；数字、图例和曲线使用同一组数据系列色。 */
+.ch-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+@container workspace-content (min-width: 780px) { .ch-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ch { display: grid; gap: var(--space-2); margin: 0; padding: var(--space-3) var(--space-4) var(--space-2); background: var(--well); border-radius: var(--r-well); min-width: 0; }
+.ch-legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); min-width: 0; font-size: var(--fs-sm); }
+.ch-key { display: inline-flex; align-items: baseline; gap: var(--space-1-5); min-width: 0; }
+.ch-name { color: var(--fg-2); }
+.ch-value { font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--fg); }
+.ch-cat { margin-inline-start: auto; font-size: var(--fs-xs); color: var(--muted); }
+.ch-swatch { display: inline-block; flex: none; align-self: center; width: var(--space-2); height: var(--space-2); border-radius: var(--r-mark); background: var(--series-color); }
+.s0 { --series-color: var(--chart-1); }
+.s1 { --series-color: var(--chart-2); }
+.s2 { --series-color: var(--chart-3); }
+.s3 { --series-color: var(--chart-4); }
+.ch-note { font-size: var(--fs-xs); color: var(--muted); line-height: var(--lh-snug); overflow-wrap: anywhere; }
+.ch-plot { min-width: 0; }
+.ch-svg { display: block; overflow: visible; }
+.ch-bar { fill: var(--series-color); }
+.ch-col { transition: opacity var(--t-fast); }
+.ch-svg:hover .ch-col:not(.on) { opacity: .45; }
+.ch-base { stroke: var(--line); stroke-width: 1; }
+.ch-grid { stroke: var(--line-2); stroke-width: 1; }
+.ch-line { fill: none; stroke: var(--series-color); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ch-dot { fill: var(--series-color); stroke: var(--surface-solid); stroke-width: 2; }
+.ch-cross { stroke: var(--line); stroke-width: 1; }
+.ch-axis { fill: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.ch-axis.on { fill: var(--fg); }
+.ch-hit { fill: transparent; }
+
+/* 关键数字：每组数据一张卡（最后一期的值 + 和第一期比的变化），涨跌只用箭头和文字，不用红绿 */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--space-3); }
+.kpi { display: grid; gap: var(--space-0-5); padding: var(--space-3) var(--space-4); background: var(--well); border-radius: var(--r-well); min-width: 0; }
+.kpi-name { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-xs); color: var(--fg-2); }
+.kpi-value { font-size: var(--fs-3xl); font-weight: var(--fw-semibold); letter-spacing: var(--tracking-tight); color: var(--fg); line-height: var(--lh-tight); }
+.kpi-delta { font-size: var(--fs-xs); color: var(--fg-2); }
+.kpi-at { color: var(--muted); }
+
+/* 研究向导：公司 + 对比 | 想看什么（可多选）| 时间范围 | 将要发送的那句话 */
+.wiz { display: grid; gap: var(--space-5); max-width: 40rem; }
+.wiz-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); }
+.wiz-set { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.wiz-set legend { padding: 0 0 var(--space-2); }
+.wiz-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.wiz-chip { height: var(--ctl-md); padding: 0 var(--space-3); border-radius: var(--r-full); background: var(--pill); color: var(--fg-2); font: inherit; font-size: var(--fs-sm); cursor: pointer; transition: background var(--t-fast), color var(--t-fast); }
+.wiz-chip:hover { background: var(--pill-hover); color: var(--fg); }
+.wiz-chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+.wiz-preview { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); background: var(--well); border-radius: var(--r-well); }
+.wiz-preview p { margin: 0; line-height: var(--lh-snug); }

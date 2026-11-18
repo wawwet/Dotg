@@ -1,0 +1,53 @@
+// botapp · ja: カタログ Bot（発見ページ、専用画面のコンテナ、サイドバーのグループ）
+export default {
+  sidebar: { discover: "見つける", mine: "マイ", latest: "新着", new: "新着あり" },
+  discover: {
+    title: "見つける",
+    lead: "すぐ使えるツールです。開いてそのまま使えて、変えたいことは話すだけ。",
+    featured: "おすすめ",
+    latest: "新着",
+    empty: "一致するものはありません",
+  },
+  app: {
+    sample: "サンプル",
+    placeholder: "話しかけると画面が変わります",
+    uiFailed: "画面を開けませんでした。会話でそのまま続けられます。",
+    openUrlTitle: "このページを開きますか？",
+    openUrlConfirm: "開く",
+    removed: "この Bot は公開を終了しました。データは残っています。",
+    removedSecurity: "この Bot はセキュリティ上の理由で公開を終了し、スキルは無効になりました。データは残っています。",
+  },
+  info: { what: "できること", skills: "使用するスキル", perms: "必要な権限" },
+  perm: {
+    "workspace-write": "自分のフォルダーの読み書き",
+    network: "インターネットの利用",
+    "channel-send": "チャットチャネルへの自発的な送信",
+    "computer-use": "コンピューターの操作",
+    accounts: "連携したアカウントの利用",
+  },
+  intro: {
+    hello: "こんにちは、{name}です。",
+    try: "こんなふうに始められます",
+    note: "やりたいことをそのまま伝えても大丈夫です。最初のメッセージを送るまでは、表示されているのはすべてサンプルです。",
+  },
+  tip: { kept: "{name} は「マイ」に残ります。明日もここにあります。" },
+  remove: {
+    title: "{name} を削除しますか？",
+    body: "サイドバーから削除され、チャット履歴、タスク、ルールも削除されます。発見ページからいつでも追加し直せます。",
+    confirm: "削除",
+    keep: "ファイルとワークスペースの内容を残し、追加し直したら続きから使う",
+    done: "{name} を削除しました。発見ページから追加し直せます",
+  },
+  errors: {
+    catalog_not_found: "この Bot は見つかりません。",
+    catalog_removed: "この Bot は公開を終了しました。",
+    catalog_download_failed: "Bot のファイルを読み込めませんでした。もう一度お試しください。",
+    catalog_failed: "問題が発生しました。もう一度お試しください。",
+    file_not_found: "ファイルが見つかりません。",
+    inbox_too_large: "ファイルが大きすぎます。",
+    skill_conflict: "更新版のスキルがインポート済みのスキルと同名です。先にインポート済みのスキルを削除するか名前を変更してください。",
+    reserved_skill: "スキル名が不正なため、この Bot はインストールできません。",
+    dev_invalid: "このフォルダーは有効な Bot パッケージではありません。",
+    dev_loopback_only: "ローカルフォルダーはこのマシンで実行しているときだけ読み込めます。",
+  },
+};

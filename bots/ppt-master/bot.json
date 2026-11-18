@@ -1,0 +1,125 @@
+{
+  "id": "ppt-master",
+  "version": "1.0.3",
+  "minAppVersion": "0.1.33",
+  "name": {
+    "zh-CN": "PPT 大师",
+    "en": "PPT Master",
+    "ja": "PPT マスター",
+    "ko": "PPT 마스터",
+    "ru": "Мастер PPT",
+    "es": "PPT Master",
+    "pt": "PPT Master",
+    "tr": "PPT Master"
+  },
+  "summary": {
+    "zh-CN": "把文档或主题做成可编辑的 PPT，也能改现有的演示文稿。",
+    "en": "Turn documents or topics into editable slides, or edit decks you already have.",
+    "ja": "文書やテーマから編集可能なスライドを作成。既存のプレゼン資料も編集できます。",
+    "ko": "문서나 주제를 편집 가능한 슬라이드로 만들고, 기존 발표 자료도 수정합니다.",
+    "ru": "Делает редактируемые слайды из документов и тем, правит готовые презентации.",
+    "es": "Crea diapositivas editables a partir de documentos o temas, o edita las tuyas.",
+    "pt": "Transforma documentos e temas em slides editáveis ou edita suas apresentações.",
+    "tr": "Belge ve konuları düzenlenebilir slayt yapar; mevcut sunumu da düzenler."
+  },
+  "about": {
+    "zh-CN": [
+      "基于开源项目 PPT Master（hugohe3/ppt-master）的流程和导出工具",
+      "工程文件和 PPTX 都留在你的设备上，文档内容会发给你选的模型",
+      "导出的是原生形状，能在 PowerPoint 里继续改；效果取决于所选模型"
+    ],
+    "en": [
+      "Built on the workflow and export tools of the open-source PPT Master (hugohe3/ppt-master)",
+      "Project files and decks stay on your device; document content is sent to the model you choose",
+      "Slides export as native shapes you can keep editing in PowerPoint; quality depends on the chosen model"
+    ],
+    "ja": [
+      "オープンソースの PPT Master（hugohe3/ppt-master）のワークフローと書き出しツールを使っています",
+      "プロジェクトファイルと PPTX はデバイスに残ります。文書の内容は選んだモデルに送られます",
+      "ネイティブの図形で書き出すので PowerPoint で編集を続けられます。仕上がりは選んだモデルによります"
+    ],
+    "ko": [
+      "오픈소스 PPT Master(hugohe3/ppt-master)의 작업 흐름과 내보내기 도구를 사용합니다",
+      "프로젝트 파일과 PPTX는 기기에 남습니다. 문서 내용은 선택한 모델로 전송됩니다",
+      "네이티브 도형으로 내보내므로 PowerPoint에서 계속 수정할 수 있습니다. 품질은 선택한 모델에 따라 다릅니다"
+    ],
+    "ru": [
+      "Использует рабочий процесс и инструменты экспорта открытого проекта PPT Master (hugohe3/ppt-master)",
+      "Файлы проекта и PPTX остаются на устройстве, а содержимое документов уходит выбранной модели",
+      "Слайды экспортируются как обычные фигуры, их можно править в PowerPoint. Качество зависит от модели"
+    ],
+    "es": [
+      "Basado en el flujo de trabajo y las herramientas de exportación del proyecto de código abierto PPT Master (hugohe3/ppt-master)",
+      "Los archivos del proyecto y las presentaciones se quedan en tu dispositivo; el contenido de los documentos se envía al modelo que elijas",
+      "Las diapositivas se exportan como formas nativas que puedes seguir editando en PowerPoint; la calidad depende del modelo elegido"
+    ],
+    "pt": [
+      "Baseado no fluxo de trabalho e nas ferramentas de exportação do projeto de código aberto PPT Master (hugohe3/ppt-master)",
+      "Os arquivos do projeto e as apresentações ficam no seu dispositivo; o conteúdo dos documentos é enviado ao modelo que você escolher",
+      "Os slides são exportados como formas nativas que você pode continuar editando no PowerPoint; a qualidade depende do modelo escolhido"
+    ],
+    "tr": [
+      "Açık kaynak PPT Master (hugohe3/ppt-master) iş akışı ve dışa aktarma araçları üzerine kuruludur",
+      "Proje dosyaları ve sunumlar senin cihazında kalır; belge içeriği seçtiğin modele gider",
+      "Slaytlar, PowerPoint içinde düzenlemeye devam edebileceğin yerel şekiller olarak dışa aktarılır; kalite seçilen modele bağlıdır"
+    ]
+  },
+  "avatar": "slides",
+  "permissions": [
+    "workspace-write",
+    "network",
+    "channel-send"
+  ],
+  "starters": {
+    "zh-CN": [
+      "为“如何开好一次 30 分钟周会”写 3 页 PPT 文字大纲，每页一个标题和三个要点，不生成文件。",
+      "快速做一份 5 页 16:9 的 PPT，主题是如何开好远程周会，不用确认",
+      "帮我做一份 8 页的新品发布 PPT，先给我看方案"
+    ],
+    "en": [
+      "Outline 3 slides on running a good 30-minute team meeting, with a title and three bullets per slide. Text only, no files.",
+      "Quickly make a 5-page 16:9 deck on running better remote weekly meetings, no need to confirm",
+      "Make an 8-page product launch deck, and show me the plan first"
+    ],
+    "ja": [
+      "良い30分の週次会議を行うためのスライド3枚の構成を、各タイトルと要点3つで書いて。ファイル作成は不要。",
+      "リモート週次会議を上手に進める方法をテーマに、16:9 で 5 ページの PPT をすぐ作って。確認は不要",
+      "新製品発表の PPT を 8 ページで作って。先にプランを見せて"
+    ],
+    "ko": [
+      "30분 주간 회의를 잘 진행하는 방법을 3장 슬라이드 개요로 써 주세요. 장마다 제목과 요점 3개, 파일은 만들지 마세요.",
+      "원격 주간 회의를 잘 진행하는 법을 주제로 16:9 5페이지 PPT를 빠르게 만들어 줘. 확인은 필요 없어",
+      "8페이지 신제품 발표 PPT를 만들어 줘. 먼저 계획을 보여 줘"
+    ],
+    "ru": [
+      "Составь план 3 слайдов о хорошей 30-минутной встрече команды: заголовок и 3 пункта на слайд. Только текст, без файлов.",
+      "Быстро сделай презентацию 16:9 на 5 слайдов о том, как лучше проводить удалённые планёрки, подтверждение не нужно",
+      "Сделай презентацию запуска продукта на 8 слайдов, сначала покажи план"
+    ],
+    "es": [
+      "Esboza 3 diapositivas sobre una buena reunión de 30 minutos: título y tres puntos por página. Solo texto, sin archivos.",
+      "Haz rápidamente una presentación 16:9 de 5 páginas sobre cómo mejorar las reuniones semanales remotas, sin pedirme confirmación",
+      "Haz una presentación de lanzamiento de producto de 8 páginas y muéstrame primero el plan"
+    ],
+    "pt": [
+      "Esboce 3 slides sobre uma boa reunião de 30 minutos: título e três tópicos por slide. Só texto, sem arquivos.",
+      "Faça rapidamente uma apresentação 16:9 com 5 slides sobre como melhorar as reuniões semanais remotas, sem precisar confirmar",
+      "Faça uma apresentação de lançamento de produto com 8 slides e me mostre o plano antes"
+    ],
+    "tr": [
+      "İyi bir 30 dakikalık ekip toplantısı için 3 slaytlık taslak yaz: her slaytta bir başlık ve üç madde. Yalnızca metin, dosya yok.",
+      "Uzaktan haftalık toplantıları iyileştirmek için 16:9 biçiminde 5 slaytlık bir sunumu hızlıca yap, onay gerekmez",
+      "8 slaytlık bir ürün lansman sunumu yap ve önce planı göster"
+    ]
+  },
+  "skills": [
+    {
+      "name": "ppt-master",
+      "source": "github:hugohe3/ppt-master/skills/ppt-master@82468e8d888a00db79969e6090bc33e87bf016a0",
+      "sha256": "8eb565169806abf2feb3ab12e658eb09c8851a7fdca32cba6c1e1d8d1abe7c2a",
+      "author": "Hugo He",
+      "license": "MIT",
+      "url": "https://github.com/hugohe3/ppt-master"
+    }
+  ]
+}

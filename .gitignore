@@ -1,0 +1,25 @@
+node_modules/
+dist/
+build/
+release/
+data/
+# 应用数据目录之外的同名目录：官网的数据文件要入库
+!site/src/data/
+# 机器人模板定义也是应用源文件
+!ui/data/
+# 目录 Bot 引入的技能要原样入库，否则哈希对不上
+!bots/**/data/
+!bots/**/dist/
+!bots/**/build/
+.env
+*.log
+test-results/
+.DS_Store
+# 在仓库根目录误跑 Astro 时生成的类型文件（官网的在 site/.astro，由 site/.gitignore 忽略）
+.astro/
+
+# 目录 Bot 的打包产物（amb-bot pack）
+dist-catalog/
+# 本机目录签名密钥、备份回执与发布状态；不能进入 Git
+.runtime/
+catalog.lock.json

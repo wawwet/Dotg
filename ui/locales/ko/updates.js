@@ -1,0 +1,40 @@
+export default {
+  "downloadVersion": "버전 {version} 다운로드",
+  "browserVersion": "새 버전 {version} 다운로드 ↗",
+  "restartVersion": "재시작하여 {version}(으)로 업데이트",
+  "autoDownload": "업데이트 자동 다운로드",
+  "autoDownloadHint": "새 버전을 백그라운드에서 내려받고 재시작하여 설치하도록 알려 줍니다.",
+  "manualOnly": "이 실행 방식에서는 설치 파일을 직접 내려받아야 합니다.",
+  "checking": "업데이트 확인 중…",
+  "download": "업데이트 다운로드",
+  "downloadingAction": "다운로드 중…",
+  "downloading": "{version} 다운로드 중 · {percent}%",
+  "ready": "{version} 다운로드 완료, 재시작하여 업데이트",
+  "restart": "재시작하여 업데이트",
+  "installing": "업데이트를 위해 재시작 중…",
+  "check": "업데이트 확인",
+  "busy": "작업이 실행 중이에요. 완료되면 재시작하여 업데이트할 수 있어요.",
+  "errors": {
+    "failed": "업데이트 작업에 실패했습니다. 다시 시도하세요.",
+    "check_failed": "업데이트를 확인하지 못했습니다. 잠시 후 다시 시도하세요.",
+    "download_failed": "업데이트 다운로드에 실패했습니다. 다시 시도하세요.",
+    "install_failed": "업데이트가 설치되지 않았습니다. 다시 시도하세요.",
+    "busy": "실행 중인 작업이 완료된 후 재시작하세요.",
+    "not_ready": "업데이트 다운로드가 아직 완료되지 않았습니다.",
+    "unsupported": "이 실행 방식에서는 앱 내 업데이트를 지원하지 않습니다."
+  },
+  "whatsNew": {
+    "title": "AnyModelBot이 {version}(으)로 업데이트되었습니다",
+    "availableTitle": "{version} 업데이트 내용",
+    "historyTitle": "업데이트 기록",
+    "earlier": "이전 버전",
+    "loading": "업데이트 내용을 불러오는 중…",
+    "failed": "업데이트 내용을 불러올 수 없습니다. GitHub에서 확인할 수 있습니다.",
+    "viewOnGithub": "GitHub에서 보기 ↗",
+    "allReleases": "전체 릴리스 ↗",
+    "gotIt": "확인",
+    "later": "나중에",
+    "view": "업데이트 기록",
+    "empty": "아직 업데이트 내용이 없습니다."
+  }
+};

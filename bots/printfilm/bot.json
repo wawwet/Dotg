@@ -1,0 +1,124 @@
+{
+  "id": "printfilm",
+  "version": "1.0.2",
+  "minAppVersion": "0.1.33",
+  "name": {
+    "zh-CN": "影视创作室",
+    "en": "Film Studio",
+    "ja": "映像スタジオ",
+    "ko": "영상 스튜디오",
+    "ru": "Киностудия",
+    "es": "Estudio de cine",
+    "pt": "Estúdio de cinema",
+    "tr": "Film Stüdyosu"
+  },
+  "summary": {
+    "zh-CN": "做短视频和分集短剧，从剧本、分镜到配音、剪辑和成片。",
+    "en": "Short videos and serials: script, storyboard, voice, editing, and final cut.",
+    "ja": "短編動画と連続ドラマを、脚本・絵コンテから音声・編集・完成まで制作します。",
+    "ko": "숏폼과 시리즈 드라마를 대본, 스토리보드부터 음성, 편집, 완성까지 만듭니다.",
+    "ru": "Короткие видео и сериалы: от сценария и раскадровки до озвучки и монтажа.",
+    "es": "Videos cortos y series: guion, guion gráfico, voz, edición y montaje final.",
+    "pt": "Vídeos curtos e séries: roteiro, storyboard, voz, edição e corte final.",
+    "tr": "Kısa videolar ve diziler: senaryo, storyboard, ses, kurgu ve son kesim."
+  },
+  "about": {
+    "zh-CN": [
+      "移植 PRINTFILM 的编剧、分镜、资产设定与 FFmpeg 合成能力",
+      "模型调用使用 Modelflare，项目与素材保存在你的设备",
+      "支持逐镜修改、素材版本、共享资产库和中断恢复"
+    ],
+    "en": [
+      "Ports PRINTFILM scriptwriting, storyboards, asset design and FFmpeg composition",
+      "Models run through Modelflare; projects and media stay on your device",
+      "Edit individual shots, keep takes, reuse assets and resume interrupted work"
+    ],
+    "ja": [
+      "PRINTFILM の脚本・絵コンテ・素材設計・FFmpeg 合成を移植",
+      "モデルは Modelflare を利用し、プロジェクトと素材は端末に保存",
+      "ショット編集、テイク履歴、共有素材、制作再開に対応"
+    ],
+    "ko": [
+      "PRINTFILM의 대본, 스토리보드, 자산 설계, FFmpeg 합성 기능 이식",
+      "모델은 Modelflare로 호출하며 프로젝트와 미디어는 내 기기에 저장",
+      "샷별 편집, 테이크 기록, 공유 자산, 중단 작업 복구 지원"
+    ],
+    "ru": [
+      "Перенос сценариев, раскадровки, дизайна материалов и сборки FFmpeg из PRINTFILM",
+      "Модели через Modelflare; проекты и медиа хранятся на вашем устройстве",
+      "Редактирование кадров, версии, общая библиотека и продолжение работы"
+    ],
+    "es": [
+      "Adapta de PRINTFILM la escritura de guiones, los guiones gráficos, el diseño de recursos y la composición con FFmpeg",
+      "Los modelos funcionan a través de Modelflare; los proyectos y los archivos multimedia se quedan en tu dispositivo",
+      "Edita planos individuales, conserva tomas, reutiliza recursos y retoma trabajos interrumpidos"
+    ],
+    "pt": [
+      "Traz do PRINTFILM a escrita de roteiros, os storyboards, o design de elementos e a composição com FFmpeg",
+      "Os modelos rodam pelo Modelflare; os projetos e a mídia ficam no seu dispositivo",
+      "Edite planos individuais, guarde tomadas, reutilize elementos e retome trabalhos interrompidos"
+    ],
+    "tr": [
+      "PRINTFILM senaryo yazımını, storyboard düzenini, varlık tasarımını ve FFmpeg birleştirmesini taşır",
+      "Modeller Modelflare üzerinden çalışır; projeler ve medya senin cihazında kalır",
+      "Tek tek çekimleri düzenle, tekrarları sakla, varlıkları yeniden kullan ve kesilen işe devam et"
+    ]
+  },
+  "avatar": "film",
+  "permissions": [
+    "workspace-write",
+    "network"
+  ],
+  "starters": {
+    "zh-CN": [
+      "写一个 150 字以内的短剧梗概：一位快递员每天收到来自明天的包裹。只写文字，不生成图片或视频。",
+      "把我的创意做成完整短视频，先给我看文案和分镜",
+      "创建一部三集短剧，先规划故事、角色与分集"
+    ],
+    "en": [
+      "Write a short film synopsis under 100 words: a courier receives packages from tomorrow every day. Text only, no images or video.",
+      "Turn my idea into a complete short video; show me the script and storyboard first",
+      "Create a three-episode drama; plan the story, cast and episodes first"
+    ],
+    "ja": [
+      "毎日未来から荷物が届く配達員の短編あらすじを200字以内で書いて。文章のみ、画像や動画は作らないで。",
+      "アイデアを短編動画に。まず脚本と絵コンテを見せて",
+      "全3話のドラマを作成。まず物語・登場人物・各話を構成して"
+    ],
+    "ko": [
+      "매일 내일에서 온 소포를 받는 배달원의 단편 줄거리를 짧게 써 주세요. 글만 쓰고 이미지나 영상은 만들지 마세요.",
+      "아이디어를 완전한 숏폼 영상으로 만들고 먼저 대본과 스토리보드를 보여 줘",
+      "3부작 드라마의 이야기, 등장인물, 에피소드를 먼저 기획해 줘"
+    ],
+    "ru": [
+      "Напиши синопсис до 100 слов: курьер каждый день получает посылки из завтрашнего дня. Только текст, без изображений и видео.",
+      "Сделай из моей идеи короткий фильм; сначала покажи сценарий и раскадровку",
+      "Создай драму из трёх эпизодов; начни с истории, персонажей и плана"
+    ],
+    "es": [
+      "Escribe una sinopsis de menos de 100 palabras: un repartidor recibe paquetes del mañana. Solo texto, sin imágenes ni vídeo.",
+      "Convierte mi idea en un video corto completo; muéstrame primero el guion y el guion gráfico",
+      "Crea una serie de tres episodios; planifica primero la historia, el reparto y los episodios"
+    ],
+    "pt": [
+      "Escreva uma sinopse com menos de 100 palavras: um entregador recebe pacotes do amanhã. Só texto, sem imagens nem vídeo.",
+      "Transforme minha ideia em um vídeo curto completo; mostre o roteiro e o storyboard antes",
+      "Crie uma série de três episódios; planeje a história, o elenco e os episódios antes"
+    ],
+    "tr": [
+      "100 kelimenin altında bir kısa film özeti yaz: bir kurye her gün yarından paket alır. Yalnızca metin, görsel veya video yok.",
+      "Fikrimi tam bir kısa videoya çevir; önce senaryoyu ve storyboard düzenini göster",
+      "Üç bölümlük bir dizi oluştur; önce hikâyeyi, kadroyu ve bölümleri planla"
+    ]
+  },
+  "skills": [
+    {
+      "name": "printfilm",
+      "source": "github:yi1108/printfilm/backend/app/services@0806618cba00fc0aa2398382c7284ef145ff2e49",
+      "sha256": "3836c357a196d6909926155c1e904033a4b2b6e840694cc82a2aca7b9c58bcf3",
+      "author": "PRINTFILM / yi1108; adapted by AnyModelBot",
+      "license": "MIT",
+      "url": "https://github.com/yi1108/printfilm"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+// botapp · zh-CN：目录 Bot（发现页、专属界面容器、侧边栏分组）
+export default {
+  sidebar: { discover: "发现", mine: "我的", latest: "上新", new: "有新的" },
+  discover: {
+    title: "发现",
+    lead: "备好的现成小工具，点开就能用，想改直接说。",
+    featured: "精选",
+    latest: "上新",
+    empty: "没有匹配的",
+  },
+  app: {
+    sample: "示例",
+    placeholder: "说一句，界面就会变",
+    uiFailed: "界面没能打开，可以在对话里接着用。",
+    openUrlTitle: "打开这个网页？",
+    openUrlConfirm: "打开",
+    removed: "这个 Bot 已下架，你的数据还在。",
+    removedSecurity: "这个 Bot 因安全原因已下架，它的技能已经停用，你的数据还在。",
+  },
+  info: { what: "能做什么", skills: "用到的技能", perms: "需要的权限" },
+  perm: {
+    "workspace-write": "读写自己的文件夹",
+    network: "联网",
+    "channel-send": "主动发消息到聊天渠道",
+    "computer-use": "操作电脑",
+    accounts: "使用你授权的账号",
+  },
+  intro: {
+    hello: "你好，我是{name}。",
+    try: "可以这样开始",
+    note: "也可以直接说你想做什么。发出第一条消息后我才开始工作，现在看到的都是示例。",
+  },
+  tip: { kept: "{name} 留在「我的」了，明天还在" },
+  remove: {
+    title: "移除 {name}？",
+    body: "它会从侧边栏移除，聊天记录、任务和规则会被删除。之后可以在发现页重新添加。",
+    confirm: "移除",
+    keep: "保留它的文件和工作台内容，重新添加后接着用",
+    done: "已移除 {name}，可以在发现页重新添加",
+  },
+  errors: {
+    catalog_not_found: "找不到这个 Bot。",
+    catalog_removed: "这个 Bot 已下架。",
+    catalog_download_failed: "Bot 文件加载失败，请重试。",
+    catalog_failed: "出了点问题，请重试。",
+    file_not_found: "找不到这个文件。",
+    inbox_too_large: "文件太大了。",
+    skill_conflict: "新版本的技能与用户导入的技能重名，请先删除或重命名导入的技能。",
+    reserved_skill: "这个 Bot 的技能名字不合规，无法安装。",
+    dev_invalid: "这个目录不是合法的 Bot 包。",
+    dev_loopback_only: "只有在本机运行时才能加载本机目录。",
+  },
+};

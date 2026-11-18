@@ -1,0 +1,17 @@
+import home from './locales/zh/home';
+import meta from './locales/zh/meta';
+import nav from './locales/zh/nav';
+import banner from './locales/zh/banner';
+import pricing from './locales/zh/pricing';
+import footer from './locales/zh/footer';
+import download from './locales/zh/download';
+import security from './locales/zh/security';
+import privacy from './locales/zh/privacy';
+import licenses from './locales/zh/licenses';
+import changelog from './locales/zh/changelog';
+import notFound from './locales/zh/notFound';
+import ui from './locales/zh/ui';
+import partners from './locales/zh/partners';
+import catalog from './locales/zh/catalog';
+export const zh = { home, meta, nav, banner, pricing, footer, download, security, privacy, licenses, changelog, notFound, ui, partners, catalog };
+export type Dict = typeof zh;

@@ -1,0 +1,89 @@
+/* 界面套件的样式：设计系统（token、基础组件）加上几个专属界面常用的布局。Bot 的界面只引用这一个文件。
+   颜色、间距、字号都来自 token，主题和字号跟着 App 走。 */
+@import url("./design/index.css");
+
+@layer components {
+  html, body { height: 100%; background: transparent; }
+  /* 宿主窗口的 reset 禁止 body 滚动；沙箱里的长页面需要自己的滚动区域。 */
+  body { margin: 0; overflow: auto; color: var(--fg); font-family: var(--font); font-size: var(--fs-md); }
+  .kit-page { display: grid; gap: var(--space-5); padding: var(--space-6); }
+  .kit-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); flex-wrap: wrap; }
+  .kit-head-text { display: grid; gap: var(--space-1); min-width: 0; }
+  .kit-head h1 { margin: 0; }
+  .kit-head p { margin: 0; }
+  .kit-section { display: grid; gap: var(--space-2); }
+  .kit-section > h2 { margin: 0; }
+  .kit-card { display: grid; gap: var(--space-2); padding: var(--group-pad); background: var(--well); border-radius: var(--r-card); }   /* 内容里的一块：小卡片 */
+  .kit-grid { --kit-col-min: 280px; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(var(--kit-col-min), 100%), 1fr)); }
+  .kit-field { display: grid; gap: var(--space-1); }
+  .kit-empty { padding: var(--space-5); text-align: center; }
+  .kit-meter { height: var(--space-2); background: var(--well); border-radius: var(--r-ctl); overflow: hidden; }
+  .kit-meter > i { display: block; height: 100%; background: var(--fg); border-radius: inherit; transition: width var(--dur-base) var(--ease-out); }
+  .kit-table { width: 100%; border-collapse: collapse; }
+  .kit-table th { text-align: left; font-weight: var(--fw-medium); color: var(--fg-2); font-size: var(--fs-sm); padding: var(--space-1) var(--space-2); }
+  .kit-table td { padding: var(--space-2); }
+  .kit-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .kit-link { text-decoration: underline; text-decoration-color: var(--line); overflow-wrap: anywhere; }
+  /* 被 Bot 改动的内容：设计系统的高亮底色 */
+  .kit-changed { background: var(--accent-soft); }
+  @media (max-width: 480px) {
+    .kit-page { padding: var(--space-4); }
+    .kit-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* Workspace 将第一个子项（nav.kit-ws-list）放进项目选择器，其余子项是内容。
+     默认按右侧面板设计：列表按需打开，主要空间留给当前作品；1100px 起恢复常驻列表。
+     内容区声明容器，Bot 内的多栏按内容实际宽度判断。旧版直接 nav 的结构仍可使用。 */
+  body:has(.kit-ws) { overflow: hidden; }
+  .kit-ws { --kit-list-w: 232px; --kit-body-px: var(--space-5); height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .kit-ws-picker { position: relative; min-width: 0; z-index: var(--z-popover); padding: var(--space-2) var(--kit-body-px); }
+  .kit-ws-choice { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ctl-lg); list-style: none; cursor: pointer; }
+  .kit-ws-choice::-webkit-details-marker { display: none; }
+  .kit-ws-choice strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-semibold); }
+  .kit-ws-options { position: absolute; inset-inline: var(--space-3); top: 100%; max-height: min(60vh, 28rem); overflow: auto; background: var(--glass-pop); box-shadow: var(--shadow-pop); border-radius: var(--r-card); }
+  .kit-ws-list { min-height: 0; overflow-y: auto; display: grid; align-content: start; gap: var(--space-0-5); padding: var(--space-3) var(--space-2) var(--space-5) var(--space-3); }
+  /* Older third-party UIs can still use a direct nav until they adopt Workspace. */
+  .kit-ws > .kit-ws-list { max-height: min(25vh, 12rem); }
+  .kit-ws-main { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; container: workspace-content / inline-size; }
+  .kit-list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--ctl-md); padding: 0 0 var(--space-1) var(--space-2-5); }
+  .kit-list-head h2 { margin: 0; }
+  /* 列表行：和 App 侧栏、设置导航同一种行，悬停一层淡灰、选中深一级，平的 */
+  .kit-item { --focus-offset: -2px; display: grid; gap: var(--space-0-5); width: 100%; min-width: 0; padding: var(--space-2) var(--space-2-5); border-radius: var(--r-row); background: transparent; color: var(--fg); font: inherit; text-align: start; cursor: pointer; transition: background var(--t-fast); }
+  .kit-item:hover { background: var(--side-hover); }
+  .kit-item.on, .kit-item[aria-current="true"] { background: var(--side-active); }
+  .kit-item-title { font-weight: var(--fw-medium); line-height: var(--lh-snug); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  .kit-item-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; font-size: var(--fs-xs); color: var(--muted); }
+  .kit-item-meta > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 工具栏：盖在滚动内容上的顶栏（--glass-chrome），不画线。标题一行省略，说明一行小字 */
+  .kit-bar { position: sticky; top: 0; z-index: var(--z-float); flex: none; display: flex; align-items: center; gap: var(--space-3); min-height: var(--ctl-2xl); padding: var(--space-3) var(--kit-body-px) var(--space-2); background: var(--glass-chrome); backdrop-filter: var(--glass-filter); }
+  .kit-bar-text { flex: 1; min-width: 0; display: grid; gap: var(--space-0-5); }
+  .kit-bar-text h1 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); line-height: var(--lh-tight); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kit-bar-text p { margin: 0; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kit-bar-actions { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ctl-gap); }
+  .kit-ws-body { flex: 1; display: grid; gap: var(--space-5); align-content: start; padding: var(--space-3) var(--kit-body-px) var(--space-8); min-width: 0; }
+  /* 分页：和 App 的标签页、分段一个样子——胶囊轨道里一颗静止的胶囊（项 28 高），不画下划线 */
+  .kit-tabs { display: inline-flex; flex-wrap: wrap; gap: var(--space-0-5); justify-self: start; max-width: 100%; padding: var(--space-0-5); border-radius: var(--r-ctl); background: var(--seg-track); }
+  .kit-tabs button { --focus-offset: -2px; height: var(--ctl-sm); padding: 0 var(--ctl-px-sm); border-radius: var(--r-ctl); background: transparent; color: var(--ctl-fg); font: inherit; font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; transition: color var(--t-fast), background var(--t-fast); }
+  .kit-tabs button:hover:not([aria-selected="true"]) { color: var(--fg); background: var(--pill); }
+  .kit-tabs button[aria-selected="true"] { background: var(--seg-thumb-bg); box-shadow: var(--seg-edge); color: var(--fg); font-weight: var(--fw-medium); }
+  /* 每次都一样的说明（免责声明、数据范围）：末尾一行小字 */
+  .kit-foot { margin: 0; font-size: var(--fs-xs); line-height: var(--lh-snug); color: var(--muted); }
+  .kit-ws-list > .kit-foot { padding: var(--space-3) var(--space-2-5) 0; }
+  @media (min-width: 1100px) {
+    .kit-ws { --kit-body-px: var(--space-6); grid-template-columns: var(--kit-list-w) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    .kit-ws-picker { min-height: 0; padding: 0; overflow-y: auto; z-index: auto; }
+    .kit-ws-choice { display: none; }
+    .kit-ws-picker > .kit-ws-options { display: block; position: static; max-height: none; background: transparent; box-shadow: none; border-radius: 0; }
+    .kit-ws > .kit-ws-list { max-height: none; }
+  }
+  @media (max-width: 1099px) {
+    .kit-ws:has(> .kit-ws-picker) .kit-bar-text h1 { display: none; }
+  }
+  @container workspace-content (max-width: 540px) {
+    .kit-bar { flex-wrap: wrap; }
+    .kit-bar-text { flex-basis: 100%; }
+  }
+  @media (max-width: 480px) {
+    .kit-ws { --kit-body-px: var(--space-4); }
+  }
+}

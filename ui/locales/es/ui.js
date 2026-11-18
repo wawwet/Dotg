@@ -1,0 +1,33 @@
+// ui · es
+export default {
+  state: {
+    disabled: "Desactivado",
+    connecting: "Conectando",
+    connected: "Conectado",
+    error: "Error",
+    expired: "Vencido",
+    paused: "En pausa",
+    login_required: "Sin sesión iniciada",
+    running: "En ejecución",
+    starting: "Iniciando",
+    restarting: "Reiniciando",
+    failed: "Falló",
+    stopped: "Detenido",
+    wait: "Esperando escaneo",
+    scaned: "Escaneado",
+    need_verifycode: "Se requiere código",
+    confirmed: "Confirmado",
+    already_bound: "Vinculado",
+    cancelled: "Cancelado",
+    idle: "Inactivo",
+    fetching: "Obteniendo",
+    pending: "Pendiente",
+    allowed: "Aprobado",
+    rejected: "Denegado",
+    answered: "Respondido",
+    denied: "Denegado",
+  },
+  /** "⋯" at the end of a row (MoreButton): hover hint and screen-reader name */
+  more: "Más",
+  moreFor: "Más acciones para {name}",
+};

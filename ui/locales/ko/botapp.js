@@ -1,0 +1,53 @@
+// botapp · ko: 카탈로그 봇(둘러보기, 전용 화면 컨테이너, 사이드바 그룹)
+export default {
+  sidebar: { discover: "둘러보기", mine: "내 봇", latest: "새로 나옴", new: "새 항목 있음" },
+  discover: {
+    title: "둘러보기",
+    lead: "바로 쓸 수 있는 도구입니다. 열어서 바로 쓰고, 바꾸고 싶은 건 말하면 됩니다.",
+    featured: "추천",
+    latest: "새로 나옴",
+    empty: "일치하는 항목이 없습니다",
+  },
+  app: {
+    sample: "샘플",
+    placeholder: "말하면 화면이 바뀝니다",
+    uiFailed: "화면을 열지 못했습니다. 대화에서 계속 사용할 수 있습니다.",
+    openUrlTitle: "이 페이지를 열까요?",
+    openUrlConfirm: "열기",
+    removed: "이 봇은 카탈로그에서 내려갔습니다. 데이터는 남아 있습니다.",
+    removedSecurity: "이 봇은 보안 문제로 내려갔고 스킬은 비활성화되었습니다. 데이터는 남아 있습니다.",
+  },
+  info: { what: "할 수 있는 일", skills: "사용하는 스킬", perms: "필요한 권한" },
+  perm: {
+    "workspace-write": "자기 폴더 읽기와 쓰기",
+    network: "인터넷 사용",
+    "channel-send": "채팅 채널로 먼저 메시지 보내기",
+    "computer-use": "컴퓨터 조작",
+    accounts: "연결한 계정 사용",
+  },
+  intro: {
+    hello: "안녕하세요, {name}입니다.",
+    try: "이렇게 시작해 보세요",
+    note: "하고 싶은 일을 바로 말해도 됩니다. 첫 메시지를 보내기 전까지 보이는 내용은 모두 예시입니다.",
+  },
+  tip: { kept: "{name}은(는) '내 봇'에 남습니다. 내일도 여기 있습니다." },
+  remove: {
+    title: "{name}을(를) 제거할까요?",
+    body: "사이드바에서 제거되고 대화 기록, 작업, 규칙도 삭제됩니다. 둘러보기에서 다시 추가할 수 있습니다.",
+    confirm: "제거",
+    keep: "파일과 작업 공간 내용을 보관해 다시 추가하면 이어서 쓰기",
+    done: "{name}을(를) 제거했습니다. 둘러보기에서 다시 추가할 수 있습니다",
+  },
+  errors: {
+    catalog_not_found: "이 봇을 찾을 수 없습니다.",
+    catalog_removed: "이 봇은 카탈로그에서 내려갔습니다.",
+    catalog_download_failed: "봇 파일을 불러오지 못했습니다. 다시 시도하세요.",
+    catalog_failed: "문제가 발생했습니다. 다시 시도하세요.",
+    file_not_found: "파일을 찾을 수 없습니다.",
+    inbox_too_large: "파일이 너무 큽니다.",
+    skill_conflict: "업데이트의 스킬 이름이 가져온 스킬과 같습니다. 가져온 스킬을 먼저 삭제하거나 이름을 변경하세요.",
+    reserved_skill: "스킬 이름이 올바르지 않아 이 봇을 설치할 수 없습니다.",
+    dev_invalid: "이 폴더는 올바른 봇 패키지가 아닙니다.",
+    dev_loopback_only: "로컬 폴더는 이 컴퓨터에서 실행할 때만 불러올 수 있습니다.",
+  },
+};

@@ -1,0 +1,40 @@
+export default {
+  "downloadVersion": "Download version {version}",
+  "browserVersion": "Version {version} is available — download ↗",
+  "restartVersion": "Restart to update to {version}",
+  "autoDownload": "Automatically download updates",
+  "autoDownloadHint": "Download new versions in the background, then remind you to restart and install.",
+  "manualOnly": "This installation needs manual installer downloads.",
+  "checking": "Checking for updates…",
+  "download": "Download update",
+  "downloadingAction": "Downloading…",
+  "downloading": "Downloading {version} · {percent}%",
+  "ready": "{version} downloaded; restart to update",
+  "restart": "Restart and update",
+  "installing": "Restarting to update…",
+  "check": "Check for updates",
+  "busy": "Tasks are running. You can restart to update when they finish.",
+  "errors": {
+    "failed": "The update action failed. Please try again.",
+    "check_failed": "Could not check for updates. Please try again later.",
+    "download_failed": "The update download failed. Please retry.",
+    "install_failed": "The update was not installed. Please retry.",
+    "busy": "Wait for running tasks to finish before restarting to update.",
+    "not_ready": "The update has not finished downloading.",
+    "unsupported": "In-app updates are not supported for this installation."
+  },
+  "whatsNew": {
+    "title": "AnyModelBot is updated to {version}",
+    "availableTitle": "What's new in {version}",
+    "historyTitle": "Changelog",
+    "earlier": "Earlier versions",
+    "loading": "Loading release notes…",
+    "failed": "Couldn't load the release notes. You can read them on GitHub.",
+    "viewOnGithub": "View on GitHub ↗",
+    "allReleases": "All releases ↗",
+    "gotIt": "Got it",
+    "later": "Later",
+    "view": "Changelog",
+    "empty": "No release notes yet."
+  }
+};

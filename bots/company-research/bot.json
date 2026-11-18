@@ -1,0 +1,115 @@
+{
+  "id": "company-research",
+  "version": "1.0.3",
+  "minAppVersion": "0.1.33",
+  "name": {
+    "zh-CN": "尽调助手",
+    "en": "Company Research",
+    "ja": "企業リサーチ",
+    "ko": "기업 리서치",
+    "ru": "Исследование компаний",
+    "es": "Análisis de empresas",
+    "pt": "Pesquisa de empresas",
+    "tr": "Şirket araştırması"
+  },
+  "summary": {
+    "zh-CN": "在你的电脑上做公司尽调，生成可追溯的简报和 PDF。",
+    "en": "Company research on your computer, with sourced briefings and PDF reports.",
+    "ja": "手元のパソコンで企業を調査し、出典付きの要約と PDF レポートを作成します。",
+    "ko": "내 컴퓨터에서 기업을 실사하고 출처가 있는 브리핑과 PDF를 만듭니다.",
+    "ru": "Изучает компании на вашем компьютере: сводки и PDF со ссылками на источники.",
+    "es": "Investiga empresas en tu computadora: resúmenes con fuentes e informes en PDF.",
+    "pt": "Pesquisa empresas no seu computador, com resumos e PDFs que citam as fontes.",
+    "tr": "Bilgisayarında şirket araştırması: kaynaklı özetler ve PDF raporlar."
+  },
+  "about": {
+    "zh-CN": [
+      "研究流程和 PDF 导出对齐开源项目 Company Research Agent",
+      "报告和来源留在你的设备上；在聊天渠道里发起，结果也发回那里",
+      "仅供信息与学习参考，不构成投资建议"
+    ],
+    "en": [
+      "Follows the research flow and PDF export of the open-source Company Research Agent",
+      "Reports and sources stay on your device; start it in a chat channel and the result comes back there",
+      "For information and learning only, not investment advice"
+    ],
+    "ja": [
+      "調査の流れと PDF 出力は、オープンソースの Company Research Agent に沿っています",
+      "レポートと出典はお使いのデバイスに残ります。チャットチャネルから始めると、結果もそこに届きます",
+      "情報提供と学習のためのものであり、投資助言ではありません"
+    ],
+    "ko": [
+      "조사 흐름과 PDF 내보내기는 오픈소스 Company Research Agent를 따릅니다",
+      "보고서와 출처는 내 기기에 남습니다. 채팅 채널에서 시작하면 결과도 그곳으로 옵니다",
+      "정보 제공과 학습용이며 투자 조언이 아닙니다"
+    ],
+    "ru": [
+      "Порядок исследования и экспорт в PDF повторяют открытый проект Company Research Agent",
+      "Отчёты и источники остаются на вашем устройстве. Если начать в чат-канале, результат придёт туда же",
+      "Только для информации и обучения, не является инвестиционной рекомендацией"
+    ],
+    "es": [
+      "Sigue el flujo de investigación y la exportación a PDF del proyecto de código abierto Company Research Agent",
+      "Los informes y las fuentes se quedan en tu dispositivo; inícialo desde un canal de chat y el resultado llega ahí mismo",
+      "Solo con fines informativos y de aprendizaje; no es asesoramiento de inversión"
+    ],
+    "pt": [
+      "Segue o fluxo de pesquisa e a exportação em PDF do projeto de código aberto Company Research Agent",
+      "Os relatórios e as fontes ficam no seu dispositivo; comece em um canal de chat e o resultado volta para lá",
+      "Apenas para fins informativos e de aprendizado, não é recomendação de investimento"
+    ],
+    "tr": [
+      "Açık kaynak Company Research Agent araştırma akışını ve PDF dışa aktarmayı izler",
+      "Raporlar ve kaynaklar senin cihazında kalır; bir sohbet kanalında başlatırsan sonuç oraya döner",
+      "Yalnızca bilgi ve öğrenme içindir, yatırım tavsiyesi değildir"
+    ]
+  },
+  "avatar": "dossier",
+  "permissions": [
+    "workspace-write",
+    "network"
+  ],
+  "starters": {
+    "zh-CN": [
+      "用一页纸介绍 Stripe 做什么、服务谁。只查官网的 1–2 个页面，不做完整尽调。",
+      "对 Stripe 做完整尽调并生成报告",
+      "打开上一份报告的来源与策展列表"
+    ],
+    "en": [
+      "Introduce what Stripe does and who it serves in one page. Use only 1–2 pages from its official site, without full diligence.",
+      "Run full diligence on Stripe and generate a report",
+      "Open sources and curation from the latest report"
+    ],
+    "ja": [
+      "Stripe の事業と顧客を1ページで紹介して。公式サイトの1〜2ページだけを調べ、完全な調査はしないで。",
+      "Stripe を徹底的に調査してレポートを作成して",
+      "最新のレポートの出典と選別結果を開いて"
+    ],
+    "ko": [
+      "Stripe의 사업과 고객을 한 페이지로 소개해 주세요. 공식 사이트 1~2페이지만 확인하고 전체 실사는 하지 마세요.",
+      "Stripe를 전체 실사하고 보고서를 만들어 줘",
+      "최근 보고서의 출처와 선별 목록을 열어 줘"
+    ],
+    "ru": [
+      "На одной странице расскажи, чем занимается Stripe и кто её клиенты. Используй 1–2 страницы официального сайта, без полного исследования.",
+      "Проведи полное исследование Stripe и подготовь отчёт",
+      "Открой источники и результаты отбора из последнего отчёта"
+    ],
+    "es": [
+      "Presenta qué hace Stripe y a quién sirve en una página. Consulta solo 1–2 páginas oficiales, sin análisis completo.",
+      "Haz un análisis completo de Stripe y genera un informe",
+      "Abre las fuentes y la selección del informe más reciente"
+    ],
+    "pt": [
+      "Apresente o que a Stripe faz e quem atende em uma página. Consulte apenas 1–2 páginas oficiais, sem pesquisa completa.",
+      "Faça uma due diligence completa da Stripe e gere um relatório",
+      "Abra as fontes e a curadoria do relatório mais recente"
+    ],
+    "tr": [
+      "Stripe ne yapar ve kime hizmet eder, bir sayfada anlat. Yalnızca resmi siteden 1–2 sayfa kullan, tam inceleme yapma.",
+      "Stripe için tam inceleme yap ve bir rapor oluştur",
+      "En son raporun kaynaklarını ve seçimini aç"
+    ]
+  },
+  "skills": []
+}

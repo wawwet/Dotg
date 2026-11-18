@@ -1,0 +1,526 @@
+/* Shell：sidebar 280 | main 1fr | 右侧面板（信息面板 320，按需；专业 Bot 带工作台时更宽、默认开着，见 screens/work-panel.js）。没有顶栏。
+   窗口最底层是一层纯色 --bg，不放光晕、不随机器人变色（用户 2026-11-03 要求）；
+   侧栏就是窗口底色，和窗口是同一个平面；主区和信息面板是圆角面板，只有一道细线（--pane-gap 间隙）。
+   侧栏、信息面板和主区之间的空隙是分隔条（README「分隔条」）：拖动调宽，双击恢复。 */
+/* 列宽注册成 <length>，才能平滑过渡：信息面板开合、双击恢复默认宽度、键盘调宽时列宽滑过去，主区跟着让位。
+   不继承：过渡的每一帧只重算 .app、侧栏和两条分隔条（它们显式 inherit），不牵动整棵对话的样式 */
+@property --side-col { syntax: "<length>"; inherits: false; initial-value: 280px; }
+@property --panel-track { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@layer app {
+#app { height: 100%; }
+
+/* —— 窗口底色：.app、引导页、设计库样例（.window-bg）共用 —— */
+.app, .onboard, .window-bg { background: var(--bg); }
+/* 引导页的语言切换（onboarding.js 的 LangSwitch）：在引导列顶上靠右，不碰窗口角上的红绿灯 / 窗口按钮；
+   左边的地球图标是标识，展开时不跟着箭头转 */
+.onboard-lang { justify-self: end; }
+.onboard-lang .pick[aria-expanded="true"] .lead { transform: none; }
+/* 三列总在：侧栏 | 主区 | 信息面板。信息面板关着时那一列是 0，打开时滑到 --panel-col（面板本身定宽，
+   列变窄时它往右滑出窗口，所以开合是"滑进来 / 滑出去"，面板里的内容不会被挤扁重排） */
+.app {
+  --side-open: clamp(var(--side-w-min), var(--side-w-user, var(--side-w)), min(var(--side-w-max), var(--side-w-cap)));   /* 侧栏展开时的宽度 */
+  --side-col: var(--side-open);
+  --panel-col: clamp(var(--panel-w-min), var(--panel-w-user, var(--panel-w)), min(var(--panel-w-max), var(--panel-w-cap)));
+  --panel-track: 0px;
+  position: relative; overflow: hidden;
+  display: grid; height: 100vh;
+  grid-template-columns: var(--side-col) minmax(0, 1fr) var(--panel-track);
+  grid-template-rows: minmax(0, 1fr);
+  transition: --side-col var(--dur-slow) var(--ease-spring), --panel-track var(--dur-slow) var(--ease-spring);
+}
+.app > .side { grid-area: 1 / 1; }
+/* 侧栏收起（.side-off，顶部最左边的按钮）：那一列滑到 0。侧栏本身不跟着变窄（内容不挤扁），而是整块往左滑出窗口；
+   列比展开宽度宽时（双击分隔条恢复默认宽度的过渡里）侧栏照旧跟着列宽变 */
+.app.side-off { --side-col: 0px; }
+.app > .side { --side-col: inherit; width: max(var(--side-col), var(--side-open)); margin-inline-start: min(0px, calc(var(--side-col) - var(--side-open))); }
+.app > .main { grid-area: 1 / 2; }
+.app > .panel { grid-area: 1 / 3; }
+.app.with-panel { --panel-track: var(--panel-col); }
+/* 面板开着时换宽度（切到「预览」、切回概览）不做动画（main.js 在那一帧加上 .width-snap） */
+.app.width-snap { transition: none; }
+/* 放着工作台的右侧面板（专业 Bot，screens/work-panel.js）更宽，和对话大约对半：默认 --work-w，拖过的宽度是 --work-w-user，和普通面板分开记。
+   上限再让出侧栏和主区的最小宽度：主区不被挤到 --main-w-min 以下（侧栏收起时这一项跟着变宽） */
+.app.panel-wide { --panel-col: clamp(var(--work-w-min), var(--work-w-user, var(--work-w)), min(var(--work-w-max), var(--work-w-cap), 100vw - var(--side-col) - var(--main-w-min))); }
+/* 拖分隔条时列宽跟手，不过渡 */
+:root[data-resizing] .app { transition: none; }
+/* 分隔条在空隙的正中，比空隙宽一点（两边各探进 2px，更好抓）；细线只画在面板直边那一段（上下让出面板的圆角） */
+.app > .splitter { --side-col: inherit; --panel-track: inherit; z-index: calc(var(--z-float) + 1); --split-inset: calc(var(--pane-gap) + var(--r-pane)); }
+.app > .split-side { --split-x: calc(var(--side-col) - var(--pane-gap) / 2); }
+.app > .split-panel { --split-x: calc(100% - var(--panel-track) - var(--pane-gap) / 2); }
+/* 主区：窗口底色上的一块面板，只有一道细线、没有投影。不要给它加 backdrop-filter / transform——里面的菜单是 position: fixed */
+.main {
+  position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  margin: var(--pane-gap) var(--pane-gap) var(--pane-gap) 0;
+  border-radius: var(--r-pane); background: var(--surface); box-shadow: var(--shadow-pane); overflow: hidden;   /* 描边：--shadow-pane 就是一道细线，面板靠它和底色分开 */
+  transition: margin-left var(--dur-slow) var(--ease-spring);
+}
+/* 侧栏收起后：主区左边也离窗口 --pane-gap；左上角浮着顶部三个按钮（.side-rail），
+   对话类页面的顶栏从按钮右边开始，设置类页面的大标题落到顶栏那一条下面，都不被盖住 */
+.app.side-off > .main { margin-left: var(--pane-gap); --page-top: var(--head-h); }
+.app.side-off > .main .chat-head { padding-left: calc(var(--rail-l) + var(--rail-w) - var(--pane-gap) + var(--space-2)); }
+.view { animation: fade-in var(--dur-base) var(--ease-out); }
+
+/* —— Sidebar（参考 Grok Bot）：顶部三个按钮（收起 | 搜索 · 新建）| 机器人行 | 账户。
+   行的状态：悬停一层淡灰，选中深一级（--side-active），都是平的，没有投影、不浮起（参考 Codex、Grok） —— */
+.side {
+  --ib-bg-hover: var(--side-hover);
+  --ib-bg-press: var(--side-press);
+  --ib-bg-on: var(--side-active);
+  min-height: 0; display: flex; flex-direction: column;
+  background: var(--glass-side);
+}
+/* 顶部三个按钮：收起靠左，搜索、新建靠右（sidebar.js 的 SideActions），和主区顶栏在同一条中线上。
+   主区离窗口上沿 --pane-gap，这里也先让出 --pane-gap；macOS 为红绿灯保留左侧空间。
+   右边让到新建按钮的图标（32 的按钮里 16 的图标，四周各 --ib-inset）落在行文字的右边线上，和机器人行的时间右对齐 */
+.side-top {
+  display: flex; align-items: center; justify-content: flex-end; gap: var(--bar-gap);
+  height: calc(var(--pane-gap) + var(--head-h)); padding: var(--pane-gap) calc(var(--side-inset) + var(--side-row-px) - var(--ib-inset)) 0 var(--side-inset); flex: none;
+  -webkit-app-region: drag;
+}
+.side-top > * { -webkit-app-region: no-drag; }
+.side-top > .grow { -webkit-app-region: drag; align-self: stretch; }
+.side-top.start { justify-content: flex-start; }
+/* 返回：箭头和间隙与设置导航一样（16 + 10），"返回应用"和下面的导航文字落在同一条竖线上 */
+.side-back {
+  display: inline-flex; align-items: center; gap: var(--space-2-5); height: var(--ctl-lg); padding: 0 var(--side-row-px);
+  border-radius: var(--r-row); font-size: var(--fs-md); color: var(--ctl-fg); transition: background var(--t-fast), color var(--t-fast);
+}
+.side-back:hover { background: var(--side-hover); color: var(--fg); }
+.side-back:active { background: var(--side-press); }
+/* 收起和搜索保持轻量，新建使用一颗带底色的按钮。 */
+:is(.side-top, .side-rail) .icon-btn { --ib-size: var(--ctl-md); --ib-fg: var(--ctl-fg); }
+:is(.side-top, .side-rail) .side-toggle { --ib-fg: var(--muted); }
+:is(.side-top, .side-rail) .side-toggle { margin-inline-start: calc(var(--side-row-px) - var(--ib-inset)); }
+:is(.side-top, .side-rail) .side-new { --ib-fg: var(--fg); background: var(--pill); }
+.side-new:hover:not(:disabled) { background: var(--pill-hover); }
+.side-new:is(:active, .on, [aria-expanded="true"]):not(:disabled) { background: var(--pill-press); }
+/* 侧栏收起后，同样三个按钮浮在窗口左上角，仍然连续排列。 */
+.app { --rail-l: var(--side-inset); --rail-w: calc(var(--side-row-px) - var(--ib-inset) + 3 * var(--ctl-md) + 2 * var(--bar-gap)); }
+:root.mac-app .app { --rail-l: var(--titlebar-inset); }
+.side-rail {
+  position: absolute; z-index: calc(var(--z-float) + 1); top: var(--pane-gap); left: var(--rail-l);
+  height: var(--head-h); display: flex; align-items: center; gap: var(--bar-gap);
+  -webkit-app-region: no-drag;
+}
+/* 搜索框（设置页的查找设置、发现页）：和行同宽、和返回按钮同高；搜索图标 14 + 间隙 12 = 导航图标 16 + 间隙 10，搜索文字和导航文字对齐 */
+.side-search {
+  flex: none; display: flex; align-items: center; gap: var(--space-3); height: var(--ctl-lg); margin: 0 var(--side-inset) var(--side-inset); padding: 0 var(--side-row-px);
+  border-radius: var(--r-ctl); background: var(--pill); color: var(--muted);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.side-search:hover { background: var(--pill-hover); }
+.side-search { width: calc(100% - 2 * var(--side-inset)); text-align: start; font-size: var(--fs-md); }
+/* 设置页的搜索框里是个真输入框：去掉浏览器自带的边框、底色和全局焦点环（不然文字四周会多一圈框），
+   框的样子只由外面这颗胶囊给；聚焦时胶囊换成悬停的底色，键盘用户也看得出焦点在这里 */
+.side-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--fg); outline: none; appearance: none; -webkit-appearance: none; }
+.side-search input::placeholder { color: var(--muted); }
+.side-search:focus-within { background: var(--pill-hover); }
+
+/* 上边留一行的间隙。
+   右边用外边距而不是内边距：滚动条落在行的右边上，不落进侧栏和主区之间的空隙（那里是分隔条） */
+.side-list {
+  flex: 1; min-height: 0; overflow-y: auto; padding: var(--side-row-gap) 0 var(--side-inset) var(--side-inset); margin-right: var(--side-inset);
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--side-row-gap);
+}
+.side-list > .hint { padding: var(--space-2) var(--side-row-px); }
+/* 机器人列表和设置导航在侧栏里互换时淡入 */
+.side-list { animation: fade-in var(--dur-base) var(--ease-out); }
+.nav-item {
+  --focus-offset: -2px;
+  display: flex; align-items: center; gap: var(--space-2-5); height: var(--ctl-lg); padding: 0 var(--side-row-px);
+  border-radius: var(--r-row); font-size: var(--fs-md); color: var(--fg-2); text-align: left;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.nav-item .ic { color: var(--muted); transition: color var(--t-fast); }
+.nav-item:hover { background: var(--side-hover); color: var(--fg); }
+.nav-item:active { background: var(--side-press); }
+.nav-item.sel { background: var(--side-active); color: var(--fg); font-weight: var(--fw-medium); }
+.nav-item.sel .ic, .nav-item:hover .ic { color: var(--fg); }
+.thread {
+  --focus-offset: -2px;
+  min-width: 0;
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; height: var(--thread-h); padding: 0 var(--side-row-px);
+  border-radius: var(--r-row); text-align: left; position: relative;
+  transition: background var(--t-fast);
+}
+/* 行外面包一层 .thread-item，"更多"按钮叠在行上：指针在按钮上时整行仍是悬停的样子 */
+.thread:hover, .thread-item:hover > .thread { background: var(--side-hover); }
+button.thread:active { background: var(--side-press); }
+.thread.sel, .thread-item > .thread.sel, button.thread.sel:active { background: var(--side-active); }
+.thread .body { min-width: 0; flex: 1; display: grid; gap: var(--space-0-5); }
+.thread .line { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.thread .title { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: var(--fw-medium); color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: var(--lh-tight); }
+.thread .when { flex: none; font-size: var(--fs-xs); color: var(--muted); transition: opacity var(--t-fast); }
+.thread .snip { flex: 1; min-width: 0; font-size: var(--fs-md); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: var(--lh-snug); }
+.thread.sel .snip { color: var(--fg-2); }
+/* 有事等你：只是一个蓝点（--signal），不写件数；件数在点的 title / 读屏文字里。和「发现」「上新」的小点同一种 */
+.needs-dot { flex: none; align-self: center; width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--signal); }
+.thread .bot-face .fx-bang { display: none; }   /* 侧栏里等你时头像照样跳，但不冒头顶的感叹号：提示只用右边的蓝点 */
+.thread .avatar-wrap { position: relative; flex: none; }
+.thread .working-dot {
+  position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%;   /* 微调：压住头像的边 */
+  background: var(--green); box-shadow: 0 0 0 2px var(--dot-cut, var(--side-solid));   /* 描边：压在头像上的缺口（和行底同色），不是边框 */
+  animation: breathe var(--dur-pulse) var(--ease-in-out) infinite;
+}
+.thread.sel .working-dot { --dot-cut: var(--side-solid-on); }
+/* "更多"（重命名 / 复制 ID / 删除，和右键菜单同一份）：叠在行的右上角、和名称同一行；悬停、键盘聚焦、菜单打开时出现，
+   出现时把时间让出来。按钮的图标右沿落在行文字的右边线上 */
+.thread-item { position: relative; min-width: 0; }
+.thread-more {
+  --ib-size: var(--ctl-sm); --ib-fg: var(--muted);
+  position: absolute; top: var(--space-2); right: var(--space-1-5);
+  opacity: 0; transition: opacity var(--t-fast), background var(--t-fast), color var(--t-fast);
+}
+.thread-item:hover > .thread-more, .thread-more:focus-visible, .thread-more[aria-expanded="true"] { opacity: 1; }
+/* 「⋯」出现时同一位置的时间和还没用过的目录 Bot 的「有新的」圆点一起让开（R9）；移开、菜单关了再回来 */
+.thread-item:is(:hover, :has(> .thread-more:focus-visible), :has(> .thread-more[aria-expanded="true"])) :is(.when, .thread-new-dot) { opacity: 0; }
+.thread-skel { flex: 1; display: grid; gap: var(--space-1-5); }
+/* 顶部工具栏下面的固定导航：「发现」「定时」和「需要你」（只在有事时出现）。不跟着机器人列表滚动。
+   和设置导航是同一种行（.nav-item）：16 的图标落在搜索图标那条竖线上，文字和搜索框的文字对齐；
+   右边的蓝点（上新、有事等你）和机器人行的时间、蓝点在同一条竖线上。选中时和机器人行一样深一级。
+   只给这块固定导航用，别和 .side-list 叠在同一个元素上：flex: none 会盖掉列表的撑满，账户区就不贴底了 */
+.side-nav { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--side-row-gap); margin: 0 var(--side-inset) var(--space-2); }
+.side-nav .label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.thread .field { --field-h: var(--ctl-md); }
+/* 侧栏空状态：一句话 + 一个按钮，靠留白成组，不套卡片 */
+.side-empty {
+  margin: var(--space-3) 0; padding: var(--card-pad);
+  text-align: center; display: grid; gap: var(--space-2-5); justify-items: center; color: var(--muted);
+}
+
+/* 账户行的下沿和主区的下沿对齐（都离窗口下沿 --pane-gap） */
+.side-foot { flex: none; display: flex; align-items: center; gap: var(--space-1); padding: var(--side-inset); }
+/* 账户行：悬停和展开只轻调头像亮度，保持与 Modelflare 一致的彩色渐变。 */
+.account {
+  --focus-offset: -2px;
+  display: flex; align-items: center; gap: var(--space-2-5); min-width: 0; flex: 1; height: var(--ctl-2xl); padding: 0 var(--side-row-px);
+  border-radius: var(--r-row); text-align: left;
+}
+.user-avatar {
+  --user-avatar-size: var(--ctl-md);
+  width: var(--user-avatar-size); height: var(--user-avatar-size); border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--user-avatar-from) 62%, transparent);   /* 纯色圆底：同一账号固定一种颜色 */
+  box-shadow: inset 0 0 0 var(--hairline) color-mix(in srgb, var(--user-avatar-from) 34%, transparent); /* 描边：与 Modelflare 用户头像一致的同色细边 */
+  font-weight: var(--fw-medium); font-size: var(--fs-sm); color: var(--user-avatar-fg);
+  transition: filter var(--t-fast);
+}
+/* 没有名称时的 Modelflare 标志放在中性的浅底上（头像图片的圆形裁切见下面的 .user-avatar img） */
+.user-avatar.logo { background: var(--pill); box-shadow: inset 0 0 0 var(--hairline) var(--line); }   /* 描边：浅底上的标志要一道细边才成圆 */
+.user-avatar.logo > img { width: 62%; height: 62%; object-fit: contain; border-radius: 0; }
+.account:hover .me { filter: brightness(1.04); }
+.account:active .me, .account.on .me { filter: brightness(.96); }
+.account-chevron { color: var(--muted); transition: transform var(--t-fast); }
+.account.on .account-chevron { transform: rotate(180deg); }
+.account .who { flex: 1; min-width: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--fg); line-height: var(--lh-snug); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot.new { --dot-bg: var(--signal); }
+
+/* —— 窗口标题栏：桌面版没有系统标题栏，侧栏顶部这一行（--pane-gap + --head-h）就是标题栏。
+   左上角归谁看平台：macOS 是红绿灯（应用名在菜单栏里，这里不再放 Logo），Windows 是应用图标 + 名称（Windows 的习惯）。
+   拖动窗口只靠侧栏顶部和各页顶栏；不要把 .app 整个设成拖动区——盖在上面的命令面板、对话框、提示会跟着变成拖动区 —— */
+:root.mac-app .side-top { padding-left: var(--titlebar-inset); }
+
+/* Windows desktop（:root.win-app）：右上角是系统画的最小化 / 最大化 / 关闭（Window Controls Overlay，electron/main.ts），
+   和侧栏顶部这一行一样高（--pane-gap + --head-h）、贴住窗口右上角，背景透明。
+   最右边的面板（信息面板开着时是它，抽屉也是；关着时是主区）贴住这个角：上、右不留 --pane-gap，右边两个角是直角，
+   按钮就落在它的顶栏上，像原生应用的标题栏；底边照旧离窗口下沿 --pane-gap，和侧栏的账户行对齐。
+   它的顶栏往上长出 --pane-gap（上内边距也是这么多），内容仍在侧栏顶部那条中线上，下沿也不动。
+   顶栏右边让出按钮的宽度（env(titlebar-area-*) 算出来），再留一个 --head-px，自家的按钮和窗口按钮之间空出一截 */
+:root.win-app {
+  --caption-w: calc(100vw - env(titlebar-area-x, calc(100vw - var(--caption-w-fallback))) - env(titlebar-area-width, 0px));
+}
+:root.win-app .app > .panel { width: var(--panel-col); margin-top: 0; margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+:root.win-app .panel-head { height: calc(var(--head-h) + var(--pane-gap)); padding-top: var(--pane-gap); padding-right: calc(var(--head-px) + var(--caption-w)); }
+/* 主区在不在角上（--main-corner: 1 / 0）：信息面板关着时在；窗口窄、信息面板是浮在上面的抽屉时也一直在（见下面的 @media）。
+   主区让出的 --pane-gap 变成它的上内边距，里面每一页都不动；对话和新建页的顶栏、设置页的滚动区再往上伸进这一截。
+   信息面板开合时这些和列宽一起滑，不跳 */
+:root.win-app .app:not(.with-panel) { --main-corner: 1; }
+:root.win-app .app > .main {
+  --corner-gap: calc(var(--pane-gap) * var(--main-corner, 0));
+  margin-top: calc(var(--pane-gap) - var(--corner-gap)); margin-right: calc(var(--pane-gap) - var(--corner-gap)); padding-top: var(--corner-gap);
+  border-top-right-radius: calc(var(--r-pane) * (1 - var(--main-corner, 0))); border-bottom-right-radius: calc(var(--r-pane) * (1 - var(--main-corner, 0)));
+  transition: margin var(--dur-slow) var(--ease-spring), padding var(--dur-slow) var(--ease-spring), border-radius var(--dur-slow) var(--ease-spring);
+}
+:root.win-app .main .chat-head {
+  margin-top: calc(-1 * var(--corner-gap)); height: calc(var(--head-h) + var(--corner-gap));
+  padding-top: var(--corner-gap); padding-right: calc(var(--head-px) + var(--caption-w) * var(--main-corner, 0));
+}
+:root.win-app .main .chat > .chat-head { transition: box-shadow var(--t-base), margin var(--dur-slow) var(--ease-spring), padding var(--dur-slow) var(--ease-spring), height var(--dur-slow) var(--ease-spring); }
+:root.win-app .main > .settings { margin-top: calc(-1 * var(--corner-gap)); padding-top: var(--corner-gap); }
+/* 面板自己的关闭钮会和窗口的关闭钮挨在一起（两个 ×）：Windows 上不放，主区顶栏的面板开关、⌘⇧I、Esc、点遮罩都能关 */
+:root.win-app .panel-close { display: none; }
+
+/* 应用图标 + 名称：紧跟在收起钮后面。
+   它属于标题栏，是拖动区的一部分（按住能拖、双击最大化），不是按钮 */
+.side-brand { display: none; }
+:root.win-app .side-top > .side-brand {
+  display: flex; align-items: center; gap: var(--space-2); min-width: 0; margin-inline-start: var(--space-1);
+  font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--fg-2); line-height: var(--lh-tight);
+  -webkit-app-region: drag; user-select: none;
+}
+.side-brand img { flex: none; width: var(--brand-mark); height: var(--brand-mark); -webkit-user-drag: none; }
+.side-brand span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* —— 右侧面板（参考 vibe coding 平台、Codex、Grok Bot 的右栏，screens/work-panel.js）：顶栏是一排标签（工作台 | 概览 | 任务 | 记忆），
+   下面是当前标签。分组直接是列表行，不再套卡片；需要成组的东西（展开的编辑区、待审批）是面板上唯一的一层 --well —— */
+/* 面板定宽：开合时是它那一列在变（见 .app），面板跟着列的左边滑进 / 滑出窗口，同时淡入 / 淡出；
+   关上时 main.js 让它多留一会儿（usePresence）播完 .leaving */
+.panel {
+  width: calc(var(--panel-col) - var(--pane-gap)); min-height: 0; display: flex; flex-direction: column;
+  margin: var(--pane-gap) var(--pane-gap) var(--pane-gap) 0;
+  border-radius: var(--r-pane); background: var(--glass-panel); box-shadow: var(--shadow-pane); overflow: hidden;
+  animation: fade-in var(--dur-base) var(--ease-out);
+}
+.panel.leaving { animation: fade-out var(--dur-base) var(--ease-in) forwards; pointer-events: none; }
+.panel-head {
+  height: var(--head-h); flex: none; display: flex; align-items: center; gap: var(--bar-gap); padding: 0 var(--head-px) 0 var(--pane-px);
+  -webkit-app-region: drag;
+}
+.panel-head > * { -webkit-app-region: no-drag; }
+.panel-head .title { flex: 1; min-width: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 标签条（.tabs.bare）在顶栏左边：胶囊的左沿离面板边 --head-px，和右边图标按钮的外沿对称。
+   标签多、面板窄时整条横着滚，不换行、不挤掉右边的按钮 */
+/* 标签的内边距收一档（--ctl-px-sm）：默认宽的面板也放得下概览、任务、记忆。顶栏左边让出同样多，第一个标签的字仍落在 --pane-px 上，悬停底往外伸 */
+.panel-head:has(> .panel-tabs) { --panel-tab-px: var(--ctl-px-sm); padding-left: calc(var(--pane-px) - var(--panel-tab-px)); }
+.panel-tabs { --tabs-px: var(--panel-tab-px); flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.panel-tabs::-webkit-scrollbar { display: none; }
+/* 标签条和右边的按钮放不进一行时（work-panel.js 的 useTabsWrap 量出来的：面板窄、标签多、译文长，Windows 上还让出了窗口按钮）：
+   按钮留在顶栏那一行（和窗口标题栏、主区顶栏在同一条中线上），标签条换到下面单独一行，从面板左边铺到右边——
+   Windows 上那一行不用再让出窗口按钮，用负的右外边距把让出的 --caption-w 拿回来 */
+.panel-head.tabs-wrap { flex-wrap: wrap; height: auto; }
+.panel-head.tabs-wrap > .grow { height: var(--head-h); }
+.panel-head.tabs-wrap > .panel-tabs { order: 1; flex: 0 0 100%; margin-bottom: var(--space-2); }   /* 占满一行：一定换到按钮下面 */
+:root.win-app .panel-head.tabs-wrap { height: auto; }
+:root.win-app .panel-head.tabs-wrap > .panel-tabs { flex-basis: calc(100% + var(--caption-w)); margin-right: calc(-1 * var(--caption-w)); }
+/* 工作台标签：Bot 的界面（screens/bot-app.js 用 Portal 渲染进来）填满顶栏以下；切到别的标签时只是藏起来，不卸载 */
+.work-host { flex: 1; min-height: 0; display: grid; }
+.work-host[hidden] { display: none; }
+.panel-head .icon-btn { --ib-size: var(--ctl-md); }   /* 16 的图标四周各 --ib-inset：图标外沿落在 --head-px + --ib-inset = --pane-px 上，和标题左边对称 */
+/* 行的悬停底离面板边缘 --pane-gap（8），行里再缩进 --pane-item-px（12），文字落在 --pane-px（20），和面板标题对齐 */
+.panel-body { flex: 1; overflow-y: auto; padding: 0 var(--pane-gap) var(--space-6); }
+.panel-body .list-head { margin: var(--section-gap-sm) var(--pane-item-px) var(--space-1); }
+.panel-body .list-head:first-child { margin-top: var(--space-2); }
+.panel-body .list { background: none; border-radius: 0; overflow: visible; }   /* 面板里的行直接排在面板上，不铺 --well */
+.panel-body .list + .list, .panel-body .list-head + .list { margin-top: 0; }
+.panel-body .row { --row-h: 52px; --row-py: var(--space-1-5); --row-pl: var(--pane-item-px); --row-pr: var(--pane-item-px); --row-gap: var(--space-3); border-radius: var(--r-row); }
+.panel-body .row.clickable { --focus-offset: 0px; }
+.panel-body .row-edit {
+  padding-left: var(--pane-item-px); padding-right: var(--pane-item-px);   /* 和上面那行的文字对齐 */
+  border-radius: var(--r-row); background: var(--well); margin: var(--space-0-5) 0 var(--space-1);   /* 和行在同一条缩进上，圆角也和行一样 */
+}
+/* 待审批：卡片和行一样贴着面板，上方的说明缩进到行文字那条线 */
+.panel-body .approval > .hint { padding: 0 var(--pane-item-px); }
+.panel-body .row > .hint { flex: none; white-space: nowrap; }
+/* 标签页没有组名时（「任务」），第一组离顶栏留一点 */
+.panel-body > .list:first-child { margin-top: var(--space-2); }
+.panel-body a.row { color: inherit; text-decoration: none; }
+/* 会话记录预览（信息面板 → 最近会话） */
+.transcript { display: grid; gap: var(--space-2); max-height: 60vh; overflow: auto; }
+.transcript-msg { justify-self: start; max-width: 85%; }
+.transcript-msg.user { justify-self: end; }
+.transcript-msg .bubble {
+  white-space: pre-wrap; padding: var(--space-2) var(--space-3); border-radius: var(--r-bubble);
+  font-size: var(--fs-md); line-height: var(--lh-normal); background: var(--bubble-ai);
+}
+.transcript-msg.user .bubble { background: var(--bubble-user); }
+.transcript-msg .hint { margin-top: var(--space-0-5); }
+.transcript-msg.user .hint { text-align: right; }
+/* 回复的处理过程和正在处理的那一轮：占满预览宽度，展开的步骤才放得下命令和输出 */
+.transcript-msg:has(> .activity) { justify-self: stretch; max-width: none; }
+.transcript-msg:has(> .activity) .bubble { justify-self: start; max-width: 85%; }
+.transcript-msg { display: grid; }
+.transcript-turn { display: grid; gap: var(--space-1); }
+.transcript .work-line { font-size: var(--fs-sm); }
+
+/* 规则（components/rules.js）：「任务」组里一条规则一行（时间表 · 标题、状态和下次；观察够了要不要改为执行在「需要你」里问）；
+   点开是同一块里的详情（原话、模式、操作、运行记录），运行记录一次一行、不画分隔线，点开一行看报告和步骤，也不另起一块 */
+.rule-row .dot { flex: none; }
+.rule-detail { display: grid; gap: var(--space-2); min-width: 0; }
+.rule-detail > .actions { display: flex; align-items: center; gap: var(--ctl-gap); flex-wrap: wrap; }
+.rule-detail > .actions .grow { flex: 1; }
+.rule-detail > .t-label { margin-top: var(--space-1); }
+.rule-words { font-size: var(--fs-sm); color: var(--fg); line-height: var(--lh-snug); overflow-wrap: anywhere; }
+.rule-runs { display: grid; list-style: none; margin: 0; padding: 0; }
+.rule-run-head {
+  display: flex; align-items: baseline; gap: var(--space-2); width: 100%; min-width: 0; padding: var(--space-1) 0;
+  text-align: left; font-size: var(--fs-xs); color: var(--fg-2); border-radius: var(--r-mark); transition: color var(--t-fast);
+}
+.rule-run-head:hover { color: var(--fg); }
+.rule-run-head :is(.at, .m, .c) { flex: none; color: var(--muted); }
+.rule-run-head .l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rule-run.open .rule-run-head .l { white-space: normal; overflow-wrap: anywhere; }
+.rule-run-head .chev { flex: none; align-self: center; color: var(--muted); transition: transform var(--t-fast); }
+.rule-run.open .rule-run-head .chev { transform: rotate(90deg); }
+.rule-run-body { display: grid; gap: var(--space-1-5); padding: 0 0 var(--space-2); font-size: var(--fs-xs); color: var(--fg-2); line-height: var(--lh-normal); }
+.rule-run-body p { overflow-wrap: anywhere; }
+.rule-run-body .activity, .rule-run-body .work-line { margin-bottom: 0; }
+/* 详情本身就是一块 --well（面板里的展开区、「需要你」的列表）：步骤列表不再铺一层底，只是折叠打开 */
+.rule-detail .act-list { background: none; padding: 0; margin-bottom: 0; }
+/* 新建 / 编辑规则的对话框：表单直接排在对话框里 */
+.rule-form { display: grid; gap: var(--stack-gap); }
+.rule-form label { display: grid; gap: var(--space-1-5); font-size: var(--fs-xs); color: var(--fg-2); font-weight: var(--fw-medium); }
+.rule-when { display: grid; gap: var(--space-1-5); justify-items: start; }
+.rule-when-row { display: flex; align-items: center; gap: var(--ctl-gap); flex-wrap: wrap; }
+.rule-when-row .field { width: auto; --field-h: var(--ctl-md); }
+.rule-days { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+.rule-days .chip { height: var(--ctl-sm); padding: 0 var(--ctl-px-sm); }
+.rule-days .chip.on { background: var(--pill-press); color: var(--fg); font-weight: var(--fw-medium); }
+.rule-form label.rule-budget { display: flex; align-items: center; gap: var(--space-1-5); font-weight: var(--fw-regular); }
+.rule-budget .num { color: var(--muted); }
+.rule-budget .field { width: 88px; --field-h: var(--ctl-md); }
+
+/* 任务（components/tasks.js，3f）：「任务」组里一个任务一行，点开是同一块里的详情（和规则一样）；结束了的收在最后一行
+   「已结束 3」里，点开才列出来。详情里每次运行是一行折叠的处理过程，不画分隔线、不再铺底 */
+.task-row .dot { flex: none; }
+.task-row > .text { flex: none; }
+.task-ended { width: 100%; text-align: left; }
+.task-ended .name { color: var(--muted); font-weight: var(--fw-regular); }
+.task-ended .chev { flex: none; color: var(--muted); transition: transform var(--t-fast); }
+.task-ended.open .chev { transform: rotate(90deg); }
+.row-edit .task-detail { margin-top: 0; }
+.row-edit .task-detail .act-list, .need-detail .task-detail .act-list { background: none; padding: 0; margin-bottom: 0; }
+/* 导出是下载链接，长得和文字按钮一样 */
+a.text { display: inline-flex; align-items: center; text-decoration: none; }
+
+.panel-scrim { display: none; }
+/* narrow window: the panel floats over the chat as a glass drawer over a scrim */
+@media (max-width: 1180px) {
+  .app.with-panel { --panel-track: 0px; }
+  .app > .panel {
+    position: fixed; z-index: var(--z-drawer); top: var(--pane-gap); right: var(--pane-gap); bottom: var(--pane-gap); margin: 0;
+    background: var(--glass-pop); backdrop-filter: var(--glass-filter-lg); box-shadow: var(--shadow-pop);
+    animation: slide-in var(--dur-moderate) var(--ease-out);
+  }
+  .app > .panel.leaving { animation: slide-out var(--dur-base) var(--ease-in) forwards; }
+  .app > .split-panel { display: none; }   /* 抽屉浮在对话上，宽度不用调 */
+  /* 带工作台的抽屉：盖在对话上，不用给主区留地方，按窗口的 --work-w-cap 给宽一些（Bot 界面放得下"列表 | 正文"），最多铺满窗口 */
+  .app.panel-wide { --panel-col: min(100vw - var(--pane-gap), max(var(--work-w-min), var(--work-w-cap))); }
+  .panel-scrim {
+    display: block; position: fixed; z-index: calc(var(--z-drawer) - 1); inset: 0;
+    background: var(--scrim-soft); animation: fade-in var(--dur-base) var(--ease-out);
+  }
+  .panel-scrim.leaving { animation: fade-out var(--dur-base) var(--ease-in) forwards; pointer-events: none; }
+  /* Windows：抽屉贴住窗口的右上角（同上面的信息面板），主区在它底下也一直在角上，开合时不动 */
+  :root.win-app .app { --main-corner: 1; }
+  :root.win-app .app > .panel { top: 0; right: 0; }
+}
+@media (max-width: 900px) {
+  :root { --side-w: 240px; }
+}
+
+/* 展开工作台：保留对话与 iframe 的挂载和状态，内容占满窗口；退出后恢复原先列宽。 */
+.app.panel-expanded { grid-template-columns: minmax(0, 1fr); transition: none; }
+.app.panel-expanded > :is(.side, .side-rail, .main, .splitter, .panel-scrim) { display: none; }
+.app.panel-expanded > .panel { grid-area: 1 / 1; position: relative; inset: auto; width: auto; margin: var(--pane-gap); animation: none; }
+.work-expand { flex: none; white-space: nowrap; }
+:root.mac-app .app.panel-expanded .panel-head { padding-left: calc(var(--space-16) + var(--space-6)); }
+
+/* 代理的 PowerShell（components/pwsh-hint.js）：一条 .notice（淡底 + 图标 + 字，不描边）——正在安装（转圈 + 进度）、装好了、
+   没装上、起不来已换掉、建议安装；文字之下可以多一行等宽的安装命令（就是一行字，不再套底）和一排操作。对话空状态与设置 → 常规共用 */
+.notice.pwsh-hint { align-items: flex-start; padding: var(--space-3) var(--space-3) var(--space-3) var(--group-pad); text-align: left; }
+.notice.pwsh-hint > .ic, .notice.pwsh-hint > .spinner { margin-top: 3px; }   /* 微调：图标对齐第一行文字（14px 图标 / 约 20px 行高） */
+.notice.pwsh-hint > .spinner { color: var(--notice-ic); }
+.pwsh-body { flex: 1; min-width: 0; display: grid; gap: var(--space-2); }
+.pwsh-body b { display: block; margin-bottom: var(--space-0-5); font-weight: var(--fw-semibold); }
+.pwsh-cmd { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.pwsh-cmd .t-meta, .pwsh-cmd .copy { flex: none; }
+.pwsh-cmd code { min-width: 0; font-family: var(--code); font-size: var(--fs-xs); color: var(--fg); user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.pwsh-cmd .copy { margin-left: calc(-1 * var(--space-1)); }
+.pwsh-actions { display: flex; align-items: center; gap: var(--ctl-gap); flex-wrap: wrap; }
+.chat-empty .pwsh-hint { width: min(100%, 560px); margin-top: var(--space-4); }
+.set-body > .pwsh-hint { margin-top: var(--space-6); }
+.set-body > .pwsh-hint + .list { margin-top: var(--space-3); }
+}
+
+@layer app {
+/* 左下账户区：头像 + 昵称和菜单入口；余额与 Bot 额度在设置 › 模型中的 Modelflare 账户区 顶部展示。
+   没登录 Modelflare 时账户行上面是"登录 Modelflare" */
+.account-stack { width: 100%; min-width: 0; display: grid; gap: var(--side-row-gap); }
+.account-row { display: flex; align-items: center; gap: var(--bar-gap); min-width: 0; }
+.account-row .account { flex: 1; min-width: 0; }
+/* 有新版本时才出现，和账户行同一条中线；下载中保留原位，避免侧栏内容跳动。 */
+.side-update {
+  --ib-size: var(--ctl-md); --ib-fg: var(--on-primary); --ib-fg-hover: var(--on-primary);
+  --ib-bg-hover: var(--primary-hover); --ib-bg-press: var(--primary-press);
+  margin-right: var(--side-row-px); background: var(--primary);
+}
+.side-update[aria-busy="true"] { opacity: 1; }
+.account .account-dot { flex: none; margin-inline-start: auto; }
+/* 账户菜单图标槽：保持文字起点一致，图标本身不参与换行。 */
+.menu-icon { flex: none; display: grid; place-items: center; width: var(--ctl-sm); height: var(--ctl-sm); border-radius: var(--r-mark); background: var(--pill); color: var(--fg-2); transition: background var(--t-fast), color var(--t-fast); }
+.account-login { display: grid; gap: 0; min-width: 0; padding: var(--space-2) var(--side-row-px); text-align: left; border-radius: var(--r-row); background: var(--side-hover); color: var(--fg); }
+.account-login:hover { background: var(--side-active); }
+.account-login-title { font-size: var(--fs-sm); font-weight: var(--fw-medium); }
+.account-login .hint { font-size: var(--fs-xs); color: var(--muted); }
+.account-menu-head { flex: none; display: flex; align-items: center; gap: var(--space-2-5); margin: var(--pop-pad) var(--pop-pad) 0; padding: var(--space-2) var(--item-px); border-radius: calc(var(--pop-r) - var(--pop-pad)); background: var(--well); }
+.account-menu-avatar { --user-avatar-size: var(--ctl-lg); font-size: var(--fs-lg); }
+.account-menu-identity { display: grid; gap: var(--space-0-5); min-width: 0; }
+.account-menu-identity .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); font-weight: var(--fw-medium); }
+.account-menu-identity .hint { margin: 0; font-size: var(--fs-xs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu { display: grid; padding: var(--pop-pad); overflow-y: auto; min-height: 0; }
+.account-menu > a, .account-menu > button { display: flex; align-items: center; gap: var(--space-2-5); min-height: var(--ctl-lg); padding: var(--space-1) var(--item-px); text-align: left; border-radius: calc(var(--pop-r) - var(--pop-pad)); color: var(--fg); font-size: var(--fs-sm); line-height: var(--lh-snug); text-decoration: none; transition: background var(--t-fast), color var(--t-fast); }
+/* Profile 菜单使用图标本身的尺寸，不加底色块；交互状态只高亮整行。 */
+.account-menu .menu-icon { width: auto; height: auto; border-radius: 0; background: none; transition: color var(--t-fast); }
+/* 长译文只在文字列折行，图标和尾部的快捷键 / 提醒点保持对齐。 */
+.account-menu .menu-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.account-menu .menu-trail { color: var(--muted); }
+.account-menu kbd { margin-inline-start: auto; }   /* 外观见 base/reset.css 的 kbd */
+.account-menu > :is(a, button):is(:hover, :focus-visible):not(:disabled) { background: var(--sel); }
+.account-menu > :is(a, button):active:not(:disabled) { background: var(--sel-press); }
+.account-menu > :is(a, button):is(:hover, :focus-visible):not(:disabled) .menu-icon { color: var(--fg); }
+.account-menu > button:disabled { opacity: var(--o-disabled); }
+.account-menu hr { border: 0; height: var(--space-1-5); margin: 0; }   /* 分组之间留一段空，不画线（和菜单的 li.sep 一样） */
+.account-menu .danger { color: var(--red); }
+.account-menu .danger .menu-icon { color: var(--red); }
+/* 账号菜单里的社群一行（components/community.js）：和上面的行同样的高度、内边距；整行不是菜单项，右边一排品牌小圆钮才是 */
+.account-community { display: flex; align-items: center; gap: var(--space-2-5); min-height: var(--ctl-lg); padding: var(--space-1) var(--item-px); color: var(--fg); font-size: var(--fs-sm); line-height: var(--lh-snug); }
+.account-community .community-links { margin-inline-start: auto; margin-inline-end: calc(-1 * var(--space-1)); }
+
+/* 社群链接（components/community.js）：品牌标志平时跟着文字颜色，指到 / 聚焦时换成品牌色 --brand，小圆钮再透一点品牌色的底 */
+.brand-ic { flex: none; display: block; width: calc(var(--ic-sm) * 1px); height: calc(var(--ic-sm) * 1px); transition: color var(--t-fast); }
+.community-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.community-icon { display: grid; place-items: center; width: var(--ctl-sm); height: var(--ctl-sm); border-radius: 50%; color: var(--fg-2); text-decoration: none; transition: background var(--t-fast), color var(--t-fast); }
+.community-icon:is(:hover, :focus-visible) { color: var(--brand); background: color-mix(in srgb, var(--brand) 14%, transparent); }
+.community-btn { gap: var(--space-1-5); text-decoration: none; }
+.community-btn:is(:hover, :focus-visible) .brand-ic { color: var(--brand); }
+.account-menu > .danger:is(:hover, :focus-visible):not(:disabled) { background: var(--red-soft); }
+.account-menu > .danger:is(:hover, :focus-visible):not(:disabled) .menu-icon { color: var(--red); }
+/* 切换 Key 后的提示（第 19 项）：主内容顶部一行，只有关闭按钮 */
+.key-change-note { flex: none; padding: var(--pane-gap) var(--pane-px) 0; }
+}
+
+@layer app {
+.account-row { gap: 0; border-radius: var(--r-row); background: transparent; transition: background var(--t-fast); }
+.account-row:hover { background: var(--side-hover); }
+.account-row:active, .account-row.on { background: var(--side-active); }
+.account-row:has(:focus-visible) { box-shadow: var(--ring); }
+.account-row .account:focus-visible { box-shadow: none; }
+.account:hover .me, .account:active .me, .account.on .me { filter: none; }
+.user-avatar { overflow: hidden; }
+.user-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.account-name-skeleton { display: block; width: 60%; height: 1em; border-radius: var(--r-mark); background: var(--well); }
+.account-login { display: flex; align-items: center; gap: var(--space-2-5); min-height: var(--ctl-2xl); width: 100%; background: transparent; }
+.account-login:hover { background: var(--side-hover); }
+.account-login:active { background: var(--side-active); }
+.account-login-icon { display: grid; place-items: center; width: var(--ctl-md); height: var(--ctl-md); border-radius: 50%; background: var(--pill); flex: none; }
+.account-login-copy { display: grid; flex: 1; min-width: 0; text-align: left; }
+.account-login-copy > .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+.account-login.waiting, .account-login.waiting:hover, .account-login.waiting:active { background: transparent; }
+.account-login .login-links { justify-content: flex-start; gap: var(--space-1); font-size: var(--fs-2xs); }
+.account-login .login-links > * + *::before { content: "·"; margin-right: var(--space-1); color: var(--muted); }
+.account-login .login-links .text:hover { text-decoration: underline; color: var(--fg); }
+}
+
+@layer app {
+  .account-identity { --focus-offset: -2px; display: flex; align-items: center; gap: var(--space-2-5); flex: 1; min-width: 0; height: 100%; text-align: start; border-radius: var(--r-item); }
+  .account .who.connecting { color: var(--muted); font-weight: var(--fw-regular); }
+  .user-avatar.loading { background: var(--well); box-shadow: none; }
+  .account .account-retry { --ib-size: var(--ctl-xs); --ib-fg: var(--amber); margin-inline: calc(-1 * var(--space-1)); }
+  .account-menu-toggle { --focus-offset: -2px; display: grid; place-items: center; width: var(--ctl-xs); height: var(--ctl-md); flex: none; margin-inline: calc(-1 * var(--space-1)); border-radius: var(--r-ctl); }
+  .side-update-wrap { position: relative; flex: none; }
+  .side-update[aria-disabled="true"] { opacity: var(--o-disabled); }
+  .side-update[aria-busy="true"] { opacity: 1; }
+  .update-reason-pop { background: var(--fg); color: var(--surface); border-radius: var(--r-tile-sm); }
+  .update-busy-hint { padding: var(--space-2) var(--space-3); font-size: var(--fs-xs); line-height: var(--lh-normal); }
+  .update-disabled-reason { display: block; margin-top: var(--space-0-5); font-size: var(--fs-2xs); color: var(--amber); }
+  .account-menu > button:disabled:has(.update-disabled-reason) { opacity: 1; color: var(--muted); }
+}

@@ -1,0 +1,115 @@
+{
+  "id": "us-stock-research",
+  "version": "1.0.3",
+  "minAppVersion": "0.1.33",
+  "name": {
+    "zh-CN": "美股研报",
+    "en": "US Stock Research",
+    "ja": "米国株リサーチ",
+    "ko": "미국 주식 리서치",
+    "ru": "Анализ акций США",
+    "es": "Acciones de EE. UU.",
+    "pt": "Ações dos EUA",
+    "tr": "ABD hisse araştırması"
+  },
+  "summary": {
+    "zh-CN": "查阅美股财报和申报文件，写出数据可追溯的研究报告。",
+    "en": "Research US-listed companies from SEC filings, with every number traceable.",
+    "ja": "米国上場企業の決算と SEC 提出書類を調べ、数字の出典をたどれるレポートを作成します。",
+    "ko": "미국 상장사의 재무제표와 SEC 공시를 조사해 수치를 추적할 수 있는 보고서를 작성합니다.",
+    "ru": "Изучает компании США по документам SEC, каждое число в отчёте можно проверить.",
+    "es": "Analiza empresas de EE. UU. con documentos de la SEC; cada cifra es rastreable.",
+    "pt": "Pesquisa empresas dos EUA nos documentos da SEC, com cada número rastreável.",
+    "tr": "SEC belgelerinden ABD şirketlerini araştırır; her rakam izlenebilir."
+  },
+  "about": {
+    "zh-CN": [
+      "用 SEC EDGAR 的财报和申报文件研究美国上市公司：列计划、取数、自检、写报告",
+      "取数记录和原始数据都留在你的工作区；没有股价、PE 和筛选器",
+      "研究流程灵感来自开源项目 Dexter，不含其代码，也无关联。仅供参考，不构成投资建议"
+    ],
+    "en": [
+      "Researches US-listed companies from SEC EDGAR filings: plans, fetches, checks, then writes a report",
+      "Fetch logs and raw data stay in your workspace. It has no prices, PE ratios or stock screener",
+      "Inspired by the open-source Dexter project, with none of its code and no affiliation. Not investment advice"
+    ],
+    "ja": [
+      "SEC EDGAR の決算と提出書類で米国上場企業を調べます。計画、取得、検証の順に進め、レポートを書きます",
+      "取得記録と元データはワークスペースに残ります。株価、PER、銘柄スクリーナーはありません",
+      "調査の流れはオープンソースの Dexter を参考にしていますが、コードは含まず関係もありません。投資助言ではありません"
+    ],
+    "ko": [
+      "SEC EDGAR의 재무제표와 공시로 미국 상장사를 조사합니다. 계획, 수집, 검증을 거쳐 보고서를 씁니다",
+      "수집 기록과 원본 데이터는 작업 공간에 남습니다. 주가, PER, 종목 스크리너는 없습니다",
+      "조사 흐름은 오픈소스 Dexter에서 착안했지만 코드는 포함하지 않으며 관련도 없습니다. 투자 조언이 아닙니다"
+    ],
+    "ru": [
+      "Изучает компании США по отчётности в SEC EDGAR: составляет план, собирает данные, проверяет и пишет отчёт",
+      "Журнал запросов и исходные данные остаются в рабочей папке. Котировок, P/E и скринера акций нет",
+      "Процесс вдохновлён открытым проектом Dexter, но его кода здесь нет и связи с ним нет. Это не инвестиционная рекомендация"
+    ],
+    "es": [
+      "Investiga empresas que cotizan en EE. UU. con los documentos de SEC EDGAR: planifica, obtiene los datos, los verifica y luego escribe un informe",
+      "Los registros de consultas y los datos originales se quedan en tu espacio de trabajo. No tiene cotizaciones, ratios P/E ni filtro de acciones",
+      "Inspirado en el proyecto de código abierto Dexter, sin usar su código ni tener relación con él. No es asesoramiento de inversión"
+    ],
+    "pt": [
+      "Pesquisa empresas listadas nos EUA a partir dos documentos no SEC EDGAR: planeja, coleta, confere e depois escreve um relatório",
+      "Os registros de coleta e os dados originais ficam no seu espaço de trabalho. Não tem cotações, índices P/L nem filtro de ações",
+      "Inspirado no projeto de código aberto Dexter, sem nenhum código dele e sem vínculo com ele. Não é recomendação de investimento"
+    ],
+    "tr": [
+      "SEC EDGAR belgelerinden ABD'de işlem gören şirketleri araştırır: planlar, veri alır, kontrol eder, sonra rapor yazar",
+      "Alım kayıtları ve ham veriler çalışma alanında kalır. Fiyat, F/K oranı veya hisse tarayıcısı yoktur",
+      "Açık kaynak Dexter projesinden esinlenir; onun kodu yoktur ve bağı yoktur. Yatırım tavsiyesi değildir"
+    ]
+  },
+  "avatar": "ticker",
+  "permissions": [
+    "workspace-write",
+    "network"
+  ],
+  "starters": {
+    "zh-CN": [
+      "用一段话介绍苹果公司的主要业务，再列出读它年报时值得关注的三个问题。只做入门概览，不取财务数据、不做估值。",
+      "研究英伟达近五年的收入和毛利率趋势，生成报告",
+      "对比微软和 Alphabet 近三年的收入和营业利润率"
+    ],
+    "en": [
+      "Introduce Apple’s main businesses in one paragraph and list three questions to consider when reading its annual report. Intro only, no financial data or valuation.",
+      "Research NVIDIA's revenue and gross margin trends over five years into a report",
+      "Compare Microsoft and Alphabet on revenue and operating margin over three years"
+    ],
+    "ja": [
+      "Apple の主な事業を1段落で紹介し、年次報告書を読む際の質問を3つ挙げて。入門概要のみ、財務データ取得や評価は不要。",
+      "NVIDIA の過去 5 年の売上と粗利率の推移を調べてレポートにして",
+      "Microsoft と Alphabet の過去 3 年の売上と営業利益率を比較して"
+    ],
+    "ko": [
+      "Apple의 주요 사업을 한 문단으로 소개하고 연차보고서를 읽을 때 살펴볼 질문 3개를 써 주세요. 재무 데이터 수집이나 가치 평가는 하지 마세요.",
+      "NVIDIA의 최근 5년 매출과 매출총이익률 추이를 조사해 보고서로 만들어 줘",
+      "Microsoft와 Alphabet의 최근 3년 매출과 영업이익률을 비교해 줘"
+    ],
+    "ru": [
+      "В одном абзаце представь основные направления Apple и три вопроса для чтения годового отчёта. Без финансовых данных и оценки стоимости.",
+      "Изучи динамику выручки и валовой маржи NVIDIA за пять лет и подготовь отчёт",
+      "Сравни выручку и операционную маржу Microsoft и Alphabet за три года"
+    ],
+    "es": [
+      "Presenta los negocios de Apple en un párrafo y tres preguntas para leer su informe anual. Solo introducción, sin datos financieros ni valoración.",
+      "Analiza la evolución de los ingresos y el margen bruto de NVIDIA en cinco años y haz un informe",
+      "Compara los ingresos y el margen operativo de Microsoft y Alphabet en los últimos tres años"
+    ],
+    "pt": [
+      "Apresente os negócios da Apple em um parágrafo e três perguntas para ler o relatório anual. Só introdução, sem dados financeiros ou avaliação.",
+      "Pesquise a evolução da receita e da margem bruta da NVIDIA em cinco anos e faça um relatório",
+      "Compare a receita e a margem operacional da Microsoft e da Alphabet em três anos"
+    ],
+    "tr": [
+      "Apple ana işlerini bir paragrafta anlat ve yıllık raporu okurken düşünülecek üç soru listele. Yalnızca giriş; finansal veri veya değerleme yok.",
+      "NVIDIA gelirini ve brüt kâr marjını beş yıl için araştırıp bir rapor yaz",
+      "Microsoft ile Alphabet gelirini ve faaliyet marjını üç yıl için karşılaştır"
+    ]
+  },
+  "skills": []
+}

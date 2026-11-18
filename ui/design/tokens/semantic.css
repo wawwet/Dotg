@@ -1,0 +1,454 @@
+/* L2 · 语义 token：按用途命名，按主题取值。组件和页面只用这一层的颜色。
+   中性灰、圆角与动效改编自 yetone/magpie internal/gui/assets/app.css（MIT，© 2026 yetone）。
+   中性色按主题逐个精调，直接写在这里，不经过原始色板。
+
+   层次（见 README「容器与层次」，参考 Codex、Grok）：窗口底色和侧栏是同一个平面；主区和信息面板是白 / 浅一档的面板，
+   只靠底色和窗口分开，不画边；内容里的组靠底色深一级。投影只给真正浮在内容上的东西，而且很淡。
+   填充、悬停都是半透明的一层，放在哪种底上都对。
+
+   容器（见 README「容器与层次」）：内容里的一组东西靠底色深一级（--well）和间距成组，不画描边、不加投影，
+   也不在一组里面再套一组；组里的行靠间距分开，不画分隔线。输入框也是一块填充（--fill-field），不描边，
+   聚焦时一圈淡光晕（--ring）。界面里的线只剩：浮在内容上的玻璃的边（--glass-edge）、表格表头下沿、正文的 hr 和引文记号。
+
+   主题可以局部生效：任何元素加 data-theme="light|dark"，它的子树就换一套取值。
+   <html data-theme> 总是解析后的值，由 index.html 在首帧前设置、lib/theme.js 保持同步。 */
+:root, [data-theme="light"] {
+  color-scheme: light;
+
+  /* —— 环境：窗口底色是一层纯色的中性灰，不放光晕、不随机器人变色 —— */
+  --bg: #f5f5f6;              /* 窗口底色、引导页 */
+
+  /* —— 材质：页面保持实色，半透明只给浮件；下拉菜单用更通透的毛玻璃 —— */
+  --surface: #ffffff;                        /* 主区：对话、设置 */
+  --surface-solid: #ffffff;                  /* 主区上需要实色的地方 */
+  --glass-side: transparent;                 /* 侧栏：直接是窗口底色，和窗口是同一个平面 */
+  --glass-chrome: rgba(255, 255, 255, .88);  /* 盖在滚动内容上的顶栏 */
+  --glass-float: rgba(255, 255, 255, .94);   /* 输入框、回到底部 */
+  --glass-panel: #ffffff;                    /* 信息面板：和主区同一层 */
+  --glass-pop: rgba(255, 255, 255, .97);     /* 菜单、命令面板、提示 */
+  --glass-menu: rgba(255, 255, 255, .76);   /* 下拉浮层：模糊后的底色透出一点，不降低文字透明度 */
+  --glass-menu-sheen: rgba(255, 255, 255, .3);
+  --glass-menu-edge: rgba(255, 255, 255, .72);
+  --settings-canvas: linear-gradient(135deg, #e7ebef, var(--bg) 55%, #edf0f3);
+  --glass-settings: rgba(255, 255, 255, .68);
+  --glass-settings-sheen: rgba(255, 255, 255, .3);
+  --glass-settings-edge: rgba(255, 255, 255, .64);
+  --glass-sheet: #ffffff;                    /* 对话框 */
+  --glass-edge: rgba(0, 0, 0, .08);          /* 细线：面板和浮层的边 */
+
+  /* —— 表面：分组的底色与静默填充。填充都是半透明的一层 —— */
+  --card: #ffffff;            /* 实色面：聚焦的侧栏搜索框、样例页的演示区 */
+  --well: rgba(0, 0, 0, .04);         /* 内容里的一组（只有这一层）：设置分组、对话里的卡片、代码块、行内提示、文件、模板卡 */
+  --well-hover: rgba(0, 0, 0, .06);   /* 可点的一组：悬停 */
+  --well-press: rgba(0, 0, 0, .08);   /* 可点的一组：按下 */
+  --pill: rgba(0, 0, 0, .045);    /* 次级按钮、标签、静默填充；也是控件的悬停层 */
+  --pill-hover: rgba(0, 0, 0, .075);
+  --pill-press: rgba(0, 0, 0, .1);
+  --seg-track: rgba(0, 0, 0, .055);
+  --seg-thumb-bg: var(--white);
+  --side-hover: rgba(0, 0, 0, .04);         /* 侧栏行：悬停一层淡灰 */
+  --side-press: rgba(0, 0, 0, .07);
+  --side-active: rgba(0, 0, 0, .065);       /* 选中：同一种灰深一级，没有投影、不浮起 */
+  --side-solid: #f5f5f6;      /* 侧栏的实色：压在侧栏头像上的状态点要挖一圈和底一样的缺口 */
+  --side-solid-on: #e5e5e6;   /* 选中的行上的实色 */
+  --bubble-user: rgba(0, 0, 0, .05);        /* 用户消息气泡；机器人回复不加气泡 */
+  --bubble-ai: rgba(0, 0, 0, .035);         /* 信息面板里的会话记录等次要气泡 */
+  --qr-bg: var(--white);      /* 二维码在任何主题下都要白底 */
+  --scrim: rgba(0, 0, 0, .2);
+  --scrim-soft: rgba(0, 0, 0, .1);
+  --scroll-thumb: rgba(0, 0, 0, .16);
+  --scroll-thumb-hover: rgba(0, 0, 0, .3);
+
+  /* —— 线 —— */
+  --line: rgba(0, 0, 0, .1);          /* 表格表头的下沿、正文里的分隔线 hr */
+  --line-2: rgba(0, 0, 0, .06);       /* 行与行之间的细线：列表行、表格行、菜单里的分隔 */
+  --line-strong: rgba(0, 0, 0, .18);  /* 聚焦时的边：对话输入框、侧栏搜索框 */
+  --split-line: rgba(0, 0, 0, .2);    /* 分隔条：指针停住时空隙中间亮起的细线（拖动、键盘焦点时换成 --accent） */
+  --ctl-edge: rgba(0, 0, 0, .44);     /* 需要明确轮廓的小件（主题缩略图悬停）；输入框不再用它描边 */
+  --ctl-edge-hover: rgba(0, 0, 0, .6);
+  --fill-field: rgba(0, 0, 0, .045);       /* 输入框的填充：半透明，放在主区、对话框、--well 上都认得出 */
+  --fill-field-hover: rgba(0, 0, 0, .07);
+
+  /* —— 文字 —— */
+  --fg: #1a1a1a;
+  --fg-2: #4d4d4d;
+  --muted: #6b6b6b;          /* 玻璃上的次要文字，侧栏最浅处约 4:1 */
+  --faint: #b3b3b3;
+  --ctl-fg: #5e5e5e;          /* 静默控件上的图标与文字 */
+  --placeholder: #949494;
+
+  /* —— 品牌：常规操作用中性的墨色 / 近白；模型档位滑块用品牌渐变（用法见 README「品牌色」） —— */
+  --primary: #1a1a1a;        /* 主按钮、打开的开关：浅色下是墨色 */
+  --primary-hover: color-mix(in srgb, #1a1a1a 92%, var(--white));
+  --primary-press: color-mix(in srgb, #1a1a1a 86%, var(--white));
+  --on-primary: var(--white);
+  --send-bg: #1a1a1a;        /* 发送 / 停止：墨色圆钮 + 黄绿箭头（墨色上的一点光） */
+  --send-fg: var(--lime-500);
+  --accent: #1a1a1a;         /* 焦点描边、勾选、链接 */
+  --signal: var(--blue-500); /* "有新东西 / 等你处理"的蓝点：侧栏待处理、上新、未读、回到底部。侧栏不用数字标签，只用这个点 */
+  --brand: var(--lime-500);  /* 品牌填充：应用标志、模型档位滑块 */
+  --on-brand: var(--olive-950);
+  --app-logo-bg: var(--white); /* 第三方应用标志的固定浅色衬底，深色主题也保留官方原色 */
+  --brand-line: color-mix(in srgb, var(--olive-500) 35%, transparent);
+  --accent-soft: rgba(0, 0, 0, .1);   /* 焦点光晕：中性 */
+  --mark: rgba(0, 0, 0, .12);         /* 选中文字、定位闪烁：中性 */
+  --on-mark: var(--fg);
+  --sel: rgba(0, 0, 0, .055);         /* 菜单、命令面板的当前项（悬停或键盘） */
+  --sel-press: rgba(0, 0, 0, .09);
+  --switch-off: rgba(0, 0, 0, .13);
+  --switch-off-hover: rgba(0, 0, 0, .19);
+  --switch-knob: var(--white);
+  --switch-knob-on: var(--white);
+
+  /* —— 状态 —— */
+  /* 数据系列：与操作/成功失败状态分开；同一指标在图表和数字卡中用同一种色。 */
+  --chart-1: #2563eb;
+  --chart-2: #0f766e;
+  --chart-3: #7c3aed;
+  --chart-4: #b45309;
+  --green: var(--green-600);
+  --green-soft: var(--green-50);
+  --red: var(--red-600);
+  --red-soft: var(--red-50);
+  --on-danger: var(--white);
+  --amber: var(--amber-700);
+  --amber-soft: var(--amber-50);
+  --red-wash: color-mix(in srgb, var(--red-600) 8%, transparent);     /* 出错的提示行：只铺一层淡红，字用 --fg，图标用 --red */
+  --amber-wash: color-mix(in srgb, var(--amber-700) 8%, transparent); /* 需要注意的提示行 */
+
+  /* —— 代码着色（右侧预览的代码视图、Markdown 代码块）与图片的透明底 —— */
+  --syn-keyword: #8250df;
+  --syn-string: #1a7f37;
+  --syn-number: #953800;
+  --syn-comment: #6e7781;
+  --syn-title: #0550ae;
+  --syn-tag: #cf222e;
+  --syn-attr: #953800;
+  --checker-a: #f4f4f5;
+  --checker-b: #e4e4e7;
+
+  /* —— 投影：只有浮在内容上的东西才有，而且很淡。窗口、面板、组、选中项都没有（见 README「容器与层次」） —— */
+  --drop-float: 0 1px 3px rgba(0, 0, 0, .05);     /* 常驻的浮件：输入框、回到底部、提示胶囊 */
+  --drop-pop: 0 4px 16px rgba(0, 0, 0, .08);      /* 临时弹出：菜单、引导卡片、抽屉 */
+  --drop-modal: 0 12px 40px rgba(0, 0, 0, .14);   /* 模态：对话框、命令面板 */
+  --seg-edge: 0 1px 2px rgba(0, 0, 0, .1);        /* 分段 thumb、开关圆钮：白色小件放在灰底上要一点点影子 */
+
+  /* —— 机器人头像：角色颜色在 primitives 的 --bot-*，这里只给随主题变的光晕和影子 —— */
+  --avatar-aura: 30%;         /* 工作中头像背后的辉光（角色辉光色的混合比例） */
+  --avatar-shadow: rgba(0, 0, 0, .16);  /* 大头像脚下的影子 */
+
+  /* —— 用户头像：沿用 Modelflare 的 12 色色板和前景；名称决定渐变的起止色 —— */
+  --user-avatar-fg: #04080a;
+  --user-avatar-tone-1: hsl(6 92% 66%);
+  --user-avatar-tone-2: hsl(24 96% 64%);
+  --user-avatar-tone-3: hsl(43 96% 61%);
+  --user-avatar-tone-4: hsl(78 82% 62%);
+  --user-avatar-tone-5: hsl(137 74% 61%);
+  --user-avatar-tone-6: hsl(166 76% 60%);
+  --user-avatar-tone-7: hsl(188 82% 60%);
+  --user-avatar-tone-8: hsl(208 94% 66%);
+  --user-avatar-tone-9: hsl(230 92% 69%);
+  --user-avatar-tone-10: hsl(257 86% 69%);
+  --user-avatar-tone-11: hsl(286 82% 67%);
+  --user-avatar-tone-12: hsl(330 90% 67%);
+
+  /* —— 技能库作者的首字母头像（「应用与技能」› 技能）：白字彩色底，按作者固定一种；8 种互相分得开的沉稳色，白字对比够 —— */
+  --skill-avatar-fg: #ffffff;
+  --skill-tone-1: #5b6f8f;
+  --skill-tone-2: #6a8160;
+  --skill-tone-3: #8a6474;
+  --skill-tone-4: #4c7d7e;
+  --skill-tone-5: #8a7140;
+  --skill-tone-6: #6d5f91;
+  --skill-tone-7: #93604b;
+  --skill-tone-8: #5f7449;
+
+}
+/* 由其他语义 token 推导的值：每个主题作用域都要重新计算，否则子树会继承外层主题算好的结果 */
+:root, [data-theme] {
+  --code-bg: color-mix(in srgb, var(--fg) 7%, transparent);
+  --ring: 0 0 0 2px var(--accent-soft);   /* 焦点光晕，配合 accent 色描边 */
+  --ring-danger: 0 0 0 2px color-mix(in srgb, var(--red) 18%, transparent);
+  --shadow-pane: none;                                                           /* 面板：靠底色和窗口分开，不画边 */
+  --shadow-float: 0 0 0 var(--hairline) var(--glass-edge), var(--drop-float);   /* 常驻的浮件 */
+  --shadow-pop: 0 0 0 var(--hairline) var(--glass-edge), var(--drop-pop);       /* 临时弹出 */
+  --shadow-menu: inset 0 0 0 var(--hairline) var(--glass-menu-edge), var(--shadow-pop); /* 下拉玻璃的内沿高光和外部柔影 */
+  --shadow-modal: 0 0 0 var(--hairline) var(--glass-edge), var(--drop-modal);   /* 模态 */
+}
+/* 间距角色：按用途命名，取值都来自 primitives.css 的 --space-*，与主题无关（见 README「间距」「内边距」）。
+   一个角色只用一个值，兄弟表面靠它们对齐：侧栏顶部、对话顶栏、信息面板顶栏在同一条中线上；
+   侧栏的行、搜索框、账户落在同一条竖线上；对话列、输入框、设置页、新建页共用同一个居中列的边距。 */
+:root {
+  /* —— 窗口：浮起的面板与它们的顶栏 —— */
+  --pane-gap: var(--space-2);       /* 主区、信息面板与窗口边缘的间隙；弹出层离窗口边缘也是这么远 */
+  --pane-px: var(--space-5);        /* 面板里内容的左右边距：信息面板的标题与行文字、对话顶栏的头像 */
+  --ib-inset: calc((var(--ctl-md) - var(--ic-md) * 1px) / 2);   /* 顶栏图标按钮（--ctl-md）里 16 的图标离按钮边的距离：32 − 16 = 四周各 8 */
+  --head-px: calc(var(--pane-px) - var(--ib-inset));   /* 顶栏到首尾按钮；加上按钮自带的 --ib-inset，里面的头像、图标正好落在 --pane-px */
+  --bar-gap: var(--space-1);        /* 一排图标按钮之间：顶栏、输入框工具栏、消息操作 */
+
+  /* —— 侧栏：行、搜索框、顶部按钮、账户都离侧栏边缘 --side-inset —— */
+  --side-inset: var(--pane-gap);    /* 和面板间隙一样：侧栏的行与主区之间也是这么宽 */
+  --side-row-px: var(--pane-item-px); /* 行的左右内边距：头像、导航图标、搜索图标、返回箭头落在同一条竖线上（--side-inset + 12 = 20） */
+  --side-row-gap: var(--space-0-5); /* 相邻两行 */
+
+  /* —— 页面：居中的内容列（对话列、输入框、设置页、新建页、引导页） —— */
+  --page-gutter: var(--space-8);    /* 内容列两侧至少留这么多；窗口窄于 1000px 时 20 */
+  --page-top: var(--space-12);      /* 设置页标题、新建页、引导页离上沿 */
+  --page-bottom: var(--space-16);   /* 滚到底时下面留的空 */
+  --section-gap: var(--space-10);   /* 页面里两个分组之间（分组标题的上方）：分组之间留足空，靠留白而不是线分开 */
+  --section-gap-sm: var(--space-6); /* 窄面板里两个分组之间：信息面板、默认的 .list-head */
+  --heading-gap: var(--space-3);    /* 页面分组标题到它下面的内容 */
+  --title-gap: var(--space-6);      /* 页面大标题到第一组 */
+  --stack-gap: var(--space-3);      /* 卡片、表单、展开编辑区里块与块之间（对话框大一档：16） */
+
+  /* —— 内边距：按"它是第几层容器"取值，越往外层越大；容器的内边距 + 项的内边距 = 内容线 —— */
+  --ctl-px-xs: var(--space-2);      /* 24 高的胶囊左右：完成标记、小徽标。控件的左右约 0.45 × 高，字停在圆头结束的地方 */
+  --ctl-px-sm: var(--space-3);      /* 28 高：小按钮、文字按钮、分段和标签页里的项 */
+  --ctl-px-md: var(--space-3-5);    /* 32 高：默认按钮、下拉、模型胶囊、任务胶囊、提示胶囊 */
+  --ctl-px-lg: var(--space-4);      /* 36 高：建议胶囊、示例胶囊 */
+  --ctl-px-xl: var(--space-5);      /* 40 高：大按钮 */
+  --ctl-trail: var(--space-1);      /* 行尾是下拉箭头那一侧少这么多：12 的箭头自带留白，看起来才和另一侧一样宽 */
+  --list-pad: var(--space-1-5);     /* 一列可悬停的项离容器边：弹出层、命令面板、处理过程、账户菜单 */
+  --item-px: var(--space-2-5);      /* 列表项左右：--list-pad + --item-px = 16，项的文字落在组的内容线上；排在卡片、对话框里时项往外伸出 --item-px，字仍在内容线上 */
+  --group-pad: var(--space-4);      /* 组（--well）的内容线：设置行、代码块、行内提示、文件、待处理；不小于圆角的一半，字不落进弯里 */
+  --pane-item-px: calc(var(--pane-px) - var(--pane-gap));   /* 面板、侧栏、搜索里的行左右：离边 --pane-gap + 12 = --pane-px */
+
+  /* —— 卡片与浮层 —— */
+  --card-pad: var(--space-5);       /* 独立的卡片（比组高一层）：对话里的提问 / 审批卡、引导页卡片、侧栏空状态、模板卡、引导卡片 */
+  --sheet-pad: var(--space-6);      /* 对话框 */
+  --ctl-gap: var(--space-2);        /* 一组按钮之间：对话框、卡片、展开编辑区的操作 */
+  --float-inset: var(--space-4);    /* 提示胶囊、命令面板、对话框离窗口边缘 */
+  --pop-offset: var(--space-2);     /* 弹出层离锚点（ui.js 的 usePopPosition 读它） */
+}
+@media (max-width: 1000px) {
+  :root { --page-gutter: var(--space-5); }
+}
+/* 圆角角色（见 README「形状」）：页面和组件只用这一组，不直接用 primitives 的 --r-xs … --r-full（守卫测试会拦）。
+   形状分四种：圆（50%，只有图标的按钮、头像、点、序号）、胶囊（--r-ctl，带字的控件和标签）、
+   圆角方块（--r-tile*，代表"一种东西"的图标底）、圆角矩形的面（按层级取值，越大越圆）。
+   面里贴着角的东西和面同心：内层圆角 = 外层圆角 − 两者的间距，所以"项""行"的圆角是算出来的，不单独挑。 */
+:root {
+  /* —— 面：按层级，越大越圆 —— */
+  --r-pane: var(--r-3xl);      /* 窗口里的面板（24）：主区、信息面板、对话框、命令面板、搜索弹窗、引导页卡片 */
+  --r-card-lg: var(--r-2xl);   /* 大卡片（20）：一组内容或一块独立的卡——设置分组、提问 / 审批卡、引导清单卡、模板卡、待处理、发现封面、弹出层与菜单 */
+  --r-card: var(--r-xl);       /* 小卡片（16）：内容里的一块东西——代码块、行内提示、文件卡、图片、日志、处理过程、主题缩略图、示例、二维码 */
+  /* —— 面里的东西：同心，算出来 —— */
+  --r-row: calc(var(--r-pane) - var(--pane-gap));       /* 面板、侧栏、搜索弹窗里可点的行（24 − 8 = 16） */
+  --r-item: calc(var(--r-card-lg) - var(--list-pad));   /* 大卡片、弹出层里可悬停的项（20 − 6 = 14）：菜单项、选项、引导步骤、选择列表、选角色 */
+  --r-item-sm: calc(var(--r-card) - var(--list-pad));   /* 小卡片里的项（16 − 6 = 10）：处理过程的步骤、文件卡里的可点区 */
+  /* —— 控件 —— */
+  --r-ctl: var(--r-full);      /* 胶囊：按钮、文字按钮、下拉、分段与标签页、建议 / 示例胶囊、模型胶囊、提示胶囊、计数、开关、侧栏和弹出层的搜索框、细条和圆头的线 */
+  --r-field: var(--r-lg);      /* 输入框（12）：小于最矮的输入框（32）高度的一半，看得出是"可以打字的框"，不和胶囊按钮混 */
+  --r-tile: var(--r-lg);       /* 圆角方块（36–48 见方，12）：模板卡的图标底 */
+  --r-tile-sm: var(--r-sm);    /* 小圆角方块（20–28 见方，8）：提问卡的选项字母、色块 */
+  /* —— 内容 —— */
+  --r-bubble: var(--r-3xl);    /* 消息气泡（24）：对话里的用户消息、会话记录的双方消息；一行时就是胶囊 */
+  --r-composer: var(--r-4xl);  /* 对话输入框（28）：界面里最大的一块圆角，一眼认得出"在这里说话" */
+  --r-mark: var(--r-xs);       /* 文字里的记号（6）：行内代码、搜索高亮、骨架条、图表的柱头、只在键盘焦点时才看得见的文字链接 */
+  /* —— 兼容 —— */
+  --r-well: var(--r-card);     /* 旧名字，只留给目录 Bot 的界面（bots/*/ui）；App 自己不用，按大小选 --r-card / --r-card-lg */
+}
+/* 字体：与主题无关。--font-system / --code-system 是各平台的系统字体；页面和组件只用 --font / --code，
+   它们默认就是系统字体，设置 › 外观可以换成衬线或自定义字体（见下文「用户偏好」）。 */
+:root {
+  --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  --code-system: ui-monospace, "SF Mono", Menlo, Consolas, "Microsoft YaHei UI", monospace;
+  --font-serif: ui-serif, "New York", Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
+  --font: var(--font-system);
+  --code: var(--code-system);
+}
+:root.win {
+  --font-system: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --code-system: "Cascadia Mono", Consolas, "Microsoft YaHei UI", "Microsoft YaHei", monospace;
+}
+
+/* 用户偏好（设置 › 外观）：lib/prefs.js 把偏好解析成 <html> 上的 data-* 属性（首帧前 index.html 先套一遍），
+   这里只把属性翻译成 token，页面和组件不认这些属性。都只挂在 :root 上，和主题作用域无关。
+     data-text       sm | md | lg | xl     字体大小：--fs-* 都乘以 --fs-scale；控件高度、图标和间距不变
+     data-font       system | serif | custom  界面字体；custom 时 prefs.js 在 <html> 上内联 --font（自定义字体 + 系统字体兜底），
+                                           自定义代码字体同样内联 --code
+     data-width      normal | wide | full  对话宽度（--col-w）
+     data-code-wrap  on | off              代码块自动换行（--code-wrap）
+     data-glass      on | off              不是用户设置，只跟随系统的"降低透明度"；off 时材质换成实色（见下一段）
+     data-motion     full | reduce | off   动画（tokens/motion.css） */
+:root {
+  --fs-scale: 1;
+  --code-wrap: pre;   /* 代码块的 white-space */
+}
+:root[data-text="sm"] { --fs-scale: .92; }
+:root[data-text="lg"] { --fs-scale: 1.1; }
+:root[data-text="xl"] { --fs-scale: 1.2; }
+:root[data-font="serif"] { --font: var(--font-serif); }
+:root[data-width="wide"] { --col-w: var(--col-w-wide); --bubble-w: var(--bubble-w-wide); }
+:root[data-width="full"] { --col-w: 100%; --bubble-w: var(--bubble-w-wide); }   /* 对话列铺满，两侧仍留 --page-gutter */
+:root[data-code-wrap="on"] { --code-wrap: pre-wrap; }
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0e0e0e;
+
+  --surface: #191919;                     /* 比窗口底色亮一档；越靠上越亮 */
+  --surface-solid: #191919;
+  --glass-side: transparent;
+  --glass-chrome: rgba(25, 25, 25, .88);
+  --glass-float: rgba(35, 35, 35, .94);
+  --glass-panel: #191919;
+  --glass-pop: rgba(40, 40, 40, .98);
+  --glass-menu: rgba(32, 32, 32, .86);
+  --glass-menu-sheen: rgba(255, 255, 255, .045);
+  --glass-menu-edge: rgba(255, 255, 255, .12);
+  --settings-canvas: linear-gradient(135deg, #14181e, var(--bg) 55%, #181b20);
+  --glass-settings: rgba(25, 25, 25, .78);
+  --glass-settings-sheen: rgba(255, 255, 255, .035);
+  --glass-settings-edge: rgba(255, 255, 255, .08);
+  --glass-sheet: #222222;
+  --glass-edge: rgba(255, 255, 255, .09);
+
+  --card: rgba(255, 255, 255, .045);
+  --well: rgba(255, 255, 255, .045);
+  --well-hover: rgba(255, 255, 255, .07);
+  --well-press: rgba(255, 255, 255, .095);
+  --pill: rgba(255, 255, 255, .065);
+  --pill-hover: rgba(255, 255, 255, .095);
+  --pill-press: rgba(255, 255, 255, .125);
+  --seg-track: rgba(255, 255, 255, .05);
+  --seg-thumb-bg: rgba(255, 255, 255, .14);
+  --side-hover: rgba(255, 255, 255, .05);
+  --side-press: rgba(255, 255, 255, .075);
+  --side-active: rgba(255, 255, 255, .085);
+  --side-solid: #0e0e0e;
+  --side-solid-on: #232323;
+  --bubble-user: rgba(255, 255, 255, .075);
+  --bubble-ai: rgba(255, 255, 255, .05);
+  --scrim: rgba(0, 0, 0, .48);
+  --scrim-soft: rgba(0, 0, 0, .3);
+  --scroll-thumb: rgba(255, 255, 255, .16);
+  --scroll-thumb-hover: rgba(255, 255, 255, .3);
+
+  --line: rgba(255, 255, 255, .1);
+  --line-2: rgba(255, 255, 255, .065);
+  --line-strong: rgba(255, 255, 255, .22);
+  --split-line: rgba(255, 255, 255, .22);
+  --ctl-edge: rgba(255, 255, 255, .36);   /* 3.2:1 */
+  --ctl-edge-hover: rgba(255, 255, 255, .5);
+  --fill-field: rgba(255, 255, 255, .06);
+  --fill-field-hover: rgba(255, 255, 255, .085);
+
+  --fg: #ececec;
+  --chart-1: #7eb0ff;
+  --chart-2: #5ed9cc;
+  --chart-3: #c4a2ff;
+  --chart-4: #f5c46b;
+  --fg-2: #b4b4b4;
+  --muted: #959595;
+  --faint: #5a5a5a;
+  --ctl-fg: #a3a3a3;
+  --placeholder: #707070;
+
+  --primary: #ececec;        /* 深色下主操作是近白 */
+  --primary-hover: #f7f7f7;
+  --primary-press: #dedede;
+  --on-primary: #141414;
+  --send-bg: #ececec;
+  --send-fg: #141414;
+  --accent: #ececec;
+  --signal: var(--blue-400);
+  --brand-line: color-mix(in srgb, var(--lime-500) 30%, transparent);
+  --accent-soft: rgba(255, 255, 255, .14);
+  --mark: rgba(255, 255, 255, .2);
+  --on-mark: var(--fg);
+  --sel: rgba(255, 255, 255, .08);
+  --sel-press: rgba(255, 255, 255, .115);
+  --switch-off: rgba(255, 255, 255, .16);
+  --switch-off-hover: rgba(255, 255, 255, .22);
+  --switch-knob: #d4d4d4;
+  --switch-knob-on: #141414;
+
+  --green: var(--green-300);
+  --green-soft: var(--green-900);
+  --red: var(--red-300);
+  --red-soft: var(--red-900);
+  --on-danger: var(--red-950);
+  --amber: var(--amber-300);
+  --amber-soft: var(--amber-900);
+  --red-wash: color-mix(in srgb, var(--red-300) 9%, transparent);
+  --amber-wash: color-mix(in srgb, var(--amber-300) 8%, transparent);
+
+  --syn-keyword: #d2a8ff;
+  --syn-string: #7ee787;
+  --syn-number: #ffa657;
+  --syn-comment: #8b949e;
+  --syn-title: #79c0ff;
+  --syn-tag: #ff7b72;
+  --syn-attr: #ffa657;
+  --checker-a: #3a3a3c;
+  --checker-b: #2c2c2e;
+
+  --drop-float: 0 1px 3px rgba(0, 0, 0, .25);
+  --drop-pop: 0 4px 16px rgba(0, 0, 0, .35);
+  --drop-modal: 0 12px 40px rgba(0, 0, 0, .5);
+  --seg-edge: none;
+
+  --avatar-aura: 52%;
+  --avatar-shadow: rgba(0, 0, 0, .5);
+  --user-avatar-fg: #fcfcfe;
+
+  /* 技能库作者的首字母头像：深色底上压暗一档，白字仍清楚 */
+  --skill-avatar-fg: #f4f5f7;
+  --skill-tone-1: #4a5c78;
+  --skill-tone-2: #566b4d;
+  --skill-tone-3: #73525f;
+  --skill-tone-4: #3d6869;
+  --skill-tone-5: #725d33;
+  --skill-tone-6: #5a4e79;
+  --skill-tone-7: #7b4f3d;
+  --skill-tone-8: #4e603b;
+}
+
+/* 系统开了"降低透明度"时（data-glass="off"，prefers-reduced-transparency）：
+   盖在内容上的几样也换成实色、不再模糊背景。局部主题作用域也要跟着换，所以两种写法都要 */
+:root[data-glass="off"] {
+  --glass-filter: none;
+  --glass-filter-lg: none;
+  --glass-filter-sm: none;
+}
+:root[data-glass="off"][data-theme="light"], :root[data-glass="off"] [data-theme="light"] {
+  --glass-chrome: #ffffff;
+  --glass-float: #ffffff;
+  --glass-pop: #ffffff;
+}
+:root[data-glass="off"][data-theme="dark"], :root[data-glass="off"] [data-theme="dark"] {
+  --glass-chrome: #191919;
+  --glass-float: #232323;
+  --glass-pop: #282828;
+}
+:root[data-glass="off"], :root[data-glass="off"] [data-theme] {
+  --glass-menu: var(--glass-pop);
+  --glass-menu-sheen: transparent;
+  --glass-menu-edge: var(--glass-edge);
+  --shadow-menu: var(--shadow-pop);
+  --settings-canvas: var(--bg);
+  --glass-settings: var(--glass-panel);
+  --glass-settings-sheen: transparent;
+  --glass-settings-edge: transparent;
+}
+
+/* Locale-specific system fallbacks also apply when a custom font lacks these glyphs. */
+:root:lang(ja) {
+  --font-system: system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
+  --font-serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --code-system: ui-monospace, "SF Mono", Consolas, "Noto Sans JP", monospace;
+}
+:root:lang(ko) {
+  --font-system: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  --font-serif: "Batang", "AppleMyungjo", "Noto Serif KR", serif;
+  --code-system: ui-monospace, "SF Mono", Consolas, "Noto Sans KR", monospace;
+}
+
+:root {
+  --dur-hold: 600ms;
+  --onboard-col-w: 400px;
+  --onboard-avatar: 120px;
+  --thread-h: 64px;
+}

@@ -1,0 +1,53 @@
+// botapp · en: catalog bots (Discover, dedicated UI container, sidebar groups)
+export default {
+  sidebar: { discover: "Discover", mine: "Mine", latest: "New", new: "New" },
+  discover: {
+    title: "Discover",
+    lead: "Ready-made tools. Open one and use it, and just say what to change.",
+    featured: "Featured",
+    latest: "New",
+    empty: "No matches",
+  },
+  app: {
+    sample: "Sample",
+    placeholder: "Say something and the view updates",
+    uiFailed: "The view couldn't open. You can keep going in the chat.",
+    openUrlTitle: "Open this page?",
+    openUrlConfirm: "Open",
+    removed: "This bot was removed from the catalog. Your data is still here.",
+    removedSecurity: "This bot was removed for security reasons and its skills are disabled. Your data is still here.",
+  },
+  info: { what: "What it does", skills: "Skills used", perms: "Permissions" },
+  perm: {
+    "workspace-write": "Read and write its own folder",
+    network: "Use the internet",
+    "channel-send": "Send messages to chat channels on its own",
+    "computer-use": "Control your computer",
+    accounts: "Use accounts you connected",
+  },
+  intro: {
+    hello: "Hi, I'm {name}.",
+    try: "Try one of these",
+    note: "Or just say what you want. I only start working after your first message; everything here is a sample until then.",
+  },
+  tip: { kept: "{name} stays in Mine. It'll be here tomorrow." },
+  remove: {
+    title: "Remove {name}?",
+    body: "It will be removed from the sidebar, and its chats, tasks and rules will be deleted. You can add it again from Discover.",
+    confirm: "Remove",
+    keep: "Keep its files and workspace so you can continue after adding it again",
+    done: "Removed {name}. You can add it again from Discover",
+  },
+  errors: {
+    catalog_not_found: "This bot wasn't found.",
+    catalog_removed: "This bot was removed from the catalog.",
+    catalog_download_failed: "Couldn't load this bot's files. Please try again.",
+    catalog_failed: "Something went wrong. Please try again.",
+    file_not_found: "This file wasn't found.",
+    inbox_too_large: "This file is too large.",
+    skill_conflict: "A skill in this update conflicts with an imported skill. Remove or rename the imported skill first.",
+    reserved_skill: "This bot has an invalid skill name and can't be installed.",
+    dev_invalid: "This folder isn't a valid bot package.",
+    dev_loopback_only: "Local folders can only be loaded when running on this machine.",
+  },
+};
