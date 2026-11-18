@@ -26,7 +26,7 @@ export function StudioHexShowcase() {
   };
 
   return html`<section id="studio-hex-showcase" class="studio-hex" aria-labelledby="studio-hex-heading"
-      data-slot="studio-hex-ad" style=${{ "--hex": swatch.hex || "#D9C3A3" }}>
+      data-slot="studio-hex-ad" style=${{ "--hex": swatch.hex || "var(--studio-hex-ink)" }}>
     <div class="studio-hex-head">
       <h2 id="studio-hex-heading" class="studio-hex-title">
         Prompt in <span class="studio-hex-title-code">${swatch.hex || "original"}</span><br />
