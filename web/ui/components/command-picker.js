@@ -188,6 +188,7 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
   };
 
   return node(Popover, { class: "command-picker", anchor, prefer: "up", width: Math.min(424, window.innerWidth - 16), maxHeight: 420, label: "Add files, apps and skills", onClose },
+    node("div", { "data-slot": "command", "data-command-root": "", class: "command-picker-surface", role: "application" },
     node("input", { type: "file", multiple: true, ref: fileRef, hidden: true, onChange: upload }),
     busy && node("div", { class: "command-picker-status", role: "status" }, node(Spinner), " Uploading files…"),
     query && node("div", { class: "command-picker-query", role: "search" },
@@ -203,5 +204,6 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
         g.remaining > 0 && node("div", { class: "command-picker-overflow", "aria-disabled": "true" },
           g.remaining + " more — keep typing to filter"))),
       !visible.length && node("div", { class: "command-picker-overflow" }, "No matches")),
+    )
   );
 }
