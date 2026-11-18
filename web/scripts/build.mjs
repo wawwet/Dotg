@@ -16,6 +16,18 @@ await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
+// The Discover landing must never deploy with unresolved page-specific design
+// tokens: a previous CSS refactor substituted 80 vars without their definitions.
+const discoverCss = await readFile(join(src, "css", "discover-hero.css"), "utf8");
+const discoverTokens = await readFile(join(src, "design", "tokens", "site-visual.css"), "utf8");
+const referencedHeroTokens = new Set([...discoverCss.matchAll(/var\((--discover-hero-[\w-]+)\)/g)].map((m) => m[1]));
+const declaredHeroTokens = new Set([...discoverTokens.matchAll(/(--discover-hero-[\w-]+)\s*:/g)].map((m) => m[1]));
+const missingHeroTokens = [...referencedHeroTokens].filter((name) => !declaredHeroTokens.has(name));
+if (missingHeroTokens.length) {
+  throw new Error("Discover hero has undefined design tokens: " + missingHeroTokens.join(", "));
+}
+
+
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
 const matches = [...appSource.matchAll(/^    id: "([^"]+)",\s*\n    name: \{ zh: "([^"]+)", en: "([^"]+)" \},/gm)];
