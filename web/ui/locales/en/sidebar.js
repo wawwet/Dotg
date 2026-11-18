@@ -29,6 +29,7 @@ export default {
     confirm: "Delete permanently",
   },
   bots: "Bots",
+  chat: "Chat",
   collapse: "Hide sidebar",
   expand: "Show sidebar",
   searchShortcut: "Search chat history ({keys})",

@@ -32,6 +32,7 @@ export default {
     confirm: "永久删除",
   },
   bots: "机器人",
+  chat: "聊天",
   collapse: "收起侧栏",
   expand: "展开侧栏",
   searchShortcut: "搜索聊天记录（{keys}）",

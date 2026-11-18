@@ -29,6 +29,7 @@ export default {
     "confirm": "完全に削除"
   },
   "bots": "ボット",
+  "chat": "チャット",
   "collapse": "サイドバーを隠す",
   "expand": "サイドバーを表示",
   "searchShortcut": "チャット履歴を検索（{keys}）",
