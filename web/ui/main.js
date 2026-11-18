@@ -559,13 +559,13 @@ function App() {
   // Sidebar uses ChatScreen's existing newConversation workflow; it does not call
   // a parallel endpoint or reset conversation data from outside the chat.
   const sidebarNewSession = () => {
-    const target = bot?.id || lastBot || (bots || [])[0]?.id;
+    const target = bot?.id || (bots || []).find((entry) => entry.id === lastBot)?.id || (bots || [])[0]?.id;
     if (!target) return newBot();
     setSidebarSessionRequest({ botId: target, nonce: Date.now() });
     openChat(target);
   };
   const sidebarFiles = () => {
-    const target = bot?.id || lastBot || (bots || [])[0]?.id;
+    const target = bot?.id || (bots || []).find((entry) => entry.id === lastBot)?.id || (bots || [])[0]?.id;
     if (!target && !frontendOnly) return;
     if (target && route.view !== "chat") openChat(target);
     setPanelTab((all) => ({ ...all, chat: "resources" }));
