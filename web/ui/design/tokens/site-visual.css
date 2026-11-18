@@ -1,0 +1,116 @@
+/* Dotg app visual parity with site/src/styles/tokens.css.
+   This is the site's MATERIAL / COLOR language applied through the existing
+   design tokens. The application keeps its original typography, layout,
+   components, routing, motion timing, and backend.
+   Site's .btn/.card/.menu selectors are deliberately NOT imported. */
+:root, [data-theme] {
+  --site-glass-ring: inset 0 1px 0 var(--site-glass-hi), inset 0 0 0 1px var(--site-glass-edge);
+  --shadow-pane: var(--site-glass-ring);
+  /* Site's two blur levels, scoped to existing app material controls. */
+  --glass-filter: blur(20px) saturate(170%);
+  --glass-filter-lg: blur(36px) saturate(180%);
+}
+
+/* Website light theme: neutral white/gray glass with dark-ink actions. */
+:root, [data-theme="light"] {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-solid: #ffffff;
+  --glass-panel: #ffffff;
+  --side-solid: #f4f5f7;
+  --side-solid-on: #e6e7e9;
+  --fg: #161a00;
+  --fg-2: #52525b;
+  --muted: #52525b;
+  --ctl-fg: #52525b;
+  --line: rgba(17, 24, 39, .09);
+  --line-strong: rgba(17, 24, 39, .16);
+  --site-glass-bg: rgba(255, 255, 255, .62);
+  --site-glass-strong: rgba(255, 255, 255, .82);
+  --site-glass-edge: rgba(17, 24, 39, .07);
+  --site-glass-hi: rgba(255, 255, 255, .95);
+  --site-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.035'/%3E%3C/svg%3E");
+  --glass-edge: var(--site-glass-edge);
+  --glass-chrome: rgba(255, 255, 255, .72);
+  --glass-float: var(--site-glass-strong);
+  --glass-menu: var(--site-glass-strong);
+  --glass-pop: var(--site-glass-strong);
+  --glass-sheet: var(--site-glass-strong);
+  --glass-menu-sheen: var(--site-glass-hi);
+  --glass-menu-edge: var(--site-glass-edge);
+  --glass-settings: var(--site-glass-strong);
+  --glass-settings-edge: var(--site-glass-edge);
+  --primary: #161a00;
+  --primary-hover: color-mix(in oklch, #161a00 86%, white);
+  --primary-press: color-mix(in oklch, #161a00 76%, white);
+  --on-primary: #ffffff;
+  --accent: #5f711c;
+  --accent-soft: #eff7d7;
+  --send-bg: #161a00;
+  --send-fg: #d7ff00;
+  --drop-float: 0 1px 2px rgba(17, 24, 39, .04);
+  --drop-pop: 0 16px 40px -16px rgba(17, 24, 39, .12);
+  --drop-modal: 0 18px 48px -12px rgba(17, 24, 39, .14);
+}
+
+/* Website dark theme: deep near-black surfaces, grain and lime accents. */
+[data-theme="dark"] {
+  --bg: #060706;
+  --surface: #0b0b10;
+  --surface-solid: #0b0b10;
+  --glass-panel: #0b0b10;
+  --side-solid: #060706;
+  --side-solid-on: #181a17;
+  --fg: #fafaf7;
+  --fg-2: #a1a1aa;
+  --muted: #a1a1aa;
+  --ctl-fg: #a1a1aa;
+  --line: rgba(255, 255, 255, .10);
+  --line-strong: rgba(255, 255, 255, .18);
+  --site-glass-bg: rgba(18, 19, 18, .58);
+  --site-glass-strong: rgba(22, 23, 22, .8);
+  --site-glass-edge: rgba(255, 255, 255, .09);
+  --site-glass-hi: rgba(255, 255, 255, .07);
+  --site-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E");
+  --glass-edge: var(--site-glass-edge);
+  --glass-chrome: rgba(6, 7, 6, .78);
+  --glass-float: var(--site-glass-strong);
+  --glass-menu: var(--site-glass-strong);
+  --glass-pop: var(--site-glass-strong);
+  --glass-sheet: var(--site-glass-strong);
+  --glass-menu-sheen: var(--site-glass-hi);
+  --glass-menu-edge: var(--site-glass-edge);
+  --glass-settings: var(--site-glass-strong);
+  --glass-settings-edge: var(--site-glass-edge);
+  --primary: #d7ff00;
+  --primary-hover: #e6ff4d;
+  --primary-press: #c7ef00;
+  --on-primary: #161a00;
+  --accent: #d7ff00;
+  --accent-soft: rgba(215, 255, 0, .14);
+  --send-bg: #d7ff00;
+  --send-fg: #161a00;
+  --drop-float: 0 1px 3px rgba(0, 0, 0, .3);
+  --drop-pop: 0 18px 48px -12px rgba(0, 0, 0, .5);
+  --drop-modal: 0 18px 48px -12px rgba(0, 0, 0, .6);
+}
+
+/* Respect the app's existing reduced-transparency setting.
+   No transparent dialogs or grain when glass is disabled. */
+:root[data-glass="off"] { --site-grain: none; }
+:root[data-glass="off"][data-theme="light"],
+:root[data-glass="off"] [data-theme="light"] {
+  --glass-chrome: #ffffff;
+  --glass-float: #ffffff;
+  --glass-menu: #ffffff;
+  --glass-pop: #ffffff;
+  --glass-sheet: #ffffff;
+}
+:root[data-glass="off"][data-theme="dark"],
+:root[data-glass="off"] [data-theme="dark"] {
+  --glass-chrome: #0b0b10;
+  --glass-float: #0b0b10;
+  --glass-menu: #0b0b10;
+  --glass-pop: #0b0b10;
+  --glass-sheet: #0b0b10;
+}

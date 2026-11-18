@@ -331,9 +331,9 @@ a.file-card:active, .file-card:has(> .file-open:active) { background: var(--well
   pointer-events: auto; position: relative;
   width: var(--col, auto); margin: 0 auto;
   display: flex; flex-direction: column;
-  background: linear-gradient(var(--composer-tint), var(--composer-tint)), var(--composer-bg);
+  background: var(--site-grain), linear-gradient(var(--composer-tint), var(--composer-tint)), var(--composer-bg);
   border-radius: var(--r-composer);
-  box-shadow: var(--composer-shadow);
+  box-shadow: var(--site-glass-ring), var(--composer-shadow);
   transition: box-shadow var(--t-fast), background var(--t-fast);
 }
 .composer.drag { --composer-shadow: 0 0 0 3px var(--accent-soft); --composer-tint: var(--pill); }   /* 描边：拖入文件时的淡光晕（临时的），告诉你可以松手 */
