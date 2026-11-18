@@ -5,7 +5,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { logger } from "../log.js";
+import { logger } from "../../src/log.js";
 
 const log = logger("skill-avatars");
 /** 存下的头像多久之后在后台更新一次 */

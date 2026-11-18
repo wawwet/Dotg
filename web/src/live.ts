@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import type { ActivityStep } from "../agent/activity.js";
-import type { OutboundOp, ReplySession } from "../core/types.js";
+import type { ActivityStep } from "../../src/agent/activity.js";
+import type { OutboundOp, ReplySession } from "../../src/core/types.js";
 import { opEvent } from "./sse-reply.js";
 import { describeFile, type ShownFile } from "./files.js";
 

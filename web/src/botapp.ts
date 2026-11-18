@@ -3,9 +3,9 @@
  */
 import http from "node:http";
 import path from "node:path";
-import { LIMITS } from "../botkit/format.js";
-import type { BotCatalog, CatalogEntry } from "../botkit/catalog.js";
-import { CatalogError, instanceId, uiBase, type BotInstaller } from "../botkit/installer.js";
+import { LIMITS } from "../../src/botkit/format.js";
+import type { BotCatalog, CatalogEntry } from "../../src/botkit/catalog.js";
+import { CatalogError, instanceId, uiBase, type BotInstaller } from "../../src/botkit/installer.js";
 import { botWorkspace, runnable, sendFile } from "./files.js";
 import type { FilePreviews } from "./file-previews.js";
 import { SseReply } from "./sse-reply.js";
