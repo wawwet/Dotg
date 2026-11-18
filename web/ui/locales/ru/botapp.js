@@ -1,8 +1,8 @@
 // botapp · ru: боты из каталога (обзор, контейнер отдельного интерфейса, группы в боковой панели)
 export default {
-  sidebar: { discover: "Обзор", mine: "Мои", latest: "Новые", new: "Есть новые" },
+  sidebar: { discover: "Studio", mine: "Мои", latest: "Новые", new: "Есть новые" },
   discover: {
-    title: "Обзор",
+    title: "Studio",
     lead: "Готовые инструменты. Откройте и пользуйтесь, а что изменить, просто скажите.",
     featured: "Избранное",
     latest: "Новые",
