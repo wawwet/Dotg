@@ -320,7 +320,7 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
   }, [entered, view === "new"]);
   // 定时常驻于导航区；发现、需要你按已有条件显示，不占用顶部工具栏。
   const discoverOn = view === "discover";
-  const showHeads = sections.length > 1 || catalog.length > 0 || needs.n > 0;
+  const showHeads = sections.length > 0; // the reference always shows the Older/group heading, even with one section
 
   // —— 分组操作 ——
   const newSection = ({ afterId, items } = {}) => {
@@ -428,12 +428,12 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
     const pv = previews[b.id];
     const menuOpen = !!(ctx && ctx.el && ctx.bot.id === b.id);
     const rowFx = rowState === "enter" ? " anim-fade-in" : rowState === "leave" ? " anim-fade-out" : "";
-    return html`<div class=${`thread-item${rowFx}${itemFx(key)}`} key=${b.id} inert=${rowState === "leave" || undefined} ...${itemDnd(key, sec, rowState !== "leave")}>
-      <button type="button" class=${`thread bot-hover${sel && rowState !== "leave" ? " sel" : ""}`} aria-current=${sel ? "page" : undefined}
+    return html`<div data-slot="sidebar-menu-item" data-sidebar="menu-item" class=${`thread-item${rowFx}${itemFx(key)}`} key=${b.id} inert=${rowState === "leave" || undefined} ...${itemDnd(key, sec, rowState !== "leave")}>
+      <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class=${`thread bot-hover${sel && rowState !== "leave" ? " sel" : ""}`} aria-current=${sel ? "page" : undefined}
         onClick=${() => onSelect(b.id)} onContextMenu=${(e) => { e.preventDefault(); setCtx({ bot: b, x: e.clientX, y: e.clientY }); }}>
         <span class="avatar-wrap"><${BotAvatar} bot=${b} size=${38} greet=${rowState === "enter"} state=${n > 0 ? "waiting" : working[b.id] ? "working" : "idle"} />${working[b.id] && html`<span class="working-dot" title=${t("sidebar.working")}></span>`}</span>
         <span class="body">
-          <span class="line"><span class="title">${b.name}</span>${pv?.at && html`<span class="when num">${fmtAgo(pv.at)}</span>`}</span>
+          <span class="line"><span class="title">${b.name}</span>${pv?.at && html`<span class="when num">${fmtAgo(pv.at)}</span>`}${n > 0 && html`<span class="needs-dot" role="img" title=${t("sidebar.needs", { count: n })} aria-label=${t("sidebar.needs", { count: n })}></span>`}</span>
           <span class="line"><span class="snip">${nd?.line || (working[b.id] ? t("sidebar.workingNow") : pv?.text || t("sidebar.noChats"))}</span>${n > 0 && html`<span class="needs-dot" role="img" title=${t("sidebar.needs", { count: n })} aria-label=${t("sidebar.needs", { count: n })}></span>`}</span>
         </span>
       </button>
@@ -448,12 +448,12 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
     const line = g.running && g.current ? t("group.working", { name: bots.find((b) => b.id === g.current)?.name ?? "" }) : g.last ? `${who ? `${who}: ` : ""}${previewText(g.last.text)}` : t("group.noMessages");
     const menuOpen = !!(groupCtx && groupCtx.el && groupCtx.group.id === g.id);
     const rowFx = rowState === "enter" ? " anim-fade-in" : rowState === "leave" ? " anim-fade-out" : "";
-    return html`<div class=${`thread-item${rowFx}${itemFx(key)}`} key=${"g" + g.id} inert=${rowState === "leave" || undefined} ...${itemDnd(key, sec, rowState !== "leave")}>
-      <button type="button" class=${`thread${sel ? " sel" : ""}`} aria-current=${sel ? "page" : undefined}
+    return html`<div data-slot="sidebar-menu-item" data-sidebar="menu-item" class=${`thread-item${rowFx}${itemFx(key)}`} key=${"g" + g.id} inert=${rowState === "leave" || undefined} ...${itemDnd(key, sec, rowState !== "leave")}>
+      <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class=${`thread${sel ? " sel" : ""}`} aria-current=${sel ? "page" : undefined}
         onClick=${() => onSelectGroup(g.id)} onContextMenu=${(e) => { e.preventDefault(); setGroupCtx({ group: g, x: e.clientX, y: e.clientY }); }}>
         <span class="avatar-wrap"><${GroupAvatars} bots=${groupBots(g)} size=${38} pile />${g.running && html`<span class="working-dot" title=${t("sidebar.working")}></span>`}</span>
         <span class="body">
-          <span class="line"><span class="title">${g.name}</span>${g.last?.at && html`<span class="when num">${fmtAgo(g.last.at)}</span>`}</span>
+          <span class="line"><span class="title">${g.name}</span>${g.last?.at && html`<span class="when num">${fmtAgo(g.last.at)}</span>`}${g.running && html`<span class="thread-new-dot" aria-label=${t("sidebar.working")}></span>`}</span>
           <span class="line"><span class="snip">${line}</span></span>
         </span>
       </button>
@@ -464,8 +464,8 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
   /** 还没用过的目录 Bot：点开是示例界面；"更多"里只有「移到分组」 */
   const entryRow = (e, key, sec) => {
     const on = view === "preview" && catalogId === e.id;
-    return html`<div class=${`thread-item${itemFx(key)}`} key=${"c" + e.id} ...${itemDnd(key, sec)}>
-      <button type="button" class=${`thread bot-hover${on ? " sel" : ""}`} aria-current=${on ? "page" : undefined} onClick=${() => onOpenCatalog(e)}
+    return html`<div data-slot="sidebar-menu-item" data-sidebar="menu-item" class=${`thread-item${itemFx(key)}`} key=${"c" + e.id} ...${itemDnd(key, sec)}>
+      <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class=${`thread bot-hover${on ? " sel" : ""}`} aria-current=${on ? "page" : undefined} onClick=${() => onOpenCatalog(e)}
         onContextMenu=${(ev) => { ev.preventDefault(); setMoveCtx({ key, x: ev.clientX, y: ev.clientY }); }}>
         <span class="avatar-wrap"><${BotAvatar} char=${e.avatar} size=${38} /></span>
         <span class="body">
