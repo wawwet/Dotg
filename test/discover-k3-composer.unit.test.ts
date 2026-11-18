@@ -1,0 +1,86 @@
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const root = path.resolve(import.meta.dirname, "..");
+const source = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
+
+const composer = source("web/ui/components/composer.js");
+const hero = source("web/ui/components/discover-hero.js");
+const command = source("web/ui/components/command-picker.js");
+const upload = source("web/ui/lib/composer-attachments.js");
+const css = source("web/ui/css/discover-hero.css");
+const tokens = source("web/ui/design/tokens/discover.css");
+const discover = source("web/ui/screens/discover.js");
+const main = source("web/ui/main.js");
+
+describe("Discover Composer Krea 3 variant", () => {
+  it("keeps one shared Composer, changing DOM only for Discover", () => {
+    expect(hero).toContain("el(Composer, {");
+    expect(hero).toContain('variant: "discover-hero"');
+    expect(composer).toContain('const hero = variant === "discover-hero"');
+    expect(composer).toContain('class="discover-composer-refs"');
+    expect(composer).toContain('class="discover-composer-model"');
+    expect(composer).toContain('class="discover-composer-original"');
+    expect(composer).toContain('rows="1"');
+    expect(composer).toContain("autoGrow(ta.current, 228)");
+    expect(composer).toContain('!hero && plusItems');
+    expect(composer).toContain('!hero && permChip');
+    expect(composer).toContain('!hero && html`<button type="button" class="model-chip"');
+    expect(composer).toContain('name="sparkle" size="md"');
+    expect(composer).toContain('disabled=${!originalAvailable}');
+    expect(composer).not.toContain('leading = null');
+  });
+
+  it("wires real reference upload and numbered context, not placeholder attachments", () => {
+    expect(composer).toContain('type="file" accept="image/*" multiple hidden');
+    expect(composer).toContain("onChange=${onAddReferences}");
+    expect(composer).toContain("onClick=${() => onRemoveReference?.(reference.id)}");
+    expect(composer).toContain("references.map((reference, i)");
+    expect(hero).toContain("uploadComposerAttachment(bot.id, file)");
+    expect(hero).toContain("URL.createObjectURL(file)");
+    expect(hero).toContain("URL.revokeObjectURL(");
+    expect(hero).toContain("promptWithReferences(prompt.trim() || current.prompt, references)");
+    expect(hero).toContain('workspace file "');
+    expect(upload).toContain('"/chat/attachments?name="');
+    expect(upload).toContain('"application/octet-stream"');
+    expect(upload).toContain("10 * 1024 * 1024");
+    expect(command).toContain("uploadComposerAttachment(bot.id, file)");
+  });
+
+  it("keeps original image gallery, current model picker and existing chat send runtime", () => {
+    expect(hero).toContain('class: "discover-hero-background"');
+    expect(hero).toContain('class: "discover-hero-examples"');
+    expect(hero).toContain("setActive(i)");
+    expect(hero).toContain("setPrompt(examples[i].prompt)");
+    expect(composer).toContain("<${ModelPicker} anchor=${modelRef.current}");
+    expect(discover).toContain("models=${models}");
+    expect(main).toContain("models=${models}");
+    expect(main).toContain("onGenerate=${generateFromDiscover}");
+    expect(main).toContain("setDiscoverRun({ botId: target, text: prompt, nonce:");
+  });
+
+  it("preserves the original dark glass palette instead of the accidentally added light shell", () => {
+    expect(tokens).toContain("--discover-edit-bg: var(--discover-hero-prompt-bg);");
+    expect(tokens).toContain("--discover-hero-prompt-bg: rgba(24, 26, 29, .80);");
+    expect(tokens).toContain("--discover-edit-text: var(--discover-hero-ink);");
+    expect(tokens).toContain("--discover-edit-placeholder: var(--discover-hero-ink-50);");
+    expect(tokens).toContain("--discover-edit-model-bg: var(--discover-hero-ink);");
+    expect(tokens).toContain("--discover-edit-send-bg: var(--discover-hero-ink);");
+    expect(tokens).toContain("--discover-edit-send-fg: var(--discover-hero-button-ink);");
+    expect(tokens).not.toContain("--discover-edit-bg: rgba(245, 245, 245, .85);");
+  });
+
+  it("defines every new Discover-only style token with mobile reference dimensions", () => {
+    const vars = new Set([...css.matchAll(/var\((--discover-edit-[\w-]+)\)/g)].map((m) => m[1]));
+    const defined = new Set([...tokens.matchAll(/(--discover-edit-[\w-]+)\s*:/g)].map((m) => m[1]));
+    expect(vars.size).toBeGreaterThan(15);
+    expect([...vars].filter((v) => !defined.has(v))).toEqual([]);
+    expect(css).toContain("width: var(--discover-edit-ref-size)");
+    expect(css).toContain("width: var(--discover-edit-ref-size-lg)");
+    expect(css).toContain("resize: none;");
+    expect(css).toContain("background: var(--discover-edit-bg)");
+    expect(css).toContain(".app > .main.discover-edge-to-edge");
+    expect(css).toContain(".discover-hero-examples");
+  });
+});

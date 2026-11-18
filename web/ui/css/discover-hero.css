@@ -2,6 +2,18 @@
    while reusing the original Dotg Composer and the existing Featured/Latest catalog.
    No second prompts engine or new styling framework is introduced. */
 @layer app {
+  /* The shared main panel keeps an 8px outer gutter for other routes.
+     Only Discover is full-bleed: remove that gutter on every edge, including
+     the collapsed-sidebar/mobile and native Windows titlebar overrides. */
+  .app > .main.discover-edge-to-edge {
+    margin: 0;
+    padding-top: 0;
+  }
+  :root.win-app .app > .main.discover-edge-to-edge {
+    margin: 0;
+    padding-top: 0;
+  }
+
   .discover {
     height: 100%;
     min-height: 0;
@@ -31,7 +43,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: max(var(--discover-hero-min-height), calc(100svh - 2 * var(--pane-gap)));
+    min-height: max(var(--discover-hero-min-height), 100vh);
     color: var(--discover-hero-ink);
     background: var(--discover-hero-bg);
     overflow: hidden;
@@ -138,8 +150,9 @@
     gap: var(--space-2);
     border-radius: var(--discover-hero-prompt-radius);
     border: var(--hairline) solid var(--discover-hero-prompt-edge); /* 描边：input glass rim from supplied source */
-    background: var(--discover-hero-prompt-bg);
-    color: var(--discover-hero-ink);
+    background: var(--discover-edit-bg);
+    color: var(--discover-edit-text);
+    overflow: hidden;
     box-shadow: var(--discover-hero-prompt-shadow);
     -webkit-backdrop-filter: blur(var(--discover-hero-glass-blur));
     backdrop-filter: blur(var(--discover-hero-glass-blur));
@@ -150,20 +163,20 @@
   }
   .discover-hero .composer.discover-composer textarea {
     width: 100%;
-    min-height: var(--discover-hero-editor-min-height);
-    max-height: var(--discover-hero-editor-max-height);
+    min-height: var(--discover-edit-editor-min-height);
+    max-height: var(--discover-edit-editor-max-height);
     padding: var(--space-1-5) var(--space-2-5);
     margin: 0;
-    resize: vertical;
+    resize: none;
     overflow-y: auto;
     font-size: var(--fs-xl);
     line-height: var(--discover-hero-editor-line-height);
     font-weight: var(--fw-regular);
-    color: var(--discover-hero-ink);
-    caret-color: var(--discover-hero-ink);
+    color: var(--discover-edit-text);
+    caret-color: var(--discover-edit-text);
     background: transparent;
   }
-  .discover-hero .composer.discover-composer textarea::placeholder { color: var(--discover-hero-ink-50); }
+  .discover-hero .composer.discover-composer textarea::placeholder { color: var(--discover-edit-placeholder); }
   .discover-hero .composer.discover-composer .composer-bar {
     display: flex;
     align-items: flex-end;
@@ -180,53 +193,155 @@
   .discover-hero .composer.discover-composer .composer-bar-center { flex: 1 1 auto; }
   .discover-hero .composer.discover-composer .composer-bar-right { flex: none; }
 
-  .discover-hero-style {
+  /* Reference gallery sits ABOVE the editor, exactly as in the supplied DOM. */
+  .discover-hero .composer.discover-composer .discover-composer-refs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1);
+    min-height: calc(var(--discover-edit-ref-size) + var(--space-2));
+  }
+  .discover-hero .composer.discover-composer .discover-composer-ref {
+    position: relative;
+    flex: none;
+    width: var(--discover-edit-ref-size);
+    height: var(--discover-edit-ref-size);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-ref > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: var(--discover-edit-reference-bg);
+    border-radius: var(--discover-edit-ref-radius);
+    box-shadow: var(--discover-edit-ref-shadow);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-ref-index {
+    position: absolute;
+    bottom: var(--space-1);
+    left: var(--space-1);
+    border-radius: var(--r-xs);
+    padding: 0 var(--space-1);
+    color: var(--discover-hero-ink);
+    background: var(--discover-edit-index-bg);
+    font-size: var(--fs-2xs);
+    line-height: var(--space-4);
+    font-weight: var(--fw-medium);
+    pointer-events: none;
+  }
+  .discover-hero .composer.discover-composer .discover-composer-remove {
+    position: absolute;
+    top: calc(-1 * var(--space-1-5));
+    right: calc(-1 * var(--space-1-5));
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-5);
+    height: var(--space-5);
+    border-radius: var(--r-ctl);
+    color: var(--discover-hero-ink);
+    background: var(--discover-edit-remove-bg);
+    -webkit-backdrop-filter: blur(var(--space-2));
+    backdrop-filter: blur(var(--space-2));
+  }
+  .discover-hero .composer.discover-composer .discover-composer-remove:hover {
+    background: var(--discover-edit-remove-hover);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-add {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--discover-edit-ref-size);
+    height: var(--discover-edit-ref-size);
+    border: 1px dashed var(--discover-edit-add-border);
+    border-radius: var(--discover-edit-ref-radius);
+    color: var(--discover-edit-inactive-fg);
+    transition: border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-add:hover:not(:disabled) {
+    border-color: var(--discover-edit-add-hover);
+    color: var(--discover-edit-text);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-add:active:not(:disabled) {
+    transform: scale(.95);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-add:disabled { opacity: .5; }
+  .discover-hero .composer.discover-composer .discover-composer-uploading {
+    font-size: var(--fs-sm);
+    color: var(--discover-edit-inactive-fg);
+  }
+  .discover-hero .composer.discover-composer .composer-bar-left {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-model {
     display: inline-flex;
-    max-width: 100%;
+    flex: 0 1 auto;
+    min-width: 0;
     align-items: center;
     gap: var(--space-1-5);
-    padding: var(--space-1) var(--space-2);
+    max-width: min(240px, 45vw);
+    height: var(--ctl-lg);
+    padding: 0 var(--space-3);
     border-radius: var(--r-ctl);
-    background: var(--discover-hero-pill-bg);
-    color: var(--discover-hero-ink);
+    background: var(--discover-edit-model-bg);
+    color: var(--discover-edit-model-fg);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-regular);
     white-space: nowrap;
+    transition: background var(--t-fast);
   }
-  .discover-hero-style-images {
-    position: relative;
-    display: block;
-    height: var(--discover-hero-style-image-size);
-    width: var(--discover-hero-style-image-width);
-    flex: none;
+  .discover-hero .composer.discover-composer .discover-composer-model:hover {
+    background: var(--discover-hero-ink-90);
   }
-  .discover-hero-style-images img {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--discover-hero-style-image-size);
-    height: var(--discover-hero-style-image-size);
-    border: var(--hairline) solid var(--discover-hero-thumb-edge); /* 描边：thumbnail image outlines from supplied source */
-    border-radius: var(--discover-hero-thumb-radius);
-    object-fit: cover;
-  }
-  .discover-hero-style-images img:nth-child(2) { left: var(--discover-hero-style-image-step); }
-  .discover-hero-style-images img:nth-child(3) { left: calc(var(--discover-hero-style-image-step) + var(--discover-hero-style-image-step)); }
-  .discover-hero-style-label {
-    max-width: 100%;
+  .discover-hero .composer.discover-composer .discover-composer-model-name {
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: var(--fs-2xs);
-    font-weight: var(--fw-medium);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-original {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1-5);
+    min-width: 0;
+    max-width: 160px;
+    height: var(--ctl-lg);
+    padding: 0 var(--space-3);
+    border-radius: var(--r-ctl);
+    color: var(--discover-edit-text);
+    font-size: var(--fs-sm);
+    white-space: nowrap;
+    transition: background var(--t-fast);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-original span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .discover-hero .composer.discover-composer .discover-composer-original:hover:not(:disabled) {
+    background: var(--discover-hero-ink-52);
+  }
+  .discover-hero .composer.discover-composer .discover-composer-original:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+  }
+  .discover-hero .composer.discover-composer :is(.discover-composer-model, .discover-composer-add, .discover-composer-remove, .discover-composer-original):focus-visible {
+    outline: 2px solid var(--discover-edit-text);
+    outline-offset: 2px;
   }
   .discover-hero .composer.discover-composer .send {
     width: var(--ctl-lg);
     height: var(--ctl-lg);
     border-radius: var(--r-ctl);
-    background: var(--discover-hero-ink);
-    color: var(--discover-hero-button-ink);
+    background: var(--discover-edit-send-bg);
+    color: var(--discover-edit-send-fg);
     box-shadow: var(--discover-hero-send-shadow);
     transition: transform var(--discover-hero-control-transition), background var(--discover-hero-control-transition), opacity var(--discover-hero-control-transition);
   }
-  .discover-hero .composer.discover-composer .send:hover:not(:disabled) { background: var(--discover-hero-ink-90); }
+  .discover-hero .composer.discover-composer .send:hover:not(:disabled) { background: var(--discover-edit-send-hover); }
   .discover-hero .composer.discover-composer .send:active:not(:disabled) { transform: scale(.95); }
   .discover-hero .composer.discover-composer .send .ic { fill: currentColor; }
 
@@ -344,7 +459,7 @@
   }
 
   @media (max-width: 1023px) {
-    .discover-hero { min-height: 100svh; }
+    .discover-hero { min-height: 100dvh; }
     .discover-hero-center { min-height: 66svh; padding: max(var(--space-4), env(safe-area-inset-top, 0px)) var(--space-4) var(--space-6); }
     .discover-hero-title { font-size: var(--discover-hero-title-size-sm); line-height: 1; letter-spacing: var(--discover-hero-title-spacing-sm); }
     .discover-hero-subtitle { margin: var(--space-1) 0 var(--space-2); font-size: var(--discover-hero-subtitle-size-sm); line-height: 1.15; letter-spacing: var(--discover-hero-subtitle-spacing-sm); }
@@ -375,6 +490,17 @@
     .discover-hero-center { min-height: 66svh; padding-inline: var(--space-4); }
     .discover-hero-intro, .discover-hero-prompt { max-width: 100%; }
     .discover-hero .composer.discover-composer { padding: var(--space-3); }
+    .discover-hero .composer.discover-composer .discover-composer-model { max-width: 138px; }
+    .discover-hero .composer.discover-composer .discover-composer-original {
+      padding-inline: var(--space-2);
+      max-width: 134px;
+    }
+  }
+  @media (min-width: 640px) {
+    .discover-hero .composer.discover-composer :is(.discover-composer-ref, .discover-composer-add) {
+      width: var(--discover-edit-ref-size-lg);
+      height: var(--discover-edit-ref-size-lg);
+    }
   }
   @media (min-width: 1440px) {
     .discover-hero-title { font-size: var(--discover-hero-title-size-xl); line-height: var(--discover-hero-title-line-xl); }

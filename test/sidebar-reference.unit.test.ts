@@ -40,26 +40,29 @@ describe("reference sidebar replacement", () => {
     expect(sidebar).toContain('<${NeedsRow} count=');
   });
 
-  it("uses the exact supplied Chat bubble and Discover grid instead of the old icons", () => {
+  it("shows Studio in the former Custom apps slot with its EXACT existing icon", () => {
     const nav = sidebar.slice(sidebar.indexOf('class="side-nav side-reference-extra"'));
+    const studio = sidebar.slice(sidebar.indexOf('view === "studio" ? " active"'), sidebar.indexOf('view === "studio" ? " active"') + 300);
+    expect(studio).toContain('onClick=${onDiscover}');
+    expect(studio).toContain('<${ReferenceSidebarIcon} kind="apps" /><span>Studio</span>');
+    expect(sidebar).toContain('  apps: [');
+    expect(sidebar).not.toContain('>Custom apps</span>');
+    expect(nav).not.toContain('kind="discover" /><span class="label">');
     expect(nav).toContain('<${ReferenceSidebarIcon} kind="chat" />');
-    expect(nav).toContain('<${ReferenceSidebarIcon} kind="discover" />');
-    expect(nav).not.toContain('<${Icon} name="chat" size="md" />');
-    expect(nav).not.toContain('<${Icon} name="compass" size="md" />');
-    expect(sidebar).toContain("M21.5 12C21.5 17.2467 17.2467 21.5 12 21.5");
-    expect(sidebar).toContain("M12.1257 12H12.0007M8.125 12H8M16.125 12H16");
-    expect(sidebar).toContain("M13.6903 19.4567C13.5 18.9973");
-    expect(sidebar).toContain('kind === "discover" ? "square" : "round"');
+    expect(sidebar).toContain('  discover: ['); // Keep the old icon asset; don't delete graphics
   });
 
-  it("matches the four supplied destinations through existing application actions", () => {
-    for (const name of ["New session", "Files", "Skills & Integrations", "Custom apps"])
+  it("retains the four top destinations while preserving access to Custom apps elsewhere", () => {
+    for (const name of ["New session", "Files", "Skills & Integrations", "Studio"])
       expect(sidebar).toContain(">" + name + "</span>");
     expect(sidebar).toContain("onClick=${onNewSession}");
     expect(sidebar).toContain("onClick=${onOpenFiles}");
     expect(sidebar).toContain("onClick=${onOpenApps}");
-    expect(sidebar).toContain("onClick=${onOpenCustomApps}");
+    expect(sidebar).toContain("onClick=${onDiscover}");
     expect(main).toContain('tab === "custom" ? "/apps/custom"');
+    expect(main).toContain('kind === "studio" || kind === "discover"');
+    expect(main).toContain('go("/studio")');
+    expect(main).toContain('view === "studio" && html`<${DiscoverScreen}');
   });
 
   it("retains legacy bot, group, section and account operations", () => {

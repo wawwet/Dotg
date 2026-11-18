@@ -239,7 +239,7 @@ export function SideRail(props) {
   return html`<div class="side-rail anim-fade-in"><${SideActions} collapsed ...${props} /></div>`;
 }
 
-export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenApps, onOpenCustomApps }) {
+export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenApps }) {
   const lang = useLang();
   const seen = useStore(catalogSeen);
   const removedNow = useStore(locallyRemoved);
@@ -334,7 +334,6 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
     if (entered || view === "new") root.current?.querySelector(".thread-item.anim-fade-in, .thread.draft")?.scrollIntoView({ block: "nearest" });
   }, [entered, view === "new"]);
   // 定时常驻于导航区；发现、需要你按已有条件显示，不占用顶部工具栏。
-  const discoverOn = view === "discover";
   const showHeads = sections.length > 0; // the reference always shows the Older/group heading, even with one section
 
   // —— 分组操作 ——
@@ -530,17 +529,14 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
             </li>
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
               <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
-                class=${`side-reference-link${view === "apps" && location.hash.includes("/custom") ? " active" : ""}`}
-                onClick=${onOpenCustomApps}><${ReferenceSidebarIcon} kind="apps" /><span>Custom apps</span></button>
+                class=${`side-reference-link${view === "studio" ? " active" : ""}`} aria-current=${view === "studio" ? "page" : undefined}
+                onClick=${onDiscover}><${ReferenceSidebarIcon} kind="apps" /><span>Studio</span>${hasNew && html`<span class="thread-new-dot" title=${t("botapp.sidebar.new")}></span>`}</button>
             </li>
           </ul>
         </div>
         <div class="side-nav side-reference-extra" data-slot="sidebar-group" data-sidebar="group">
       ${frontendOnly && html`<button type="button" class=${`nav-item${view === "chat" ? " sel" : ""}`} aria-current=${view === "chat" ? "page" : undefined} onClick=${() => onSelect()}>
         <${ReferenceSidebarIcon} kind="chat" /><span class="label">${t("sidebar.chat")}</span>
-      </button>`}
-      ${(catalog.length > 0 || frontendOnly) && html`<button type="button" class=${`nav-item${discoverOn ? " sel" : ""}`} aria-current=${discoverOn ? "page" : undefined} onClick=${onDiscover}>
-        <${ReferenceSidebarIcon} kind="discover" /><span class="label">${t("botapp.sidebar.discover")}</span>${hasNew && html`<span class="thread-new-dot" title=${t("botapp.sidebar.new")}></span>`}
       </button>`}
       <${ScheduledButton} active=${view === "scheduled"} />
       <${NeedsRow} count=${needs.n} on=${view === "needs"} onClick=${onNeeds} showEmpty=${frontendOnly} />

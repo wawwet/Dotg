@@ -40,10 +40,11 @@ describe("Discover hero reference fidelity", () => {
     expect(hero).toContain("scrollIntoView");
   });
 
-  it("retains source controls: random, arrows, Style reference and Learn more", () => {
-    for (const label of ["Examples", "Choose random", "Previous examples", "Next examples", "Style reference", "Scroll to learn more"])
+  it("retains random, arrows, Learn more and the new reference editor controls", () => {
+    for (const label of ["Examples", "Choose random", "Previous examples", "Next examples", "Scroll to learn more"])
       expect(hero).toContain(label);
-    expect(hero).toContain("discoverStyleReferences.map");
+    expect(hero).toContain("references, onAddReferences: uploadReferences");
+    expect(composer).toContain("discover-composer-refs");
     expect(hero).toContain("discover-hero-example");
     expect(hero).toContain("discover-hero-learn");
     expect(hero).toContain('variant: "discover-hero"');
@@ -53,7 +54,8 @@ describe("Discover hero reference fidelity", () => {
   it("reuses the real Composer and sends via ChatScreen rather than inventing an image engine", () => {
     expect(hero).toContain('import { Composer } from "./composer.js"');
     expect(composer).toContain('const hero = variant === "discover-hero"');
-    expect(composer).toContain("hero ? leading : null");
+    expect(composer).toContain("onAddReferences");
+    expect(composer).toContain("!hero && plusItems");
     expect(composer).toContain("!hero && plusItems");
     expect(composer).toContain("!hero && permChip");
     expect(composer).toContain("!hero && html");

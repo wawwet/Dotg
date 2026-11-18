@@ -42,7 +42,8 @@ export const useConvModel = (key) => useStore(convModels)[key] || "";
  */
 export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeholder, label, generating = false, stopping = false, sent = false, steer = false, onSend, onStop,
   models, modelsError, reloadModels, defaultModel, account, onAccount, onBotUpdated, onOpenBotSettings, showPerm = true, guide = false, ctl, onNewConversation,
-  variant = "default", leading = null }) {
+  variant = "default", references = [], onAddReferences, onRemoveReference, referenceBusy = false,
+  onShowOriginal, originalAvailable = false }) {
   const own = useRef(null);
   const ta = taRef || own;
   const plusRef = useRef(null);
@@ -204,8 +205,38 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
   const permMap = perms();
   const permChip = showPerm && bot && permMap[perm];
   const hero = variant === "discover-hero";
+  // Keep the default chat Composer unchanged. Discover only supplies visual
+  // reference controls and a different arrangement of the same editor/actions.
+  useEffect(() => {
+    if (hero && ta.current) autoGrow(ta.current, 228);
+  }, [hero, text]);
   return html`<div class=${`composer${hero ? " discover-composer" : ""}`} data-guide=${guide ? "composer" : undefined}>
-      <textarea ref=${ta} rows=${hero ? 4 : 1} placeholder=${placeholder} aria-label=${label} value=${text}
+      ${hero && html`<div class="discover-composer-refs" data-slot="prompt-references" aria-label="Reference images">
+        ${references.map((reference, i) => html`<div key=${reference.id} class="discover-composer-ref">
+          <img src=${reference.src} alt=${reference.label || reference.name || "Reference image"} title=${reference.label || reference.name || "Reference image"} draggable="false" />
+          <span class="discover-composer-ref-index" aria-hidden="true">${i + 1}</span>
+          <button type="button" class="discover-composer-remove" aria-label=${"Remove " + (reference.name || reference.label || "reference image")}
+            onClick=${() => onRemoveReference?.(reference.id)}>
+            <${Icon} name="close" size="xs" />
+          </button>
+        </div>`)}
+        ${references.length < 6 && html`<button type="button" class="discover-composer-add"
+          aria-label="Add a reference image" title="Add a reference image"
+          disabled=${referenceBusy}
+          onClick=${(e) => e.currentTarget.nextElementSibling?.click()}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 5h6" /><path d="M19 2v6" />
+            <path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5" />
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            <circle cx="9" cy="9" r="2" />
+          </svg>
+        </button>`}
+        ${references.length < 6 && html`<input type="file" accept="image/*" multiple hidden
+          aria-label="Choose reference images" onChange=${onAddReferences} />`}
+        ${referenceBusy && html`<span class="discover-composer-uploading" role="status">Uploading…</span>`}
+      </div>`}
+      <textarea ref=${ta} rows="1" placeholder=${placeholder} aria-label=${label} value=${text}
         onInput=${(e) => { setText(e.target.value); setSlashOff(false); setSlashSel(0); autoGrow(e.target);
           if (/(^|\s)@$/.test(e.target.value.slice(0, e.target.selectionStart))) setMenu("reference");
           else if (menu === "reference") setMenu(null);
@@ -213,7 +244,23 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
         onKeyDown=${onKey} />
       <div class="composer-bar" data-slot="prompt-box-bottom">
         <div class="composer-bar-left" data-slot="prompt-box-bottom-left">
-        ${hero ? leading : null}
+        ${hero && html`<button type="button" class="discover-composer-model" ref=${modelRef}
+          title=${effective ? t("chat.composer.currentModel", { model: effective }) : t("chat.composer.pickModel")}
+          aria-haspopup="listbox" aria-expanded=${menu === "model"}
+          onClick=${() => setMenu(menu === "model" ? null : "model")}>
+          <${Icon} name="sparkle" size="sm" />
+          <span class="discover-composer-model-name">${effective ? shortModel(effective) : "Model"}</span>
+        </button>`}
+        ${hero && html`<button type="button" class="discover-composer-original"
+          aria-label="Show original" title=${originalAvailable ? "Show original" : "Available after a completed edit"}
+          disabled=${!originalAvailable} onClick=${onShowOriginal}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Show original</span>
+        </button>`}
         ${!hero && plusItems && html`<button type="button" class="plus" ref=${plusRef} aria-label=${t("chat.menu.more")} aria-haspopup="menu" aria-expanded=${menu === "plus"} onClick=${() => setMenu(menu === "plus" ? null : "plus")}><${Icon} name="plus" size="md" /></button>`}
         ${!hero && permChip && html`<button type="button" class=${`model-chip perm ${perm}`} ref=${permRef} title=${t("chat.perm.title", { note: permChip.note })} aria-haspopup="menu" aria-expanded=${menu === "perm"}
           onClick=${() => setMenu(menu === "perm" ? null : "perm")}>
