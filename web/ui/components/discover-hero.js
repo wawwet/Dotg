@@ -75,7 +75,7 @@ export function DiscoverHero({ subtitle, bot, onGenerate, onExplore }) {
           text: prompt, setText: setPrompt,
           placeholder: "Describe any visual idea. Dotg will help you bring it to life.",
           label: "Describe what to create", showPerm: false,
-          onSend: () => prompt.trim() && onGenerate?.(prompt.trim()),
+          onSend: () => onGenerate?.(prompt.trim() || current.prompt),
         })),
       el(LearnMore, { onClick: onExplore })),
     el("div", { class: "discover-hero-bottom" },
