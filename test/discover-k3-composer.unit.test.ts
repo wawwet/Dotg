@@ -60,6 +60,17 @@ describe("Discover Composer Krea 3 variant", () => {
     expect(main).toContain("setDiscoverRun({ botId: target, text: prompt, nonce:");
   });
 
+  it("preserves the original dark glass palette instead of the accidentally added light shell", () => {
+    expect(tokens).toContain("--discover-edit-bg: var(--discover-hero-prompt-bg);");
+    expect(tokens).toContain("--discover-hero-prompt-bg: rgba(24, 26, 29, .80);");
+    expect(tokens).toContain("--discover-edit-text: var(--discover-hero-ink);");
+    expect(tokens).toContain("--discover-edit-placeholder: var(--discover-hero-ink-50);");
+    expect(tokens).toContain("--discover-edit-model-bg: var(--discover-hero-ink);");
+    expect(tokens).toContain("--discover-edit-send-bg: var(--discover-hero-ink);");
+    expect(tokens).toContain("--discover-edit-send-fg: var(--discover-hero-button-ink);");
+    expect(tokens).not.toContain("--discover-edit-bg: rgba(245, 245, 245, .85);");
+  });
+
   it("defines every new Discover-only style token with mobile reference dimensions", () => {
     const vars = new Set([...css.matchAll(/var\((--discover-edit-[\w-]+)\)/g)].map((m) => m[1]));
     const defined = new Set([...tokens.matchAll(/(--discover-edit-[\w-]+)\s*:/g)].map((m) => m[1]));
