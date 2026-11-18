@@ -1,0 +1,84 @@
+/**
+ * Cloudflare Pages advanced mode.
+ *
+ * Static UI assets are served by Pages; all non-static application requests
+ * go to the ORIGINAL src/web/server.ts Node server, including SSE streams,
+ * chat, tools, previews, account connections and writes.
+ *
+ * This does not emulate or disable any backend feature.
+ */
+const STATIC_PREFIXES = ["/amb/static/", "/amb/vendor/"];
+const STATIC_FILES = new Set(["/", "/index.html", "/favicon.ico", "/robots.txt"]);
+
+function failure(message, status = 503) {
+  return new Response(message, {
+    status,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "no-store",
+      "x-robots-tag": "noindex, nofollow",
+    },
+  });
+}
+
+function backendUrl(raw, currentHost) {
+  if (!raw || typeof raw !== "string") return null;
+  try {
+    const parsed = new URL(raw);
+    if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) return null;
+    if (parsed.hostname === currentHost || parsed.pathname !== "/" || parsed.search || parsed.hash) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function forward(request, env) {
+  const incoming = new URL(request.url);
+  const backend = backendUrl(env.DOTG_ORIGIN_URL, incoming.hostname);
+  if (!backend) return failure("Dotg full web backend is not configured. Set DOTG_ORIGIN_URL to the live src/web server.");
+  // Require TLS for remote origins. Loopback is only meaningful for local testing.
+  if (backend.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(backend.hostname)) {
+    return failure("DOTG_ORIGIN_URL must use HTTPS.");
+  }
+
+  const upstreamUrl = new URL(incoming.pathname + incoming.search, backend);
+  const headers = new Headers(request.headers);
+  headers.delete("host");
+  headers.delete("x-forwarded-host");
+  headers.delete("x-forwarded-proto");
+
+  const options = {
+    method: request.method,
+    headers,
+    redirect: "manual",
+    ...(request.method !== "GET" && request.method !== "HEAD" ? { body: request.body } : {}),
+  };
+
+  try {
+    const upstream = await fetch(new Request(upstreamUrl, options));
+    const response = new Response(upstream.body, upstream);
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return response;
+  } catch {
+    // Do not reveal backend origin or upstream credentials to clients.
+    return failure("Dotg backend is unreachable.");
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    // A ?token=... visit must reach the original server to establish its
+    // HttpOnly amb_token cookie on the Pages domain (src/web/server.ts).
+    if (request.method === "GET" || request.method === "HEAD") {
+      const staticFile = STATIC_FILES.has(url.pathname) && !url.searchParams.has("token");
+      if (staticFile || STATIC_PREFIXES.some((p) => url.pathname.startsWith(p))) {
+        return env.ASSETS.fetch(request);
+      }
+    }
+    return forward(request, env);
+  },
+};
