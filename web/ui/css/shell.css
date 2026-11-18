@@ -95,13 +95,57 @@
 .side-new:hover:not(:disabled) { background: var(--pill-hover); }
 .side-new:is(:active, .on, [aria-expanded="true"]):not(:disabled) { background: var(--pill-press); }
 /* 侧栏收起后，同样三个按钮浮在窗口左上角，仍然连续排列。 */
-.app { --rail-l: var(--side-inset); --rail-w: calc(var(--side-row-px) - var(--ib-inset) + 3 * var(--ctl-md) + 2 * var(--bar-gap)); }
+.app { --rail-l: var(--side-inset); --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-lg) + 2 * var(--ctl-md) + 2 * var(--bar-gap)); }
 :root.mac-app .app { --rail-l: var(--titlebar-inset); }
 .side-rail {
   position: absolute; z-index: calc(var(--z-float) + 1); top: var(--pane-gap); left: var(--rail-l);
   height: var(--head-h); display: flex; align-items: center; gap: var(--bar-gap);
   -webkit-app-region: no-drag;
 }
+/* Sidebar header from the supplied reference: compact toggle + Agent selector.
+   Navigation, bot lists, search and creation remain original Dotg actions. */
+.side-top.sidebar-header {
+  justify-content: flex-start;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+}
+:root.mac-app .side-top.sidebar-header { padding-left: var(--titlebar-inset); }
+.side-top.sidebar-header > .grow { flex: 1 1 auto; min-width: 0; }
+:is(.side-top, .side-rail) .side-trigger {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: var(--ctl-lg); height: var(--ctl-lg);
+  padding: 0; border-radius: var(--r-row);
+  color: var(--muted); background: transparent;
+  transition: background var(--t-fast), color var(--t-fast);
+  -webkit-app-region: no-drag;
+}
+:is(.side-top, .side-rail) .side-trigger:hover { background: var(--side-hover); color: var(--fg); }
+:is(.side-top, .side-rail) .side-trigger:active { background: var(--side-press); }
+:is(.side-top, .side-rail) .side-trigger:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+:is(.side-top, .side-rail) .side-trigger svg { display: block; flex: none; width: var(--ic-lg); height: var(--ic-lg); }
+.side-trigger-divider { transition: transform var(--dur-moderate) var(--ease-out); }
+.sidebar-mode-menu { min-width: 0; flex: none; -webkit-app-region: no-drag; }
+.sidebar-mode-trigger {
+  display: inline-flex; align-items: center; justify-content: flex-start; gap: var(--space-1-5);
+  height: var(--ctl-lg); min-width: 0; max-width: 100%; padding: 0 var(--space-3);
+  border-radius: var(--r-row); background: transparent; color: var(--muted);
+  font-size: var(--fs-xl); font-weight: var(--fw-medium);
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.sidebar-mode-trigger:hover,
+.sidebar-mode-trigger[aria-expanded="true"] { background: var(--side-hover); color: var(--fg); }
+.sidebar-mode-trigger:active { background: var(--side-press); }
+.sidebar-mode-trigger > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sidebar-mode-trigger .ic { --ic-size: var(--ic-sm); flex: none; }
+.sidebar-header-actions {
+  display: flex; align-items: center; justify-content: flex-end; gap: var(--bar-gap);
+  min-height: var(--ctl-md); padding: 0 var(--side-inset) var(--space-1);
+  -webkit-app-region: no-drag;
+}
+.sidebar-header-actions .icon-btn { --ib-size: var(--ctl-md); --ib-fg: var(--ctl-fg); }
+.sidebar-header-actions .side-new { --ib-fg: var(--fg); background: var(--pill); }
+.sidebar-header-actions .side-new:hover { background: var(--pill-hover); }
+
 /* 搜索框（设置页的查找设置、发现页）：和行同宽、和返回按钮同高；搜索图标 14 + 间隙 12 = 导航图标 16 + 间隙 10，搜索文字和导航文字对齐 */
 .side-search {
   flex: none; display: flex; align-items: center; gap: var(--space-3); height: var(--ctl-lg); margin: 0 var(--side-inset) var(--side-inset); padding: 0 var(--side-row-px);
