@@ -47,7 +47,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
   const plusRef = useRef(null);
   const modelRef = useRef(null);
   const permRef = useRef(null);
-  const [menu, setMenu] = useState(null); // "plus" | "perm" | "model" | null
+  const [menu, setMenu] = useState(null); // "plus" | "reference" | "perm" | "model" | null
   const [perm, setPerm] = useState("");
   const [slashSel, setSlashSel] = useState(0);
   const [slashOff, setSlashOff] = useState(false);
@@ -141,6 +141,21 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     requestAnimationFrame(() => autoGrow(ta.current));
     focusRange(ta.current, r.start, r.end);
   };
+  // An @ after whitespace opens the same command source picker. The selection
+  // replaces that @, rather than appending a second prompt fragment after it.
+  const pickReference = (p) => {
+    const el = ta.current;
+    const draft = el?.value ?? text;
+    const cursor = el?.selectionStart ?? draft.length;
+    const at = draft.lastIndexOf("@", cursor);
+    if (at < 0 || (at > 0 && !/\s/.test(draft[at - 1]))) return pickUsable(p);
+    const next = draft.slice(0, at) + p.text + draft.slice(cursor);
+    setText(next);
+    setMenu(null);
+    setSlashOff(true);
+    requestAnimationFrame(() => autoGrow(el));
+    focusRange(el, at + p.start, at + p.end);
+  };
 
   // —— 斜杠命令菜单 ——
   const slashQuery = /^\/\S*$/.test(text) && !slashOff ? text.toLowerCase() : null;
@@ -189,7 +204,10 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
   const permChip = showPerm && bot && permMap[perm];
   return html`<div class="composer" data-guide=${guide ? "composer" : undefined}>
       <textarea ref=${ta} rows="1" placeholder=${placeholder} aria-label=${label} value=${text}
-        onInput=${(e) => { setText(e.target.value); setSlashOff(false); setSlashSel(0); autoGrow(e.target); }}
+        onInput=${(e) => { setText(e.target.value); setSlashOff(false); setSlashSel(0); autoGrow(e.target);
+          if (/(^|\s)@$/.test(e.target.value.slice(0, e.target.selectionStart))) setMenu("reference");
+          else if (menu === "reference") setMenu(null);
+        }}
         onKeyDown=${onKey} />
       <div class="composer-bar" data-slot="prompt-box-bottom">
         <div class="composer-bar-left" data-slot="prompt-box-bottom-left">
@@ -224,6 +242,8 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
       </ul>
     <//>`}
     ${menu === "plus" && plusItems && html`<${ComposerCommand} anchor=${plusRef.current} bot=${bot} perm=${perm} onPick=${pickUsable} onClose=${() => setMenu(null)} actions=${plusItems}
+      onOpenSkills=${() => onOpenBotSettings?.(botId, "skills")} onOpenApps=${() => (location.hash = "#/apps")} />`}
+    ${menu === "reference" && ta.current && html`<${ComposerCommand} anchor=${ta.current} bot=${bot} perm=${perm} onPick=${pickReference} onClose=${() => setMenu(null)}
       onOpenSkills=${() => onOpenBotSettings?.(botId, "skills")} onOpenApps=${() => (location.hash = "#/apps")} />`}
     ${menu === "perm" && permChip && html`<${Menu} anchor=${permRef.current} prefer="up" width=${280} label=${t("chat.perm.menu")} onClose=${() => setMenu(null)}
       items=${[
