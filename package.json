@@ -39,7 +39,9 @@
     "bundle:dsh": "node scripts/bundle-dsh.mjs",
     "test:dsh-bundle": "node scripts/test-dsh-bundle.mjs",
     "fetch:cua": "node scripts/fetch-cua-driver.mjs",
-    "test:i18n:browser": "npm --prefix site run test:locales:browser"
+    "test:i18n:browser": "npm --prefix site run test:locales:browser",
+    "web:build": "npm --prefix web run build",
+    "web:start": "npm --prefix web run start"
   },
   "dependencies": {
     "@larksuiteoapi/node-sdk": "1.76.0",
@@ -96,7 +98,7 @@
     },
     "files": [
       "dist/**",
-      "ui/**",
+      "web/ui/**",
       "assets/**",
       "!assets/icon.icns",
       "!assets/icons{,/**}",

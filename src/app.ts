@@ -23,7 +23,7 @@ import { WeixinLogin } from "./channels/weixin/login.js";
 import { MessengerChannel } from "./channels/messenger/channel.js";
 import { MESSENGER_FIELDS, createTransport, telegramOffsetKey } from "./channels/messenger/index.js";
 import { PlatformError, type MessengerTransport } from "./channels/messenger/transport.js";
-import { startWebServer, type WebServer } from "./web/server.js";
+import { startWebServer, type WebServer } from "../web/src/server.js";
 import { initFileLog, logFilePath, logger, mask, registerSecret } from "./log.js";
 import { AgentManager } from "./agent/manager.js";
 import { normalizeSettings } from "./agent/settings.js";

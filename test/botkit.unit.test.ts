@@ -23,7 +23,7 @@ import { readSkillZip } from "../src/skills/archive.js";
 import { skillZip, skillMd } from "./skill-fixture.js";
 import { botAppCsp, serveBotAppStatic } from "../src/botkit/static.js";
 // @ts-expect-error 前端模块是无类型的原生 ES 模块
-import { safeExternalUrl } from "../ui/lib/bot-bridge.js";
+import { safeExternalUrl } from "../web/ui/lib/bot-bridge.js";
 
 const TEMPLATE = path.join(import.meta.dirname, "..", "assets", "bot-template");
 let tmp: string;
@@ -769,7 +769,7 @@ describe("界面的静态路由", () => {
   let base: string;
   beforeEach(async () => {
     dir = makeBot(path.join(tmp, "bot"));
-    const uiDir = path.join(import.meta.dirname, "..", "ui");
+    const uiDir = path.join(import.meta.dirname, "..", "web", "ui");
     const preact = path.dirname(import.meta.resolve("preact").replace("file://", ""));
     const root = path.dirname(preact);
     const vendor = { "preact.mjs": path.join(root, "dist", "preact.mjs"), "hooks.mjs": path.join(root, "hooks", "dist", "hooks.mjs") };

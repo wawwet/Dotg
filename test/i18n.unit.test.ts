@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // @ts-expect-error 检查脚本是无类型的原生 ES 模块
 import { checkDicts, cjkLines, loadDicts, missingKeys, stripComments, uiFiles } from "../scripts/i18n-check.mjs";
 // @ts-expect-error 界面代码是不经构建的 JS
-import * as ui from "../ui/lib/i18n.js";
+import * as ui from "../web/ui/lib/i18n.js";
 import { catalogs } from "../src/i18n/messages/index.js";
 import { appLang, detached, envLang, lang, normalizeLang, normalizeLangPref, requestLang, setLangPref, setSystemLang, t, tl, withLang } from "../src/i18n/index.js";
 import { App } from "../src/app.js";

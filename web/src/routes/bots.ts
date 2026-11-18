@@ -1,13 +1,13 @@
 /** 机器人：列表、新建、设置、技能、网页对话（含流式与接上进行中的消息），以及目录 Bot 接口的转发（web/botapp.ts）。 */
-import { TemplateCreator, TemplateError } from "../../templates/create.js";
+import { TemplateCreator, TemplateError } from "../../../src/templates/create.js";
 import { botAppApi } from "../botapp.js";
 import { FilePreviews } from "../file-previews.js";
 import { skillsApi } from "../skills.js";
 import { SseReply } from "../sse-reply.js";
-import { normalizeSettings } from "../../agent/settings.js";
-import { scopeLabel } from "../../agent/memory.js";
+import { normalizeSettings } from "../../../src/agent/settings.js";
+import { scopeLabel } from "../../../src/agent/memory.js";
 import { publicChange, publicLine, publicProposal } from "./about-me.js";
-import { t } from "../../i18n/index.js";
+import { t } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, publicBot, publicMessage, CollectReply, webEvent, consoleConvId, publicApproval, accountCall, isLoopback, type Route, type WebContext } from "../http.js";
 
 /** 界面发回来的「以后都允许」只留下原来就有的（撤销可以，添加不行） */

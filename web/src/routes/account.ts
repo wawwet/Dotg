@@ -1,7 +1,7 @@
 /** Modelflare 账户：登录、刷新、余额与提醒、性价比、退出。 */
-import { normalizeLowBalance, saveConfigFile } from "../../config.js";
-import { ROUTING_STRATEGIES } from "../../account/client.js";
-import { t } from "../../i18n/index.js";
+import { normalizeLowBalance, saveConfigFile } from "../../../src/config.js";
+import { ROUTING_STRATEGIES } from "../../../src/account/client.js";
+import { t } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, accountCall, isLoopback, type Route, type WebContext } from "../http.js";
 
 export function accountRoutes(ctx: WebContext): Route {

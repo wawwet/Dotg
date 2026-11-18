@@ -1,7 +1,7 @@
 /** 这台电脑：电脑操作的系统权限（macOS 桌面版）、Windows 上代理用的 PowerShell。 */
-import { saveConfigFile } from "../../config.js";
-import { pwshProbe, type PwshMode } from "../../tools/pwsh/index.js";
-import { t as tr } from "../../i18n/index.js";
+import { saveConfigFile } from "../../../src/config.js";
+import { pwshProbe, type PwshMode } from "../../../src/tools/pwsh/index.js";
+import { t as tr } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 
 export function computerRoutes(ctx: WebContext): Route {

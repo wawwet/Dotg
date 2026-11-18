@@ -1,8 +1,8 @@
 import type http from "node:http";
-import { readSkillZip, SkillError, SKILL_LIMITS } from "../skills/archive.js";
-import type { UserSkills } from "../skills/service.js";
-import { skillDisplay, skillState, type SkillRuntime } from "../skills/display.js";
-import type { MySkill } from "../skills/mine.js";
+import { readSkillZip, SkillError, SKILL_LIMITS } from "../../src/skills/archive.js";
+import type { UserSkills } from "../../src/skills/service.js";
+import { skillDisplay, skillState, type SkillRuntime } from "../../src/skills/display.js";
+import type { MySkill } from "../../src/skills/mine.js";
 
 async function readZip(req: http.IncomingMessage): Promise<Buffer> {
   if (!String(req.headers["content-type"] ?? "").split(";")[0].trim().match(/^(application\/zip|application\/octet-stream)$/)) throw new SkillError("invalid_zip", 415);

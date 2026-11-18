@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { FEEDBACK_BODY_MAX, composeFeedback, trimDiagnostics, type FeedbackEnvironment } from "../src/feedback.js";
 // @ts-expect-error 界面库是纯 JS
-import { emailFeedbackUrl, githubFeedbackUrl } from "../ui/lib/feedback-links.js";
+import { emailFeedbackUrl, githubFeedbackUrl } from "../web/ui/lib/feedback-links.js";
 
 const env: FeedbackEnvironment = { version: "0.1.42", os: "Darwin 24.1.0", platform: "darwin", arch: "arm64", runtime: "desktop", lang: "zh-CN" };
 const chars = (s: string) => [...s].length;

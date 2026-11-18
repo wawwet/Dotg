@@ -1,5 +1,11 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": false },
-  "include": ["src/**/*.ts", "electron/**/*.ts"]
+  "compilerOptions": {
+    "noEmit": false
+  },
+  "include": [
+    "src/**/*.ts",
+    "electron/**/*.ts",
+    "web/src/**/*.ts"
+  ]
 }

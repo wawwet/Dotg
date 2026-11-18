@@ -1,0 +1,20 @@
+{
+  "name": "@dotg/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Dotg web server/API source and the original browser application",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "npm --prefix .. run dev",
+    "start": "npm --prefix .. run start",
+    "typecheck": "npm --prefix .. run typecheck"
+  },
+  "dependencies": {
+    "preact": "^11.0.2",
+    "htm": "^3.1.1"
+  }
+}

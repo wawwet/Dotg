@@ -23,7 +23,7 @@ describe("界面代码", () => {
   it("没有引用未定义的名字", () => {
     const out = runTsc();
     // tsc 自己没跑起来（配置错了、一个文件都没查）时不能算通过
-    expect(out).toContain("ui/screens/troubleshoot.js");
+    expect(out).toContain("web/ui/screens/troubleshoot.js");
     expect(out.split(/\r?\n/).filter((l) => UNDEFINED_NAME.test(l))).toEqual([]);
   }, 120_000);
 });

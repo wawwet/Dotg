@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error UI modules are native JavaScript.
-import { addResource, removeResource, emptyResources, closeOtherResources, activeResource, fileResource, appFileResource, webImageResource, websiteResource, localFilePath, plainClick, resourcePreviewPath, resourceFileAction } from "../ui/lib/resource-preview.js";
+import { addResource, removeResource, emptyResources, closeOtherResources, activeResource, fileResource, appFileResource, webImageResource, websiteResource, localFilePath, plainClick, resourcePreviewPath, resourceFileAction } from "../web/ui/lib/resource-preview.js";
 // @ts-expect-error UI modules are native JavaScript.
-import { parseMarkdown } from "../ui/lib/markdown.js";
+import { parseMarkdown } from "../web/ui/lib/markdown.js";
 
 describe("resource preview navigation", () => {
   it("keeps files in different conversations distinct and reuses an opened item", () => {

@@ -1,15 +1,15 @@
 /** 应用本身：状态、更新与更新日志、通知、桌面版操作、代理状态、上手清单、故障排查。 */
 import fs from "node:fs";
 import path from "node:path";
-import { appVersion } from "../../version.js";
-import { findAppRoot } from "../../magpie/supervisor.js";
-import { UpdateActionError } from "../../updates/check.js";
-import { fetchChangelog, readLocalChangelog } from "../../changelog.js";
-import { logger, logFilePath, readLogTail } from "../../log.js";
-import { diagnosticsReport, safeStatus, testAgent, testModel } from "../../diagnostics.js";
-import { saveConfigFile } from "../../config.js";
-import { GUIDE_STEPS, guideComplete, deriveGuide, isGuideChannel, isGuideStep, mergeGuide, normalizeGuide, type GuideState } from "../../guide.js";
-import { lang, t } from "../../i18n/index.js";
+import { appVersion } from "../../../src/version.js";
+import { findAppRoot } from "../../../src/magpie/supervisor.js";
+import { UpdateActionError } from "../../../src/updates/check.js";
+import { fetchChangelog, readLocalChangelog } from "../../../src/changelog.js";
+import { logger, logFilePath, readLogTail } from "../../../src/log.js";
+import { diagnosticsReport, safeStatus, testAgent, testModel } from "../../../src/diagnostics.js";
+import { saveConfigFile } from "../../../src/config.js";
+import { GUIDE_STEPS, guideComplete, deriveGuide, isGuideChannel, isGuideStep, mergeGuide, normalizeGuide, type GuideState } from "../../../src/guide.js";
+import { lang, t } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import { SkillAvatars } from "../skill-avatars.js";
 
@@ -25,7 +25,7 @@ export function systemRoutes(ctx: WebContext): Route {
     dir: path.join(cfg.dataDir, "cache", "skill-avatars"),
     authors: () => {
       try {
-        return Object.keys(JSON.parse(fs.readFileSync(path.join(findAppRoot(), "ui", "data", "skill-library.json"), "utf8")).authors ?? {});
+        return Object.keys(JSON.parse(fs.readFileSync(path.join(findAppRoot(), "web", "ui", "data", "skill-library.json"), "utf8")).authors ?? {});
       } catch {
         return [];
       }

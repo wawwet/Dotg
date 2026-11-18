@@ -4,9 +4,9 @@ import { SseReply } from "../sse-reply.js";
 import { botWorkspace, describeFile, resolveFile, runnable, sendFile } from "../files.js";
 import { FilePreviews } from "../file-previews.js";
 import { watchFiles, type WatchTarget } from "../preview-watch.js";
-import { groupPeer } from "../../store/db.js";
-import { ChatSearchInputError } from "../../store/chat-search.js";
-import { t } from "../../i18n/index.js";
+import { groupPeer } from "../../../src/store/db.js";
+import { ChatSearchInputError } from "../../../src/store/chat-search.js";
+import { t } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, publicMessage, publicApproval, type Route, type WebContext } from "../http.js";
 
 export function chatRoutes(ctx: WebContext, previews = new FilePreviews()): Route {

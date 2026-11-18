@@ -8,14 +8,14 @@ beforeAll(async () => {
   vi.stubGlobal("document", { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, removeEventListener() {} });
   vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
   // @ts-expect-error Native browser JavaScript module.
-  ui = await import("../ui/components/ui.js");
+  ui = await import("../web/ui/components/ui.js");
 });
 afterAll(() => vi.unstubAllGlobals());
 
 describe("Application operation icons", () => {
   it("renders every public icon with the upstream viewport and accessible button-compatible SVG", () => {
-    const source = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../ui/icons/heroicons-source.json"), "utf8"));
-    const panels = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../ui/icons/lucide-source.json"), "utf8"));
+    const source = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/heroicons-source.json"), "utf8"));
+    const panels = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/lucide-source.json"), "utf8"));
     Object.assign(source.icons, panels.icons);
     expect(ui.ICONS).toHaveLength(79);
     expect(ui.ICONS).toEqual(Object.keys(source.icons));
@@ -28,7 +28,7 @@ describe("Application operation icons", () => {
       expect(shapes.every((n: any) => ["path", "circle", "rect", "line", "polyline", "polygon", "ellipse"].includes(n.type))).toBe(true);
       expect(source.icons[name].sha256).toMatch(/^[a-f0-9]{64}$/);
     }
-    expect(fs.readFileSync(path.join(import.meta.dirname, "../ui/icons/LICENSE"), "utf8")).toContain("Tailwind Labs");
+    expect(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/LICENSE"), "utf8")).toContain("Tailwind Labs");
   });
 
   it.each([["xs", 12], ["sm", 14], ["md", 16], ["lg", 20], ["xl", 24]])("keeps %s and its legacy numeric values on the same CSS size", (size, pixels) => {

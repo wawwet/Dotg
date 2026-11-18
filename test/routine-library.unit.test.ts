@@ -20,7 +20,7 @@ import { Store } from "../src/store/db.js";
 import { takeTaskNotes } from "../src/core/task-notes.js";
 import { BUILTIN_APPS } from "../src/tools/apps/catalog.js";
 import { withLang, type Lang } from "../src/i18n/index.js";
-import manifest from "../ui/locales/manifest.json" with { type: "json" };
+import manifest from "../web/ui/locales/manifest.json" with { type: "json" };
 
 const TZ = "Asia/Shanghai";
 const at = (s: string) => Date.parse(`${s}${s.length === 16 ? ":00" : ""}+08:00`);

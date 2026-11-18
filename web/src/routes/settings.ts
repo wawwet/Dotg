@@ -1,8 +1,8 @@
 /** 应用设置（设置页的常规、模型、搜索等）和侧栏分组。 */
-import { REASONING_EFFORTS, ZOOMS, saveConfigFile } from "../../config.js";
-import { SEARCH_PROVIDERS, normalizeSearxUrl, type SearchProvider } from "../../tools/search.js";
-import { normalizeLang, setLangPref, t, type LangPref } from "../../i18n/index.js";
-import { SIDEBAR_LAYOUT_KEY, sanitizeSidebarLayout, withoutRemovedCatalog } from "../../domain/sidebar-layout.js";
+import { REASONING_EFFORTS, ZOOMS, saveConfigFile } from "../../../src/config.js";
+import { SEARCH_PROVIDERS, normalizeSearxUrl, type SearchProvider } from "../../../src/tools/search.js";
+import { normalizeLang, setLangPref, t, type LangPref } from "../../../src/i18n/index.js";
+import { SIDEBAR_LAYOUT_KEY, sanitizeSidebarLayout, withoutRemovedCatalog } from "../../../src/domain/sidebar-layout.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 
 export function settingsRoutes(ctx: WebContext): Route {

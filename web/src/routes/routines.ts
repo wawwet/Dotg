@@ -3,9 +3,9 @@
  * 按参数写出规则的名称和原话（弹窗里的「看看会怎么交代机器人」），「打开」「先试一次」，以及试跑的结果和停止。
  * 依赖（应用连没连、群在不在、机器人的状态）由界面就地判断，保存时服务端再查一次。
  */
-import { lang, t } from "../../i18n/index.js";
-import { normalizeSchedule, parseSchedule, previewSchedule, type Schedule } from "../../tasks/schedule.js";
-import { defaultWhen, draftRule, libraryStrings, libraryTask, libraryTasks, searchText, sameParams } from "../../tasks/library.js";
+import { lang, t } from "../../../src/i18n/index.js";
+import { normalizeSchedule, parseSchedule, previewSchedule, type Schedule } from "../../../src/tasks/schedule.js";
+import { defaultWhen, draftRule, libraryStrings, libraryTask, libraryTasks, searchText, sameParams } from "../../../src/tasks/library.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 
 export function routinesRoutes(ctx: WebContext): Route {

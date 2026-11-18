@@ -1,9 +1,9 @@
 /** 聊天渠道账号（微信、飞书、Telegram、Slack、Discord）：连接、登录、准入名单。 */
 import crypto from "node:crypto";
-import { isMessenger, isPushChannel } from "../../core/types.js";
-import type { PlatformError } from "../../channels/messenger/transport.js";
-import { ACCESS_CHANNELS, peerName, shortPeer, type AccessChannel } from "../../core/access.js";
-import { t as tr } from "../../i18n/index.js";
+import { isMessenger, isPushChannel } from "../../../src/core/types.js";
+import type { PlatformError } from "../../../src/channels/messenger/transport.js";
+import { ACCESS_CHANNELS, peerName, shortPeer, type AccessChannel } from "../../../src/core/access.js";
+import { t as tr } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, publicAccess, type Route, type WebContext } from "../http.js";
 
 export function channelsRoutes(ctx: WebContext): Route {

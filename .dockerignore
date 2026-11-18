@@ -10,3 +10,5 @@ vendor/deepseek-harness
 vendor/magpie/.git
 docs
 site
+web/node_modules
+web/dist

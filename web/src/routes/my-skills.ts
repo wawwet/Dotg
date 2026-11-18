@@ -5,7 +5,7 @@
  * - /skill-drafts/<id>：对话里的草稿卡——读状态、技能说明全文、保存 / 更新 / 另存为新技能 / 取消 / 重试、
  *   改纠正的勾选、个人信息的保留或运行时再问、编辑原文。对话历史里的卡片随 GET /bots/:id/chat、GET /groups/:id 的 installs 返回。
  */
-import { SkillError } from "../../skills/archive.js";
+import { SkillError } from "../../../src/skills/archive.js";
 import { mySkillInfo } from "../skills.js";
 import { readJson, send, type Route, type WebContext } from "../http.js";
 

@@ -1,5 +1,5 @@
 import type http from "node:http";
-import type { OutboundOp, ReplySession } from "../core/types.js";
+import type { OutboundOp, ReplySession } from "../../src/core/types.js";
 import { describeFile } from "./files.js";
 
 /**

@@ -10,8 +10,15 @@
     "resolveJsonModule": true,
     "outDir": "dist",
     "rootDir": ".",
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "sourceMap": false
   },
-  "include": ["src/**/*.ts", "electron/**/*.ts", "test/**/*.ts"]
+  "include": [
+    "src/**/*.ts",
+    "electron/**/*.ts",
+    "test/**/*.ts",
+    "web/src/**/*.ts"
+  ]
 }

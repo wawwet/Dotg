@@ -10,7 +10,7 @@ import path from "node:path";
 import { App, type DesktopHooks } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { Store } from "../src/store/db.js";
-import { botWorkspace, describeFile, fileHeaders, resolveFile, runnable } from "../src/web/files.js";
+import { botWorkspace, describeFile, fileHeaders, resolveFile, runnable } from "../web/src/files.js";
 
 const isWin = process.platform === "win32";
 /** 符号链接、硬链接在有的环境里建不了（Windows 没开开发者模式）：建不了就跳过那一条 */
@@ -443,9 +443,9 @@ describe("界面：交付的文件", () => {
   const load = async () => {
     (globalThis as any).window ??= { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    const files = await import("../ui/components/files.js");
+    const files = await import("../web/ui/components/files.js");
     // @ts-expect-error 同上
-    const ui = await import("../ui/lib/i18n.js");
+    const ui = await import("../web/ui/lib/i18n.js");
     ui.setLangPref("zh-CN");
     return files;
   };

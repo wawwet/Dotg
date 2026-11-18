@@ -26,7 +26,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "anymodelbot_design", "icon", "1024x1024.png")
 ASSETS = os.path.join(ROOT, "assets")
-UI_ASSETS = os.path.join(ROOT, "ui", "assets")
+UI_ASSETS = os.path.join(ROOT, "web", "ui", "assets")
 SITE_PUBLIC = os.path.join(ROOT, "site", "public")
 
 LANCZOS = Image.Resampling.LANCZOS

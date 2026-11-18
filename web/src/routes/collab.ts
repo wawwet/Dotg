@@ -2,7 +2,7 @@
 import path from "node:path";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import { describeFile } from "../files.js";
-import { t } from "../../i18n/index.js";
+import { t } from "../../../src/i18n/index.js";
 
 export function collabRoutes(ctx: WebContext): Route {
   const { app } = ctx;

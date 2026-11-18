@@ -1,19 +1,19 @@
 /** 网页接口共用的小函数（读请求、回 JSON、给界面的数据形状）和各组接口的约定（web/routes/）。 */
 import http from "node:http";
 import crypto from "node:crypto";
-import type { App } from "../app.js";
-import type { InboundEvent, OutboundOp, ReplySession } from "../core/types.js";
-import { ApiError } from "../account/client.js";
-import { OAuthError } from "../account/oauth.js";
+import type { App } from "../../src/app.js";
+import type { InboundEvent, OutboundOp, ReplySession } from "../../src/core/types.js";
+import { ApiError } from "../../src/account/client.js";
+import { OAuthError } from "../../src/account/oauth.js";
 import { LiveTurns, type LiveTurn } from "./live.js";
 import { describeFile } from "./files.js";
-import type { ApprovalRow, BotGroup, Message, Store } from "../store/db.js";
-import { GroupChats } from "../core/groups.js";
-import { appConnectOf, appToolOf, defaultLine } from "../agent/approvals.js";
-import { shortPeer, whoText } from "../core/access.js";
-import type { AccessEntry } from "../store/db.js";
-import { exportFileName } from "../tasks/export.js";
-import { t } from "../i18n/index.js";
+import type { ApprovalRow, BotGroup, Message, Store } from "../../src/store/db.js";
+import { GroupChats } from "../../src/core/groups.js";
+import { appConnectOf, appToolOf, defaultLine } from "../../src/agent/approvals.js";
+import { shortPeer, whoText } from "../../src/core/access.js";
+import type { AccessEntry } from "../../src/store/db.js";
+import { exportFileName } from "../../src/tasks/export.js";
+import { t } from "../../src/i18n/index.js";
 
 export class HttpError extends Error {
   constructor(readonly status: number, message: string) {
