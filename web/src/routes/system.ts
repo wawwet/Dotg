@@ -25,7 +25,7 @@ export function systemRoutes(ctx: WebContext): Route {
     dir: path.join(cfg.dataDir, "cache", "skill-avatars"),
     authors: () => {
       try {
-        return Object.keys(JSON.parse(fs.readFileSync(path.join(findAppRoot(), "ui", "data", "skill-library.json"), "utf8")).authors ?? {});
+        return Object.keys(JSON.parse(fs.readFileSync(path.join(findAppRoot(), "web", "ui", "data", "skill-library.json"), "utf8")).authors ?? {});
       } catch {
         return [];
       }

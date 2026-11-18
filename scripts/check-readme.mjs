@@ -18,7 +18,7 @@ const ALLOW_MISSING = process.argv.includes("--allow-missing");
 
 const TARGET_READMES = { zh: "README.md", en: "README_en.md", ja: "README_ja.md", ko: "README_ko.md", ru: "README_ru.md", es: "README_es.md", pt: "README_pt.md", tr: "README_tr.md" };
 const checkAll = process.argv.includes("--all-languages");
-const locales = JSON.parse(fs.readFileSync(path.join(ROOT, "ui/locales/manifest.json"), "utf8")).locales;
+const locales = JSON.parse(fs.readFileSync(path.join(ROOT, "web/ui/locales/manifest.json"), "utf8")).locales;
 const codes = locales.filter((l) => checkAll || l.ready).map((l) => l.siteCode);
 const READMES = Object.fromEntries(Object.entries(TARGET_READMES).filter(([code]) => codes.includes(code)));
 const LINKED_DOCS = [

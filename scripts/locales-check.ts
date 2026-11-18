@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { inspectLocale } from "./lib/locale-check.mjs";
 // @ts-expect-error Browser catalogs are plain JS.
 import { loadDicts, TARGET_LANGS } from "./i18n-check.mjs";
-import manifest from "../ui/locales/manifest.json" with { type: "json" };
+import manifest from "../web/ui/locales/manifest.json" with { type: "json" };
 import { catalogs } from "../src/i18n/messages/index.js";
 import { translations, type TranslatedLang } from "../src/i18n/index.js";
 import sourceExceptions from "../site/src/i18n/source-exceptions.json" with { type: "json" };
@@ -39,7 +39,7 @@ for (const locale of manifest.locales.filter((l) => !["zh-CN", "en"].includes(l.
   if (!ready) blocked = true;
   report.push({ lang, ready, surfaces, missingDocs });
 }
-if (fs.readFileSync(path.join(root, "ui/locales/manifest.json"), "utf8") !== fs.readFileSync(path.join(root, "site/src/i18n/manifest.json"), "utf8")) {
+if (fs.readFileSync(path.join(root, "web/ui/locales/manifest.json"), "utf8") !== fs.readFileSync(path.join(root, "site/src/i18n/manifest.json"), "utf8")) {
   blocked = true;
   console.error("The app and website language manifests differ.");
 }

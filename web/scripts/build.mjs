@@ -7,16 +7,19 @@ import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = dirname(fileURLToPath(import.meta.url));
-const src = resolve(root, "ui");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const src = join(root, "ui");
 const output = join(root, "dist");
 const require = createRequire(import.meta.url);
 
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
+for (const asset of ["main.js", "design/index.css", "locales/manifest.json"]) {
+  await readFile(join(output, "amb", "static", asset));
+}
 
-// Mirror precisely the module aliases served by src/web/server.ts.
+// Mirror precisely the module aliases served by web/src/server.ts.
 const preact = require.resolve("preact");
 const preactRoot = dirname(dirname(preact));
 const htmMain = require.resolve("htm");
