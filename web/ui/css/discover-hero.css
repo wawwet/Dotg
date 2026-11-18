@@ -35,7 +35,12 @@
     color: white;
     background: #151719;
     overflow: hidden;
+    -webkit-app-region: drag;
   }
+  /* Keep the desktop window draggable in the hero, as the retired Discover
+     heading was; all actual controls remain fully interactive. */
+  .discover-hero button, .discover-hero textarea,
+  .discover-hero .composer, .discover-hero .discover-hero-examples { -webkit-app-region: no-drag; }
   .discover-hero-background, .discover-hero-shade {
     position: absolute;
     inset: 0;
