@@ -56,12 +56,12 @@ export function DiscoverHero({ title, subtitle, bot, onGenerate, onExplore }) {
 
   const styleReference = el("div", { class: "discover-hero-style", "aria-label": "Style references" },
     el("span", { class: "discover-hero-style-images" }, ...discoverStyleReferences.map((src, i) =>
-      el("img", { key: src, src, alt: "", style: { left: i * 22 + "px" }, loading: "lazy", draggable: false }))),
+      el("img", { key: src, src, alt: "", style: { left: i * 22 + "px" }, loading: "lazy", draggable: false, referrerPolicy: "no-referrer" }))),
     el("span", { class: "discover-hero-style-label" }, "Style reference"));
 
   return el("section", { class: "discover-hero", "data-slot": "discover-hero", "aria-label": "Discover creative ideas" },
     el("div", { class: "discover-hero-background", "aria-hidden": "true" },
-      el("img", { key: current.id, src: current.image, alt: "", loading: "eager", draggable: false })),
+      el("img", { key: current.id, src: current.image, alt: "", loading: "eager", draggable: false, referrerPolicy: "no-referrer" })),
     el("div", { class: "discover-hero-shade", "aria-hidden": "true" }),
     el("div", { class: "discover-hero-center" },
       el("div", { class: "discover-hero-intro" },
@@ -90,7 +90,7 @@ export function DiscoverHero({ title, subtitle, bot, onGenerate, onExplore }) {
             key: sample.id, type: "button", class: "discover-hero-example" + (i === active ? " selected" : ""),
             "aria-label": "Select example: " + sample.prompt, "aria-pressed": i === active,
             onClick: () => choose(i),
-          }, el("img", { src: sample.image, alt: sample.prompt, loading: i < 4 ? "eager" : "lazy", draggable: false })))),
+          }, el("img", { src: sample.image, alt: sample.prompt, loading: i < 4 ? "eager" : "lazy", draggable: false, referrerPolicy: "no-referrer" })))),
         el("button", { class: "discover-hero-arrow prev", type: "button", "aria-label": "Previous examples",
           onClick: () => scrollGallery(-1) }, el(Outline, { paths: ["m15 18-6-6 6-6"], size: 24 })),
         el("button", { class: "discover-hero-arrow next", type: "button", "aria-label": "Next examples",
