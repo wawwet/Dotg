@@ -380,7 +380,7 @@ export function ErrorNotice({ text, onRetry, onFixKey, onSwitchModel, source = "
  * 专业 Bot 的页面（screens/bot-app.js）另外给：ctl —— 这里填上 { send(text) }，面板里界面上的操作经它发出，和打字一样进对话流
  * （正在回复时不发，返回 false）；starters —— 空对话时代替通用示例的那几句。
  */
-export function ChatScreen({ bot, models, modelsError, reloadModels, defaultModel, infoOpen, onToggleInfo, onOpenSearch, onWorking, onOpenSettings, onOpenBotSettings, onBotUpdated, pending = 0, serverBusy = false, account, onAccount, initialFocus, onBackToSearch, visible = true, cuBlocked = false, ctl, starters }) {
+export function ChatScreen({ bot, models, modelsError, reloadModels, defaultModel, infoOpen, onToggleInfo, onOpenSearch, onWorking, onOpenSettings, onOpenBotSettings, onBotUpdated, pending = 0, serverBusy = false, account, onAccount, initialFocus, onBackToSearch, visible = true, cuBlocked = false, ctl, starters , newSessionRequest, onNewSessionHandled }) {
   const viewId = bot ? `${bot.id}:web:console` : "";
   const ruleActions = useRuleActions(viewId);
   const savedView = useRef(chatView(viewId));
@@ -740,6 +740,13 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
       focus();
     }
   };
+
+  // The sidebar New session entry enters the same flow as the Composer /new command.
+  useEffect(() => {
+    if (!newSessionRequest || newSessionRequest.botId !== bot?.id) return;
+    onNewSessionHandled?.();
+    void newConversation();
+  }, [newSessionRequest?.nonce, bot?.id]);
 
   const send = async (raw) => {
     if (!bot) { if (String(raw ?? text).trim()) failed(new Error("Connect the Dotg backend before sending messages.")); return; }
