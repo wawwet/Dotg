@@ -121,7 +121,7 @@
 }
 :is(.side-top, .side-rail) .side-trigger:hover { background: var(--side-hover); color: var(--fg); }
 :is(.side-top, .side-rail) .side-trigger:active { background: var(--side-press); }
-:is(.side-top, .side-rail) .side-trigger:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+:is(.side-top, .side-rail) .side-trigger:focus-visible { --focus-offset: -2px; outline: 2px solid var(--accent); }
 :is(.side-top, .side-rail) .side-trigger svg { display: block; flex: none; width: var(--ic-lg); height: var(--ic-lg); }
 .side-trigger-divider { transition: transform var(--dur-moderate) var(--ease-out); }
 .sidebar-mode-menu { min-width: 0; flex: none; -webkit-app-region: no-drag; }
