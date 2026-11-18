@@ -7,13 +7,13 @@ import { api } from "../lib/api.js";
 import { appsStore, appLabel, loadApps, openConnect, openManage, orderCatalog } from "../lib/apps.js";
 import { failed, useStore } from "../lib/store.js";
 import { frontendOnly } from "../lib/runtime.js";
-import { getLang, t, useLang } from "../lib/i18n.js";
+import { t, useLang } from "../lib/i18n.js";
+import { uploadComposerAttachment } from "../lib/composer-attachments.js";
 import { fold } from "../lib/text-fold.js";
 import { loadBotSkills, prefillOf, useBotSkills } from "../lib/usage.js";
 
 const node = (tag, props, ...children) => h(tag, props, ...children);
 const picture = (name) => node(Icon, { name, size: "md" });
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const LIMIT = 6;
 
 export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkills, onOpenApps, actions = [] }) {
@@ -63,13 +63,7 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
     const added = [];
     try {
       for (const file of chosen) {
-        if (!file.size || file.size > MAX_FILE_BYTES) throw new Error("Each file must be 1 byte to 10 MB: " + file.name);
-        const res = await fetch("/amb/api/bots/" + encodeURIComponent(bot.id) + "/chat/attachments?name=" + encodeURIComponent(file.name), {
-          method: "POST", headers: { "content-type": "application/octet-stream", "x-amb-lang": getLang() }, body: file,
-        });
-        const body = await res.json();
-        if (!res.ok) throw new Error(body.error || "Unable to attach " + file.name);
-        added.push(body);
+        added.push(await uploadComposerAttachment(bot.id, file));
       }
       if (added.length) insert(added.map((file) => 'Use the workspace file "' + file.path + '" (' + file.name + ') as context for this request.').join("\n"));
     } catch (err) {
