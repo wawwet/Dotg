@@ -159,60 +159,15 @@ export function AccountButton({ account, onSettings, update, onUpdateChanged }) 
   </div>`;
 }
 
-
-/** Sidebar toggle geometry from the supplied header reference. The existing
- * onToggleSide remains the only state owner for open and collapsed layouts. */
-function SidebarTrigger({ collapsed, onToggleSide }) {
-  return html`<button type="button" data-slot="sidebar-trigger" data-sidebar="trigger" class="side-trigger"
-    aria-label=${t(collapsed ? "sidebar.expand" : "sidebar.collapse")} aria-controls="dotg-sidebar"
-    aria-expanded=${!collapsed} onClick=${onToggleSide}>
-    <svg viewBox="0 0 24 24" fill="none" width="20" height="20" aria-hidden="true">
-      <path d="M11 3H13C16.7712 3 18.6569 3 19.8284 4.17157C21 5.34315 21 7.22876 21 11V13C21 16.7712 21 18.6569 19.8284 19.8284C18.6569 21 16.7712 21 13 21H11C7.22876 21 5.34315 21 4.17157 19.8284C3 18.6569 3 16.7712 3 13V11C3 7.22876 3 5.34315 4.17157 4.17157C5.34315 3 7.22876 3 11 3Z"
-        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path class="side-trigger-divider" d="M8 8L8 16" stroke="currentColor" stroke-width="1.5"
-        stroke-linecap="round" stroke-linejoin="round"
-        style=${{ transform: collapsed ? "translateX(8px)" : "translateX(0)" }} />
-    </svg>
-  </button>`;
-}
-
-/** The reference's Agent dropdown reuses real bots. It does not introduce a new
- * mode engine or replace the existing navigation/routes beneath the header. */
-function SidebarAgentMenu({ bots, selectedId, onSelect, onNew }) {
-  const [open, setOpen] = useState(false);
-  const anchor = useRef(null);
-  const items = [
-    { group: t("sidebar.bots") },
-    ...(bots || []).map((bot) => ({
-      label: bot.name, icon: "chat", cur: bot.id === selectedId,
-      onSelect: () => onSelect?.(bot.id),
-    })),
-    ...((bots || []).length ? [{ sep: true }] : []),
-    { label: t("sidebar.newBotItem"), icon: "plus", onSelect: onNew },
-  ];
-  return html`<div data-slot="sidebar-menu" data-sidebar="menu" class="sidebar-mode-menu">
-    <div data-slot="sidebar-menu-item" data-sidebar="menu-item" class="sidebar-mode-item">
-      <button ref=${anchor} type="button" data-slot="dropdown-menu-trigger" data-sidebar="menu-button"
-        data-mode-selector="true" class="sidebar-mode-trigger"
-        aria-haspopup="menu" aria-expanded=${open} data-state=${open ? "open" : "closed"}
-        onClick=${() => setOpen((v) => !v)}>
-        <span class="truncate">Agent</span><${Icon} name="chevDown" size="sm" />
-      </button>
-    </div>
-    ${open && html`<${Menu} anchor=${anchor.current} prefer="down" width=${240} label=${t("sidebar.bots")}
-      onClose=${() => setOpen(false)} items=${items} />`}
-  </div>`;
-}
-
 /**
  * 顶部只保留收起、搜索、新建：收起靠左，搜索和新建靠右，新建使用常驻底色。
  * children 放在收起之后（Windows 的应用名和撑开的空白）；定时作为带文字的导航行。
  */
-export function SideActions({ collapsed, bots, onToggleSide, onOpenSearch, onNew, onTemplates, onNewGroup, children, hideToggle = false }) {
+export function SideActions({ collapsed, bots, onToggleSide, onOpenSearch, onNew, onTemplates, onNewGroup, children }) {
   const [newMenu, setNewMenu] = useState(null); // 新建菜单的锚点
   const canGroup = !!bots && bots.length >= 2;
   return html`
-    ${!hideToggle && html`<${SidebarTrigger} collapsed=${collapsed} onToggleSide=${onToggleSide} />`}
+    <${IconButton} icon="sidebar" iconSize="md" class="side-toggle" label=${t(collapsed ? "sidebar.expand" : "sidebar.collapse")} onClick=${onToggleSide} />
     ${children}
     <${IconButton} icon="search" iconSize="md" class="side-search-btn" label=${t("sidebar.searchShortcut", { keys: isMac ? "⌘⇧F" : "Ctrl+Shift+F" })} aria-haspopup="dialog" onClick=${() => onOpenSearch?.()} />
     <${IconButton} icon="plus" iconSize="md" class="side-new" label=${t("sidebar.newMenu")} on=${!!newMenu} aria-haspopup="menu" aria-expanded=${!!newMenu}
@@ -485,15 +440,12 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
   };
 
   // 收起时侧栏滑出窗口（shell.css 的 .side-off），这期间和收起之后都不让它拿到焦点
-  return html`<aside id="dotg-sidebar" class="side" ref=${root} aria-label=${t("sidebar.bots")} inert=${collapsed || undefined}>
-    <div class="side-top sidebar-header" data-slot="sidebar-header" data-sidebar="header">
-      <${SidebarTrigger} collapsed=${false} onToggleSide=${onToggleSide} />
-      <${SidebarAgentMenu} bots=${bots} selectedId=${selectedId} onSelect=${onSelect} onNew=${onNew} />
-      <span class="grow"></span>
-    </div>
-    <div class="sidebar-header-actions">
-      <${SideActions} hideToggle bots=${bots} onToggleSide=${onToggleSide} onOpenSearch=${onOpenSearch}
-        onNew=${onNew} onTemplates=${onTemplates} onNewGroup=${onNewGroup} />
+  return html`<aside class="side" ref=${root} aria-label=${t("sidebar.bots")} inert=${collapsed || undefined}>
+    <div class="side-top">
+      <${SideActions} bots=${bots} view=${view} onToggleSide=${onToggleSide} onOpenSearch=${onOpenSearch} onNew=${onNew} onTemplates=${onTemplates} onNewGroup=${onNewGroup}>
+        <span class="side-brand"><img src="/amb/static/assets/favicon-64.png" alt="" /><span>AnyModelBot</span></span>
+        <span class="grow"></span>
+      <//>
     </div>
     <div class="side-nav">
       ${frontendOnly && html`<button type="button" class=${`nav-item${view === "chat" ? " sel" : ""}`} aria-current=${view === "chat" ? "page" : undefined} onClick=${() => onSelect()}>
