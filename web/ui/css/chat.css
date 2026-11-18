@@ -350,7 +350,7 @@ a.file-card:active, .file-card:has(> .file-open:active) { background: var(--well
 .composer-bar-left, .composer-bar-right { display: flex; align-items: center; gap: var(--bar-gap); min-width: 0; }
 .composer-bar-left { flex-wrap: wrap; }
 .composer-bar-right { justify-content: flex-end; }
-.composer-bar-right .model-chip { min-width: 0; }
+.composer .composer-bar-right .model-chip, .composer .composer-bar-left .model-chip.perm { flex: 0 1 auto; min-width: 0; }
 /* 加号钮和发送钮一样是 36 的圆：加号的图标落在 --composer-pad + 10 = 20，和上面文字的起点对齐；模型胶囊矮一档（32），不和两端的圆钮抢 */
 .composer :is(.plus, .model-chip) {
   flex: none; height: var(--ctl-md); display: inline-flex; align-items: center; justify-content: center; color: var(--ctl-fg);
