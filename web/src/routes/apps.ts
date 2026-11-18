@@ -4,11 +4,11 @@
  * 现有的 Notion 令牌 / 一键授权、飞书扫码还在 routes/connections.ts（应用页的 Notion、飞书卡片用它们）。
  */
 import type http from "node:http";
-import { BUILTIN_APPS, CUSTOM_APP } from "../../tools/apps/catalog.js";
-import { AppUserError, type ConnectorDraft } from "../../tools/apps/service.js";
-import { TOOL_CATEGORIES, type ToolCategory } from "../../tools/apps/types.js";
-import { t } from "../../i18n/index.js";
-import { logger, redactText } from "../../log.js";
+import { BUILTIN_APPS, CUSTOM_APP } from "../../../src/tools/apps/catalog.js";
+import { AppUserError, type ConnectorDraft } from "../../../src/tools/apps/service.js";
+import { TOOL_CATEGORIES, type ToolCategory } from "../../../src/tools/apps/types.js";
+import { t } from "../../../src/i18n/index.js";
+import { logger, redactText } from "../../../src/log.js";
 import { HttpError, isLoopback, readJson, send, type Route, type WebContext } from "../http.js";
 
 const log = logger("web");

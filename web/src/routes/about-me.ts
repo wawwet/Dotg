@@ -1,6 +1,6 @@
 /** 关于我（设置 › 关于我、对话里的提示行、确认卡和建议卡）。不需要登录，也不看模型来源。 */
-import { AboutMeError, type AboutChange, type AboutLine, type AboutProposal } from "../../agent/about-me.js";
-import { t } from "../../i18n/index.js";
+import { AboutMeError, type AboutChange, type AboutLine, type AboutProposal } from "../../../src/agent/about-me.js";
+import { t } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 
 const ERR = { empty: "aboutMe.empty", tooLong: "aboutMe.tooLong", secret: "aboutMe.secret", idOrCard: "aboutMe.idOrCard", missing: "aboutMe.missing", stale: "aboutMe.stale", notUndoable: "aboutMe.notUndoable" } as const;
