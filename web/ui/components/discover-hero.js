@@ -75,12 +75,14 @@ export function DiscoverHero({ title, subtitle, bot, models, modelsError, reload
     event.currentTarget.value = "";
     if (!selected.length || uploading) return;
     if (!bot?.id) return failed(new Error("Connect a bot and the Dotg backend before uploading reference images."));
+    // Validate the complete selection before uploading to avoid leaving unused
+    // copies in the bot workspace when the UI is already full.
+    if (selected.length > 6 - references.length) return failed(new Error("Maximum 6 reference images."));
+    const invalid = selected.find((file) => !file.type.startsWith("image/"));
+    if (invalid) return failed(new Error("Only images are supported: " + invalid.name));
     setUploading(true);
     try {
       for (const file of selected) {
-        if (!file.type.startsWith("image/")) throw new Error("Only images are supported: " + file.name);
-        // The ref count is capped to match the visible source component.
-        if (references.length >= 6) throw new Error("Maximum 6 reference images.");
         const uploaded = await uploadComposerAttachment(bot.id, file);
         const url = URL.createObjectURL(file);
         objectUrls.current.add(url);
