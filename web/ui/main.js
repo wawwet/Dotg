@@ -172,6 +172,16 @@ function App() {
   // 订阅界面语言：切换语言时整棵树跟着重渲染（子组件里的 t() 都在渲染时取）
   const lang = useLang();
   const [route, setRoute] = useState(parseHash);
+  // Mobile uses the existing sidebar as a drawer, without modifying desktop preferences.
+  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px)").matches);
+  const [mobileSideOpen, setMobileSideOpen] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 700px)");
+    const onChange = () => { setMobile(mq.matches); setMobileSideOpen(false); };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  useEffect(() => { if (mobile) setMobileSideOpen(false); }, [mobile, route.view, route.botId, route.catalogId, route.tab, route.sub]);
   // Cloudflare Pages can host this exact UI before a Node backend exists.
   // No server session or model connection is pretended in frontend-only mode.
   const [mf, mfErr, reloadMf] = useLoader(() => frontendOnly ? Promise.resolve({ mode: "frontend-only", connected: false }) : api("/modelflare"));
@@ -419,7 +429,10 @@ function App() {
   useEffect(() => {
     if (settings?.desktop) api("/desktop/preferences", { method: "POST", body: { notify: notifyEnabled } }).catch(() => {});
   }, [settings?.desktop, notifyEnabled]);
-  const toggleSide = () => setPrefs({ sideHidden: !prefs.get().sideHidden });
+  const toggleSide = () => {
+    if (mobile) setMobileSideOpen((open) => !open);
+    else setPrefs({ sideHidden: !prefs.get().sideHidden });
+  };
   const appRef = useRef(null);
   /** 拖宽一侧时最多还能给多宽：窗口 − 另一侧那一列此刻的宽度 − 主区最小宽度 */
   const room = (otherCol) => () => window.innerWidth - tokenPx(otherCol, 0, appRef.current || undefined) - tokenPx("--main-w-min", 0);
@@ -730,7 +743,7 @@ function App() {
   // 宽度跟着当前标签（工作台、有标签的预览用宽尺寸），换宽度不做动画；关闭过渡保持原宽度。
   const wide = !!shownPanel?.wide;
   const routedBot = view === "bot-settings" && bots ? bots.find((b) => b.id === route.botId) : null;
-  const sideOff = sideHidden;
+  const sideOff = mobile ? !mobileSideOpen : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
   return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
@@ -744,7 +757,8 @@ function App() {
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
           onOpenSearch=${openSearch} />`}
-    ${!sideOff && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
+    ${mobile && mobileSideOpen && html`<button type="button" class="mobile-side-scrim" aria-label=${t("sidebar.collapse")} onClick=${() => setMobileSideOpen(false)}></button>`}
+    ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class="main">
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
       <div class="route-content" inert=${searchOpen || undefined}>
