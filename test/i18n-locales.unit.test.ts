@@ -6,7 +6,7 @@ import { loadConfig, saveConfigFile } from "../src/config.js";
 // @ts-expect-error Browser catalogs and the shared validator use native JS.
 import { inspectLocale } from "../scripts/lib/locale-check.mjs";
 // @ts-expect-error Browser i18n is an unbundled JS module.
-import * as ui from "../ui/lib/i18n.js";
+import * as ui from "../web/ui/lib/i18n.js";
 // @ts-expect-error Plain JS catalog loader.
 import { loadDicts, TARGET_LANGS } from "../scripts/i18n-check.mjs";
 import { envLang, normalizeLang, requestLang, setLangPref, t, tl, translations } from "../src/i18n/index.js";
