@@ -865,3 +865,13 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     }
   }
 }
+
+/* Keep the original collapsible rail geometry aligned to the 36px reference trigger. */
+@layer app {
+  @media (min-width: 701px) {
+    .app.side-off { --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-lg) + 2 * var(--ctl-md) + 2 * var(--bar-gap)); }
+  }
+  @media (max-width: 700px) {
+    .app.side-off { --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-lg)); }
+  }
+}
