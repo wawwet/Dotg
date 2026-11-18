@@ -2,7 +2,7 @@
  * Cloudflare Pages build for the actual Dotg application UI.
  * The original src/web Node backend remains the only API/agent implementation.
  */
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,6 +46,33 @@ for (const [source, target] of [
   [join(dirname(htmMain), "htm.mjs"), "htm.mjs"],
 ]) {
   await cp(source, join(output, "amb", "vendor", target));
+}
+
+// Serve authentic built-in bot workspaces in Pages-only mode.
+const botsRoot = join(root, "..", "bots");
+const bundledBots = [];
+for (const entry of await readdir(botsRoot, { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const dir = join(botsRoot, entry.name);
+  let manifest;
+  try { manifest = JSON.parse(await readFile(join(dir, "bot.json"), "utf8")); }
+  catch { continue; }
+  if (manifest.id !== entry.name || !manifest.name || !manifest.summary || !manifest.avatar) {
+    throw new Error(`Invalid checked-in bot: ${entry.name}`);
+  }
+  bundledBots.push({ ...manifest, skills: manifest.skills || [], staticCover: true });
+  await cp(join(dir, "ui"), join(output, "amb", "botapp", "b", entry.name), { recursive: true });
+  await cp(join(dir, "cover"), join(output, "amb", "static", "bot-covers", entry.name), { recursive: true });
+}
+if (!bundledBots.length) throw new Error("No checked-in bot workspaces found");
+await writeFile(join(output, "amb", "static", "data", "bot-catalog.json"), JSON.stringify({ bots: bundledBots }));
+await cp(join(root, "ui", "botkit"), join(output, "amb", "botapp", "kit"), { recursive: true });
+await cp(join(root, "ui", "design"), join(output, "amb", "botapp", "kit", "design"), { recursive: true });
+await mkdir(join(output, "amb", "botapp", "kit", "vendor"), { recursive: true });
+for (const name of ["preact.mjs", "hooks.mjs", "htm.mjs"]) {
+  const contents = await readFile(join(output, "amb", "vendor", name), "utf8");
+  const patched = contents.replace(/from\s*["\u0027]preact["\u0027]/g, 'from"./preact.mjs"');
+  await writeFile(join(output, "amb", "botapp", "kit", "vendor", name), patched);
 }
 
 const index = await readFile(join(src, "index.html"), "utf8");
