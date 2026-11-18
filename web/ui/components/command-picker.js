@@ -95,8 +95,14 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
   const rows = (group, entries) => ({ group, entries });
   const item = (key, title, description, icon, run, disabled = false, media) => ({ key, title, description, icon, run, disabled, media });
 
-  const resourceRows = files.map((file) =>
-    item("file:" + file.path, file.name, file.kind === "delivered" ? "Workspace · delivered" : "Workspace", "file", () => useFile(file)));
+  const resourceRows = files.map((file) => {
+    const preview = bot?.id && /\.(png|webp|jpe?g|gif)$/i.test(file.name) && node("img", {
+      src: "/amb/api/bots/" + encodeURIComponent(bot.id) + "/chat/resource-image?path=" + encodeURIComponent(file.path),
+      alt: "", loading: "lazy", decoding: "async",
+    });
+    return item("file:" + file.path, file.name, file.kind === "delivered" ? "Workspace · delivered" : "Workspace",
+      "file", () => useFile(file), false, preview);
+  });
   const connectorRows = orderCatalog(state.catalog, lang).map((entry) => {
     const view = viewOf(entry.id);
     const connected = view && usable(view);
