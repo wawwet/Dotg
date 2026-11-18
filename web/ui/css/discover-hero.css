@@ -1,4 +1,4 @@
-/* Discover visual hero: faithfully follows the supplied Krea 2 landing layout,
+/* Discover visual hero: faithfully follows the supplied full-screen landing layout,
    while reusing the original Dotg Composer and the existing Featured/Latest catalog.
    No second prompts engine or new styling framework is introduced. */
 @layer app {
