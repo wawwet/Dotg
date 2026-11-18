@@ -75,7 +75,7 @@ describe("Discover hero reference fidelity", () => {
     expect(discover).toContain("discoverScroll");
     expect(discover).toContain('type="search"');
     expect(discover).toContain('class="template-entry"');
-    expect(discover).toContain("library.current?.scrollIntoView");
+    expect(discover).toContain('document.getElementById("studio-bot-definition")?.scrollIntoView');
   });
 
   it("matches source geometry and mobile breakpoints without overwriting the global composer", () => {
