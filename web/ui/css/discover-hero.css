@@ -141,8 +141,8 @@
     background: var(--discover-hero-prompt-bg);
     color: var(--discover-hero-ink);
     box-shadow: var(--discover-hero-prompt-shadow);
-    -webkit-backdrop-filter: blur(24px);
-    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(var(--discover-hero-glass-blur));
+    backdrop-filter: blur(var(--discover-hero-glass-blur));
     transition: background var(--discover-hero-control-transition), box-shadow var(--discover-hero-control-transition), transform var(--discover-hero-control-transition);
   }
   .discover-hero .composer.discover-composer:focus-within {
@@ -201,6 +201,7 @@
   .discover-hero-style-images img {
     position: absolute;
     top: 0;
+    left: calc(var(--discover-style-index) * var(--discover-hero-style-image-step));
     width: var(--discover-hero-style-image-size);
     height: var(--discover-hero-style-image-size);
     border: var(--hairline) solid var(--discover-hero-thumb-edge); /* 描边：thumbnail image outlines from supplied source */
@@ -327,14 +328,14 @@
     border-radius: var(--r-ctl);
     color: var(--discover-hero-arrow-ink);
     background: var(--discover-hero-arrow-bg);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(var(--discover-hero-arrow-blur));
+    backdrop-filter: blur(var(--discover-hero-arrow-blur));
     transform: translateY(-50%);
     transition: background var(--discover-hero-arrow-transition);
   }
   .discover-hero-arrow:hover { background: var(--discover-hero-arrow-hover); }
-  .discover-hero-arrow.prev { left: 56px; }
-  .discover-hero-arrow.next { right: 56px; }
+  .discover-hero-arrow.prev { left: var(--discover-hero-arrow-offset); }
+  .discover-hero-arrow.next { right: var(--discover-hero-arrow-offset); }
   .discover-hero-arrow:focus-visible, .discover-hero-random:focus-visible, .discover-hero-learn:focus-visible {
     outline: 2px solid var(--discover-hero-ink);
     outline-offset: 2px;
@@ -342,7 +343,7 @@
 
   @media (max-width: 1023px) {
     .discover-hero { min-height: 100svh; }
-    .discover-hero-center { min-height: 66svh; padding: max(16px, env(safe-area-inset-top, 0px)) var(--space-4) var(--space-6); }
+    .discover-hero-center { min-height: 66svh; padding: max(var(--space-4), env(safe-area-inset-top, 0px)) var(--space-4) var(--space-6); }
     .discover-hero-title { font-size: var(--discover-hero-title-size-sm); line-height: 1; letter-spacing: var(--discover-hero-title-spacing-sm); }
     .discover-hero-subtitle { margin: var(--space-1) 0 var(--space-2); font-size: var(--discover-hero-subtitle-size-sm); line-height: 1.15; letter-spacing: var(--discover-hero-subtitle-spacing-sm); }
     .discover-hero-prompt { margin-top: var(--space-6); }
@@ -356,13 +357,13 @@
       letter-spacing: 0;
       color: var(--discover-hero-ink-80);
     }
-    .discover-hero-learn.mobile svg { width: 12px; height: 12px; }
+    .discover-hero-learn.mobile svg { width: var(--discover-hero-scroll-icon); height: var(--discover-hero-scroll-icon); }
     .discover-hero-bottom { padding-bottom: max(var(--space-2), env(safe-area-inset-bottom, 0px)); }
     .discover-hero-examples-head { margin-left: var(--space-4); margin-right: var(--space-4); }
     .discover-hero-examples { gap: var(--space-2); padding: var(--space-2) var(--space-6) var(--space-2) var(--space-4); scroll-padding-left: var(--space-4); }
     .discover-hero-example { width: var(--discover-hero-example-w-sm); height: var(--discover-hero-example-h-sm); }
     .discover-hero-arrow { width: var(--ctl-lg); height: var(--ctl-lg); }
-    .discover-hero-arrow svg { width: 14px; height: 14px; }
+    .discover-hero-arrow svg { width: var(--discover-hero-arrow-icon); height: var(--discover-hero-arrow-icon); }
     .discover-hero-arrow.prev { left: var(--space-1); }
     .discover-hero-arrow.next { right: var(--space-1); }
   }
