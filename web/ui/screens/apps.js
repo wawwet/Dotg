@@ -96,7 +96,7 @@ export function AppsScreen({ initialTab = "all" }) {
     if (initialTab === "skills") show("skills");
     else {
       show("apps");
-      if (initialTab === "connected") setFilter("connected");
+      setFilter(initialTab === "connected" ? "connected" : "all");
     }
   }, [initialTab]);
   // / 或 ⌘F（Ctrl+F）聚焦搜索框
@@ -175,7 +175,8 @@ export function AppsScreen({ initialTab = "all" }) {
   const hitBuiltin = builtin.filter((e) => matchesApp(q, { entry: e, view: viewOf(e.id), lang }));
   const hitCustom = custom.filter((v) => matchesApp(q, { entry: null, view: v, lang }));
   const connectedOnly = filter === "connected";
-  const shownBuiltin = connectedOnly ? hitBuiltin.filter(linked) : hitBuiltin;
+  const customOnly = initialTab === "custom";
+  const shownBuiltin = customOnly ? [] : connectedOnly ? hitBuiltin.filter(linked) : hitBuiltin;
   const shownCustom = connectedOnly ? hitCustom.filter((v) => v.enabled) : hitCustom;
   const allCount = hitBuiltin.length + hitCustom.length;
   const connectedCount = hitBuiltin.filter(linked).length + hitCustom.filter((v) => v.enabled).length;
@@ -195,7 +196,7 @@ export function AppsScreen({ initialTab = "all" }) {
 
   return html`<section class="discover apps" data-screen="apps" ref=${scroller}>
     <header class="discover-head">
-      <h1 class="t-page">${t("apps.title")}</h1>
+      <h1 class="t-page">${customOnly ? t("apps.mine") : t("apps.title")}</h1>
       <p>${t("apps.lead")}</p>
       <label class="side-search apps-search"><${Icon} name="search" size="sm" />
         <input type="search" ref=${searchBox} placeholder=${t("apps.search")} aria-label=${t("apps.search")} value=${q} onInput=${(e) => onSearch(e.target.value)} /></label>
