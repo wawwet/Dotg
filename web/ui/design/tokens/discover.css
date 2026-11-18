@@ -16,12 +16,10 @@
   --discover-hero-ink-50: rgba(255, 255, 255, .50);
   --discover-hero-ink-52: rgba(255, 255, 255, .52);
   --discover-hero-ink-58: rgba(255, 255, 255, .58);
-  --discover-hero-ink-60: rgba(255, 255, 255, .60);
   --discover-hero-ink-70: rgba(255, 255, 255, .70);
   --discover-hero-ink-80: rgba(255, 255, 255, .80);
   --discover-hero-ink-82: rgba(255, 255, 255, .82);
   --discover-hero-ink-90: rgba(255, 255, 255, .90);
-  --discover-hero-ink-20: rgba(255, 255, 255, .20);
   --discover-hero-arrow-bg: rgba(255, 255, 255, .42);
   --discover-hero-arrow-hover: rgba(255, 255, 255, .52);
   --discover-hero-title-shadow: 0 1px 6px rgba(0, 0, 0, .20);
@@ -34,7 +32,6 @@
 
   --discover-hero-title-size: 88px;
   --discover-hero-title-line: 96px;
-  --discover-hero-title-size-md: 72px;
   --discover-hero-title-size-sm: 48px;
   --discover-hero-title-size-xl: 96px;
   --discover-hero-title-line-xl: 104px;
@@ -86,5 +83,4 @@
   --discover-hero-arrow-layer: 1;
   --discover-hero-backdrop-layer: -2;
   --discover-hero-shade-layer: -1;
-  --discover-style-index: 0;
 }
