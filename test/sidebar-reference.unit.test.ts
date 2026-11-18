@@ -17,6 +17,29 @@ describe("reference sidebar replacement", () => {
     expect(sidebar).toContain('data-mode-selector="true"');
   });
 
+  it("places the existing Search and New tools in the sidebar header only", () => {
+    const headerStart = sidebar.indexOf('data-slot="sidebar-header"');
+    const contentStart = sidebar.indexOf('data-slot="sidebar-content"');
+    const header = sidebar.slice(headerStart, contentStart);
+    expect(headerStart).toBeGreaterThan(-1);
+    expect(contentStart).toBeGreaterThan(headerStart);
+    expect(header).toContain("side-reference-header-actions");
+    expect(header).toContain("<${SideActions} hideToggle");
+    expect(header).toContain("onOpenSearch=${onOpenSearch}");
+    expect(header).toContain("onNew=${onNew}");
+    expect(sidebar).not.toContain("side-reference-secondary");
+    expect(sidebar.match(/<\$\{SideActions\} hideToggle/g)).toHaveLength(1);
+  });
+
+  it("shares the same row and icon styling across both navigation groups", () => {
+    expect(shell).toContain(".side-reference .side-reference-link,\n  .side-reference .side-reference-extra .nav-item {");
+    expect(shell).toContain(".side-reference .side-reference-extra .nav-item > .ic {");
+    expect(shell).toContain(".side-reference .side-reference-extra .nav-item.sel {");
+    expect(shell).toContain("font-weight: var(--fw-regular);");
+    expect(sidebar).toContain('<${ScheduledButton} active=');
+    expect(sidebar).toContain('<${NeedsRow} count=');
+  });
+
   it("matches the four supplied destinations through existing application actions", () => {
     for (const name of ["New session", "Files", "Skills & Integrations", "Custom apps"])
       expect(sidebar).toContain(">" + name + "</span>");
