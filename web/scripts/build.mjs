@@ -66,6 +66,13 @@ for (const entry of await readdir(botsRoot, { withFileTypes: true })) {
 }
 if (!bundledBots.length) throw new Error("No checked-in bot workspaces found");
 await writeFile(join(output, "amb", "static", "data", "bot-catalog.json"), JSON.stringify({ bots: bundledBots }));
+// Fail the Pages build if a published workspace would open with missing UI.
+// This verifies the actual source bundles instead of rendering substitutes.
+for (const { id } of bundledBots) {
+  await readFile(join(output, "amb", "botapp", "b", id, "index.html"));
+  await readFile(join(output, "amb", "static", "bot-covers", id, "light.png"));
+  await readFile(join(output, "amb", "static", "bot-covers", id, "dark.png"));
+}
 await cp(join(root, "ui", "botkit"), join(output, "amb", "botapp", "kit"), { recursive: true });
 await cp(join(root, "ui", "design"), join(output, "amb", "botapp", "kit", "design"), { recursive: true });
 await mkdir(join(output, "amb", "botapp", "kit", "vendor"), { recursive: true });
@@ -73,6 +80,10 @@ for (const name of ["preact.mjs", "hooks.mjs", "htm.mjs"]) {
   const contents = await readFile(join(output, "amb", "vendor", name), "utf8");
   const patched = contents.replace(/from\s*["\u0027]preact["\u0027]/g, 'from"./preact.mjs"');
   await writeFile(join(output, "amb", "botapp", "kit", "vendor", name), patched);
+}
+
+for (const asset of ["kit.js", "kit.css", "vendor/preact.mjs", "vendor/hooks.mjs", "vendor/htm.mjs"]) {
+  await readFile(join(output, "amb", "botapp", "kit", asset));
 }
 
 const index = await readFile(join(src, "index.html"), "utf8");
