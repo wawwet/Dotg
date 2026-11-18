@@ -1,8 +1,8 @@
 // botapp · ja: カタログ Bot（発見ページ、専用画面のコンテナ、サイドバーのグループ）
 export default {
-  sidebar: { discover: "見つける", mine: "マイ", latest: "新着", new: "新着あり" },
+  sidebar: { discover: "Studio", mine: "マイ", latest: "新着", new: "新着あり" },
   discover: {
-    title: "見つける",
+    title: "Studio",
     lead: "すぐ使えるツールです。開いてそのまま使えて、変えたいことは話すだけ。",
     featured: "おすすめ",
     latest: "新着",
