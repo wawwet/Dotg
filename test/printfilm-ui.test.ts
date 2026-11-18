@@ -28,7 +28,7 @@ describe.skipIf(!available)("PRINTFILM sandbox UI", () => {
     const catalog = { get: () => ({ dev: bot }), uiDirIfPresent: () => undefined } as unknown as BotCatalog;
     server = http.createServer((req, res) => {
       const u = new URL(req.url || "/", "http://localhost");
-      if (serveBotAppStatic(req, res, u, { uiDir: path.join(root, "ui"), vendor, catalog })) return;
+      if (serveBotAppStatic(req, res, u, { uiDir: path.join(root, "web", "ui"), vendor, catalog })) return;
       const lang = ["zh-CN", "en", "ja", "ko", "ru", "es", "pt", "tr"].includes(u.searchParams.get("lang") || "") ? u.searchParams.get("lang")! : "en";
       const sample = JSON.parse(fs.readFileSync(path.join(bot, `sample.${lang}.json`), "utf8"));
       const messages = JSON.parse(fs.readFileSync(path.join(bot, `ui/locales/${lang}.json`), "utf8"));
