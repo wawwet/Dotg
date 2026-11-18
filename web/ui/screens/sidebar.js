@@ -492,6 +492,10 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
             </span>
           </div>
         </div>
+        <div class="side-reference-header-actions">
+          <${SideActions} hideToggle bots=${bots} view=${view} onToggleSide=${onToggleSide}
+            onOpenSearch=${onOpenSearch} onNew=${onNew} onTemplates=${onTemplates} onNewGroup=${onNewGroup} />
+        </div>
       </div>
       <div data-slot="sidebar-content" data-sidebar="content" class="side-reference-content">
         <div data-slot="sidebar-group" data-sidebar="group" class="side-reference-group">
@@ -515,12 +519,6 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
                 onClick=${onOpenCustomApps}><${ReferenceSidebarIcon} kind="apps" /><span>Custom apps</span></button>
             </li>
           </ul>
-        </div>
-        <div class="side-reference-secondary" data-slot="sidebar-group" data-sidebar="group">
-          <div class="side-reference-tools">
-            <${SideActions} hideToggle bots=${bots} view=${view} onToggleSide=${onToggleSide}
-              onOpenSearch=${onOpenSearch} onNew=${onNew} onTemplates=${onTemplates} onNewGroup=${onNewGroup} />
-          </div>
         </div>
         <div class="side-nav side-reference-extra" data-slot="sidebar-group" data-sidebar="group">
       ${frontendOnly && html`<button type="button" class=${`nav-item${view === "chat" ? " sel" : ""}`} aria-current=${view === "chat" ? "page" : undefined} onClick=${() => onSelect()}>
