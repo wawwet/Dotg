@@ -22,6 +22,18 @@
   background: var(--btn-bg); color: var(--btn-fg);
   transition: background var(--t-fast), color var(--t-fast), opacity var(--t-fast);
 }
+/* Website-style secondary glass without changing any button markup/behavior.
+   Primary, danger and ghost buttons retain their distinct semantic roles. */
+.btn:not(.primary):not(.danger):not(.ghost) {
+  background: var(--site-grain), var(--btn-bg);
+  box-shadow: var(--site-glass-ring);
+}
+.btn:not(.primary):not(.danger):not(.ghost):hover:not(:disabled) {
+  background: var(--site-grain), var(--btn-bg-hover);
+}
+.btn:not(.primary):not(.danger):not(.ghost):active:not(:disabled) {
+  background: var(--site-grain), var(--btn-bg-press);
+}
 .btn:hover:not(:disabled) { background: var(--btn-bg-hover); color: var(--btn-fg-hover); }
 .btn:active:not(:disabled) { background: var(--btn-bg-press); }
 .btn:disabled { opacity: var(--o-disabled); }

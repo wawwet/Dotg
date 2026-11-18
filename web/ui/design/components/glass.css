@@ -6,7 +6,8 @@
    组件自己就是玻璃时（.pop .palette .sheet .toast，页面里的顶栏和输入框）直接写同样三行，不必加这个类。
    注意：backdrop-filter 会让元素成为 position: fixed 子元素的包含块——里面会渲染菜单的容器（侧栏、主区）不要加。 */
 .glass {
-  background: var(--glass-bg, var(--glass-float));
+  background: var(--site-grain), var(--glass-bg, var(--glass-float));
+  -webkit-backdrop-filter: var(--glass-blur, var(--glass-filter));
   backdrop-filter: var(--glass-blur, var(--glass-filter));
-  box-shadow: var(--glass-shadow, var(--shadow-float));
+  box-shadow: var(--site-glass-ring), var(--glass-shadow, var(--shadow-float));
 }

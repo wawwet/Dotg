@@ -36,7 +36,7 @@
    不用整体 opacity：文字、图标和焦点环保持原本的对比度。 */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .pop {
-    background: linear-gradient(150deg, var(--glass-menu-sheen), transparent 60%), var(--glass-menu);
+    background: var(--site-grain), linear-gradient(150deg, var(--glass-menu-sheen), transparent 60%), var(--glass-menu);
     box-shadow: var(--shadow-menu);
   }
 }

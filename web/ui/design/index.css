@@ -6,6 +6,7 @@
 
 @import url("tokens/primitives.css") layer(tokens);
 @import url("tokens/semantic.css") layer(tokens);
+@import url("tokens/site-visual.css") layer(tokens);
 @import url("tokens/motion.css") layer(tokens);
 
 @import url("base/reset.css") layer(base);
