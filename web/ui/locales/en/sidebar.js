@@ -71,7 +71,7 @@ export default {
     delete: "Delete section",
     deleteTitle: "Delete the “{name}” section?",
     deleteMove: "Its bots and group chats move to “{name}”. Nothing is deleted.",
-    deleteInbox: "New bots from the catalog will show up only in Discover.",
+    deleteInbox: "New bots from the catalog will show up only in Studio.",
     moveTo: "Move to section",
     moveItem: "Move to section…",
     moveFor: "Move {name}",
