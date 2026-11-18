@@ -40,6 +40,18 @@ describe("reference sidebar replacement", () => {
     expect(sidebar).toContain('<${NeedsRow} count=');
   });
 
+  it("uses the exact supplied Chat bubble and Discover grid instead of the old icons", () => {
+    const nav = sidebar.slice(sidebar.indexOf('class="side-nav side-reference-extra"'));
+    expect(nav).toContain('<${ReferenceSidebarIcon} kind="chat" />');
+    expect(nav).toContain('<${ReferenceSidebarIcon} kind="discover" />');
+    expect(nav).not.toContain('<${Icon} name="chat" size="md" />');
+    expect(nav).not.toContain('<${Icon} name="compass" size="md" />');
+    expect(sidebar).toContain("M21.5 12C21.5 17.2467 17.2467 21.5 12 21.5");
+    expect(sidebar).toContain("M12.1257 12H12.0007M8.125 12H8M16.125 12H16");
+    expect(sidebar).toContain("M13.6903 19.4567C13.5 18.9973");
+    expect(sidebar).toContain('kind === "discover" ? "square" : "round"');
+  });
+
   it("matches the four supplied destinations through existing application actions", () => {
     for (const name of ["New session", "Files", "Skills & Integrations", "Custom apps"])
       expect(sidebar).toContain(">" + name + "</span>");
