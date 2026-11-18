@@ -84,4 +84,7 @@
   --discover-hero-cta-spacing: -.2px;
   --discover-hero-layer: 2;
   --discover-hero-arrow-layer: 1;
+  --discover-hero-backdrop-layer: -2;
+  --discover-hero-shade-layer: -1;
+  --discover-style-index: 0;
 }
