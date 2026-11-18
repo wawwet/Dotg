@@ -1,0 +1,16 @@
+{
+  "name": "dotg-cloudflare-preview",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "preact": "^11.0.2",
+    "htm": "^3.1.1"
+  }
+}
