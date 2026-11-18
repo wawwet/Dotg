@@ -14,6 +14,7 @@ import { BotAvatar } from "../components/avatar.js";
 import { UserAvatar, accountIdentity } from "../components/user-avatar.js";
 import { GuidePill } from "../components/guide.js";
 import { api } from "../lib/api.js";
+import { frontendOnly } from "../lib/runtime.js";
 import { updateActionLabel, updateError } from "../components/app-update.js";
 import { confirmSheet, failed, toast, useStore } from "../lib/store.js";
 import { deleteBot } from "../lib/bots.js";
@@ -447,11 +448,11 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
       <//>
     </div>
     <div class="side-nav">
-      ${catalog.length > 0 && html`<button type="button" class=${`nav-item${discoverOn ? " sel" : ""}`} aria-current=${discoverOn ? "page" : undefined} onClick=${onDiscover}>
+      ${(catalog.length > 0 || frontendOnly) && html`<button type="button" class=${`nav-item${discoverOn ? " sel" : ""}`} aria-current=${discoverOn ? "page" : undefined} onClick=${onDiscover}>
         <${Icon} name="compass" size="md" /><span class="label">${t("botapp.sidebar.discover")}</span>${hasNew && html`<span class="thread-new-dot" title=${t("botapp.sidebar.new")}></span>`}
       </button>`}
       <${ScheduledButton} active=${view === "scheduled"} />
-      <${NeedsRow} count=${needs.n} on=${view === "needs"} onClick=${onNeeds} />
+      <${NeedsRow} count=${needs.n} on=${view === "needs"} onClick=${onNeeds} showEmpty=${frontendOnly} />
     </div>
     <nav class="side-list" aria-label=${t("sidebar.list")} onDragLeave=${(e) => drag && !e.currentTarget.contains(e.relatedTarget) && setDrop(null)}>
       ${sections.map((s) => {

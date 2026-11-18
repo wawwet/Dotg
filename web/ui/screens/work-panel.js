@@ -11,10 +11,11 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { html, Icon } from "../components/ui.js";
 import { MemoryTab, OverviewTab, TasksTab } from "./info-panel.js";
 import { t } from "../lib/i18n.js";
+import { frontendOnly } from "../lib/runtime.js";
 import { ResourcePreview } from "./resource-preview.js";
 
 /** 面板有哪些标签：工作台只给有专属界面的目录 Bot（app），任务、记忆要有实例（bot） */
-export const panelTabs = ({ app, bot, resourcesOnly = false }) => resourcesOnly ? ["resources"] : [...(app ? ["app"] : []), "overview", "resources", ...(bot ? ["tasks", "memory"] : [])];
+export const panelTabs = ({ app, bot, resourcesOnly = false, showEmptySections = false }) => resourcesOnly ? ["resources"] : [...(app ? ["app"] : []), "overview", "resources", ...(bot || showEmptySections ? ["tasks", "memory"] : [])];
 
 /**
  * 把 children 渲染进另一处的 DOM 节点（into）：没有 preact/compat 的 createPortal，用一个独立的 render 根代替。
@@ -97,8 +98,8 @@ export function WorkPanel({ bot, entry, tabs, tab, onTab, leaving, onClose, expa
     </div>
     ${tabs.includes("app") && html`<div class="work-host" ...${pane("app")} hidden=${cur !== "app"} ref=${onHost}></div>`}
     ${cur === "resources" && html`<div class="preview-pane" ...${pane("resources")}><${ResourcePreview} state=${resources} onState=${onResources} convs=${convs} desktop=${desktop} onToggleExpand=${() => onPreviewExpand(!previewExpanded)} /></div>`}
-    ${cur === "overview" && html`<div class="panel-body" ...${pane("overview")}><${OverviewTab} bot=${bot} entry=${entry} onOpenChat=${onOpenChat} onOpenConnections=${onOpenConnections} /></div>`}
-    ${cur === "tasks" && bot && html`<div class="panel-body" ...${pane("tasks")}><${TasksTab} bot=${bot} onOpenChat=${onOpenChat} /></div>`}
-    ${cur === "memory" && bot && html`<div class="panel-body" ...${pane("memory")}><${MemoryTab} bot=${bot} onOpenAboutMe=${() => onOpenSettings?.("aboutMe")} /></div>`}
+    ${cur === "overview" && html`<div class="panel-body" ...${pane("overview")}>${frontendOnly && !bot && !entry ? html`<div class="list-head">${t("info.tab.overview")}</div><div class="list"><div class="row"><span class="hint">${t("sidebar.empty")}</span></div></div>` : html`<${OverviewTab} bot=${bot} entry=${entry} onOpenChat=${onOpenChat} onOpenConnections=${onOpenConnections} />`}</div>`}
+    ${cur === "tasks" && (bot || frontendOnly) && html`<div class="panel-body" ...${pane("tasks")}>${bot ? html`<${TasksTab} bot=${bot} onOpenChat=${onOpenChat} />` : html`<div class="list-head">${t("info.tab.tasks")}</div><div class="list"><div class="row"><span class="hint">${t("info.noTasks")}</span></div></div>`}</div>`}
+    ${cur === "memory" && (bot || frontendOnly) && html`<div class="panel-body" ...${pane("memory")}>${bot ? html`<${MemoryTab} bot=${bot} onOpenAboutMe=${() => onOpenSettings?.("aboutMe")} />` : html`<div class="list-head">${t("info.tab.memory")}</div><div class="list"><div class="row"><span class="hint">${t("info.memory.empty")}</span></div></div>`}</div>`}
   </aside>`;
 }

@@ -10,6 +10,7 @@ import { AppMark } from "../components/app-mark.js";
 import { ATTENTION, appsStore, builtinMethod, builtinName, loadApps, matchesApp, methodLabel, openConnect, openCustom, openManage, orderCatalog, stateText, stateTone } from "../lib/apps.js";
 import { useStore } from "../lib/store.js";
 import { has, t, useLang } from "../lib/i18n.js";
+import { frontendOnly } from "../lib/runtime.js";
 
 /** 卡片上的状态：已连接（多个账号时带数量）、或者要处理的状态带一个提醒点 */
 function CardState({ view }) {
@@ -25,14 +26,14 @@ function BuiltinCard({ entry, view, lang }) {
   const linked = view && view.accounts.length > 0;
   const open = () => (linked ? openManage(entry.id) : openConnect(entry.id));
   return html`<div class="apps-card" role="group" aria-label=${name}>
-    <button type="button" class="apps-card-main" onClick=${open}>
+    <button type="button" class="apps-card-main" disabled=${frontendOnly} onClick=${open}>
       <span class="apps-card-head"><${AppMark} app=${entry.id} name=${name} /><span class="apps-card-name">${name}</span></span>
       <span class="apps-card-desc">${has(`apps.catalog.${entry.id}.desc`) ? t(`apps.catalog.${entry.id}.desc`) : ""}</span>
       <span class="apps-card-meta">${methodLabel(builtinMethod(entry))}${has(`apps.catalog.${entry.id}.requires`) ? html` · <span>${t(`apps.catalog.${entry.id}.requires`)}</span>` : ""}</span>
     </button>
     <span class="apps-card-foot">
       ${linked ? html`<${CardState} view=${view} />` : html`<span></span>`}
-      <${Button} size="sm" onClick=${open}>${t(linked ? "apps.card.manage" : "apps.card.connect")}<//>
+      <${Button} size="sm" disabled=${frontendOnly} onClick=${open}>${t(linked ? "apps.card.manage" : "apps.card.connect")}<//>
     </span>
   </div>`;
 }
@@ -212,7 +213,7 @@ export function AppsScreen({ initialTab = "all" }) {
           ${filterPill(!connectedOnly, t("apps.tab.all"), allCount, () => setFilter("all"))}
           ${filterPill(connectedOnly, t("apps.tab.connected"), connectedCount, () => setFilter("connected"))}
         </div>
-        <${Button} size="sm" icon="plus" class="apps-add-mine" disabled=${full} title=${full ? t("apps.limit", { max: s.maxCustom }) : ""} onClick=${() => openCustom()}>${t("apps.addMine")}<//>
+        <${Button} size="sm" icon="plus" class="apps-add-mine" disabled=${full || frontendOnly} title=${full ? t("apps.limit", { max: s.maxCustom }) : ""} onClick=${() => openCustom()}>${t("apps.addMine")}<//>
       </div>
       ${!s.loaded && !s.error && html`<section class="discover-sec"><h2 class="discover-part">${t("apps.suggested")}</h2><${Skeletons} /></section>`}
       ${!s.loaded && s.error && html`<div class="apps-empty"><p>${t("apps.loadFailed")}</p><${Button} onClick=${loadApps}>${t("apps.fix.retry")}<//></div>`}

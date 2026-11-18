@@ -4,6 +4,8 @@
 // 本机记住的：底部「试试任务库」收起了没有、每条任务第一次看到的时间（「新」标 7 天）。存在 localStorage。
 import { createStore } from "./store.js";
 import { api } from "./api.js";
+import { frontendOnly } from "./runtime.js";
+import { getLang } from "./i18n.js";
 import { appsStore } from "./apps.js";
 import { RULES_CHANGED } from "./scheduled.js";
 
@@ -20,6 +22,40 @@ let loading = null;
 // 规则建了、删了：「已在用」跟着变（读过才重新读）
 if (typeof window !== "undefined") window.addEventListener(RULES_CHANGED, () => { if (routines.get().loaded) loadRoutines().catch(() => {}); });
 export function loadRoutines() {
+  if (frontendOnly) {
+    // Use original bundled task definitions and translated text, not sample tasks.
+    loading ??= Promise.all([
+      import("../data/routine-library.json", { with: { type: "json" } }),
+      import(`../locales/${getLang()}/routineLibrary.json`, { with: { type: "json" } })
+        .catch(() => import("../locales/en/routineLibrary.json", { with: { type: "json" } })),
+    ]).then(([source, locale]) => {
+      const words = locale.default.tasks || {};
+      const tasks = source.default.tasks.map((item) => {
+        const labels = words[item.id] || {};
+        return {
+          ...item,
+          title: labels.title || item.id, oneLine: labels.oneLine || "",
+          audience: labels.audience || "", steps: labels.steps || [],
+          sample: labels.sample || "", hidden: !!item.hidden,
+          when: [item.schedule?.kind, item.schedule?.time].filter(Boolean).join(" · "),
+          monthlyRuns: null, yearly: item.schedule?.kind === "yearly",
+          needs: { web: !!item.needs?.web, apps: item.needs?.apps || [], group: !!item.needs?.group },
+          search: [item.id, labels.title, labels.oneLine, labels.audience].filter(Boolean).join(" "),
+          params: (item.params || []).map((p) => {
+            const texts = labels.params?.[p.key] || {};
+            return { ...p, default: p.prefill ? texts.prefill : p.default,
+              label: texts.label || p.key, placeholder: texts.placeholder || "",
+              options: (p.options || []).map((value) => ({ value, label: texts.options?.[value] || value })) };
+          }),
+        };
+      });
+      const data = { tasks, usage: {}, recent: {}, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+      routines.set({ ...data, loaded: true });
+      markSeen(tasks);
+      return data;
+    }).finally(() => { loading = null; });
+    return loading;
+  }
   loading ??= api("/routines").then((d) => {
     routines.set({ ...d, loaded: true });
     markSeen(d.tasks);

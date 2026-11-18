@@ -26,10 +26,13 @@ function useTheme() {
 
 function Cover({ entry, theme, big }) {
   const hash = entry.thumbs?.[theme] || entry.thumbs?.light || entry.thumbs?.dark;
+  const image = entry.staticCover
+    ? `/amb/static/bot-covers/${encodeURIComponent(entry.id)}/${theme}.png`
+    : hash ? `/amb/botapp/thumb/${hash}` : "";
   const [broken, setBroken] = useState("");
   return html`<span class="discover-cover">
-    ${hash && broken !== hash
-      ? html`<img src=${`/amb/botapp/thumb/${hash}`} alt="" loading="lazy" decoding="async" onError=${() => setBroken(hash)} />`
+    ${image && broken !== image
+      ? html`<img src=${image} alt="" loading="lazy" decoding="async" onError=${() => setBroken(image)} />`
       : html`<${BotAvatar} char=${entry.avatar} size=${big ? 88 : 72} />`}
   </span>`;
 }

@@ -2,7 +2,7 @@
  * Cloudflare Pages build for the actual Dotg application UI.
  * The original src/web Node backend remains the only API/agent implementation.
  */
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,23 @@ const require = createRequire(import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
+
+// Read real, checked-in backend metadata for the Pages UI; no mock API.
+const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
+const matches = [...appSource.matchAll(/^    id: "([^"]+)",\s*\n    name: \{ zh: "([^"]+)", en: "([^"]+)" \},/gm)];
+if (matches.length !== 10) throw new Error("Builtin app catalog changed; review the Pages metadata extractor");
+const builtinApps = matches.map((m, i) => {
+  const end = matches[i + 1]?.index ?? appSource.indexOf("\n];", m.index);
+  const chunk = appSource.slice(m.index, end);
+  const method = chunk.match(/methods:\s*\[\s*\{\s*kind:\s*"([^"]+)"/);
+  const keywords = chunk.match(/keywords:\s*\[([^\]]*)\]/);
+  const docs = chunk.match(/docs:\s*"([^"]+)"/);
+  if (!method || !keywords || !docs) throw new Error(`Incomplete app catalog entry: ${m[1]}`);
+  return { id: m[1], name: { zh: m[2], en: m[3] },
+    methods: [{ kind: method[1] }],
+    keywords: [...keywords[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]), docs: docs[1] };
+});
+await writeFile(join(output, "amb", "static", "data", "builtin-apps.json"), JSON.stringify(builtinApps));
 for (const asset of ["main.js", "design/index.css", "locales/manifest.json"]) {
   await readFile(join(output, "amb", "static", asset));
 }
@@ -29,6 +46,44 @@ for (const [source, target] of [
   [join(dirname(htmMain), "htm.mjs"), "htm.mjs"],
 ]) {
   await cp(source, join(output, "amb", "vendor", target));
+}
+
+// Serve authentic built-in bot workspaces in Pages-only mode.
+const botsRoot = join(root, "..", "bots");
+const bundledBots = [];
+for (const entry of await readdir(botsRoot, { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const dir = join(botsRoot, entry.name);
+  let manifest;
+  try { manifest = JSON.parse(await readFile(join(dir, "bot.json"), "utf8")); }
+  catch { continue; }
+  if (manifest.id !== entry.name || !manifest.name || !manifest.summary || !manifest.avatar) {
+    throw new Error(`Invalid checked-in bot: ${entry.name}`);
+  }
+  bundledBots.push({ ...manifest, skills: manifest.skills || [], staticCover: true });
+  await cp(join(dir, "ui"), join(output, "amb", "botapp", "b", entry.name), { recursive: true });
+  await cp(join(dir, "cover"), join(output, "amb", "static", "bot-covers", entry.name), { recursive: true });
+}
+if (!bundledBots.length) throw new Error("No checked-in bot workspaces found");
+await writeFile(join(output, "amb", "static", "data", "bot-catalog.json"), JSON.stringify({ bots: bundledBots }));
+// Fail the Pages build if a published workspace would open with missing UI.
+// This verifies the actual source bundles instead of rendering substitutes.
+for (const { id } of bundledBots) {
+  await readFile(join(output, "amb", "botapp", "b", id, "index.html"));
+  await readFile(join(output, "amb", "static", "bot-covers", id, "light.png"));
+  await readFile(join(output, "amb", "static", "bot-covers", id, "dark.png"));
+}
+await cp(join(root, "ui", "botkit"), join(output, "amb", "botapp", "kit"), { recursive: true });
+await cp(join(root, "ui", "design"), join(output, "amb", "botapp", "kit", "design"), { recursive: true });
+await mkdir(join(output, "amb", "botapp", "kit", "vendor"), { recursive: true });
+for (const name of ["preact.mjs", "hooks.mjs", "htm.mjs"]) {
+  const contents = await readFile(join(output, "amb", "vendor", name), "utf8");
+  const patched = contents.replace(/from\s*["\u0027]preact["\u0027]/g, 'from"./preact.mjs"');
+  await writeFile(join(output, "amb", "botapp", "kit", "vendor", name), patched);
+}
+
+for (const asset of ["kit.js", "kit.css", "vendor/preact.mjs", "vendor/hooks.mjs", "vendor/htm.mjs"]) {
+  await readFile(join(output, "amb", "botapp", "kit", asset));
 }
 
 const index = await readFile(join(src, "index.html"), "utf8");

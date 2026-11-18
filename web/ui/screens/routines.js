@@ -8,6 +8,7 @@ import { BotAvatar } from "../components/avatar.js";
 import { Markdown } from "../components/markdown.js";
 import { formOf, scheduleOf, ScheduleFields, useSchedulePreview, DestinationPicker, fmtNext } from "../components/rules.js";
 import { api } from "../lib/api.js";
+import { frontendOnly } from "../lib/runtime.js";
 import { failed, toast, useStore } from "../lib/store.js";
 import { t, useLang, getLang, locale } from "../lib/i18n.js";
 import { fold } from "../lib/text-fold.js";
@@ -150,7 +151,7 @@ function RoutineDetail({ task, bots, onClose }) {
   };
   useEffect(() => { loadApps(); }, []);
   return html`<${Sheet} wide framed class="routine-detail" title=${task.title} onClose=${onClose}
-    footer=${html`<${Button} onClick=${onClose}>${t("common.close")}<//><${Button} variant="primary" onClick=${() => startRoutine(task.id, { from: routineDialog.get()?.from })}>${t("routines.use")}<//>`}>
+    footer=${html`<${Button} onClick=${onClose}>${t("common.close")}<//><${Button} variant="primary" disabled=${frontendOnly} onClick=${() => startRoutine(task.id, { from: routineDialog.get()?.from })}>${t("routines.use")}<//>`}>
     <div class="routine-detail-body">
       <p>${task.oneLine}</p><p class="hint">${t("routines.audience", { audience: task.audience })}</p>
       <section><h3 class="t-label">${t("routines.heads.steps")}</h3><ol class="routine-steps">${task.steps.map((x) => html`<li>${x}</li>`)}</ol></section>

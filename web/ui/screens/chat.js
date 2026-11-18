@@ -2,7 +2,7 @@
 // 760 阅读列，用户消息是浅灰气泡，机器人回复是整列正文，上方一行"思考中 / 正在回复 / 用时"；底部两行输入框。
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, CopyButton, Badge, Notice, Skeleton, autoGrow } from "../components/ui.js";
-import { BotAvatar } from "../components/avatar.js";
+import { BotAvatar, MAIN_CHAR } from "../components/avatar.js";
 import { Markdown, Linkified } from "../components/markdown.js";
 import { Composer, setConvModel, useConvModel } from "../components/composer.js";
 import { officialSource } from "../lib/models.js";
@@ -380,6 +380,40 @@ export function ErrorNotice({ text, onRetry, onFixKey, onSwitchModel, source = "
  * 专业 Bot 的页面（screens/bot-app.js）另外给：ctl —— 这里填上 { send(text) }，面板里界面上的操作经它发出，和打字一样进对话流
  * （正在回复时不发，返回 false）；starters —— 空对话时代替通用示例的那几句。
  */
+/** Render Dotg's original chat chrome and Composer without inventing a bot,
+ * session, model, or server response. The real ChatScreen below is untouched. */
+export function FrontendChatScreen({ onOpenSearch, infoOpen, onToggleInfo }) {
+  const [text, setText] = useState("");
+  const send = () => failed(new Error("Connect the Dotg backend to send messages."));
+  return html`<section class="chat" data-screen="chat" aria-label=${t("sidebar.bots")}>
+    <header class="chat-head">
+      <span class="head-bot static"><${BotAvatar} char=${MAIN_CHAR} size=${22} /><span class="name">Dotg</span></span>
+      <span class="grow"></span>
+      <${IconButton} icon="search" iconSize="md" label=${t("search.findInChat")} onClick=${onOpenSearch} />
+      <${IconButton} icon="compose" iconSize="md" label=${t("chat.newConvCmd")} onClick=${() => { location.hash = "/new"; }} />
+      <${IconButton} icon="panel" iconSize="md" label=${t("chat.infoPanel")} on=${infoOpen} aria-pressed=${infoOpen} onClick=${onToggleInfo} />
+    </header>
+    <div class="chat-scroll">
+      <div class="chat-col ready" role="log" aria-live="polite">
+        <div class="chat-empty">
+          <${BotAvatar} char=${MAIN_CHAR} size=${88} lively pokeable />
+          <h2>${t("sidebar.empty")}</h2>
+          <p>${t("newBot.lead")}</p>
+          <div class="chips">
+            <button type="button" class="chip" onClick=${() => { location.hash = "/templates"; }}>${t("templates.title")}</button>
+            <button type="button" class="chip" onClick=${() => { location.hash = "/new"; }}>${t("sidebar.create")}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="composer-dock">
+      <${Composer} bot=${null} showPerm=${false} text=${text} setText=${setText}
+        placeholder=${t("chat.composer.placeholder", { name: "Dotg" })} label=${t("chat.composer.label")}
+        models=${[]} defaultModel="" modelsError="" reloadModels=${() => {}}
+        onSend=${send} onStop=${() => {}} onNewConversation=${() => setText("")} />
+    </div>
+  </section>`;
+}
 export function ChatScreen({ bot, models, modelsError, reloadModels, defaultModel, infoOpen, onToggleInfo, onWorking, onOpenSettings, onOpenBotSettings, onBotUpdated, pending = 0, serverBusy = false, account, onAccount, initialFocus, onBackToSearch, visible = true, cuBlocked = false, ctl, starters }) {
   const viewId = `${bot.id}:web:console`;
   const ruleActions = useRuleActions(viewId);
