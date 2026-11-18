@@ -397,8 +397,8 @@ export function FrontendChatScreen({ onOpenSearch, infoOpen, onToggleInfo }) {
       <div class="chat-col ready" role="log" aria-live="polite">
         <div class="chat-empty">
           <${BotAvatar} char=${MAIN_CHAR} size=${88} lively pokeable />
-          <h2>${t("sidebar.empty")}</h2>
-          <p>${t("newBot.lead")}</p>
+          <h2>${t("chat.empty.title", { name: "Dotg" })}</h2>
+          <p>${t("welcome.subtitle")}</p>
           <div class="chips">
             <button type="button" class="chip" onClick=${() => { location.hash = "/templates"; }}>${t("templates.title")}</button>
             <button type="button" class="chip" onClick=${() => { location.hash = "/new"; }}>${t("sidebar.create")}</button>
