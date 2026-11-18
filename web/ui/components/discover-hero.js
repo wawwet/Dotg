@@ -55,8 +55,8 @@ export function DiscoverHero({ title, subtitle, bot, onGenerate, onExplore }) {
   };
 
   const styleReference = el("div", { class: "discover-hero-style", "aria-label": "Style references" },
-    el("span", { class: "discover-hero-style-images" }, ...discoverStyleReferences.map((src, i) =>
-      el("img", { key: src, src, alt: "", style: { "--discover-style-index": i }, loading: "lazy", draggable: false, referrerPolicy: "no-referrer" }))),
+    el("span", { class: "discover-hero-style-images" }, ...discoverStyleReferences.map((src) =>
+      el("img", { key: src, src, alt: "", loading: "lazy", draggable: false, referrerPolicy: "no-referrer" }))),
     el("span", { class: "discover-hero-style-label" }, "Style reference"));
 
   return el("section", { class: "discover-hero", "data-slot": "discover-hero", "aria-label": "Discover creative ideas" },
