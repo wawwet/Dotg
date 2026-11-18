@@ -825,7 +825,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   // A one-shot nonce prevents rerenders from sending the same prompt twice.
   const handledDiscover = useRef(null);
   useEffect(() => {
-    if (!discoverRun || discoverRun.botId !== bot?.id || handledDiscover.current === discoverRun.nonce) return;
+    if (!discoverRun || discoverRun.botId !== bot?.id || handledDiscover.current === discoverRun.nonce || items === null) return;
     handledDiscover.current = discoverRun.nonce;
     onDiscoverRunHandled?.();
     if (generating || following.current) {
@@ -834,7 +834,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
       return;
     }
     void send(discoverRun.text);
-  }, [discoverRun?.nonce, bot?.id]);
+  }, [discoverRun?.nonce, bot?.id, items === null]);
 
   /**
    * 停止：交给服务端（/conversations/:id/stop），纯对话、排队中、等代理启动、代理回合、接上的消息都是这一条路；
