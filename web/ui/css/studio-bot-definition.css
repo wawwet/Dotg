@@ -1,0 +1,242 @@
+/* The supplied Krea Bots definition block, scoped to Studio only.
+   Source classes, line breaks, nine job slots, 39px avatar holder, 68px
+   offset image, face button and SVG checkmark remain unchanged. */
+@layer app {
+  .studio-bot-definition {
+    --bot-def-ink: #171717;
+    --bot-def-muted: #8e8e8e;
+    --bot-def-bg: #fff;
+    position: relative;
+    width: 100%;
+    padding: clamp(80px, 11vw, 170px) clamp(16px, 4vw, 60px);
+    background: var(--bot-def-bg);
+    color: var(--bot-def-ink);
+    overflow: clip;
+    -webkit-app-region: no-drag;
+  }
+  .studio-bot-definition .rise {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    text-align: center;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 750ms ease-out, transform 750ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .studio-bot-definition .rise[data-in] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .studio-bot-definition .eyebrow {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: .10em;
+    text-transform: uppercase;
+    color: var(--bot-def-muted);
+  }
+  .studio-bot-definition .definition {
+    margin: 0;
+    max-width: 100%;
+    color: var(--bot-def-ink);
+    font-size: clamp(32px, 4.35vw, 62px);
+    line-height: 1.17;
+    font-weight: 500;
+    letter-spacing: -.043em;
+    text-wrap: pretty;
+  }
+  .studio-bot-definition .definition .lead {
+    display: block;
+    font-weight: inherit;
+    color: inherit;
+  }
+  .studio-bot-definition .definition .intro,
+  .studio-bot-definition .definition .task { display: inline; }
+  .studio-bot-definition .definition .wide { display: inline; }
+  .studio-bot-definition .definition .narrow { display: none; }
+
+  /* "face" is a real button; the source image is overlaid inside 39x39 at
+     68x68, offset -14px on each axis. No alternative Krea asset URLs are made up. */
+  .studio-bot-definition .swap.face {
+    display: inline-flex;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0 0 -.11em .13em;
+    min-width: 39px;
+    min-height: 39px;
+    border: 0;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    vertical-align: baseline;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .studio-bot-definition .swap.face:focus-visible {
+    outline: 2px solid var(--bot-def-ink);
+    outline-offset: 5px;
+    border-radius: 50%;
+  }
+  .studio-bot-definition .swap.face .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .studio-bot-definition .swap.face .bot {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 39px;
+    height: 39px;
+    vertical-align: middle;
+  }
+  .studio-bot-definition .swap.face .bot > span {
+    position: relative;
+    display: inline-block;
+    width: 39px;
+    height: 39px;
+    vertical-align: middle;
+  }
+  .studio-bot-definition .swap.face .ring-border {
+    position: absolute;
+    inset: 5%;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgba(23, 23, 23, .12);
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  .studio-bot-definition .swap.face:is(:hover, :focus-visible) .ring-border { opacity: .5; }
+  .studio-bot-definition .swap.face img {
+    position: absolute;
+    display: block;
+    max-width: none;
+    width: 68px;
+    height: 68px;
+    left: -14px;
+    top: -14px;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    opacity: 0;
+    transition: opacity 300ms ease-out, transform 300ms ease-out;
+  }
+  .studio-bot-definition .swap.face img.on { opacity: 1; }
+  .studio-bot-definition .swap.face:active img.on { transform: scale(.93); }
+
+  /* All nine source phrases remain in the DOM. Only .current can be seen;
+     the slot width follows the actual phrase for unbroken sentence flow. */
+  .studio-bot-definition .task { white-space: nowrap; }
+  .studio-bot-definition .task .slot {
+    position: relative;
+    display: inline-block;
+    min-height: 1em;
+    vertical-align: baseline;
+    white-space: nowrap;
+    transition: width 480ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .studio-bot-definition .task .phrase {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: max-content;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    transform: translateY(.26em);
+    transition: opacity 380ms ease, transform 480ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .studio-bot-definition .task .phrase.current {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .studio-bot-definition .rest {
+    display: block;
+    margin-top: .5em;
+    color: var(--bot-def-muted);
+    font-weight: inherit;
+  }
+  .studio-bot-definition .rest .end { white-space: nowrap; }
+  .studio-bot-definition .rest .done {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    gap: .09em;
+    color: var(--bot-def-ink);
+    font-weight: 500;
+  }
+  .studio-bot-definition .rest .ring {
+    display: inline-flex;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    width: .45em;
+    height: .45em;
+    margin-right: .05em;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    vertical-align: middle;
+    transform: translateY(.02em);
+  }
+  .studio-bot-definition .rest .ring svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.5px;
+  }
+  .studio-bot-definition .rest .ring svg path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .studio-bot-definition .rest.ticked .ring svg path {
+    animation: studio-bot-definition-tick 600ms cubic-bezier(.22, .7, .3, 1) 400ms forwards;
+  }
+  @keyframes studio-bot-definition-tick { to { stroke-dashoffset: 0; } }
+
+  @media (max-width: 760px) {
+    .studio-bot-definition {
+      padding: clamp(68px, 13vw, 96px) clamp(16px, 4vw, 30px);
+    }
+    .studio-bot-definition .definition {
+      font-size: clamp(29px, 5.6vw, 43px);
+      line-height: 1.23;
+      letter-spacing: -.035em;
+    }
+    .studio-bot-definition .definition .wide { display: none; }
+    .studio-bot-definition .definition .narrow { display: inline; }
+    .studio-bot-definition .task .slot { max-width: 100%; }
+  }
+  @media (max-width: 480px) {
+    .studio-bot-definition .definition { font-size: clamp(24px, 6.4vw, 31px); }
+    .studio-bot-definition .rise { gap: 20px; }
+    .studio-bot-definition .swap.face {
+      min-width: 39px;
+      min-height: 39px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .studio-bot-definition .rise,
+    .studio-bot-definition .task .slot,
+    .studio-bot-definition .task .phrase,
+    .studio-bot-definition .swap.face img,
+    .studio-bot-definition .swap.face .ring-border {
+      animation: none !important;
+      transition: none !important;
+    }
+    .studio-bot-definition .rise { opacity: 1; transform: none; }
+    .studio-bot-definition .rest .ring svg path { stroke-dashoffset: 0; }
+  }
+}
