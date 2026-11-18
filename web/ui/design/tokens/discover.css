@@ -72,4 +72,11 @@
   --discover-hero-control-transition: 200ms var(--ease-out);
   --discover-hero-arrow-transition: 300ms var(--ease-out);
   --discover-hero-short-transition: 150ms var(--ease-out);
+  --discover-hero-title-spacing: -2.5px;
+  --discover-hero-title-spacing-sm: -.9px;
+  --discover-hero-subtitle-spacing: -.5px;
+  --discover-hero-subtitle-spacing-sm: -.25px;
+  --discover-hero-cta-spacing: -.2px;
+  --discover-hero-layer: 2;
+  --discover-hero-arrow-layer: 1;
 }
