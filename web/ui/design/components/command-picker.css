@@ -4,9 +4,9 @@
 .pop.command-picker {
   --command-r: var(--r-pane);
   --command-row-r: var(--r-tile-sm);
-  width: min(424px, calc(100vw - 16px));
+  width: min(424px, calc(100vw - var(--space-4)));
   padding: var(--space-1);
-  border: var(--hairline) solid color-mix(in srgb, var(--fg) 20%, transparent);
+  border: var(--hairline) solid color-mix(in srgb, var(--fg) 20%, transparent); /* 描边：the floating command popover retains the reference glass rim */
   border-radius: var(--command-r);
   background: var(--site-grain), var(--glass-menu);
   box-shadow: var(--shadow-menu);
@@ -40,8 +40,7 @@
   padding: var(--space-1) var(--space-2);
   color: var(--muted);
   font-size: var(--fs-2xs);
-  font-weight: var(--fw-normal);
-  letter-spacing: .3px;
+  font-weight: normal;
 }
 .pop.command-picker .command-picker-item {
   position: relative;
