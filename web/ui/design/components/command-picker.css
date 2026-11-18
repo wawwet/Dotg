@@ -72,6 +72,7 @@
   color: var(--muted);
 }
 .pop.command-picker .command-picker-item.selected:not(.disabled) .command-picker-media { color: var(--fg); }
+.pop.command-picker .command-picker-media img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-mark); }
 .pop.command-picker .command-picker-title {
   flex: none;
   max-width: 58%;
