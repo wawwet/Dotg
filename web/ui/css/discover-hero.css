@@ -201,13 +201,15 @@
   .discover-hero-style-images img {
     position: absolute;
     top: 0;
-    left: calc(var(--discover-style-index) * var(--discover-hero-style-image-step));
+    left: 0;
     width: var(--discover-hero-style-image-size);
     height: var(--discover-hero-style-image-size);
     border: var(--hairline) solid var(--discover-hero-thumb-edge); /* 描边：thumbnail image outlines from supplied source */
     border-radius: var(--discover-hero-thumb-radius);
     object-fit: cover;
   }
+  .discover-hero-style-images img:nth-child(2) { left: var(--discover-hero-style-image-step); }
+  .discover-hero-style-images img:nth-child(3) { left: calc(var(--discover-hero-style-image-step) + var(--discover-hero-style-image-step)); }
   .discover-hero-style-label {
     max-width: 100%;
     overflow: hidden;
