@@ -71,6 +71,18 @@ async function forward(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // This is runtime configuration, not a simulated API. It lets the original
+    // UI boot without a backend, then switch back automatically when linked.
+    if (url.pathname === "/amb/runtime-config.js" && request.method === "GET") {
+      const configured = !!backendUrl(env.DOTG_ORIGIN_URL, url.hostname);
+      return new Response(`window.__DOTG_FRONTEND_ONLY__ = ${!configured};\n`, {
+        headers: {
+          "content-type": "text/javascript; charset=utf-8",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
+      });
+    }
     // A ?token=... visit must reach the original server to establish its
     // HttpOnly amb_token cookie on the Pages domain (src/web/server.ts).
     if (request.method === "GET" || request.method === "HEAD") {

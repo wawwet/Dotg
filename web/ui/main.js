@@ -34,6 +34,7 @@ import { WhatsNewHost, openWhatsNew } from "./components/whats-new.js";
 import { FeedbackHost } from "./components/feedback.js";
 import { SkillDetailHost } from "./components/skill-detail.js";
 import { api } from "./lib/api.js";
+import { frontendOnly } from "./lib/runtime.js";
 import { clearCatalogRemoved } from "./lib/catalog.js";
 import { loadGuide, leaveGuideSession, refreshGuide, isActive, focusStep, stepBlock, templateDraft } from "./lib/guide.js";
 import { restoreRelaunchDrafts } from "./lib/relaunch.js";
@@ -171,27 +172,29 @@ function App() {
   // 订阅界面语言：切换语言时整棵树跟着重渲染（子组件里的 t() 都在渲染时取）
   const lang = useLang();
   const [route, setRoute] = useState(parseHash);
-  const [mf, mfErr, reloadMf] = useLoader(() => api("/modelflare"));
-  const [status, , reloadStatus] = useLoader(() => api("/status"));
+  // Cloudflare Pages can host this exact UI before a Node backend exists.
+  // No server session or model connection is pretended in frontend-only mode.
+  const [mf, mfErr, reloadMf] = useLoader(() => frontendOnly ? Promise.resolve({ mode: "frontend-only", connected: false }) : api("/modelflare"));
+  const [status, , reloadStatus] = useLoader(() => frontendOnly ? Promise.resolve(null) : api("/status"));
   // 更新检查和下载在桌面主进程进行；这里只读状态，下载时更频繁地刷新进度。
-  const [update, , reloadUpdate] = useLoader(() => api("/update"));
+  const [update, , reloadUpdate] = useLoader(() => frontendOnly ? Promise.resolve(null) : api("/update"));
   useInterval(reloadUpdate, update?.supported ? (update.phase === "downloading" ? 1000 : 5000) : 60_000);
-  const [settings, , reloadSettings, setSettings] = useLoader(() => api("/settings"));
+  const [settings, , reloadSettings, setSettings] = useLoader(() => frontendOnly ? Promise.resolve(null) : api("/settings"));
   // 语言偏好以服务端配置为准（可能在另一个窗口 / 浏览器里改过）；本机缓存只管首帧
   useEffect(() => {
     if (settings) adoptServerLang(settings.lang);
   }, [settings && settings.lang]);
   const connected = !!(mf && !mf.setupRequired && (mf.mode === "external" || mf.connected || mf.official));
-  const [botsData, botsErr, reloadBots, setBotsData] = useLoader(() => (connected ? api("/bots") : Promise.resolve(null)), [connected]);
-  const [groupsData, , reloadGroups] = useLoader(() => (connected ? api("/groups") : Promise.resolve(null)), [connected]);
+  const [botsData, botsErr, reloadBots, setBotsData] = useLoader(() => frontendOnly ? Promise.resolve({ bots: [] }) : (connected ? api("/bots") : Promise.resolve(null)), [connected]);
+  const [groupsData, , reloadGroups] = useLoader(() => frontendOnly ? Promise.resolve({ groups: [] }) : (connected ? api("/groups") : Promise.resolve(null)), [connected]);
   const [groupSheet, setGroupSheet] = useState(null); // 建群 / 改群的弹窗：{ group? }
-  const [modelsData, , loadModels] = useLoader(() => (connected ? api("/models") : Promise.resolve(null)), [connected]);
+  const [modelsData, , loadModels] = useLoader(() => frontendOnly ? Promise.resolve({ models: [] }) : (connected ? api("/models") : Promise.resolve(null)), [connected]);
   // 目录 Bot：目录是空的时候界面和没有这个功能时一样
-  const [catalogData, , reloadCatalog] = useLoader(() => api("/catalog"));
+  const [catalogData, , reloadCatalog] = useLoader(() => frontendOnly ? Promise.resolve({ bots: [] }) : api("/catalog"));
   const catalog = catalogData ? catalogData.bots : [];
   useInterval(reloadCatalog, 600_000);
   // Modelflare 账户与余额：后端每 5 分钟读一次；界面每分钟取快照，切回窗口时请后端立刻刷新
-  const [account, , , setAccount] = useLoader(() => api("/account"), [connected]);
+  const [account, , , setAccount] = useLoader(() => frontendOnly ? Promise.resolve(null) : api("/account"), [connected]);
   // 任务库：命令面板里能搜到每条任务（界面语言变了重新取）
   const library = useStore(routines);
   useEffect(() => { if (connected) loadRoutines().catch(() => {}); }, [connected, lang]);
@@ -208,6 +211,10 @@ function App() {
   // 系统要求重新打开应用（电脑操作权限）前暂存的草稿：放回输入框，取一次就删
   const [restoringDrafts, setRestoringDrafts] = useState(true);
   useEffect(() => {
+    if (frontendOnly) {
+      setRestoringDrafts(false);
+      return;
+    }
     api("/computer-use/relaunch-drafts").then(restoreRelaunchDrafts).catch(() => {}).finally(() => setRestoringDrafts(false));
   }, []);
   const [previews, setPreviews] = useState({});
@@ -623,13 +630,13 @@ function App() {
   useEffect(() => {
     // Search owns Escape before a previously focused composer can treat it as Stop.
     const closeSearchFirst = (e) => {
-      if (connected && searchOpenRef.current && e.key === "Escape" && !e.isComposing && e.keyCode !== 229) {
+      if ((connected || frontendOnly) && searchOpenRef.current && e.key === "Escape" && !e.isComposing && e.keyCode !== 229) {
         e.preventDefault(); e.stopPropagation(); closeSearch();
       }
     };
     const key = (e) => {
       if (e.isComposing || e.keyCode === 229) return;
-      if (!connected) return;
+      if (!connected && !frontendOnly) return;
       if (mod(e) && e.shiftKey && e.key.toLowerCase() === "f") {
         e.preventDefault(); openSearch();
       } else if (searchOpenRef.current && e.key === "Escape") {
@@ -702,7 +709,7 @@ function App() {
         : html`<${BotAvatar} char=${MAIN_CHAR} size=${72} state="thinking" lively />`}
     </main>`;
   }
-  if (!connected) {
+  if (!connected && !frontendOnly) {
     return html`<${Onboarding} gateway=${status && status.gateway} defaultModel=${settings && settings.defaultModel}
         connection=${mf} skipModelStep=${catalog.length > 0} existingConnection=${!!mf.setupRequired && (mf.official || mf.connected)}
         onDone=${() => { reloadMf(); reloadSettings(); go("/chat/"); }} />
@@ -734,6 +741,7 @@ function App() {
           onOpenSearch=${openSearch} />`}
     ${!sideOff && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class="main">
+      ${frontendOnly && html`<div class="dotg-offline-banner" role="status"><${Notice} tone="amber">The Dotg web interface is running without a server. You can explore the interface and change local appearance settings. Chat, agents, accounts and server-side saving will be available after connecting a backend.<//></div>`}
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
       <div class="route-content" inert=${searchOpen || undefined}>
       ${view === "chat" && bot && html`<${ChatScreen} key=${bot.id} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
@@ -791,13 +799,13 @@ function App() {
       onOpenBotSettings=${() => shownPanel.bot && openBotSettings(shownPanel.bot.id)} onOpenChat=${panelToChat} onOpenConnections=${(row) => openSettings("connections", row || "")} onOpenSettings=${(tab) => openSettings(tab)} />`}
     ${workExpanded && html`<${Toasts} />`}
     <${CoachMark} bot=${!searchOpen && ["chat", "app"].includes(view) ? bot : null} view=${searchOpen ? "search" : view} infoOpen=${panelKind === "chat" && !!panel} busy=${Object.values(working).some(Boolean)} blocked=${!!guideStop} onConnections=${(channel) => openSettings("connections", `add-channel-${channel}`)} />
-    <${ScheduledSync} /><${PermissionSync} /><${NewRuleHost} bots=${bots || []} /><${SkillDetailHost} />
+    ${!frontendOnly && html`<${ScheduledSync} /><${PermissionSync} /><${NewRuleHost} bots=${bots || []} />`}<${SkillDetailHost} />
     ${palette && html`<${Palette} commands=${commands} onClose=${() => setPalette(false)} />`}
     ${groupSheet && bots && html`<${GroupSheet} group=${groupSheet.group} bots=${bots} onClose=${() => setGroupSheet(null)}
       onSaved=${async (g) => { setGroupSheet(null); await reloadGroups(); openGroup(g.id); }} />`}
-    <${WhatsNewHost} update=${update} onUpdateChanged=${reloadUpdate} />
+    ${!frontendOnly && html`<${WhatsNewHost} update=${update} onUpdateChanged=${reloadUpdate} />`}
     <${PairChatHost} />
-    <${RoutineHost} bots=${bots || []} models=${models} defaultModel=${settings?.defaultModel || ""} account=${managed ? account : null} onBotsChanged=${reloadBots} />
+    ${!frontendOnly && html`<${RoutineHost} bots=${bots || []} models=${models} defaultModel=${settings?.defaultModel || ""} account=${managed ? account : null} onBotsChanged=${reloadBots} />`}
     <${AppDialogHost} bots=${bots || []} chatBot=${!searchOpen ? appChatTarget : null} onOpenSettings=${(tab) => openSettings(tab)} />
     <${FeedbackHost} />
     <${DialogHost} />

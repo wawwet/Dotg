@@ -35,7 +35,11 @@ const index = await readFile(join(src, "index.html"), "utf8");
 if (!index.includes('/amb/static/main.js')) {
   throw new Error("Dotg ui/index.html entry point changed; check the Pages build mapping.");
 }
-await writeFile(join(output, "index.html"), index);
+// Only the Pages build loads the small runtime switch. The Node-hosted
+// original ui/index.html remains untouched.
+const entry = '<script type="module" src="/amb/static/main.js"></script>';
+if (!index.includes(entry)) throw new Error("UI module entry not found");
+await writeFile(join(output, "index.html"), index.replace(entry, '<script src="/amb/runtime-config.js"></script>\n  ' + entry));
 await cp(join(root, "_worker.js"), join(output, "_worker.js"));
 await writeFile(join(output, "_headers"), `/*
   X-Content-Type-Options: nosniff

@@ -12,6 +12,7 @@ import { PickModel, effortOptions, setEffort, shortModel, showsStrategy, strateg
 import { DomainConnection } from "../components/domain-connection.js";
 import { NotificationsSheet, UsageSheet } from "./account.js";
 import { api } from "../lib/api.js";
+import { frontendOnly } from "../lib/runtime.js";
 import { UpdateActions, updateDescription } from "../components/app-update.js";
 import { MF_CONSOLE, MF_DOCS_LINK, MF_TOPUP, usd } from "../lib/links.js";
 import { useStore, confirmSheet, failed, saved, toast } from "../lib/store.js";
@@ -224,7 +225,13 @@ export function SettingsSide({ tab, query, onQuery, onTab, onBack, username, acc
 }
 
 export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, mf, onMfChanged, onSettings, models, modelsError, reloadModels, status, update, onUpdateChanged, bots, onOpenBotSettings, account: acct, onAccount, onOpenApps }) {
-  const [s, setS] = useState(null);
+  // Only browser-visible settings are editable before the server is connected.
+  // The rest are explicit unavailable values, never claimed backend state.
+  const [s, setS] = useState(() => frontendOnly ? {
+    defaultModel: "", webSearch: { provider: "auto" },
+    listen: { host: "not connected", port: "—", tokenRequired: false },
+    dataDir: "Server not connected",
+  } : null);
   const g = useStore(guide);
   const effort = useEffort();
   const [notices, setNotices] = useState(false);
@@ -253,7 +260,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
       .then(setMedia)
       .catch((e) => setMedia({ image: [], video: [], recommended: {}, error: e.message }));
   useEffect(() => {
-    api("/settings").then(setS).catch(failed);
+    if (!frontendOnly) api("/settings").then(setS).catch(failed);
   }, []);
   useEffect(() => {
     if (mf && mf.connected) loadMedia();

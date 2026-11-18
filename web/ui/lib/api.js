@@ -1,6 +1,7 @@
 // 本机后端接口：JSON 请求 + 流式对话（POST + text/event-stream，EventSource 不支持 POST）。
 // 每个请求带 x-amb-lang（界面当前语言），服务端的报错和状态文字用同一种语言（src/i18n）。
 import { getLang } from "./i18n.js";
+import { frontendOnly } from "./runtime.js";
 export class ApiError extends Error {
   constructor(message, status, data) {
     super(message);
@@ -10,6 +11,7 @@ export class ApiError extends Error {
 }
 
 export async function api(path, opts = {}) {
+  if (frontendOnly) throw new ApiError("A server is not connected yet. This action needs the Dotg backend.", 503, { code: "SERVER_NOT_CONNECTED" });
   const res = await fetch("/amb/api" + path, {
     method: opts.method || "GET",
     headers: { "x-amb-lang": getLang(), ...(opts.body !== undefined ? { "content-type": "application/json" } : {}) },
@@ -23,6 +25,7 @@ export async function api(path, opts = {}) {
 
 /** 技能 ZIP 直接发送二进制，避免 base64 占用额外内存。 */
 export async function uploadSkillZip(path, file) {
+  if (frontendOnly) throw new ApiError("A server is not connected yet.", 503, { code: "SERVER_NOT_CONNECTED" });
   const res = await fetch("/amb/api" + path, { method: "POST", headers: { "content-type": "application/zip", "x-amb-lang": getLang() }, body: file });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(data.error || `HTTP ${res.status}`, res.status, data);
@@ -73,6 +76,7 @@ export function sseParser(onEvent) {
 
 /** 读完一个 text/event-stream 响应；中止时安静地返回 */
 async function readEvents(req, handlers) {
+  if (frontendOnly) throw new ApiError("A server is not connected yet.", 503, { code: "SERVER_NOT_CONNECTED" });
   let res;
   try {
     res = await req;
