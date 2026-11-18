@@ -1,0 +1,34 @@
+name: Dotg Web / Cloudflare Pages build
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - refactor/root-web-package
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install web package
+        working-directory: web
+        run: npm install --no-audit --no-fund
+      - name: Build original Dotg web UI for Pages
+        working-directory: web
+        run: npm run build
+      - name: Verify Pages output
+        run: |
+          test -s web/dist/index.html
+          test -s web/dist/_worker.js
+          test -s web/dist/amb/static/main.js
+          test -s web/dist/amb/static/design/index.css
+          test -s web/dist/amb/static/locales/manifest.json
+          test -s web/dist/amb/vendor/preact.mjs
+          test -s web/dist/amb/vendor/hooks.mjs
+          test -s web/dist/amb/vendor/htm.mjs
+          node --check web/dist/_worker.js
