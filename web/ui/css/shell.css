@@ -620,8 +620,10 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 
   .side-reference .side-reference-mode {
     display: flex;
+    flex: 1 1 auto;
     min-width: 0;
     align-items: center;
+    overflow: hidden;
     -webkit-app-region: no-drag;
   }
   .side-reference .side-reference-mode-label {
@@ -630,6 +632,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     justify-content: flex-start;
     gap: var(--space-1-5);
     min-width: 0;
+    max-width: 100%;
     height: var(--ctl-lg);
     padding: 0 var(--space-3);
     border-radius: var(--r-tile-sm);
@@ -666,9 +669,13 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     padding: 0;
     list-style: none;
   }
-  .side-reference .side-reference-link {
+  /* Both the new reference links and the original Chat / Discover / Scheduled /
+     Needs-you controls are the SAME menu-item visual primitive. */
+  .side-reference .side-reference-link,
+  .side-reference .side-reference-extra .nav-item {
     display: flex;
     width: 100%;
+    min-height: var(--ctl-lg);
     height: var(--ctl-lg);
     align-items: center;
     gap: var(--space-2);
@@ -681,44 +688,59 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     font-weight: var(--fw-regular);
     transition: background var(--t-fast), color var(--t-fast);
   }
-  .side-reference .side-reference-link svg {
+  .side-reference .side-reference-link svg,
+  .side-reference .side-reference-extra .nav-item > .ic {
     display: block;
     flex: none;
     width: var(--space-5);
     height: var(--space-5);
     color: currentColor;
   }
-  .side-reference .side-reference-link > span {
+  .side-reference .side-reference-link > span,
+  .side-reference .side-reference-extra .nav-item > .label {
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .side-reference .side-reference-link:is(:hover, .active, :focus-visible):not(:disabled) {
+  .side-reference .side-reference-link:is(:hover, :focus-visible):not(:disabled),
+  .side-reference .side-reference-extra .nav-item:is(:hover, :focus-visible):not(:disabled) {
     background: var(--side-hover);
+    color: var(--fg);
   }
-  .side-reference .side-reference-link.active { background: var(--side-active); }
-  .side-reference .side-reference-link:active:not(:disabled) { background: var(--side-press); }
+  .side-reference .side-reference-link.active,
+  .side-reference .side-reference-extra .nav-item.sel {
+    background: var(--side-active);
+    color: var(--fg);
+    font-weight: var(--fw-regular);
+  }
+  .side-reference .side-reference-link:active:not(:disabled),
+  .side-reference .side-reference-extra .nav-item:active:not(:disabled) { background: var(--side-press); }
   .side-reference .side-reference-link:disabled { opacity: var(--o-disabled); cursor: not-allowed; }
 
-  .side-reference .side-reference-secondary {
-    padding: 0 var(--space-2);
+  /* Reuse the original search and + actions in the header, not above the
+     secondary navigation. The label shrinks before the action icons do. */
+  .side-reference .side-reference-header-actions {
     display: flex;
     flex: none;
-    justify-content: flex-end;
-  }
-  .side-reference .side-reference-tools {
-    display: flex;
-    gap: var(--space-1);
     align-items: center;
-    min-height: var(--ctl-md);
+    gap: var(--bar-gap);
+    margin-inline-start: auto;
+    -webkit-app-region: no-drag;
   }
-  .side-reference .side-reference-tools .icon-btn {
+  .side-reference .side-reference-header-actions .icon-btn {
     --ib-size: var(--ctl-md);
     --ib-fg: var(--muted);
+    border-radius: var(--r-tile-sm);
+    background: transparent;
   }
-  .side-reference .side-reference-tools .side-new { background: transparent; }
-  .side-reference .side-reference-tools .side-new:hover { background: var(--side-hover); }
+  .side-reference .side-reference-header-actions .icon-btn:hover:not(:disabled) {
+    background: var(--side-hover);
+    color: var(--fg);
+  }
+  .side-reference .side-reference-header-actions .side-new:is(:active, .on, [aria-expanded="true"]):not(:disabled) {
+    background: var(--side-active);
+  }
 
   .side-reference .side-nav.side-reference-extra {
     margin: 0;
@@ -727,15 +749,6 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     display: flex;
     flex-direction: column;
     flex: none;
-  }
-  .side-reference .side-reference-extra .nav-item {
-    min-height: var(--ctl-lg);
-    height: var(--ctl-lg);
-    padding: 0 var(--space-2);
-    border-radius: var(--r-tile-sm);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-regular);
-    gap: var(--space-2);
   }
   .side-reference .side-list.side-reference-history {
     display: flex;
