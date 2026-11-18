@@ -875,3 +875,44 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     .app.side-off { --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-lg)); }
   }
 }
+
+
+/* Page layout: the bordered page surface starts below the independent sidebar
+   header / collapsed-menu controls. Keep the page container itself unchanged;
+   every routed page still owns its original internal layout and scroll region. */
+@layer app {
+  .app {
+    --page-surface-top: calc(var(--pane-gap) + var(--head-h) + var(--space-4));
+  }
+  .app > .main {
+    margin-top: var(--page-surface-top);
+  }
+  /* After collapsing the sidebar its floating trigger belongs to the header
+     band, no longer to the page panel. Do not reserve room for it twice. */
+  .app.side-off > .main { --page-top: var(--space-12); }
+  .app.side-off > .main .chat-head { padding-left: var(--head-px); }
+
+  /* Windows caption buttons stay in the independent top band. The old native
+     titlebar corner override must not pull the page back to the screen edge. */
+  :root.win-app .app > .main {
+    --corner-gap: 0px;
+    margin-top: var(--page-surface-top);
+    margin-right: var(--pane-gap);
+    padding-top: 0;
+    border-top-right-radius: var(--r-pane);
+    border-bottom-right-radius: var(--r-pane);
+  }
+  :root.win-app .main .chat-head {
+    margin-top: 0;
+    height: var(--head-h);
+    padding-top: 0;
+    padding-right: var(--head-px);
+  }
+  :root.win-app .main > .settings { margin-top: 0; padding-top: 0; }
+
+  /* The mobile grid has its own shorthand margin. Override only its top edge,
+     leaving the off-canvas sidebar and other three edges exactly as before. */
+  @media (max-width: 700px) {
+    .app > .main { margin-top: var(--page-surface-top); }
+  }
+}
