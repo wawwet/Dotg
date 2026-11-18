@@ -279,7 +279,8 @@
   }
   .discover-hero .composer.discover-composer .discover-composer-model {
     display: inline-flex;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     align-items: center;
     gap: var(--space-1-5);
     max-width: min(240px, 45vw);
@@ -302,7 +303,7 @@
   }
   .discover-hero .composer.discover-composer .discover-composer-original {
     display: inline-flex;
-    flex: none;
+    flex: 0 1 auto;
     align-items: center;
     justify-content: center;
     gap: var(--space-1-5);
