@@ -4,7 +4,7 @@ import { render } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, DialogHost, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
-import { ChatScreen } from "./screens/chat.js";
+import { ChatScreen, FrontendChatScreen } from "./screens/chat.js";
 import { ScheduledPage, ScheduledSync, NewRuleHost, newRule } from "./screens/scheduled.js";
 import { openScheduled } from "./lib/scheduled.js";
 import { RoutineLibraryPage, RoutineHost } from "./screens/routines.js";
@@ -229,7 +229,7 @@ function App() {
   const [localWorking, setLocalWorking] = useState({});
   // 右侧面板（screens/work-panel.js）：普通机器人按需打开（infoOpen）；专业 Bot 默认开着，关上 / 打开按目录 id 记（这次打开应用期间），
   // 没动过的按默认来——窗口够宽就开着，窄窗口里面板是盖住对话的抽屉，先不开。当前标签两类各记一个
-  const [infoOpen, setInfoOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(() => frontendOnly && !drawerMode());
   const [appPanels, setAppPanels] = useState({});
   // 铺满窗口：{ scope, via }。via = "app" 是工作台的「展开工作台」，"preview" 是「预览」的「放大」（只在预览有标签时）
   const [expandedState, setExpandedState] = useState(null);
@@ -342,12 +342,12 @@ function App() {
   const appCatalogId = route.view === "preview" ? route.catalogId : route.view === "app" && bot?.app ? bot.app.catalogId : "";
   const appBot = route.view === "preview" ? (bots || []).find((b) => b.app?.catalogId === route.catalogId) || null : route.view === "app" && appCatalogId ? bot : null;
   // 右侧面板：对话页是这个机器人的面板，专业 Bot 的页面是带工作台的面板；关上时多留一会儿，播完"列宽滑回 0、面板淡出"再卸载
-  const panelKind = route.view === "chat" && bot ? "chat" : appCatalogId ? "app" : "resources";
+  const panelKind = route.view === "chat" && (bot || frontendOnly) ? "chat" : appCatalogId ? "app" : "resources";
   const resourceScope = appCatalogId ? `app:${appCatalogId}` : route.view === "chat" && bot ? `chat:${bot.id}` : `${route.view}:${route.groupId || route.conversationId || route.botId || ""}`;
   const resources = resourcePanels[resourceScope] || emptyResources();
   const appPanel = !!appCatalogId && (appPanels[appCatalogId] ?? !drawerMode());
   const panelOpen = panelKind === "chat" ? infoOpen : panelKind === "app" ? appPanel : extraPanelOpen === resourceScope;
-  const kindTabs = panelTabs({ app: panelKind === "app", bot: panelKind === "chat" ? bot : panelKind === "app" ? appBot : null, resourcesOnly: panelKind === "resources" });
+  const kindTabs = panelTabs({ app: panelKind === "app", bot: panelKind === "chat" ? bot : panelKind === "app" ? appBot : null, resourcesOnly: panelKind === "resources", showEmptySections: frontendOnly });
   const curPanelTab = kindTabs.includes(panelTab[panelKind]) ? panelTab[panelKind] : kindTabs[0];
   const previewShown = curPanelTab === "resources" && resources.items.length > 0;
   const workExpanded = panelOpen && expandedState?.scope === resourceScope && (expandedState.via === "app" ? panelKind === "app" : previewShown);
@@ -726,7 +726,7 @@ function App() {
   const wide = !!shownPanel?.wide;
   const routedBot = view === "bot-settings" && bots ? bots.find((b) => b.id === route.botId) : null;
   const sideOff = sideHidden;
-  const sideView = view === "chat" && bots && !bots.length ? "new" : view;
+  const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
   return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
     ${view === "settings"
@@ -748,6 +748,7 @@ function App() {
         defaultModel=${settings && settings.defaultModel} infoOpen=${panelOpen} onToggleInfo=${togglePanel}
         onWorking=${onWorking} pending=${pending[bot.id] || 0} serverBusy=${!!agentWorking[bot.id]} onOpenSettings=${openSettings} onOpenBotSettings=${openBotSettings} onBotUpdated=${onBotUpdated}
         account=${managed ? account : null} onAccount=${setAccount} cuBlocked=${cuBlocked.includes(bot.id)} />`}
+      ${frontendOnly && view === "chat" && !bot && html`<${FrontendChatScreen} onOpenSearch=${openSearch} infoOpen=${panelOpen} onToggleInfo=${togglePanel} />`}
       ${view === "discover" && html`<${DiscoverScreen} catalog=${catalog} onOpen=${openCatalog} onTemplates=${() => openTemplates("discover")} />`}
       ${view === "templates" && html`<${TemplateGallery} bots=${bots || []} />`}
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
@@ -762,7 +763,7 @@ function App() {
         initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBackToSearch=${fromSearch ? () => openSearch() : undefined} />`}
       ${view === "conversation" && html`<${ConversationHistoryScreen} key=${route.conversationId} conversationId=${route.conversationId} initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBack=${() => openSearch()} onBot=${openChat} bots=${bots || []} />`}
       ${view === "group" && groupsData && !routedGroup && html`<div class="empty-state"><b>${t("app.groupMissing")}</b><button type="button" class="text" onClick=${() => openChat()}>${t("app.backToChat")}</button></div>`}
-      ${(view === "new" || (view === "chat" && bots && !bots.length)) && html`<${NewBotScreen} key=${route.query || ""} first=${!!bots && !bots.length}
+      ${(view === "new" || (!frontendOnly && view === "chat" && bots && !bots.length)) && html`<${NewBotScreen} key=${route.query || ""} first=${!!bots && !bots.length}
         models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings && settings.defaultModel}
         account=${managed ? account : null} onAccount=${setAccount}
         onCreated=${onCreated} onCancel=${bots && bots.length ? () => openChat() : null} />`}
@@ -784,7 +785,7 @@ function App() {
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}
     ${shownPanel && html`<div class=${`panel-scrim${panelFx.leaving ? " leaving" : ""}`} onClick=${() => setPanelOpen(false)}></div>`}
-    ${shownPanel && html`<${WorkPanel} key=${shownPanel.key} bot=${shownPanel.bot} entry=${shownPanel.entry} tabs=${panelTabs({ app: shownPanel.kind === "app", bot: shownPanel.bot, resourcesOnly: shownPanel.kind === "resources" })}
+    ${shownPanel && html`<${WorkPanel} key=${shownPanel.key} bot=${shownPanel.bot} entry=${shownPanel.entry} tabs=${panelTabs({ app: shownPanel.kind === "app", bot: shownPanel.bot, resourcesOnly: shownPanel.kind === "resources", showEmptySections: frontendOnly })}
       expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
       tab=${panelTab[shownPanel.kind]} leaving=${panelFx.leaving} onClose=${() => setPanelOpen(false)} onHost=${setWorkHost}
       onTab=${(id) => {
@@ -798,13 +799,13 @@ function App() {
       onOpenBotSettings=${() => shownPanel.bot && openBotSettings(shownPanel.bot.id)} onOpenChat=${panelToChat} onOpenConnections=${(row) => openSettings("connections", row || "")} onOpenSettings=${(tab) => openSettings(tab)} />`}
     ${workExpanded && html`<${Toasts} />`}
     <${CoachMark} bot=${!searchOpen && ["chat", "app"].includes(view) ? bot : null} view=${searchOpen ? "search" : view} infoOpen=${panelKind === "chat" && !!panel} busy=${Object.values(working).some(Boolean)} blocked=${!!guideStop} onConnections=${(channel) => openSettings("connections", `add-channel-${channel}`)} />
-    ${!frontendOnly && html`<${ScheduledSync} /><${PermissionSync} /><${NewRuleHost} bots=${bots || []} />`}<${SkillDetailHost} />
+    <${ScheduledSync} />${!frontendOnly && html`<${PermissionSync} />`}<${NewRuleHost} bots=${bots || []} /><${SkillDetailHost} />
     ${palette && html`<${Palette} commands=${commands} onClose=${() => setPalette(false)} />`}
     ${groupSheet && bots && html`<${GroupSheet} group=${groupSheet.group} bots=${bots} onClose=${() => setGroupSheet(null)}
       onSaved=${async (g) => { setGroupSheet(null); await reloadGroups(); openGroup(g.id); }} />`}
     ${!frontendOnly && html`<${WhatsNewHost} update=${update} onUpdateChanged=${reloadUpdate} />`}
     <${PairChatHost} />
-    ${!frontendOnly && html`<${RoutineHost} bots=${bots || []} models=${models} defaultModel=${settings?.defaultModel || ""} account=${managed ? account : null} onBotsChanged=${reloadBots} />`}
+    <${RoutineHost} bots=${bots || []} models=${models} defaultModel=${settings?.defaultModel || ""} account=${managed ? account : null} onBotsChanged=${reloadBots} />
     <${AppDialogHost} bots=${bots || []} chatBot=${!searchOpen ? appChatTarget : null} onOpenSettings=${(tab) => openSettings(tab)} />
     <${FeedbackHost} />
     <${DialogHost} />
