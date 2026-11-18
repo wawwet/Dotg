@@ -999,7 +999,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
           <${BotAvatar} bot=${bot} char=${bot ? undefined : MAIN_CHAR} size=${88} state=${face} cue=${cue} lively pokeable greet />
           ${showGuide
             ? html`<${Welcome} bot=${bot} />`
-            : html`<h2>${t("chat.empty.title", { name: bot?.name })}</h2>
+            : html`<h2>${t("chat.empty.title", { name: bot?.name || "Dotg" })}</h2>
               <p>${bot ? t("welcome.normalBody") : t("welcome.subtitle")}</p>
               ${bot && html`<div class=${`chips${starters?.length ? " starters" : ""}`}>
                 ${starters?.length
