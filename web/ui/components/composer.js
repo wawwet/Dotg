@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { html, Icon, Menu, Popover, Spinner, autoGrow } from "./ui.js";
 import { ModelPicker, prefetchModelInfo, shortModel, sameModel } from "./model-picker.js";
 import { api } from "../lib/api.js";
+import { frontendOnly } from "../lib/runtime.js";
 import { confirmSheet, createStore, failed, saved, useStore } from "../lib/store.js";
 import { markDone } from "../lib/guide.js";
 import { perms, confirmPermission } from "../lib/perms.js";
@@ -111,7 +112,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
       failed(e);
     }
   };
-  const plusItems = bot && [
+  const plusItems = bot ? [
     { label: t("chat.menu.switchModel"), onSelect: openModel },
     { sep: true },
     // 开始新的一段对话：和右上角新建按钮一样（不发消息）；回复进行中置灰，悬停说明原因
@@ -130,7 +131,10 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     { sep: true },
     // 技能与应用：二级列表，点一项把「用{名称}帮我……」填进输入框（components/usables.js）
     { label: t("chat.menu.usables"), sub: true, onSelect: () => requestAnimationFrame(() => setMenu("usables")) },
-  ];
+  ] : frontendOnly ? [
+    { label: t("chat.menu.switchModel"), onSelect: openModel },
+    { label: t("chat.menu.newConv"), note: "/new", onSelect: () => onNewConversation?.() },
+  ] : null;
   /** 技能与应用里点了一项：插进输入框（不丢草稿），选中「帮我」后面的省略号 */
   const pickUsable = (p) => {
     setMenu(null);

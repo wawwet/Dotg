@@ -13,13 +13,14 @@ import { failed, toast } from "../lib/store.js";
 import { fmtAgo } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { openRepair } from "../lib/apps.js";
+import { frontendOnly } from "../lib/runtime.js";
 
 /** 侧栏顶部导航里「发现」下面的「需要你」：只有件数大于 0 时才有。和设置导航同一种行：图标 + 文字 + 右边一个蓝点（侧栏不写件数，件数在 title 和读屏文字里） */
-export function NeedsRow({ count, on, onClick }) {
-  if (!count) return null;
-  const label = t("sidebar.needs", { count });
+export function NeedsRow({ count, on, onClick, showEmpty = false }) {
+  if (!count && !showEmpty) return null;
+  const label = count ? t("sidebar.needs", { count }) : t("needs.title");
   return html`<button type="button" class=${`nav-item needs-row${on ? " sel" : ""}`} aria-current=${on ? "page" : undefined} title=${label} onClick=${onClick}>
-    <${Icon} name="inbox" size="md" /><span class="label">${t("needs.title")}</span><span class="needs-dot" role="img" aria-label=${label}></span>
+    <${Icon} name="inbox" size="md" /><span class="label">${t("needs.title")}</span>${count > 0 && html`<span class="needs-dot" role="img" aria-label=${label}></span>`}
   </button>`;
 }
 
@@ -120,9 +121,10 @@ function RuleOpen({ id }) {
 
 /** 主区的「需要你」：每 3 秒看一次；处理掉的那件立刻消失（onChanged 让侧栏的件数也跟上） */
 export function NeedsYouScreen({ multiBot, onChanged, onOpenChat, onRelogin, onOpenBotSettings }) {
-  const [items, setItems] = useState(null);
+  const [items, setItems] = useState(frontendOnly ? [] : null);
   const load = useCallback(() => api("/attention").then((d) => setItems(d.items || [])).catch(() => setItems((v) => v || [])), []);
   useEffect(() => {
+    if (frontendOnly) return;
     load();
     const timer = setInterval(() => document.visibilityState === "visible" && load(), 3000);
     return () => clearInterval(timer);
