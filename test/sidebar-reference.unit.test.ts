@@ -64,7 +64,7 @@ describe("reference sidebar replacement", () => {
   });
 
   it("keeps the page host unboxed, while retaining routing and the sidebar", () => {
-    const shellStart = shell.indexOf("/* Unboxed page layout:");
+    const shellStart = shell.indexOf("/* Compact unboxed page layout:");
     expect(shellStart).toBeGreaterThan(0);
     const host = shell.slice(shellStart);
     expect(host).toMatch(/\.app\s*>\s*\.main\s*\{[^}]*border:\s*0;/);
@@ -76,7 +76,8 @@ describe("reference sidebar replacement", () => {
   });
 
   it("keeps every page panel below the independent sidebar header", () => {
-    expect(shell).toContain("--page-surface-top: calc(var(--pane-gap) + var(--head-h) + var(--space-4))");
+    expect(shell).toContain("--page-surface-top: var(--pane-gap);");
+    expect(shell).not.toContain("--page-surface-top: calc(var(--pane-gap) + var(--head-h) + var(--space-4))");
     expect(shell).toMatch(/\.app\s*>\s*\.main\s*\{\s*margin-top:\s*var\(--page-surface-top\)/);
     expect(shell).toContain(":root.win-app .app > .main");
     expect(shell).toContain(".app.side-off > .main .chat-head { padding-left: var(--head-px); }");
