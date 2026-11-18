@@ -1,8 +1,8 @@
 // botapp · ko: 카탈로그 봇(둘러보기, 전용 화면 컨테이너, 사이드바 그룹)
 export default {
-  sidebar: { discover: "둘러보기", mine: "내 봇", latest: "새로 나옴", new: "새 항목 있음" },
+  sidebar: { discover: "Studio", mine: "내 봇", latest: "새로 나옴", new: "새 항목 있음" },
   discover: {
-    title: "둘러보기",
+    title: "Studio",
     lead: "바로 쓸 수 있는 도구입니다. 열어서 바로 쓰고, 바꾸고 싶은 건 말하면 됩니다.",
     featured: "추천",
     latest: "새로 나옴",
@@ -33,10 +33,10 @@ export default {
   tip: { kept: "{name}은(는) '내 봇'에 남습니다. 내일도 여기 있습니다." },
   remove: {
     title: "{name}을(를) 제거할까요?",
-    body: "사이드바에서 제거되고 대화 기록, 작업, 규칙도 삭제됩니다. 둘러보기에서 다시 추가할 수 있습니다.",
+    body: "사이드바에서 제거되고 대화 기록, 작업, 규칙도 삭제됩니다. Studio에서 다시 추가할 수 있습니다.",
     confirm: "제거",
     keep: "파일과 작업 공간 내용을 보관해 다시 추가하면 이어서 쓰기",
-    done: "{name}을(를) 제거했습니다. 둘러보기에서 다시 추가할 수 있습니다",
+    done: "{name}을(를) 제거했습니다. Studio에서 다시 추가할 수 있습니다",
   },
   errors: {
     catalog_not_found: "이 봇을 찾을 수 없습니다.",
