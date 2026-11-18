@@ -120,3 +120,94 @@
   --glass-pop: #0b0b10;
   --glass-sheet: #0b0b10;
 }
+
+/* Exact Discover landing reference values, recovered from the original working
+   design commit 32b223d. The later tokenization changed 80 CSS values into
+   variables without defining any of them, making the merged hero unstyled.
+   Keep them scoped to Discover so no other page or Composer mode changes. */
+.discover {
+  --discover-hero-catalog-width: 960px;
+  --discover-hero-min-height: 700px;
+  --discover-hero-ink: white;
+  --discover-hero-bg: #151719;
+  --discover-hero-backdrop-layer: -2;
+  --discover-hero-fallback-bg: #222;
+  --discover-hero-reveal-duration: 260ms;
+  --discover-hero-shade-layer: -1;
+  --discover-hero-overlay: linear-gradient(180deg,
+      rgba(0, 0, 0, .49) 0%,
+      rgba(0, 0, 0, .31) 31%,
+      rgba(0, 0, 0, .36) 57%,
+      rgba(0, 0, 0, .71) 100%);
+  --discover-hero-layer: 2;
+  --discover-hero-content-width: 896px;
+  --discover-hero-title-size: 88px;
+  --discover-hero-title-line: 96px;
+  --discover-hero-title-spacing: -2.5px;
+  --discover-hero-title-shadow: 0 1px 6px rgba(0, 0, 0, .2);
+  --discover-hero-subtitle-width: 768px;
+  --discover-hero-subtitle-size: 32px;
+  --discover-hero-subtitle-line: 40px;
+  --discover-hero-subtitle-spacing: -.5px;
+  --discover-hero-subtitle-shadow: 0 1px 5px rgba(0, 0, 0, .18);
+  --discover-hero-ink-52: rgba(255, 255, 255, .52);
+  --discover-hero-ink-58: rgba(255, 255, 255, .58);
+  --discover-hero-prompt-min-height: 128px;
+  --discover-hero-prompt-radius: var(--r-4xl);
+  --discover-hero-prompt-edge: rgba(255, 255, 255, .2);
+  --discover-hero-prompt-bg: rgba(24, 26, 29, .8);
+  --discover-hero-prompt-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+  --discover-hero-glass-blur: 24px;
+  --discover-hero-control-transition: 200ms ease-out;
+  --discover-hero-prompt-focus: 0 0 0 3px rgb(55, 55, 55);
+  --discover-hero-editor-min-height: 108px;
+  --discover-hero-editor-max-height: 192px;
+  --discover-hero-editor-line-height: 24px;
+  --discover-hero-ink-50: rgba(255, 255, 255, .5);
+  --discover-hero-pill-bg: rgba(255, 255, 255, .10);
+  --discover-hero-style-image-size: 18px;
+  --discover-hero-style-image-width: 62px;
+  --discover-hero-thumb-edge: rgba(255, 255, 255, .10);
+  --discover-hero-thumb-radius: 3px;
+  --discover-hero-style-image-step: 22px;
+  --discover-hero-button-ink: #141414;
+  --discover-hero-send-shadow: 0 1px 4px rgba(0, 0, 0, .12);
+  --discover-hero-ink-90: rgba(255, 255, 255, .9);
+  --discover-hero-cta-spacing: -.2px;
+  --discover-hero-short-transition: 150ms ease-out;
+  --discover-hero-ink-70: rgba(255, 255, 255, .7);
+  --discover-hero-ink-82: rgba(255, 255, 255, .82);
+  --discover-hero-example-w: 192px;
+  --discover-hero-example-h: 120px;
+  --discover-hero-tile-bg: #23272b;
+  --discover-hero-example-hover-shadow: 0 0 0 2px rgba(255, 255, 255, .2);
+  --discover-hero-example-selected-shadow: 0 0 0 2px white;
+  --discover-hero-arrow-layer: 1;
+  --discover-hero-arrow-size: 56px;
+  --discover-hero-arrow-ink: #101010;
+  --discover-hero-arrow-bg: rgba(255, 255, 255, .42);
+  --discover-hero-arrow-blur: 12px;
+  --discover-hero-arrow-transition: 300ms ease-out;
+  --discover-hero-arrow-hover: rgba(255, 255, 255, .52);
+  --discover-hero-arrow-offset: 56px;
+  --discover-hero-title-size-sm: 48px;
+  --discover-hero-title-spacing-sm: -.9px;
+  --discover-hero-subtitle-size-sm: 20px;
+  --discover-hero-subtitle-spacing-sm: -.25px;
+  --discover-hero-small-cta-size: 11px;
+  --discover-hero-ink-80: rgba(255, 255, 255, .8);
+  --discover-hero-scroll-icon: 12px;
+  --discover-hero-example-w-sm: 128px;
+  --discover-hero-example-h-sm: 80px;
+  --discover-hero-arrow-icon: 14px;
+  --discover-hero-example-w-xs: 112px;
+  --discover-hero-example-h-xs: 64px;
+  --discover-hero-title-size-xl: 96px;
+  --discover-hero-title-line-xl: 104px;
+  --discover-hero-subtitle-size-xl: 34px;
+  --discover-hero-subtitle-line-xl: 42px;
+  --discover-hero-title-size-2xl: 104px;
+  --discover-hero-title-line-2xl: 112px;
+  --discover-hero-subtitle-size-2xl: 36px;
+  --discover-hero-subtitle-line-2xl: 44px;
+}
