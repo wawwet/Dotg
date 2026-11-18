@@ -40,6 +40,18 @@ describe("reference sidebar replacement", () => {
     expect(chat).toContain('api(`/bots/${encodeURIComponent(bot?.id)}/chat/new`');
   });
 
+  it("keeps the page host unboxed, while retaining routing and the sidebar", () => {
+    const shellStart = shell.indexOf("/* Unboxed page layout:");
+    expect(shellStart).toBeGreaterThan(0);
+    const host = shell.slice(shellStart);
+    expect(host).toMatch(/\.app\s*>\s*\.main\s*\{[^}]*border:\s*0;/);
+    expect(host).toMatch(/\.app\s*>\s*\.main\s*\{[^}]*border-radius:\s*0;/);
+    expect(host).toMatch(/\.app\s*>\s*\.main\s*\{[^}]*background:\s*transparent;/);
+    expect(host).toMatch(/\.app\s*>\s*\.main\s*\{[^}]*box-shadow:\s*none;/);
+    expect(shell).toContain("overflow: hidden;");
+    expect(sidebar).toContain('data-slot="sidebar-content"');
+  });
+
   it("keeps every page panel below the independent sidebar header", () => {
     expect(shell).toContain("--page-surface-top: calc(var(--pane-gap) + var(--head-h) + var(--space-4))");
     expect(shell).toMatch(/\.app\s*>\s*\.main\s*\{\s*margin-top:\s*var\(--page-surface-top\)/);
