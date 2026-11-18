@@ -164,10 +164,11 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
     }
   };
 
+  const itemId = (key) => "composer-command-" + key.replace(/[^a-zA-Z0-9_-]/g, "_");
   const renderItem = (entry) => {
     const selected = active?.key === entry.key;
     return node("div", {
-      key: entry.key, "data-slot": "command-item", "data-command-item": "",
+      key: entry.key, id: itemId(entry.key), "data-slot": "command-item", "data-command-item": "",
       "data-value": entry.key, "data-group": entry.group, "data-selected": selected ? "true" : undefined,
       role: "option", "aria-selected": selected, "aria-disabled": !!entry.disabled,
       class: "command-picker-item" + (selected ? " selected" : "") + (entry.disabled ? " disabled" : ""),
@@ -187,7 +188,8 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
       picture("search"), node("span", { "aria-live": "polite" }, query),
       node("button", { type: "button", "aria-label": "Clear search", onClick: () => setQuery("") }, "×")),
     node("div", { class: "command-picker-list", "data-slot": "command-list", "data-command-list": "",
-      role: "listbox", "aria-label": "Suggestions", tabIndex: 0, ref: listRef, "data-autofocus": "", onKeyDown: onKey },
+      role: "listbox", "aria-label": "Suggestions", "aria-activedescendant": active ? itemId(active.key) : undefined,
+      tabIndex: 0, ref: listRef, "data-autofocus": "", onKeyDown: onKey },
       ...visible.map((g) => node("div", { class: "command-picker-group", key: g.group,
         "data-slot": "command-group", "data-command-group": "", "data-group": g.group, role: "presentation" },
         node("div", { class: "command-picker-heading", "data-command-group-heading": "" }, g.group),
