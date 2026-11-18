@@ -16,6 +16,7 @@
   max-height: min(420px, 76dvh);
   overflow: hidden;
 }
+.pop.command-picker .command-picker-surface { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .pop.command-picker .command-picker-list {
   flex: 1 1 auto;
   max-height: 300px;
