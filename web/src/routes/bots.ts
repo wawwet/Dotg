@@ -1,7 +1,7 @@
 /** 机器人：列表、新建、设置、技能、网页对话（含流式与接上进行中的消息），以及目录 Bot 接口的转发（web/botapp.ts）。 */
 import crypto from "node:crypto";
 import path from "node:path";
-import { mkdir, readdir, realpath, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, realpath, stat, writeFile } from "node:fs/promises";
 import { botWorkspace } from "../files.js";
 import { TemplateCreator, TemplateError } from "../../../src/templates/create.js";
 import { botAppApi } from "../botapp.js";
@@ -191,6 +191,26 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
           return !rel || rel.startsWith("..") || path.isAbsolute(rel) ? [] : [{ kind: "delivered", name: path.basename(file), path: rel.split(path.sep).join("/") }];
         });
         return send(res, 200, { files: [...recent, ...delivered].slice(0, 80) });
+      }
+      // Image thumbnails for already-authorized workspace resources; never serve arbitrary paths.
+      if (sub === "chat/resource-image" && m === "GET") {
+        const ws = botWorkspace(app.config.dataDir, id);
+        if (!ws) throw new HttpError(400, "Invalid bot workspace");
+        const file = String(url.searchParams.get("path") || "").replace(/\\/g, "/");
+        if (!file || file.includes("\0") || file.split("/").includes("..") || file.startsWith("/")) throw new HttpError(400, "Invalid resource path");
+        const delivered = app.store.deliveredFiles(consoleConvId(id));
+        const allowed = file.startsWith("inbox/uploads/") || delivered.some((p) => path.relative(ws, p).split(path.sep).join("/") === file);
+        if (!allowed) throw new HttpError(403, "Resource not available");
+        const mime: Record<string, string> = { ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif" };
+        const type = mime[path.extname(file).toLowerCase()];
+        if (!type) throw new HttpError(415, "Not a supported image");
+        const root = await realpath(ws);
+        const absolute = await realpath(path.resolve(ws, file)).catch(() => "");
+        const rel = path.relative(root, absolute);
+        if (!absolute || rel.startsWith("..") || path.isAbsolute(rel)) throw new HttpError(403, "Unsafe resource path");
+        if ((await stat(absolute)).size > 2 * 1024 * 1024) throw new HttpError(413, "Image too large for preview");
+        res.writeHead(200, { "content-type": type, "content-security-policy": "default-src 'none'; sandbox", "x-content-type-options": "nosniff", "cache-control": "private, max-age=60" });
+        return res.end(await readFile(absolute));
       }
       // Upload only into this bot's own inbox; do not trust filenames, size, or arbitrary paths.
       if (sub === "chat/attachments" && m === "POST") {
