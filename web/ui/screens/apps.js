@@ -186,7 +186,7 @@ export function AppsScreen({ initialTab = "all" }) {
   const skillsN = libError ? "—" : lib ? skillHits : "…";
   // 搜索时自动停在命中多的标签（一样多时不动；手动切过就不跳）
   useEffect(() => {
-    if (!searching || manual.current || !s.loaded || !lib) return;
+    if (customOnly || !searching || manual.current || !s.loaded || !lib) return;
     if (allCount > skillHits && tab !== "apps") show("apps");
     else if (skillHits > allCount && tab !== "skills") show("skills");
   }, [q, allCount, skillHits, s.loaded, !!lib]);
@@ -228,6 +228,10 @@ export function AppsScreen({ initialTab = "all" }) {
           <h2 class="discover-part">${t("apps.mine")}</h2>
           <div class="apps-grid">${shownCustom.map((v) => html`<${CustomCard} key=${v.key} view=${v} />`)}</div>
         </section>`}
+        ${customOnly && nothing && !searching && html`<div class="page-empty">
+          <h2>${t("apps.mine")}</h2>
+          <${Button} disabled=${full || frontendOnly} onClick=${() => openCustom()}>${t("apps.addCustom")}<//>
+        </div>`}
         ${nothing && searching && html`<div class="apps-empty"><p>${t("apps.searchEmpty")}</p><${Button} disabled=${full} onClick=${() => openCustom()}>${t("apps.addCustom")}<//></div>`}
         ${nothing && !searching && connectedOnly && html`<div class="page-empty"><span class="page-empty-icon"><${Icon} name="link" size="lg" /></span><h2>${t("apps.connectedEmpty")}</h2><${Button} onClick=${() => setFilter("all")}>${t("apps.goConnect")}<//></div>`}
       `}
