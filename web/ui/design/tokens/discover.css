@@ -83,27 +83,27 @@
   --discover-hero-arrow-layer: 1;
   --discover-hero-backdrop-layer: -2;
   --discover-hero-shade-layer: -1;
-  /* Krea 3 edit prompt presentation — scoped to the Discover composer variant. */
-  --discover-edit-bg: rgba(245, 245, 245, .85);
-  --discover-edit-edge: rgba(25, 25, 25, .12);
-  --discover-edit-text: #161616;
-  --discover-edit-placeholder: rgba(0, 0, 0, .5);
-  --discover-edit-reference-bg: #e6e6e6;
+  /* Krea 3 edit prompt layout, using the original dark Discover glass palette. */
+  --discover-edit-bg: var(--discover-hero-prompt-bg);
+  --discover-edit-edge: var(--discover-hero-prompt-edge);
+  --discover-edit-text: var(--discover-hero-ink);
+  --discover-edit-placeholder: var(--discover-hero-ink-50);
+  --discover-edit-reference-bg: var(--discover-hero-tile-bg);
   --discover-edit-ref-size: 56px;
   --discover-edit-ref-size-lg: 64px;
   --discover-edit-ref-radius: 12px;
   --discover-edit-index-bg: rgba(0, 0, 0, .55);
   --discover-edit-remove-bg: rgba(0, 0, 0, .6);
   --discover-edit-remove-hover: rgba(0, 0, 0, .75);
-  --discover-edit-add-border: rgba(40, 40, 40, .25);
-  --discover-edit-add-hover: rgba(40, 40, 40, .55);
+  --discover-edit-add-border: rgba(255, 255, 255, .3);
+  --discover-edit-add-hover: rgba(255, 255, 255, .6);
   --discover-edit-editor-min-height: 48px;
   --discover-edit-editor-max-height: 228px;
-  --discover-edit-model-bg: #ffffff;
-  --discover-edit-model-fg: #181818;
-  --discover-edit-send-bg: #171717;
-  --discover-edit-send-hover: #303030;
-  --discover-edit-send-fg: #ffffff;
-  --discover-edit-inactive-fg: rgba(18, 18, 18, .53);
+  --discover-edit-model-bg: var(--discover-hero-ink);
+  --discover-edit-model-fg: var(--discover-hero-button-ink);
+  --discover-edit-send-bg: var(--discover-hero-ink);
+  --discover-edit-send-hover: var(--discover-hero-ink-90);
+  --discover-edit-send-fg: var(--discover-hero-button-ink);
+  --discover-edit-inactive-fg: var(--discover-hero-ink-50);
   --discover-edit-ref-shadow: 0 1px 2px rgba(0, 0, 0, .08);
 }
