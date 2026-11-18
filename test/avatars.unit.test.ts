@@ -9,10 +9,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOT_AVATARS, CATALOG_AVATARS, PICKABLE_AVATARS, normalizeSettings } from "../src/agent/settings.js";
 // @ts-expect-error Browser i18n is an unbundled JS module.
-import * as ui from "../ui/lib/i18n.js";
+import * as ui from "../web/ui/lib/i18n.js";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
-const src = read("ui/components/avatar.js");
+const src = read("web/ui/components/avatar.js");
 const block = (name: string) => {
   const m = src.match(new RegExp(`export const ${name} = (\\{[\\s\\S]*?\\n\\});`));
   if (!m) throw new Error(`avatar.js 里没有 ${name}`);
@@ -49,12 +49,12 @@ describe("头像角色", () => {
   });
 
   it("每个角色都有精灵图、颜色、样式和文案", () => {
-    const tokens = read("ui/design/tokens/primitives.css");
-    const css = read("ui/design/components/avatar.css");
-    const zh = read("ui/locales/zh-CN/avatar.js");
+    const tokens = read("web/ui/design/tokens/primitives.css");
+    const css = read("web/ui/design/components/avatar.css");
+    const zh = read("web/ui/locales/zh-CN/avatar.js");
     for (const k of [...base, ...experts, ...catalog]) {
-      expect(fs.existsSync(path.join(process.cwd(), `ui/design/bots/${k}.webp`)), `${k}.webp`).toBe(true);
-      for (const t of tiers) expect(fs.existsSync(path.join(process.cwd(), `ui/design/bots/${k}@${t}.webp`)), `${k}@${t}.webp`).toBe(true);
+      expect(fs.existsSync(path.join(process.cwd(), `web/ui/design/bots/${k}.webp`)), `${k}.webp`).toBe(true);
+      for (const t of tiers) expect(fs.existsSync(path.join(process.cwd(), `web/ui/design/bots/${k}@${t}.webp`)), `${k}@${t}.webp`).toBe(true);
       expect(tokens).toContain(`--bot-${k}-eye:`);
       expect(tokens).toContain(`--bot-${k}-glow:`);
       expect(zh).toMatch(new RegExp(`\\b${k}: \\{ name:`));

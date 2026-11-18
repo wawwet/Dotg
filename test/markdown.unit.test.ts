@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 // @ts-expect-error 前端模块是无类型的原生 ES 模块
-import { parseMarkdown, parseInline, safeHref, linkify } from "../ui/lib/markdown.js";
+import { parseMarkdown, parseInline, safeHref, linkify } from "../web/ui/lib/markdown.js";
 
 /** 收集 AST 里所有链接地址 */
 function hrefs(node: unknown): string[] {

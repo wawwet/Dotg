@@ -10,7 +10,7 @@ import { Store } from "../src/store/db.js";
 import { BotRuntime } from "../src/core/runtime.js";
 import { GroupChats, withoutLeadingMentions } from "../src/core/groups.js";
 import type { OutboundOp } from "../src/core/types.js";
-import { webEvent } from "../src/web/http.js";
+import { webEvent } from "../web/src/http.js";
 import { AgentManager } from "../src/agent/manager.js";
 import { locateDshRuntime } from "../src/agent/host.js";
 import { findAppRoot } from "../src/magpie/supervisor.js";

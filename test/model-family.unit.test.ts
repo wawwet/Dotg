@@ -1,7 +1,7 @@
 /** 模型选择器的模型族分组：Modelflare 的 ID 不带厂商前缀，按名字归族，族内版本新的在前。 */
 import { describe, it, expect } from "vitest";
 // @ts-expect-error 界面代码是不经构建的 JS
-import { groupModels, modelFamily, OTHER_FAMILY } from "../ui/lib/models.js";
+import { groupModels, modelFamily, OTHER_FAMILY } from "../web/ui/lib/models.js";
 
 // Modelflare 2026-10-30 公开的对话模型（节选）
 const LIST = [

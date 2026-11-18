@@ -11,7 +11,7 @@ import { Store } from "../src/store/db.js";
 import { TurnStopped, interimText, type TurnObserver } from "../src/agent/host.js";
 import { ActivityLog } from "../src/agent/activity.js";
 import { DEFAULT_SETTINGS } from "../src/agent/settings.js";
-import { LiveTurn } from "../src/web/live.js";
+import { LiveTurn } from "../web/src/live.js";
 import { WeixinReply } from "../src/channels/weixin/channel.js";
 import { WeixinQuota } from "../src/channels/weixin/quota.js";
 import { FeishuReply } from "../src/channels/feishu/card.js";
