@@ -180,7 +180,6 @@
   .studio-hex-frame {
     position: relative;
     height: var(--studio-hex-track-height);
-    max-width: min(78vw, 800px);
     width: calc(var(--studio-hex-track-height) * var(--ratio));
     overflow: hidden;
     border-radius: 12px;
@@ -241,7 +240,6 @@
     .studio-hex-swatches::-webkit-scrollbar { display: none; }
     .studio-hex-swatch { flex: none; font-size: 12px; min-height: 40px; }
     .studio-hex-chip { width: 24px; height: 24px; }
-    .studio-hex-frame { max-width: 80vw; }
     .studio-hex-track { gap: 10px; margin-top: 22px; }
   }
   @media (prefers-reduced-motion: reduce) {
