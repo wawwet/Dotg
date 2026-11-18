@@ -194,7 +194,7 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         const ws = botWorkspace(app.config.dataDir, id);
         if (!ws) throw new HttpError(400, "Invalid bot workspace");
         const original = String(url.searchParams.get("name") || "attachment");
-        const safe = path.basename(original).replace(/[^\\p{L}\\p{N}._-]+/gu, "_").replace(/^\\.+/, "").slice(0, 100) || "attachment";
+        const safe = path.basename(original).replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/, "").slice(0, 100) || "attachment";
         const max = 10 * 1024 * 1024;
         if (Number(req.headers["content-length"] || 0) > max) throw new HttpError(413, "File too large (10 MB maximum)");
         const chunks: Buffer[] = [];
