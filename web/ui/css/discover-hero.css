@@ -2,6 +2,18 @@
    while reusing the original Dotg Composer and the existing Featured/Latest catalog.
    No second prompts engine or new styling framework is introduced. */
 @layer app {
+  /* The shared main panel keeps an 8px outer gutter for other routes.
+     Only Discover is full-bleed: remove that gutter on every edge, including
+     the collapsed-sidebar/mobile and native Windows titlebar overrides. */
+  .app > .main.discover-edge-to-edge {
+    margin: 0;
+    padding-top: 0;
+  }
+  :root.win-app .app > .main.discover-edge-to-edge {
+    margin: 0;
+    padding-top: 0;
+  }
+
   .discover {
     height: 100%;
     min-height: 0;
@@ -31,7 +43,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: max(var(--discover-hero-min-height), calc(100svh - 2 * var(--pane-gap)));
+    min-height: max(var(--discover-hero-min-height), 100vh);
     color: var(--discover-hero-ink);
     background: var(--discover-hero-bg);
     overflow: hidden;
@@ -344,7 +356,7 @@
   }
 
   @media (max-width: 1023px) {
-    .discover-hero { min-height: 100svh; }
+    .discover-hero { min-height: 100dvh; }
     .discover-hero-center { min-height: 66svh; padding: max(var(--space-4), env(safe-area-inset-top, 0px)) var(--space-4) var(--space-6); }
     .discover-hero-title { font-size: var(--discover-hero-title-size-sm); line-height: 1; letter-spacing: var(--discover-hero-title-spacing-sm); }
     .discover-hero-subtitle { margin: var(--space-1) 0 var(--space-2); font-size: var(--discover-hero-subtitle-size-sm); line-height: 1.15; letter-spacing: var(--discover-hero-subtitle-spacing-sm); }
