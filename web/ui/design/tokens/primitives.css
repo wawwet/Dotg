@@ -187,7 +187,7 @@
 
   /* —— 版式宽度：侧栏、信息面板可以拖分隔条调宽（README「分隔条」） —— */
   /* 拖过的宽度是 <html> 上内联的 --side-w-user / --panel-w-user / --work-w-user；shell.css 用 clamp(-min, var(-user, 默认), min(-max, -cap)) 取值 */
-  --side-w: 280px;          /* 侧栏默认宽度（窗口窄于 900px 时 240） */
+  --side-w: 256px;          /* Sidebar reference default width; user-resized width is preserved */
   --side-w-min: 220px;      /* 再窄机器人名称就只剩两三个字 */
   --side-w-max: 400px;
   --side-w-cap: 36vw;       /* 窗口变窄时侧栏最多占这么宽，拖宽过的侧栏不会把主区挤没 */

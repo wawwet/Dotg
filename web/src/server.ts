@@ -264,7 +264,9 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     const seg = p.split("/").filter(Boolean);
     // JSON 和技能 ZIP 都触发 CORS 预检；不接受跨站表单能发送的简单 Content-Type。
     const zipUpload = m === "POST" && seg[0] === "bots" && seg[2] === "skills" && (seg.length === 3 || (seg.length === 4 && seg[3] === "preview")) && /^application\/(zip|octet-stream)\s*(;|$)/i.test(String(req.headers["content-type"] || "").trim());
-    if ((m === "POST" || m === "PUT" || m === "PATCH") && !zipUpload && !/^application\/json\s*(;|$)/i.test(String(req.headers["content-type"] || "").trim())) {
+    // Browser Composer file picker: binary uploads require the same strict non-simple Content-Type as ZIP uploads.
+    const composerUpload = m === "POST" && seg[0] === "bots" && seg.length === 4 && seg[2] === "chat" && seg[3] === "attachments" && /^application\/octet-stream\s*(;|$)/i.test(String(req.headers["content-type"] || "").trim());
+    if ((m === "POST" || m === "PUT" || m === "PATCH") && !zipUpload && !composerUpload && !/^application\/json\s*(;|$)/i.test(String(req.headers["content-type"] || "").trim())) {
       throw new HttpError(415, t("web.needJson"));
     }
 

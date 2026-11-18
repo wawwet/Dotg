@@ -483,12 +483,15 @@ export function GroupScreen({ group, bots, onEdit, onOpenSettings, onChanged, in
         <textarea ref=${ta} rows="1" placeholder=${t("firstUse.groupComposer")} aria-label=${t("chat.composer.label")} value=${text}
           onInput=${(e) => { setText(e.target.value); readMention(e.target); autoGrow(e.target); }}
           onClick=${(e) => readMention(e.target)} onKeyDown=${onKey} />
-        <div class="composer-bar">
-          <span class="grow"></span>
+        <div class="composer-bar" data-slot="prompt-box-bottom">
+          <div class="composer-bar-left" data-slot="prompt-box-bottom-left"></div>
+          <div class="composer-bar-center grow" data-slot="prompt-box-bottom-center"></div>
+          <div class="composer-bar-right" data-slot="prompt-box-bottom-right">
           ${running && html`<button type="button" class="send stop" aria-label=${stopping ? t("chat.composer.stopping") : t("chat.composer.stop")} title=${stopping ? t("chat.composer.stopping") : t("chat.composer.stopTitle")}
             disabled=${stopping} aria-busy=${stopping} onMouseDown=${(e) => e.preventDefault()} onClick=${stop}>${stopping ? html`<${Spinner} />` : html`<${Icon} name="stop" size="md" />`}</button>`}
           ${(!running || canSend) && html`<button type="button" class="send" aria-label=${t("chat.composer.send")} title=${t("chat.composer.sendTitle", { key: sendKey === "mod" ? MOD_ENTER : "Enter" })}
-            disabled=${!canSend} onMouseDown=${(e) => e.preventDefault()} onClick=${send}><${Icon} name="up" size="md" strong /></button>`}
+            disabled=${!canSend} onMouseDown=${(e) => e.preventDefault()} onClick=${send}><${Icon} name="sparkle" size="md" /></button>`}
+          </div>
         </div>
       </div>
     </div>

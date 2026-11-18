@@ -4,6 +4,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon } from "../components/ui.js";
 import { BotAvatar } from "../components/avatar.js";
+import { DiscoverHero } from "../components/discover-hero.js";
 import { templateFlow } from "../lib/template-flow.js";
 import { tr } from "../lib/catalog.js";
 import { t, useLang } from "../lib/i18n.js";
@@ -47,9 +48,10 @@ function Card({ entry, lang, theme, big, onOpen }) {
   </button>`;
 }
 
-export function DiscoverScreen({ catalog, onOpen, onTemplates }) {
+export function DiscoverScreen({ catalog, onOpen, onTemplates, bot, onGenerate }) {
   const lang = useLang();
   const root = useRef(null);
+  const library = useRef(null);
   useLayoutEffect(() => { const el = root.current; el.scrollTop = templateFlow.get().discoverScroll; return () => templateFlow.set((s) => ({ ...s, discoverScroll: el.scrollTop })); }, []);
   const theme = useTheme();
   const [q, setQ] = useState("");
@@ -63,15 +65,17 @@ export function DiscoverScreen({ catalog, onOpen, onTemplates }) {
   const rest = needle ? hits : hits.filter((e) => !e.featured);
   const cards = (items, big) => items.map((e) => html`<${Card} key=${e.id} entry=${e} lang=${lang} theme=${theme} big=${big} onOpen=${onOpen} />`);
   return html`<section class="discover" ref=${root} data-screen="discover">
-    <header class="discover-head">
-      <h1 class="t-page">${t("botapp.discover.title")}</h1>
-      <p>${t("botapp.discover.lead")}</p>
-      ${list.length >= SEARCH_MIN && html`<label class="side-search discover-search"><${Icon} name="search" size="sm" />
-        <input type="search" placeholder=${t("common.search")} aria-label=${t("common.search")} value=${q} onInput=${(e) => setQ(e.target.value)} /></label>`}
-    </header>
+    <${DiscoverHero} title=${t("botapp.discover.title")} subtitle=${t("botapp.discover.lead")} bot=${bot} onGenerate=${onGenerate}
+      onExplore=${() => library.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+    <div class="discover-catalog" ref=${library} id="discover-library">
+      ${list.length >= SEARCH_MIN && html`<header class="discover-library-head">
+        <label class="side-search discover-search"><${Icon} name="search" size="sm" />
+          <input type="search" placeholder=${t("common.search")} aria-label=${t("common.search")} value=${q} onInput=${(e) => setQ(e.target.value)} /></label>
+      </header>`}
     ${featured.length > 0 && html`<section class="discover-sec"><h2 class="discover-part">${t("botapp.discover.featured")}</h2><div class="discover-grid big">${cards(featured, true)}</div></section>`}
     ${rest.length > 0 && html`<section class="discover-sec"><h2 class="discover-part">${t("botapp.discover.latest")}</h2><div class="discover-grid">${cards(rest, false)}</div></section>`}
     ${!hits.length && html`<p class="hint">${t("botapp.discover.empty")}</p>`}
     <button type="button" class="template-entry" onClick=${onTemplates}><span><b>${t("templates.discoverEntry")}</b><small>${t("templates.entryHint")}</small></span><span>${t("templates.seeAll")}</span></button>
+    </div>
   </section>`;
 }

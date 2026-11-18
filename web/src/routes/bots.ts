@@ -1,4 +1,8 @@
 /** 机器人：列表、新建、设置、技能、网页对话（含流式与接上进行中的消息），以及目录 Bot 接口的转发（web/botapp.ts）。 */
+import crypto from "node:crypto";
+import path from "node:path";
+import { mkdir, readFile, readdir, realpath, stat, writeFile } from "node:fs/promises";
+import { botWorkspace } from "../files.js";
 import { TemplateCreator, TemplateError } from "../../../src/templates/create.js";
 import { botAppApi } from "../botapp.js";
 import { FilePreviews } from "../file-previews.js";
@@ -168,6 +172,72 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         } catch (e) {
           throw new HttpError(400, (e as Error).message);
         }
+      }
+      // Workspace resources for the Composer: only files explicitly uploaded by the owner and files
+      // previously delivered in this conversation. Never index the bot's private runtime/config files.
+      if (sub === "chat/resources" && m === "GET") {
+        const ws = botWorkspace(app.config.dataDir, id);
+        if (!ws) throw new HttpError(400, "Invalid bot workspace");
+        const folder = path.join(ws, "inbox", "uploads");
+        const root = await realpath(ws).catch(() => "");
+        const actual = await realpath(folder).catch(() => "");
+        if (actual && (!root || path.relative(root, actual).startsWith("..") || path.isAbsolute(path.relative(root, actual)))) throw new HttpError(403, "Unsafe upload directory");
+        const uploaded = actual ? await readdir(actual, { withFileTypes: true }) : [];
+        const recent = uploaded.filter((f) => f.isFile()).slice(-80).reverse().map((f) => ({
+          kind: "workspace", name: f.name.replace(/^[0-9a-f-]{36}-/, ""), path: `inbox/uploads/${f.name}`,
+        }));
+        const delivered = app.store.deliveredFiles(consoleConvId(id)).slice(-80).reverse().flatMap((file) => {
+          const rel = path.relative(ws, file);
+          return !rel || rel.startsWith("..") || path.isAbsolute(rel) ? [] : [{ kind: "delivered", name: path.basename(file), path: rel.split(path.sep).join("/") }];
+        });
+        return send(res, 200, { files: [...recent, ...delivered].slice(0, 80) });
+      }
+      // Image thumbnails for already-authorized workspace resources; never serve arbitrary paths.
+      if (sub === "chat/resource-image" && m === "GET") {
+        const ws = botWorkspace(app.config.dataDir, id);
+        if (!ws) throw new HttpError(400, "Invalid bot workspace");
+        const file = String(url.searchParams.get("path") || "").replace(/\\/g, "/");
+        if (!file || file.includes("\0") || file.split("/").includes("..") || file.startsWith("/")) throw new HttpError(400, "Invalid resource path");
+        const delivered = app.store.deliveredFiles(consoleConvId(id));
+        const allowed = file.startsWith("inbox/uploads/") || delivered.some((p) => path.relative(ws, p).split(path.sep).join("/") === file);
+        if (!allowed) throw new HttpError(403, "Resource not available");
+        const mime: Record<string, string> = { ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif" };
+        const type = mime[path.extname(file).toLowerCase()];
+        if (!type) throw new HttpError(415, "Not a supported image");
+        const root = await realpath(ws);
+        const absolute = await realpath(path.resolve(ws, file)).catch(() => "");
+        const rel = path.relative(root, absolute);
+        if (!absolute || rel.startsWith("..") || path.isAbsolute(rel)) throw new HttpError(403, "Unsafe resource path");
+        if ((await stat(absolute)).size > 2 * 1024 * 1024) throw new HttpError(413, "Image too large for preview");
+        res.writeHead(200, { "content-type": type, "content-security-policy": "default-src 'none'; sandbox", "x-content-type-options": "nosniff", "cache-control": "private, max-age=60" });
+        res.end(await readFile(absolute));
+        return;
+      }
+      // Upload only into this bot's own inbox; do not trust filenames, size, or arbitrary paths.
+      if (sub === "chat/attachments" && m === "POST") {
+        const ws = botWorkspace(app.config.dataDir, id);
+        if (!ws) throw new HttpError(400, "Invalid bot workspace");
+        const original = String(url.searchParams.get("name") || "attachment");
+        const safe = path.basename(original).replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/, "").slice(0, 100) || "attachment";
+        const max = 10 * 1024 * 1024;
+        if (Number(req.headers["content-length"] || 0) > max) throw new HttpError(413, "File too large (10 MB maximum)");
+        const chunks: Buffer[] = [];
+        let bytes = 0;
+        for await (const chunk of req) {
+          bytes += chunk.length;
+          if (bytes > max) throw new HttpError(413, "File too large (10 MB maximum)");
+          chunks.push(chunk);
+        }
+        if (!bytes) throw new HttpError(400, "Empty file");
+        const dir = path.join(ws, "inbox", "uploads");
+        await mkdir(dir, { recursive: true });
+        const root = await realpath(ws);
+        const actual = await realpath(dir);
+        const rel = path.relative(root, actual);
+        if (rel.startsWith("..") || path.isAbsolute(rel)) throw new HttpError(403, "Unsafe upload directory");
+        const filename = `${crypto.randomUUID()}-${safe}`;
+        await writeFile(path.join(actual, filename), Buffer.concat(chunks), { flag: "wx", mode: 0o600 });
+        return send(res, 201, { name: original, path: `inbox/uploads/${filename}`, size: bytes });
       }
       // —— 谁能使用：主人、允许名单、使用请求 ——
       if (sub === "chat" && m === "GET") {

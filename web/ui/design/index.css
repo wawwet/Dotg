@@ -7,6 +7,7 @@
 @import url("tokens/primitives.css") layer(tokens);
 @import url("tokens/semantic.css") layer(tokens);
 @import url("tokens/site-visual.css") layer(tokens);
+@import url("tokens/discover.css") layer(tokens);
 @import url("tokens/motion.css") layer(tokens);
 
 @import url("base/reset.css") layer(base);
@@ -23,6 +24,7 @@
 @import url("components/switch.css") layer(components);
 @import url("components/stops.css") layer(components);
 @import url("components/popover.css") layer(components);
+@import url("components/command-picker.css") layer(components);
 @import url("components/model-family.css") layer(components);
 @import url("components/sheet.css") layer(components);
 @import url("components/splitter.css") layer(components);

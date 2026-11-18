@@ -47,11 +47,12 @@
 .app > .splitter { --side-col: inherit; --panel-track: inherit; z-index: calc(var(--z-float) + 1); --split-inset: calc(var(--pane-gap) + var(--r-pane)); }
 .app > .split-side { --split-x: calc(var(--side-col) - var(--pane-gap) / 2); }
 .app > .split-panel { --split-x: calc(100% - var(--panel-track) - var(--pane-gap) / 2); }
-/* 主区：窗口底色上的一块面板，只有一道细线、没有投影。不要给它加 backdrop-filter / transform——里面的菜单是 position: fixed */
+/* Main remains the page layout host; the page is no longer wrapped in a card.
+   Keep its sizing/overflow for routes and fixed popovers, but draw no surface. */
 .main {
   position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column;
   margin: var(--pane-gap) var(--pane-gap) var(--pane-gap) 0;
-  border-radius: var(--r-pane); background: var(--surface); box-shadow: var(--shadow-pane); overflow: hidden;   /* 描边：--shadow-pane 就是一道细线，面板靠它和底色分开 */
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden;
   transition: margin-left var(--dur-slow) var(--ease-spring);
 }
 /* 侧栏收起后：主区左边也离窗口 --pane-gap；左上角浮着顶部三个按钮（.side-rail），
@@ -237,7 +238,7 @@ button.thread:active { background: var(--side-press); }
 :root.win-app .app > .main {
   --corner-gap: calc(var(--pane-gap) * var(--main-corner, 0));
   margin-top: calc(var(--pane-gap) - var(--corner-gap)); margin-right: calc(var(--pane-gap) - var(--corner-gap)); padding-top: var(--corner-gap);
-  border-top-right-radius: calc(var(--r-pane) * (1 - var(--main-corner, 0))); border-bottom-right-radius: calc(var(--r-pane) * (1 - var(--main-corner, 0)));
+  border-top-right-radius: 0; border-bottom-right-radius: 0;
   transition: margin var(--dur-slow) var(--ease-spring), padding var(--dur-slow) var(--ease-spring), border-radius var(--dur-slow) var(--ease-spring);
 }
 :root.win-app .main .chat-head {
@@ -558,5 +559,379 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     }
     /* Search and compose already exist in the chat header on mobile. */
     .side-rail :is(.side-search-btn, .side-new) { display: none; }
+  }
+}
+
+
+/* Sidebar reference: one header, one scrollable menu and one fixed footer.
+   Only layout/presentation changes here: all links, bots, sections, menus,
+   workspace resize and collapsed sidebar reuse their original Dotg handlers. */
+@layer app {
+  .side.side-reference {
+    background: var(--side-solid);
+    border-inline-end: var(--hairline) solid var(--line-2); /* 描边：the provided sidebar has a half-pixel dividing border */
+  }
+  .side-reference .side-reference-inner {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+  }
+  .side-reference .side-reference-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-1);
+    height: auto;
+    min-height: calc(var(--ctl-lg) + 2 * var(--space-2));
+    padding: var(--space-2);
+    -webkit-app-region: drag;
+  }
+  :root.mac-app .side-reference .side-reference-header {
+    padding-left: var(--titlebar-inset);
+  }
+  .side-reference .side-ref-toggle,
+  .side-rail .side-ref-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--ctl-lg);
+    height: var(--ctl-lg);
+    padding: 0;
+    border-radius: var(--r-tile-sm);
+    color: var(--muted);
+    background: transparent;
+    -webkit-app-region: no-drag;
+    transition: background var(--t-fast), color var(--t-fast);
+  }
+  .side-reference .side-ref-toggle:hover,
+  .side-rail .side-ref-toggle:hover { background: var(--side-hover); color: var(--fg); }
+  .side-reference .side-ref-toggle:active,
+  .side-rail .side-ref-toggle:active { background: var(--side-press); }
+  .side-reference .side-ref-toggle:focus-visible,
+  .side-rail .side-ref-toggle:focus-visible { --focus-offset: -2px; outline: 2px solid var(--accent); }
+  .side-ref-toggle-line { transition: transform var(--dur-moderate) var(--ease-out); }
+  @media (prefers-reduced-motion: reduce) {
+    .side-ref-toggle-line { transition: none; }
+  }
+
+  .side-reference .side-reference-mode {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: center;
+    overflow: hidden;
+    -webkit-app-region: no-drag;
+  }
+  .side-reference .side-reference-mode-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-1-5);
+    min-width: 0;
+    max-width: 100%;
+    height: var(--ctl-lg);
+    padding: 0 var(--space-3);
+    border-radius: var(--r-tile-sm);
+    font-size: var(--fs-xl);
+    font-weight: var(--fw-medium);
+    color: var(--muted);
+  }
+  .side-reference .side-reference-mode-label > span {
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .side-reference .side-reference-mode-label .ic { flex: none; }
+
+  .side-reference .side-reference-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .side-reference .side-reference-content::-webkit-scrollbar { display: none; }
+  .side-reference .side-reference-group {
+    flex: none;
+    padding: var(--space-2);
+    min-width: 0;
+  }
+  .side-reference .side-reference-menu {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: var(--space-0-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Both the new reference links and the original Chat / Discover / Scheduled /
+     Needs-you controls are the SAME menu-item visual primitive. */
+  .side-reference .side-reference-link,
+  .side-reference .side-reference-extra .nav-item {
+    display: flex;
+    width: 100%;
+    min-height: var(--ctl-lg);
+    height: var(--ctl-lg);
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+    border-radius: var(--r-tile-sm);
+    background: transparent;
+    color: var(--fg);
+    text-align: start;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-regular);
+    transition: background var(--t-fast), color var(--t-fast);
+  }
+  .side-reference .side-reference-link svg,
+  .side-reference .side-reference-extra .nav-item > .ic {
+    display: block;
+    flex: none;
+    width: var(--space-5);
+    height: var(--space-5);
+    color: currentColor;
+  }
+  .side-reference .side-reference-link > span,
+  .side-reference .side-reference-extra .nav-item > .label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .side-reference .side-reference-link:is(:hover, :focus-visible):not(:disabled),
+  .side-reference .side-reference-extra .nav-item:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--side-hover);
+    color: var(--fg);
+  }
+  .side-reference .side-reference-link.active,
+  .side-reference .side-reference-extra .nav-item.sel {
+    background: var(--side-active);
+    color: var(--fg);
+    font-weight: var(--fw-regular);
+  }
+  .side-reference .side-reference-link:active:not(:disabled),
+  .side-reference .side-reference-extra .nav-item:active:not(:disabled) { background: var(--side-press); }
+  .side-reference .side-reference-link:disabled { opacity: var(--o-disabled); cursor: not-allowed; }
+
+  /* Reuse the original search and + actions in the header, not above the
+     secondary navigation. The label shrinks before the action icons do. */
+  .side-reference .side-reference-header-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--bar-gap);
+    margin-inline-start: auto;
+    -webkit-app-region: no-drag;
+  }
+  .side-reference .side-reference-header-actions .icon-btn {
+    --ib-size: var(--ctl-md);
+    --ib-fg: var(--muted);
+    border-radius: var(--r-tile-sm);
+    background: transparent;
+  }
+  .side-reference .side-reference-header-actions .icon-btn:hover:not(:disabled) {
+    background: var(--side-hover);
+    color: var(--fg);
+  }
+  .side-reference .side-reference-header-actions .side-new:is(:active, .on, [aria-expanded="true"]):not(:disabled) {
+    background: var(--side-active);
+  }
+
+  .side-reference .side-nav.side-reference-extra {
+    margin: 0;
+    padding: var(--space-2);
+    gap: var(--space-0-5);
+    display: flex;
+    flex-direction: column;
+    flex: none;
+  }
+  .side-reference .side-list.side-reference-history {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    overflow: visible;
+    min-height: 0;
+    margin: 0;
+    padding: var(--space-2);
+    gap: var(--space-2);
+  }
+  .side-reference .side-sec {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+  }
+  .side-reference .side-sec-head { height: var(--ctl-lg); }
+  .side-reference .side-sec-head > .side-group {
+    display: flex;
+    height: var(--ctl-lg);
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--space-2);
+    border-radius: var(--r-tile-sm);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-regular);
+    color: var(--muted);
+    opacity: 0.55;
+  }
+  .side-reference .side-sec-head > .side-group:hover { opacity: 1; background: var(--side-hover); }
+  .side-reference .side-sec-head > .side-group .text { color: inherit; }
+  .side-reference .side-sec-head > .side-group .ic { opacity: 0; }
+  .side-reference .side-sec-head > .side-group:hover .ic,
+  .side-reference .side-sec-head > .side-group:focus-visible .ic { opacity: 1; }
+  .side-reference .side-sec-more {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .side-reference .thread,
+  .side-reference .thread.draft {
+    height: var(--ctl-lg);
+    gap: var(--space-2);
+    min-height: var(--ctl-lg);
+    padding: 0 var(--space-2);
+    border-radius: var(--r-tile-sm);
+    background: transparent;
+  }
+  .side-reference .thread .avatar-wrap,
+  .side-reference .thread .bot-face,
+  .side-reference .thread .line:nth-child(2),
+  .side-reference .thread .when { display: none; }
+  .side-reference .thread .body {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .side-reference .thread .line:first-child { min-width: 0; flex: 1 1 auto; align-items: center; }
+  .side-reference .thread .title {
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-regular);
+    color: var(--fg);
+    line-height: var(--lh-snug);
+  }
+  .side-reference .thread .needs-dot,
+  .side-reference .thread .thread-new-dot { display: block; }
+  .side-reference .thread-more {
+    --ib-size: var(--ctl-sm);
+    top: 50%;
+    right: var(--space-1);
+    transform: translateY(-50%);
+  }
+  .side-reference .thread-item:hover > .thread { background: var(--side-hover); }
+  .side-reference .thread-item > .thread.sel { background: var(--side-active); }
+  .side-reference .thread-item:is(:hover, :focus-within) .title { padding-inline-end: var(--space-5); }
+
+  .side-reference .side-foot.side-reference-footer {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border-top: var(--hairline) solid var(--line-2); /* 描边：subtle footer divider copied from reference */
+  }
+  .side-reference .side-reference-footer .account-stack { width: 100%; }
+  .side-reference .side-reference-footer .account {
+    height: var(--ctl-2xl);
+    min-width: 0;
+    padding: 0 var(--space-1-5);
+    gap: var(--space-2);
+  }
+  .side-reference .side-reference-footer .account .me,
+  .side-reference .side-reference-footer .account .me img {
+    border-radius: var(--r-mark);
+  }
+  .side-reference .side-reference-user-text {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: var(--space-0-5);
+    overflow: hidden;
+  }
+  .side-reference .side-reference-user-text .who {
+    max-width: 100%;
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-medium);
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .side-reference .side-reference-user-sub {
+    max-width: 100%;
+    font-size: var(--fs-xs);
+    font-weight: var(--fw-regular);
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @media (max-width: 700px) {
+    .side-reference .side-reference-header {
+      padding-left: var(--space-2);
+    }
+  }
+}
+
+/* Keep the original collapsible rail geometry aligned to the 36px reference trigger. */
+@layer app {
+  @media (min-width: 701px) {
+    .app.side-off { --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-lg) + 2 * var(--ctl-md) + 2 * var(--bar-gap)); }
+  }
+  @media (max-width: 700px) {
+    .app.side-off { --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-lg)); }
+  }
+}
+
+
+/* Compact unboxed page layout: the old 80px outer top offset doubled the
+   page's own 48px title padding and produced a huge empty header band.
+   Keep the page host flush to the normal window inset; each page already
+   reserves its own room for the independent collapsed-menu controls. */
+@layer app {
+  .app {
+    --page-surface-top: var(--pane-gap);
+  }
+  .app > .main {
+    margin-top: var(--page-surface-top);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  /* After collapsing the sidebar its floating trigger belongs to the header
+     band, no longer to the page panel. Do not reserve room for it twice. */
+  .app.side-off > .main { --page-top: var(--space-12); }
+  .app.side-off > .main .chat-head { padding-left: var(--head-px); }
+
+  /* Windows caption buttons stay in the independent top band. The old native
+     titlebar corner override must not pull the page back to the screen edge. */
+  :root.win-app .app > .main {
+    --corner-gap: 0px;
+    margin-top: var(--page-surface-top);
+    margin-right: var(--pane-gap);
+    padding-top: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+  :root.win-app .main .chat-head {
+    margin-top: 0;
+    height: var(--head-h);
+    padding-top: 0;
+    padding-right: var(--head-px);
+  }
+  :root.win-app .main > .settings { margin-top: 0; padding-top: 0; }
+
+  /* The mobile grid has its own shorthand margin. Override only its top edge,
+     leaving the off-canvas sidebar and other three edges exactly as before. */
+  @media (max-width: 700px) {
+    .app > .main { margin-top: var(--page-surface-top); }
   }
 }

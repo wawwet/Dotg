@@ -346,7 +346,11 @@ a.file-card:active, .file-card:has(> .file-open:active) { background: var(--well
 .composer textarea::placeholder { color: var(--placeholder); }
 .composer textarea:focus-visible { outline: none; }
 .composer-bar { display: flex; align-items: center; gap: var(--bar-gap); padding: var(--space-1-5) var(--composer-pad) var(--composer-pad); }
-.composer-bar .grow { flex: 1; }
+.composer-bar .grow { flex: 1; min-width: 0; }
+.composer-bar-left, .composer-bar-right { display: flex; align-items: center; gap: var(--bar-gap); min-width: 0; }
+.composer-bar-left { flex-wrap: wrap; }
+.composer-bar-right { justify-content: flex-end; }
+.composer .composer-bar-right .model-chip, .composer .composer-bar-left .model-chip.perm { flex: 0 1 auto; min-width: 0; }
 /* 加号钮和发送钮一样是 36 的圆：加号的图标落在 --composer-pad + 10 = 20，和上面文字的起点对齐；模型胶囊矮一档（32），不和两端的圆钮抢 */
 .composer :is(.plus, .model-chip) {
   flex: none; height: var(--ctl-md); display: inline-flex; align-items: center; justify-content: center; color: var(--ctl-fg);
@@ -371,7 +375,7 @@ a.file-card:active, .file-card:has(> .file-open:active) { background: var(--well
 .composer .model-chip.perm.full[aria-expanded="true"] { background: linear-gradient(var(--pill-hover), var(--pill-hover)), var(--red-wash); }
 .composer .model-chip.perm.full:active { background: linear-gradient(var(--pill-press), var(--pill-press)), var(--red-wash); }
 /* 发送：空的时候是中性的灰钮（不用半透明的主操作色，会发浑）；能发了才变成主操作色。
-   发出后换成停止方块，回复结束换回箭头，都只是淡入 */
+   发出后换成停止方块，回复结束换回 Sparkle，都只是淡入 */
 .send {
   width: var(--ctl-lg); height: var(--ctl-lg); border-radius: 50%; flex: none; display: grid; place-items: center;
   background: var(--send-bg); color: var(--send-fg);

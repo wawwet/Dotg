@@ -1,0 +1,121 @@
+/* Krea-style command composition: token-driven, not a second application design system.
+   Exact geometry from the supplied prompt-box menu: rounded 24px, half-pixel
+   rim, 4px shell, 6px groups, 28px headings, 32px rows, 8px item radius. */
+.pop.command-picker {
+  --command-r: var(--r-pane);
+  --command-row-r: var(--r-tile-sm);
+  width: min(424px, calc(100vw - var(--space-4)));
+  padding: var(--space-1);
+  border: var(--hairline) solid color-mix(in srgb, var(--fg) 20%, transparent); /* 描边：the floating command popover retains the reference glass rim */
+  border-radius: var(--command-r);
+  background: var(--site-grain), var(--glass-menu);
+  box-shadow: var(--shadow-menu);
+  -webkit-backdrop-filter: blur(48px);
+  backdrop-filter: blur(48px);
+  color: var(--fg);
+  max-height: min(420px, 76dvh);
+  overflow: hidden;
+}
+.pop.command-picker .command-picker-surface { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.pop.command-picker .command-picker-list {
+  flex: 1 1 auto;
+  max-height: 300px;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--space-1);
+  scrollbar-width: thin;
+  outline: none;
+}
+.pop.command-picker .command-picker-list:focus-visible {
+  outline: none;
+}
+.pop.command-picker .command-picker-group {
+  padding: var(--space-1-5);
+}
+.pop.command-picker .command-picker-heading {
+  min-height: var(--ctl-sm);
+  display: flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  font-weight: normal;
+}
+.pop.command-picker .command-picker-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  min-height: var(--ctl-md);
+  padding: 0 var(--space-2);
+  border-radius: var(--command-row-r);
+  font-size: var(--fs-md);
+  color: var(--fg);
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.pop.command-picker .command-picker-item + .command-picker-item { margin-top: var(--space-0-5); }
+.pop.command-picker .command-picker-item.selected,
+.pop.command-picker .command-picker-item:hover:not(.disabled) {
+  background: var(--sel);
+}
+.pop.command-picker .command-picker-item:active:not(.disabled) { background: var(--sel-press); }
+.pop.command-picker .command-picker-item.disabled { cursor: not-allowed; opacity: var(--o-disabled); }
+.pop.command-picker .command-picker-media {
+  display: grid;
+  width: var(--ic-md);
+  height: var(--ic-md);
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+}
+.pop.command-picker .command-picker-item.selected:not(.disabled) .command-picker-media { color: var(--fg); }
+.pop.command-picker .command-picker-media img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-mark); }
+.pop.command-picker .command-picker-title {
+  flex: none;
+  max-width: 58%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pop.command-picker .command-picker-description {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+}
+.pop.command-picker .command-picker-overflow {
+  padding: var(--space-2) var(--space-2);
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+}
+.pop.command-picker .command-picker-query,
+.pop.command-picker .command-picker-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.pop.command-picker .command-picker-query button {
+  margin-left: auto;
+  border-radius: 50%;
+  width: var(--ctl-sm);
+  height: var(--ctl-sm);
+}
+.pop.command-picker .command-picker-query button:hover { background: var(--pill-hover); }
+[data-glass="off"] .pop.command-picker {
+  background: var(--surface-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (max-width: 600px) {
+  .pop.command-picker .command-picker-title { max-width: 50%; }
+}

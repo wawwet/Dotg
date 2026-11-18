@@ -63,7 +63,7 @@ function parseHash() {
   if (kind === "needs") return { view: "needs" };
   if (kind === "discover") return { view: "discover" };
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
-  if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : "all" };
+  if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : a === "custom" ? "custom" : "all" };
   if (kind === "skills") return { view: "apps", tab: "skills" };
   if (kind === "app" && a) return { view: "app", botId: a };
   if (kind === "preview" && a) return { view: "preview", catalogId: a };
@@ -249,6 +249,9 @@ function App() {
   // 铺满窗口：{ scope, via }。via = "app" 是工作台的「展开工作台」，"preview" 是「预览」的「放大」（只在预览有标签时）
   const [expandedState, setExpandedState] = useState(null);
   const [panelTab, setPanelTab] = useState({ chat: "overview", app: "app" });
+  const [sidebarSessionRequest, setSidebarSessionRequest] = useState(null);
+  const [discoverRun, setDiscoverRun] = useState(null);
+  const discoverRunNonce = useRef(0);
   const [resourcePanels, setResourcePanels] = useState({});
   // 群聊、历史消息搜索结果的面板只有「预览」：开着的是哪个范围（换到别的群或别的会话时不跟过去）
   const [extraPanelOpen, setExtraPanelOpen] = useState("");
@@ -534,11 +537,23 @@ function App() {
     setFromSearch(false);
     go("/discover");
   };
+  const generateFromDiscover = (text) => {
+    const prompt = String(text || "").trim();
+    if (!prompt) return;
+    const target = bot?.id || (bots || [])[0]?.id;
+    if (!target || frontendOnly) {
+      failed(new Error("Connect a bot and its backend to send this prompt."));
+      return;
+    }
+    // Use the one existing Bot/Chat runtime; never invent a parallel image endpoint.
+    setDiscoverRun({ botId: target, text: prompt, nonce: ++discoverRunNonce.current });
+    openChat(target);
+  };
   /** 应用与技能（头像菜单、设置里原来的数据账号位置、机器人设置的「连接更多应用」「浏览技能库」）：tab = "connected" 停在「应用 · 已连接」，"skills" 停在「技能」 */
   const openApps = (tab = "") => {
     setSearchOpen(false);
     setFromSearch(false);
-    go(tab === "connected" ? "/apps/connected" : tab === "skills" ? "/skills" : "/apps");
+    go(tab === "connected" ? "/apps/connected" : tab === "skills" ? "/skills" : tab === "custom" ? "/apps/custom" : "/apps");
   };
   const openCatalog = (e) => (e.instanceId ? openChat(e.instanceId) : go(`/preview/${encodeURIComponent(e.id)}`));
   // 第一次发消息创建了实例：地址换成实例，界面不重新加载（BotAppScreen 按目录 id 复用）
@@ -555,6 +570,21 @@ function App() {
     return () => window.removeEventListener("amb-new-group", on);
   }, []);
   const newBot = () => go(`/new?fresh=${Date.now()}`);
+  // Sidebar uses ChatScreen's existing newConversation workflow; it does not call
+  // a parallel endpoint or reset conversation data from outside the chat.
+  const sidebarNewSession = () => {
+    const target = bot?.id || (bots || []).find((entry) => entry.id === lastBot)?.id || (bots || [])[0]?.id;
+    if (!target) return newBot();
+    setSidebarSessionRequest({ botId: target, nonce: Date.now() });
+    openChat(target);
+  };
+  const sidebarFiles = () => {
+    const target = bot?.id || (bots || []).find((entry) => entry.id === lastBot)?.id || (bots || [])[0]?.id;
+    if (!target && !frontendOnly) return;
+    if (target && route.view !== "chat") openChat(target);
+    setPanelTab((all) => ({ ...all, chat: "resources" }));
+    setInfoOpen(true);
+  };
   // 清单里点一项：回到对话页，引导卡片指着要点的地方
   // 清单步骤（侧栏的上手清单菜单）：切到当前机器人的对话页显示这一步的引导；被挡住时只提示原因
   const startGuide = (id) => {
@@ -756,18 +786,18 @@ function App() {
           onNew=${newBot} onTemplates=${() => openTemplates()} onSelect=${openChat} onNeeds=${openNeeds} onDeleted=${onDeleted} onOpenSettings=${(tab) => openSettings(tab)} onBotSettings=${openBotSettings} onGuide=${startGuide}
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
-          onOpenSearch=${openSearch} />`}
+          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenApps=${() => openApps()} onOpenCustomApps=${() => openApps("custom")} />`}
     ${mobile && mobileSideOpen && html`<button type="button" class="mobile-side-scrim" aria-label=${t("sidebar.collapse")} onClick=${() => setMobileSideOpen(false)}></button>`}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class="main">
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
       <div class="route-content" inert=${searchOpen || undefined}>
-      ${view === "chat" && (bot || frontendOnly) && html`<${ChatScreen} key=${bot?.id || "unconnected"} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
+      ${view === "chat" && (bot || frontendOnly) && html`<${ChatScreen} key=${bot?.id || "unconnected"} bot=${bot} newSessionRequest=${sidebarSessionRequest} onNewSessionHandled=${() => setSidebarSessionRequest(null)} discoverRun=${discoverRun} onDiscoverRunHandled=${() => setDiscoverRun(null)} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
         initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBackToSearch=${fromSearch ? () => openSearch() : undefined}
         defaultModel=${settings && settings.defaultModel} infoOpen=${panelOpen} onToggleInfo=${togglePanel} onOpenSearch=${openSearch}
         onWorking=${onWorking} pending=${bot ? pending[bot.id] || 0 : 0} serverBusy=${!!(bot && agentWorking[bot.id])} onOpenSettings=${openSettings} onOpenBotSettings=${openBotSettings} onBotUpdated=${onBotUpdated}
         account=${managed ? account : null} onAccount=${setAccount} cuBlocked=${!!(bot && cuBlocked.includes(bot.id))} />`}
-      ${view === "discover" && html`<${DiscoverScreen} catalog=${catalog} onOpen=${openCatalog} onTemplates=${() => openTemplates("discover")} />`}
+      ${view === "discover" && html`<${DiscoverScreen} catalog=${catalog} bot=${bot} onGenerate=${generateFromDiscover} onOpen=${openCatalog} onTemplates=${() => openTemplates("discover")} />`}
       ${view === "templates" && html`<${TemplateGallery} bots=${bots || []} />`}
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
