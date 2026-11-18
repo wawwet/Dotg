@@ -106,21 +106,20 @@
   --discover-edit-send-fg: var(--discover-hero-button-ink);
   --discover-edit-inactive-fg: var(--discover-hero-ink-50);
   --discover-edit-ref-shadow: 0 1px 2px rgba(0, 0, 0, .08);
-  /* Studio / HEX product-color showcase: static editorial demo only. */
-  --studio-hex-bg: #f2f0eb;
-  --studio-hex-ink: #171714;
-  --studio-hex-muted: #76746e;
-  --studio-hex-border: rgba(23, 23, 20, .13);
-  --studio-hex-chip-edge: rgba(23, 23, 20, .13);
-  --studio-hex-chip-original: conic-gradient(#ffffff 0% 25%, #c9b5a1 25% 50%, #dadcde 50% 75%, #272c32 75% 100%);
-  --studio-hex-swatch-bg: rgba(255, 255, 255, .55);
-  --studio-hex-frame-bg: #ddd9d1;
-  --studio-hex-prompt-bg: #ffffff;
-  --studio-hex-active-shadow: 0 0 0 2px var(--studio-hex-ink);
-  --studio-hex-title-size: clamp(46px, 5.8vw, 90px);
-  --studio-hex-caption-size: 15px;
-  --studio-hex-track-height: clamp(230px, 29vw, 420px);
+  /* Krea 3 HEX section: reference capture shows white paper, black ink,
+     tight 52px display type, inline swatches and 360px photos at 1000px. */
+  --studio-hex-bg: #ffffff;
+  --studio-hex-ink: #0a0a0a;
+  --studio-hex-muted: #a1a1a1;
+  --studio-hex-sub: #666666;
+  --studio-hex-gutter: clamp(20px, 4.4vw, 72px);
+  --studio-hex-pill-bg: #f6f6f6;
+  --studio-hex-chip-edge: rgba(0, 0, 0, .08);
+  --studio-hex-chip-original: conic-gradient(#65c5e5 0 25%, #f8b42c 25% 50%, #b8a0dc 50% 75%, #74aa96 75% 100%);
+  --studio-hex-frame-bg: #eeeeee;
+  --studio-hex-title-size: clamp(40px, 5.2vw, 56px);
+  --studio-hex-caption-size: 13px;
+  --studio-hex-track-height: clamp(260px, 36vw, 530px);
   --studio-hex-switch-time: 520ms;
-  --studio-hex-stagger-time: 70ms;
 
 }
