@@ -1,79 +1,86 @@
-// A standalone, static Krea 3-inspired advertisement in Studio.
-// No upload, Composer, agent, or image-generation logic belongs here.
+// Studio's static HEX advertisement. DOM follows the supplied Krea 3 .hex,
+// .head, .controls, .prompt, .swatches, .track and .card structure directly.
+// Images and ratios come only from the supplied HTML, never generated.
 import { useState } from "preact/hooks";
 import { html } from "./ui.js";
 import { studioHexColors, studioHexPhotos } from "../lib/studio-hex-data.js";
 
 export function StudioHexShowcase() {
   const [selected, setSelected] = useState("sand");
-  const [availablePreview, setAvailablePreview] = useState("sand");
-  const swatch = studioHexColors.find((x) => x.id === selected) || studioHexColors[3];
-  const hasPhotos = selected === "sunflower" || selected === "sand";
-
+  // Only Sunflower and Sand photo pairs were supplied; retain the last
+  // available photo set for the other four swatches, without claiming results.
+  const [preview, setPreview] = useState("sand");
+  const color = studioHexColors.find((item) => item.id === selected) || studioHexColors[3];
   const choose = (id) => {
     setSelected(id);
-    if (id === "sunflower" || id === "sand") setAvailablePreview(id);
+    if (id === "sunflower" || id === "sand") setPreview(id);
   };
-  const onSwatchKeyDown = (event, index) => {
+  const keyColor = (event, index) => {
     const count = studioHexColors.length;
     const next = event.key === "ArrowRight" || event.key === "ArrowDown" ? (index + 1) % count
       : event.key === "ArrowLeft" || event.key === "ArrowUp" ? (index + count - 1) % count
       : event.key === "Home" ? 0 : event.key === "End" ? count - 1 : -1;
-    if (next === -1) return;
+    if (next < 0) return;
     event.preventDefault();
     choose(studioHexColors[next].id);
     event.currentTarget.parentElement?.querySelectorAll('[role="radio"]')[next]?.focus();
   };
 
-  return html`<section id="studio-hex-showcase" class="studio-hex" aria-labelledby="studio-hex-heading"
-      data-slot="studio-hex-ad" style=${{ "--hex": swatch.hex || "var(--studio-hex-ink)" }}>
-    <div class="studio-hex-head">
-      <h2 id="studio-hex-heading" class="studio-hex-title">
-        Prompt in <span class="studio-hex-title-code">${swatch.hex || "original"}</span><br />
-        Get that <span class="studio-hex-exact">exact color</span>
+  return html`<section id="studio-hex-showcase" class="hex studio-hex" aria-labelledby="k3-hex-heading"
+    data-slot="studio-hex-ad" style=${{ "--hex": color.hex || "var(--studio-hex-ink)" }}>
+    <div class="head k3-grid k3-head">
+      <h2 id="k3-hex-heading" class="k3-title">
+        Prompt in <span class="dim tabular-nums">${color.hex || "Original"}</span><br />
+        Get that <span class="exact">exact color</span>
       </h2>
-      <p class="studio-hex-sub">Name a hex code and Krea 3 matches it on the product,
+      <p class="k3-sub">Name a hex code and Krea 3 matches it on the product,
         and only on the product. Pick a swatch.</p>
     </div>
-    <div class="studio-hex-controls">
-      <div class="studio-hex-prompt" aria-live="polite" aria-atomic="true">
-        <span class="studio-hex-prompt-dot" aria-hidden="true"></span>
-        <span class="studio-hex-prompt-text" key=${swatch.id}>
-          ${swatch.hex ? html`Make it <span class="studio-hex-code">${swatch.hex}<span class="studio-hex-caret" aria-hidden="true"></span></span>`
-            : "Original photo"}
+    <div class="controls">
+      <div class="prompt" aria-live="polite">
+        <span class="prompt-dot" aria-hidden="true"></span>
+        <span class="prompt-text">
+          <span class="ghost" aria-hidden="true">Original photo</span>
+          <span class="ghost" aria-hidden="true">Make it
+            <span class="code tabular-nums">
+              ${studioHexColors.filter((item) => item.hex).map((item) => html`<span key=${item.id}>${item.hex}</span>`)}
+            </span>
+          </span>
+          <span key=${color.id} class="active-prompt">
+            ${color.hex ? html`Make it <span class="code tabular-nums"><span class="typed">${color.hex}<span class="caret"></span></span></span>`
+              : "Original photo"}
+          </span>
         </span>
       </div>
-      <div class="studio-hex-swatches" role="radiogroup" aria-label="Color">
-        ${studioHexColors.map((color, i) => html`<button key=${color.id} type="button" role="radio"
-          aria-checked=${selected === color.id} aria-label=${color.hex ? color.label + " " + color.hex : color.label}
-          class=${"studio-hex-swatch" + (selected === color.id ? " on" : "") + (!color.hex ? " original" : "")}
-          style=${{ "--c": color.hex || "transparent" }}
-          tabIndex=${selected === color.id ? 0 : -1}
-          onClick=${() => choose(color.id)} onKeyDown=${(e) => onSwatchKeyDown(e, i)}>
-          <span class="studio-hex-chip" aria-hidden="true"></span>
-          <span class="studio-hex-swatch-label">${color.label}</span>
+      <div class="swatches" role="radiogroup" aria-label="Color">
+        ${studioHexColors.map((item, i) => html`<button key=${item.id} type="button" role="radio"
+          aria-checked=${item.id === selected}
+          aria-label=${item.hex ? item.label + " " + item.hex : "Original"}
+          class=${"swatch" + (!item.hex ? " multi" : "") + (item.id === selected ? " on" : "")}
+          style=${{ "--c": item.hex || "transparent" }}
+          tabIndex=${item.id === selected ? 0 : -1}
+          onClick=${() => choose(item.id)} onKeyDown=${(event) => keyColor(event, i)}>
+          <span class="chip" aria-hidden="true"></span>
+          <span class="label">${item.label}</span>
         </button>`)}
       </div>
-      ${!hasPhotos && html`<p class="studio-hex-preview-note" role="status">
-        Image samples for ${swatch.label} were not included in the reference.
-        Showing the ${availablePreview === "sand" ? "Sand" : "Sunflower"} sample until a matching preview is available.
-      </p>`}
     </div>
-    <div class="studio-hex-track" aria-label="Product recoloring examples" tabindex="0">
-      ${studioHexPhotos.map((item, i) => html`<figure class="studio-hex-card" key=${item.id}
-        style=${{ "--ratio": item.width / item.height, "--delay": item.delay + "ms" }}>
-        <div class="studio-hex-frame" style=${{ aspectRatio: item.ratio }}>
-          <img class="studio-hex-base" src=${item.photos.sunflower}
-            alt=${availablePreview === "sunflower" ? item.name + " in Sunflower, #FFC12E" : ""} draggable="false"
-            loading="lazy" decoding="async" />
-          <img class=${"studio-hex-result" + (availablePreview === "sand" ? " shown" : "")}
-            src=${item.photos.sand} alt=${availablePreview === "sand" ? item.name + " in Sand, #D9C3A3" : ""}
+    <div class="track" style=${{ "--first-ratio": studioHexPhotos[0].width / studioHexPhotos[0].height }}>
+      ${studioHexPhotos.map((item) => html`<figure key=${item.id} class="card" style=${{ "--ratio": item.width / item.height }}>
+        <div class="frame" style=${{ aspectRatio: item.ratio }}>
+          <img src=${item.photos.sunflower} alt=${preview === "sunflower" ? item.name + " in Sunflower, #FFC12E" : ""}
             draggable="false" loading="lazy" decoding="async" />
-          <span class="studio-hex-edge" aria-hidden="true" key=${availablePreview}
+          <img src=${item.photos.sand} alt=${preview === "sand" ? item.name + " in Sand, #D9C3A3" : ""}
+            class=${preview === "sand" ? "on" : ""}
+            draggable="false" loading="lazy" decoding="async" />
+          <span class="edge" aria-hidden="true" key=${preview}
             style=${{ "--delay": item.delay + "ms" }}></span>
         </div>
-        <figcaption><span class="studio-hex-name">${item.name}</span></figcaption>
+        <figcaption><span class="name">${item.name}</span></figcaption>
       </figure>`)}
     </div>
+    <span class="studio-hex-sr" role="status">
+      ${selected !== preview ? "No corresponding photo set was supplied for " + color.label + "; the gallery shows the last available sample." : ""}
+    </span>
   </section>`;
 }
