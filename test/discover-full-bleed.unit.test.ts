@@ -9,10 +9,10 @@ const main = read("web/ui/main.js");
 const shell = read("web/ui/css/shell.css");
 const hero = read("web/ui/css/discover-hero.css");
 
-describe("Discover edge-to-edge presentation", () => {
-  it("applies the bleed class only on the Discover route", () => {
-    expect(main).toContain('view === "discover" ? " discover-edge-to-edge" : ""');
-    expect(main).toContain('view === "discover" && html');
+describe("Studio (formerly Discover) edge-to-edge presentation", () => {
+  it("applies the bleed class only on the Studio route", () => {
+    expect(main).toContain('view === "studio" ? " discover-edge-to-edge" : ""');
+    expect(main).toContain('view === "studio" && html');
   });
 
   it("overrides the shared main-pane gutters without touching other routes", () => {
