@@ -3,7 +3,6 @@
 import { h } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon, Popover, Spinner } from "./ui.js";
-import { AppMark } from "./app-mark.js";
 import { api } from "../lib/api.js";
 import { appsStore, appLabel, loadApps, openConnect, openManage, orderCatalog } from "../lib/apps.js";
 import { failed, useStore } from "../lib/store.js";
@@ -172,7 +171,7 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
       "data-value": entry.key, "data-group": entry.group, "data-selected": selected ? "true" : undefined,
       role: "option", "aria-selected": selected, "aria-disabled": !!entry.disabled,
       class: "command-picker-item" + (selected ? " selected" : "") + (entry.disabled ? " disabled" : ""),
-      title: entry.title, onPointerMove: () => { const index = picks.indexOf(entry); if (index >= 0) setSel(index); },
+      title: entry.title, onPointerMove: () => { const index = picks.findIndex((p) => p.key === entry.key); if (index >= 0) setSel(index); },
       onClick: () => pick(entry),
     },
       node("span", { class: "command-picker-media", "data-slot": "menu-row-media", "aria-hidden": "true" },
