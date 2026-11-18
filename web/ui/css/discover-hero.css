@@ -46,7 +46,7 @@
     inset: 0;
     pointer-events: none;
   }
-  .discover-hero-background { z-index: -2; background: var(--discover-hero-fallback-bg); }
+  .discover-hero-background { z-index: var(--discover-hero-backdrop-layer); background: var(--discover-hero-fallback-bg); }
   .discover-hero-background img {
     width: 100%;
     height: 100%;
@@ -57,7 +57,7 @@
     transform: translateZ(0);
   }
   .discover-hero-shade {
-    z-index: -1;
+    z-index: var(--discover-hero-shade-layer);
     background: var(--discover-hero-overlay);
   }
   @keyframes discover-hero-reveal {
