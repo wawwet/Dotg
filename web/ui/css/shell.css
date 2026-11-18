@@ -47,7 +47,8 @@
 .app > .splitter { --side-col: inherit; --panel-track: inherit; z-index: calc(var(--z-float) + 1); --split-inset: calc(var(--pane-gap) + var(--r-pane)); }
 .app > .split-side { --split-x: calc(var(--side-col) - var(--pane-gap) / 2); }
 .app > .split-panel { --split-x: calc(100% - var(--panel-track) - var(--pane-gap) / 2); }
-/* Main remains the page layout host; the page is no longer wrapped in a card.\n   Keep its sizing/overflow for routes and fixed popovers, but draw no surface. */
+/* Main remains the page layout host; the page is no longer wrapped in a card.
+   Keep its sizing/overflow for routes and fixed popovers, but draw no surface. */
 .main {
   position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column;
   margin: var(--pane-gap) var(--pane-gap) var(--pane-gap) 0;
