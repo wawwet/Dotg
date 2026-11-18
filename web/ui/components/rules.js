@@ -433,6 +433,7 @@ export function RuleEditor({ botId, rule, onClose, onSaved, advanced = false }) 
 export function useRuleActions(conversationId, groupId = "") {
   const [actions, setActions] = useState([]);
   useEffect(() => {
+    if (!conversationId && !groupId) return;
     let alive = true;
     const load = () => api(`/rules/actions?${groupId ? `group=${encodeURIComponent(groupId)}` : `conversation=${encodeURIComponent(conversationId)}`}`).then((d) => { if (alive) setActions(d.actions); }).catch(() => {});
     load(); const timer = setInterval(load, 3000); window.addEventListener(RULES_CHANGED, load);

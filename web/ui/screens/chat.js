@@ -380,47 +380,13 @@ export function ErrorNotice({ text, onRetry, onFixKey, onSwitchModel, source = "
  * 专业 Bot 的页面（screens/bot-app.js）另外给：ctl —— 这里填上 { send(text) }，面板里界面上的操作经它发出，和打字一样进对话流
  * （正在回复时不发，返回 false）；starters —— 空对话时代替通用示例的那几句。
  */
-/** Render Dotg's original chat chrome and Composer without inventing a bot,
- * session, model, or server response. The real ChatScreen below is untouched. */
-export function FrontendChatScreen({ onOpenSearch, infoOpen, onToggleInfo }) {
-  const [text, setText] = useState("");
-  const send = () => failed(new Error("Connect the Dotg backend to send messages."));
-  return html`<section class="chat" data-screen="chat" aria-label=${t("sidebar.bots")}>
-    <header class="chat-head">
-      <span class="head-bot static"><${BotAvatar} char=${MAIN_CHAR} size=${22} /><span class="name">Dotg</span></span>
-      <span class="grow"></span>
-      <${IconButton} icon="search" iconSize="md" label=${t("search.findInChat")} onClick=${onOpenSearch} />
-      <${IconButton} icon="compose" iconSize="md" label=${t("chat.newConvCmd")} onClick=${() => { location.hash = "/new"; }} />
-      <${IconButton} icon="panel" iconSize="md" label=${t("chat.infoPanel")} on=${infoOpen} aria-pressed=${infoOpen} onClick=${onToggleInfo} />
-    </header>
-    <div class="chat-scroll">
-      <div class="chat-col ready" role="log" aria-live="polite">
-        <div class="chat-empty">
-          <${BotAvatar} char=${MAIN_CHAR} size=${88} lively pokeable />
-          <h2>${t("chat.empty.title", { name: "Dotg" })}</h2>
-          <p>${t("welcome.subtitle")}</p>
-          <div class="chips">
-            <button type="button" class="chip" onClick=${() => { location.hash = "/templates"; }}>${t("templates.title")}</button>
-            <button type="button" class="chip" onClick=${() => { location.hash = "/new"; }}>${t("sidebar.create")}</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="composer-dock">
-      <${Composer} bot=${null} showPerm=${false} text=${text} setText=${setText}
-        placeholder=${t("chat.composer.placeholder", { name: "Dotg" })} label=${t("chat.composer.label")}
-        models=${[]} defaultModel="" modelsError="" reloadModels=${() => {}}
-        onSend=${send} onStop=${() => {}} onNewConversation=${() => setText("")} />
-    </div>
-  </section>`;
-}
-export function ChatScreen({ bot, models, modelsError, reloadModels, defaultModel, infoOpen, onToggleInfo, onWorking, onOpenSettings, onOpenBotSettings, onBotUpdated, pending = 0, serverBusy = false, account, onAccount, initialFocus, onBackToSearch, visible = true, cuBlocked = false, ctl, starters }) {
-  const viewId = `${bot.id}:web:console`;
+export function ChatScreen({ bot, models, modelsError, reloadModels, defaultModel, infoOpen, onToggleInfo, onOpenSearch, onWorking, onOpenSettings, onOpenBotSettings, onBotUpdated, pending = 0, serverBusy = false, account, onAccount, initialFocus, onBackToSearch, visible = true, cuBlocked = false, ctl, starters }) {
+  const viewId = bot ? `${bot.id}:web:console` : "";
   const ruleActions = useRuleActions(viewId);
   const savedView = useRef(chatView(viewId));
   const restoreView = useRef(true);
-  const [items, setItems] = useState(null);
-  const convModel = useConvModel(bot.id);
+  const [items, setItems] = useState(() => bot ? null : []);
+  const convModel = useConvModel(bot?.id);
   const [text, setText] = useChatDraft(viewId);
   const [findOpen, setFindOpen] = useState(false);
   // generating：正在跟着一条消息（本页发出的，或切回 / 刷新后接上的）；stopping：按了停止，等服务端收尾
@@ -434,7 +400,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   const [canOpen, setCanOpen] = useState(false); // 桌面版：交付的文件用系统程序打开
   // 关于我：这个对话里记下、改了、删了的提示行和确认卡、建议卡（挂在那一轮的回复下面）
   const [aboutMe, setAboutMe] = useState(null);
-  const loadAboutMe = useCallback(() => api(`/about-me/chat?conversation=${encodeURIComponent(`${bot.id}:web:console`)}`).then((d) => mounted.current && setAboutMe(d)).catch(() => {}), [bot.id]);
+  const loadAboutMe = useCallback(() => bot ? api(`/about-me/chat?conversation=${encodeURIComponent(`${bot.id}:web:console`)}`).then((d) => mounted.current && setAboutMe(d)).catch(() => {}) : Promise.resolve(), [bot?.id]);
   const lang = useLang();
   const scroller = useRef(null);
   const stick = useRef(savedView.current.atBottom);
@@ -495,7 +461,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   }, [!!text.trim()]);
   useEffect(() => () => composerBusy.set(false), []);
   useEffect(() => {
-    if (!fillReq || (fillReq.target ? fillReq.target !== bot.id && fillReq.target !== viewId : fillReq.at < born.current)) return;
+    if (!fillReq || (fillReq.target ? fillReq.target !== bot?.id && fillReq.target !== viewId : fillReq.at < born.current)) return;
     fill.set(null);
     if (fillReq.send) {
       if (items === null) queued.current = fillReq.text;
@@ -522,11 +488,12 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
 
   // ended：刚接着的那条消息结束了 { since, ms }，存下的回复照样显示"用时"（和一直停在这页时一样）
   const load = useCallback(async (ended = undefined) => {
+    if (!bot) { setItems([]); setLoadErr(""); return; }
     try {
       const d = await api(`/bots/${encodeURIComponent(bot.id)}/chat`);
       if (!mounted.current) return;
       convId.current = d.conversationId || "";
-      setConvModel(bot.id, d.model || "");
+      setConvModel(bot?.id, d.model || "");
       setCanOpen(!!d.canOpen);
       if (d.aboutMe) setAboutMe(d.aboutMe);
       const list = withDividers(withInstalls(toItems(d.messages || []), d.installs, d.live), d.dividers);
@@ -547,7 +514,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
         setLoadErr(e.message);
       }
     }
-  }, [bot.id]);
+  }, [bot?.id]);
 
   useEffect(() => {
     mounted.current = true;
@@ -559,9 +526,9 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     };
   }, [load]);
   useEffect(() => { if (cuBlocked && !following.current) load(); }, [cuBlocked]);
-  useEffect(() => onWorking(bot.id, generating), [generating]);
+  useEffect(() => { if (bot) onWorking?.(bot.id, generating); }, [bot?.id, generating]);
   // 机器人之间发消息：灰色小字（已发消息给 / 收到…的消息）；B 回了消息、A 汇总好了（存进了历史）时重新读一次
-  const [collab, reloadCollab] = useCollabView(`${bot.id}:web:console`, () => !following.current && load());
+  const [collab, reloadCollab] = useCollabView(viewId, () => !following.current && load());
   // 一轮结束：这一轮可能记了关于我、发了消息给别的机器人
   useEffect(() => {
     if (generating) return;
@@ -569,19 +536,19 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     reloadCollab();
   }, [generating]);
   useEffect(() => {
-    const result = (e) => { if (e.detail.includes(bot.id)) load(); };
+    const result = (e) => { if (e.detail.includes(bot?.id)) load(); };
     window.addEventListener("amb-rule-results", result);
     return () => window.removeEventListener("amb-rule-results", result);
-  }, [bot.id, load]);
+  }, [bot?.id, load]);
   // 服务端开始处理这个机器人的消息，而本页没在跟（代理自己醒来的一轮、别的窗口发的）：读一次，接上进行中的那条
   useEffect(() => {
     if (serverBusy && !following.current && mounted.current) load();
   }, [serverBusy]);
-  useEffect(() => () => onWorking(bot.id, false), []);
+  useEffect(() => () => { if (bot) onWorking?.(bot.id, false); }, [bot?.id]);
 
   const loadTasks = useCallback(
     () =>
-      api(`/tasks?conversation=${encodeURIComponent(`${bot.id}:web:console`)}&limit=20`)
+      bot ? api(`/tasks?conversation=${encodeURIComponent(`${bot.id}:web:console`)}&limit=20`)
         .then((d) => {
           if (!mounted.current) return;
           const list = d.tasks || [];
@@ -590,23 +557,24 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
           setTasks(list);
           if (finished && !following.current) load();
         })
-        .catch(() => {}),
-    [bot.id, load],
+        .catch(() => {}) : Promise.resolve(),
+    [bot?.id, load],
   );
   const tasksWorking = tasks.some((t) => t.stage.group === "working");
   useEffect(() => {
     taskGroups.current = {};
     setTasks([]);
     loadTasks();
-  }, [bot.id]);
+  }, [bot?.id]);
   // 回复结束（可能刚开了一个任务）就看一次；有任务在进行时 3 秒一次，否则 15 秒
   useEffect(() => {
     if (!generating) loadTasks();
   }, [generating]);
   useEffect(() => {
+    if (!bot) return;
     const timer = setInterval(loadTasks, tasksWorking ? 3000 : 15000);
     return () => clearInterval(timer);
-  }, [loadTasks, tasksWorking]);
+  }, [loadTasks, tasksWorking, bot?.id]);
 
   // 只有用户本来就在底部附近时才跟随新内容；否则亮出"回到底部"
   useLayoutEffect(() => {
@@ -672,7 +640,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
           interim: (d) => patchLive(liveId, (it) => ({ ...it, interim: [...(it.interim || []), d.text] })),
           activity: (d) => patchLive(liveId, (it) => ({ ...it, activity: upsertStep(it.activity, d) })),
           prompt: (d) => {
-            notify(bot.name, t("notify.prompt"), `amb-prompt-${bot.id}`);
+            notify(bot?.name, t("notify.prompt"), `amb-prompt-${bot?.id}`);
             card(d);
           },
           // 交付的文件（回合中 present 时就来）：挂在这条回复下面，图片直接显示
@@ -701,7 +669,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   const attach = async (t) => {
     if (following.current) return;
     stick.current = true;
-    const finalText = await follow("a" + t.id, t.id, (h, signal) => attachChat(bot.id, t.id, h, signal));
+    const finalText = await follow("a" + t.id, t.id, (h, signal) => attachChat(bot?.id, t.id, h, signal));
     reloadAfter.current = false;
     if (finalText === null) return;
     // 出错时只在对话里留一个主要提示（重新读历史后就是那条出错的回复），不再另弹一条同样的提示
@@ -728,7 +696,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     });
     reloadAfter.current = true;
     try {
-      await streamChat(bot.id, msg, {}, new AbortController().signal);
+      await streamChat(bot?.id, msg, {}, new AbortController().signal);
     } catch (e) {
       failed(e);
     }
@@ -743,6 +711,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
    * 欢迎示例收起；交接便条在后台写（服务端）。已经是新对话、代理没启用、开新对话本身出错时不加分隔线，底部轻提示。
    */
   const newConversation = async () => {
+    if (!bot) { setText(""); setSamples([]); requestAnimationFrame(() => ta.current?.focus()); return; }
     if (newBusy || generating || following.current) return;
     history.clear();
     setFindOpen(false);
@@ -755,7 +724,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     }
     setNewBusy(true);
     try {
-      const r = await api(`/bots/${encodeURIComponent(bot.id)}/chat/new`, { method: "POST", body: {} });
+      const r = await api(`/bots/${encodeURIComponent(bot?.id)}/chat/new`, { method: "POST", body: {} });
       if (!mounted.current) return;
       if (r.status === "started") {
         stick.current = true;
@@ -773,6 +742,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   };
 
   const send = async (raw) => {
+    if (!bot) { if (String(raw ?? text).trim()) failed(new Error("Connect the Dotg backend before sending messages.")); return; }
     const msg = (raw ?? text).trim();
     if (msg) { history.clear(); setFindOpen(false); }
     // 手动输入的 /new（后面的文字忽略）和新建按钮一样；回复进行中时排到回复结束后立即开始
@@ -807,13 +777,13 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     const isReset = /^\/reset\b/i.test(msg);
     if (isReset) setSamples([]);
     setItems((l) => [...(l || []), { kind: "msg", id: uid(), role: "user", text: msg, at: Date.now(), enter: true, turn: liveId }, { kind: "msg", id: liveId, role: "assistant", text: "", at: Date.now(), live: true, startedAt: Date.now(), turn: liveId }]);
-    const finalText = await follow(liveId, liveId, (h, signal) => streamChat(bot.id, msg, h, signal));
+    const finalText = await follow(liveId, liveId, (h, signal) => streamChat(bot?.id, msg, h, signal));
     if (finalText === null) return;
     // 窗口不在前台时通知（设置 › 常规 › 回复完成时通知）
-    if (finalText) notify(bot.name, isError(finalText) ? t("notify.replyError", { text: plainSnippet(errText(finalText)) }) : plainSnippet(finalText) || t("notify.replyDone"), `amb-reply-${bot.id}`);
+    if (finalText) notify(bot?.name, isError(finalText) ? t("notify.replyError", { text: plainSnippet(errText(finalText)) }) : plainSnippet(finalText) || t("notify.replyDone"), `amb-reply-${bot?.id}`);
     // 上手清单：普通消息有了回复就算打过招呼；/model 切换成功算换过模型；其余能从数据里看出来的（记忆、渠道）问一次后端
     if (finalText && !isError(finalText)) {
-      if (!msg.startsWith("/")) { markDone("hello"); if (bot.id !== "default") markDone("second"); }
+      if (!msg.startsWith("/")) { markDone("hello"); if (bot?.id !== "default") markDone("second"); }
       const gs = guide.get();
       if (isActive(gs) && guideStep(gs)) {
         refreshGuide();
@@ -852,7 +822,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     if (stopping || !following.current) return;
     setStopping(true);
     try {
-      const r = await api(`/conversations/${encodeURIComponent(convId.current || `${bot.id}:web:console`)}/stop`, { method: "POST", body: {} });
+      const r = await api(`/conversations/${encodeURIComponent(convId.current || `${bot?.id}:web:console`)}/stop`, { method: "POST", body: {} });
       // 服务端已经没有在处理的了（刚好结束）：事件流马上会收尾；万一没有，几秒后在本页收尾
       if (!r.stopped) {
         const f = following.current;
@@ -871,7 +841,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   const loadActivity = (mid) => () => api(`/conversations/${encodeURIComponent(convId.current)}/messages/${mid}/activity`).then((d) => d.steps);
 
   // 出错提示里的「当前模型」（官方 Key 的模型要去官方 Key 那里修）；选择在输入框里
-  const effective = convModel || bot.defaultModel || defaultModel || (models && models[0]) || "";
+  const effective = convModel || bot?.defaultModel || defaultModel || (models && models[0]) || "";
 
   // —— 渲染 ——
   /** 任务胶囊挂在哪一项后面：请求那条用户消息之后的第一条回复；那一轮还在进行时挂在进行中的回复后面 */
@@ -894,8 +864,8 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   const onMedia = () => {
     if (stick.current && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
   };
-  const files = (it) => html`<${DeliveredFiles} files=${it.files} conv=${convId.current || `${bot.id}:web:console`} canOpen=${canOpen} onLoad=${onMedia} />`;
-  const changeModel = (id) => (id === bot.id ? composer.current?.openModel() : onOpenBotSettings?.(id, "model"));
+  const files = (it) => html`<${DeliveredFiles} files=${it.files} conv=${convId.current || `${bot?.id}:web:console`} canOpen=${canOpen} onLoad=${onMedia} />`;
+  const changeModel = (id) => (id === bot?.id ? composer.current?.openModel() : onOpenBotSettings?.(id, "model"));
   const rows = useMemo(() => {
     const out = [];
     const baseItems = history.context ? toItems(history.context.messages) : items;
@@ -939,10 +909,10 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
             ? userMessage(it)
             : html`${co.before.has(it.id) && html`<div class="collab-lines">${coItems(co.before.get(it.id))}</div>`}
               ${(it.live || it.workedMs || it.steps) && html`<${WorkLine} live=${it.live} stopping=${it.live && stopping} text=${it.text} startedAt=${it.startedAt} workedMs=${it.workedMs}
-                steps=${it.activity} count=${it.steps} used=${it.used} botId=${bot.id} load=${it.mid ? loadActivity(it.mid) : undefined} />`}
-              ${it.permissionWait && html`<${CuPermissionCard} botId=${bot.id} messageId=${it.mid} />`}
-              ${it.ruleSource && html`<${RuleSource} source=${it.ruleSource} botId=${bot.id} />`}
-              ${shown && html`<div class="msg"><${Markdown} text=${shown} conv=${convId.current || `${bot.id}:web:console`} canOpen=${canOpen} /></div>`}
+                steps=${it.activity} count=${it.steps} used=${it.used} botId=${bot?.id} load=${it.mid ? loadActivity(it.mid) : undefined} />`}
+              ${it.permissionWait && html`<${CuPermissionCard} botId=${bot?.id} messageId=${it.mid} />`}
+              ${it.ruleSource && html`<${RuleSource} source=${it.ruleSource} botId=${bot?.id} />`}
+              ${shown && html`<div class="msg"><${Markdown} text=${shown} conv=${convId.current || `${bot?.id}:web:console`} canOpen=${canOpen} /></div>`}
               ${files(it)}
               ${chips(it)}
               <${AboutMeNotes} list=${notes.get(it.id)} onChanged=${loadAboutMe} />
@@ -951,13 +921,13 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
               ${!it.live && html`<${MsgActions} text=${shown} at=${it.at} />`}`}
         </div>`);
       } else if (it.kind === "prompt") {
-        out.push(html`<div class=${cls} key=${it.id}>${it.pkind === "skill_install" ? html`<${SkillInstallCard} id=${it.requestId} />` : it.pkind === "skill_draft" ? html`<${SkillDraftCard} id=${it.requestId} />` : html`<${PromptCard} requestId=${it.requestId} fallback=${it.prompt} chatBot=${bot.id} />`}</div>`);
+        out.push(html`<div class=${cls} key=${it.id}>${it.pkind === "skill_install" ? html`<${SkillInstallCard} id=${it.requestId} />` : it.pkind === "skill_draft" ? html`<${SkillDraftCard} id=${it.requestId} />` : html`<${PromptCard} requestId=${it.requestId} fallback=${it.prompt} chatBot=${bot?.id} />`}</div>`);
       } else if (it.kind === "media-demo") {
         out.push(html`<div class=${cls} key=${it.id} data-guide-sample><${MediaDemo} onLoad=${onMedia} account=${account} /></div>`);
       } else if (it.kind === "error") {
         out.push(html`<div class=${cls} data-message-id=${it.mid} key=${it.id}>
-          ${(it.activity?.length || it.steps) && html`<${WorkLine} workedMs=${it.workedMs} steps=${it.activity} count=${it.steps} used=${it.used} botId=${bot.id} load=${it.mid ? loadActivity(it.mid) : undefined} />`}
-          ${it.interim?.length > 0 && html`<div class="msg"><${Markdown} text=${it.interim.join("\n\n")} conv=${convId.current || `${bot.id}:web:console`} canOpen=${canOpen} /></div>`}
+          ${(it.activity?.length || it.steps) && html`<${WorkLine} workedMs=${it.workedMs} steps=${it.activity} count=${it.steps} used=${it.used} botId=${bot?.id} load=${it.mid ? loadActivity(it.mid) : undefined} />`}
+          ${it.interim?.length > 0 && html`<div class="msg"><${Markdown} text=${it.interim.join("\n\n")} conv=${convId.current || `${bot?.id}:web:console`} canOpen=${canOpen} /></div>`}
           ${files(it)}
           <${ErrorNotice} text=${it.text} topupUrl=${account?.topupUrl} onRetry=${it.retry ? () => send(it.retry) : undefined} source=${officialSource(effective)} ranSteps=${!!(it.activity?.length || it.steps || it.files?.length)}
             onSwitchModel=${() => composer.current?.openModel()} onFixKey=${() => onOpenSettings("modelflare", officialSource(effective) ? "official-add" : "account")} />
@@ -998,24 +968,24 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   }, [items !== null]);
 
   const empty = !history.context && items && items.length === 0;
-  const showGuide = isActive(g) && g.welcome && bot.id === g.primaryBotId;
+  const showGuide = !!bot && isActive(g) && g.welcome && bot.id === g.primaryBotId;
   // 头像跟着对话走：等你批准 > 还没出字（思考）/ 出字了（回复）> 你在输入（在听）
   const replying = generating && (items || []).some((x) => x.live && x.text);
   const face = pending > 0 ? "waiting" : generating ? (replying ? "replying" : "thinking") : text.trim() ? "listening" : "idle";
   const toBottomBtn = usePresence(!atBottom);
-  return html`<section class=${`chat${scrolled ? " scrolled" : ""}${findOpen || history.context || history.loading || history.error ? " has-chat-tools" : ""}`} data-screen="chat" aria-label=${t("chat.aria", { name: bot.name })}>
+  return html`<section class=${`chat${scrolled ? " scrolled" : ""}${findOpen || history.context || history.loading || history.error ? " has-chat-tools" : ""}`} data-screen="chat" aria-label=${bot ? t("chat.aria", { name: bot.name }) : t("sidebar.chat")}>
     <header class="chat-head">
       ${onBackToSearch && html`<${IconButton} icon="chevLeft" label=${t("search.backResults")} onClick=${onBackToSearch} />`}
       <button type="button" class="head-bot bot-hover" data-guide="info" aria-pressed=${infoOpen} title=${t("chat.infoPanel")} onClick=${onToggleInfo}>
-        <${BotAvatar} bot=${bot} size=${22} state=${face} cue=${cue} />
-        <span class="name">${bot.name}</span>
+        <${BotAvatar} bot=${bot} char=${bot ? undefined : MAIN_CHAR} size=${22} state=${face} cue=${cue} />
+        <span class="name">${bot?.name || "Dotg"}</span>
       </button>
       <span class="grow"></span>
-      <${IconButton} icon="search" iconSize="md" label=${t("search.findInChat")} onClick=${() => setFindOpen(true)} />
+      <${IconButton} icon="search" iconSize="md" label=${t("search.findInChat")} onClick=${() => bot ? setFindOpen(true) : onOpenSearch?.()} />
       <${IconButton} icon="compose" iconSize="md" label=${generating ? t("chat.newConv.busy") : t("chat.newConvCmd")} disabled=${generating} aria-busy=${newBusy || undefined} onClick=${newConversation} />
       <${IconButton} icon="panel" iconSize="md" label=${t("chat.infoPanel")} on=${infoOpen} aria-pressed=${infoOpen} onClick=${onToggleInfo} />
     </header>
-    ${bot.origin === "catalog" && html`<${OfficialGuideNotice} installed busy=${generating || !!pending || !!cuBlocked} />`}
+    ${bot?.origin === "catalog" && html`<${OfficialGuideNotice} installed busy=${generating || !!pending || !!cuBlocked} />`}
     <div class="chat-tools" hidden=${!(findOpen || history.context || history.loading || history.error)}>
       <${ConversationFind} scope=${{ conversation: viewId }} onMatch=${history.show} scroller=${scroller} open=${findOpen} onOpen=${() => setFindOpen(true)} onClose=${() => { setFindOpen(false); history.clearHighlight(); }} />
       <${HistoryBar} history=${history} onLatest=${toBottom} />
@@ -1026,20 +996,20 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
         ${loadErr && html`<${Notice} tone="red" action=${html`<button type="button" class="btn" onClick=${() => load()}>${t("common.retry")}</button>`}>${t("chat.error.loadHistory", { error: loadErr })}<//>`}
         ${items === null && html`<div class="chat-skel"><${Skeleton} w="40%" /><${Skeleton} w="28%" /></div>`}
         ${empty && html`<div class=${`chat-empty${showGuide ? " with-guide" : ""}`}>
-          <${BotAvatar} bot=${bot} size=${88} state=${face} cue=${cue} lively pokeable greet />
+          <${BotAvatar} bot=${bot} char=${bot ? undefined : MAIN_CHAR} size=${88} state=${face} cue=${cue} lively pokeable greet />
           ${showGuide
             ? html`<${Welcome} bot=${bot} />`
-            : html`<h2>${t("chat.empty.title", { name: bot.name })}</h2>
-              <p>${t("welcome.normalBody")}</p>
-              <div class=${`chips${starters?.length ? " starters" : ""}`}>
+            : html`<h2>${t("chat.empty.title", { name: bot?.name || "Dotg" })}</h2>
+              <p>${bot ? t("welcome.normalBody") : t("welcome.subtitle")}</p>
+              ${bot && html`<div class=${`chips${starters?.length ? " starters" : ""}`}>
                 ${starters?.length
                   ? starters.map((x) => html`<button type="button" class="chip" key=${x} onClick=${() => send(x)}>${x}</button>`)
                   : html`<button type="button" class="chip" onClick=${() => send(t("chat.empty.sample"))}>${t("chat.empty.sample")}</button>`}
-              </div>`}
-          <${PwshHint} />
+              </div>`}`}
+          ${bot && html`<${PwshHint} />`}
         </div>`}
         ${rows}
-        <${GuideCompletion} bot=${bot} account=${account} />
+        ${bot && html`<${GuideCompletion} bot=${bot} account=${account} />`}
         ${samples.map((id) => html`<div class="msg-row assistant" key=${id} data-guide-sample><${MediaDemo} account=${account} onLoad=${onMedia} /></div>`)}
         <${HistoryPageButton} history=${history} direction="after" />
       </div>
@@ -1047,8 +1017,8 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     ${toBottomBtn.mounted && html`<button type="button" class=${`to-bottom${toBottomBtn.leaving ? " leaving" : ""}`} aria-label=${t("chat.toBottom")} onClick=${toBottom}><${Icon} name="down" size="md" />${unseen && html`<span class="new"></span>`}</button>`}
     ${hint && html`<div class="chat-hint" role="status" key=${hint.text}>${hint.text}</div>`}
     <div class="composer-dock">
-      <${Composer} bot=${bot} text=${text} setText=${setText} taRef=${ta} ctl=${composer} guide steer onNewConversation=${newConversation}
-        placeholder=${t("chat.composer.placeholder", { name: bot.name })} label=${t("chat.composer.label")}
+      <${Composer} bot=${bot} text=${text} setText=${setText} taRef=${ta} ctl=${composer} guide=${!!bot} steer onNewConversation=${newConversation} showPerm=${!!bot}
+        placeholder=${t("chat.composer.placeholder", { name: bot?.name || "Dotg" })} label=${t("chat.composer.label")}
         generating=${generating} stopping=${stopping} sent=${sentOnce.current} onSend=${send} onStop=${stop}
         models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel} account=${account} onAccount=${onAccount}
         onBotUpdated=${onBotUpdated} onOpenBotSettings=${onOpenBotSettings} />
