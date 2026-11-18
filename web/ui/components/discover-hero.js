@@ -28,7 +28,7 @@ function LearnMore({ onClick, mobile = false }) {
     el("path", { d: scrollHint, fill: "currentColor" })), "Scroll to learn more");
 }
 
-export function DiscoverHero({ subtitle, bot, onGenerate, onExplore }) {
+export function DiscoverHero({ title, subtitle, bot, onGenerate, onExplore }) {
   const [active, setActive] = useState(0);
   const [prompt, setPrompt] = useState("");
   const gallery = useRef(null);
@@ -65,7 +65,7 @@ export function DiscoverHero({ subtitle, bot, onGenerate, onExplore }) {
     el("div", { class: "discover-hero-shade", "aria-hidden": "true" }),
     el("div", { class: "discover-hero-center" },
       el("div", { class: "discover-hero-intro" },
-        el("h1", { class: "discover-hero-title" }, "Discover"),
+        el("h1", { class: "discover-hero-title" }, title),
         el("h2", { class: "discover-hero-subtitle" }, subtitle),
         el("p", { class: "discover-hero-byline" }, "Dotg | Create anything"),
         el("p", { class: "discover-hero-caption" }, "Choose an example or describe your own creative idea.")),
