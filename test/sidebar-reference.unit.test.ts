@@ -40,6 +40,14 @@ describe("reference sidebar replacement", () => {
     expect(chat).toContain('api(`/bots/${encodeURIComponent(bot?.id)}/chat/new`');
   });
 
+  it("keeps every page panel below the independent sidebar header", () => {
+    expect(shell).toContain("--page-surface-top: calc(var(--pane-gap) + var(--head-h) + var(--space-4))");
+    expect(shell).toMatch(/\.app\s*>\s*\.main\s*\{\s*margin-top:\s*var\(--page-surface-top\)/);
+    expect(shell).toContain(":root.win-app .app > .main");
+    expect(shell).toContain(".app.side-off > .main .chat-head { padding-left: var(--head-px); }");
+    expect(shell).toContain("@media (max-width: 700px)");
+  });
+
   it("keeps sidebar styling isolated and resizable through existing tokens", () => {
     expect(shell).toContain(".side.side-reference");
     expect(shell).toContain(".side-reference .side-reference-content");
