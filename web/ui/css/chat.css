@@ -388,8 +388,6 @@ a.file-card:active, .file-card:has(> .file-open:active) { background: var(--well
 /* 正在停止：保持本色转圈，只是不可点（同 Button 的 loading） */
 .send[aria-busy="true"] { cursor: progress; }
 .send .spinner { width: 12px; height: 12px; }
-/* Match the supplied filled Sparkle while respecting the current theme and disabled color. */
-.send .ic:has(> path[data-send-sparkle]) { fill: currentColor; }
 .composer-disabled { pointer-events: auto; width: var(--col); margin: 0 auto var(--space-2); }
 
 /* —— 后台任务：请求那条消息的回复下面一个胶囊，一句话「后台任务「GPU 价格调研」进行中 ›」（静默填充，不描边；太长时只截标题）；
