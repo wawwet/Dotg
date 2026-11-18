@@ -29,6 +29,7 @@ export default {
     confirm: "Удалить навсегда",
   },
   bots: "Боты",
+  chat: "Чат",
   collapse: "Скрыть боковую панель",
   expand: "Показать боковую панель",
   searchShortcut: "Поиск по переписке ({keys})",

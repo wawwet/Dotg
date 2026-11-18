@@ -28,6 +28,7 @@ export default {
     "confirm": "영구 삭제"
   },
   "bots": "봇",
+  "chat": "채팅",
   "collapse": "사이드바 숨기기",
   "expand": "사이드바 표시",
   "searchShortcut": "대화 기록 검색 ({keys})",

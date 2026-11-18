@@ -448,6 +448,9 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
       <//>
     </div>
     <div class="side-nav">
+      ${frontendOnly && html`<button type="button" class=${`nav-item${view === "chat" ? " sel" : ""}`} aria-current=${view === "chat" ? "page" : undefined} onClick=${() => onSelect()}>
+        <${Icon} name="chat" size="md" /><span class="label">${t("sidebar.chat")}</span>
+      </button>`}
       ${(catalog.length > 0 || frontendOnly) && html`<button type="button" class=${`nav-item${discoverOn ? " sel" : ""}`} aria-current=${discoverOn ? "page" : undefined} onClick=${onDiscover}>
         <${Icon} name="compass" size="md" /><span class="label">${t("botapp.sidebar.discover")}</span>${hasNew && html`<span class="thread-new-dot" title=${t("botapp.sidebar.new")}></span>`}
       </button>`}

@@ -29,6 +29,7 @@ export default {
     confirm: "Kalıcı olarak sil",
   },
   bots: "Botlar",
+  chat: "Sohbet",
   collapse: "Kenar çubuğunu gizle",
   expand: "Kenar çubuğunu göster",
   searchShortcut: "Sohbet geçmişinde ara ({keys})",

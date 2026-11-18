@@ -29,6 +29,7 @@ export default {
     confirm: "Eliminar permanentemente",
   },
   bots: "Bots",
+  chat: "Chat",
   collapse: "Ocultar barra lateral",
   expand: "Mostrar barra lateral",
   searchShortcut: "Buscar en el historial de chats ({keys})",
