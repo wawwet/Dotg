@@ -106,4 +106,21 @@
   --discover-edit-send-fg: var(--discover-hero-button-ink);
   --discover-edit-inactive-fg: var(--discover-hero-ink-50);
   --discover-edit-ref-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+  /* Studio / HEX product-color showcase: static editorial demo only. */
+  --studio-hex-bg: #f2f0eb;
+  --studio-hex-ink: #171714;
+  --studio-hex-muted: #76746e;
+  --studio-hex-border: rgba(23, 23, 20, .13);
+  --studio-hex-chip-edge: rgba(23, 23, 20, .13);
+  --studio-hex-chip-original: conic-gradient(#ffffff 0% 25%, #c9b5a1 25% 50%, #dadcde 50% 75%, #272c32 75% 100%);
+  --studio-hex-swatch-bg: rgba(255, 255, 255, .55);
+  --studio-hex-frame-bg: #ddd9d1;
+  --studio-hex-prompt-bg: #ffffff;
+  --studio-hex-active-shadow: 0 0 0 2px var(--studio-hex-ink);
+  --studio-hex-title-size: clamp(46px, 5.8vw, 90px);
+  --studio-hex-caption-size: 15px;
+  --studio-hex-track-height: clamp(230px, 29vw, 420px);
+  --studio-hex-switch-time: 520ms;
+  --studio-hex-stagger-time: 70ms;
+
 }
