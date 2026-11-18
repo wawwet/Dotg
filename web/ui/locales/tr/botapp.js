@@ -1,8 +1,8 @@
 // botapp · tr: katalog botları (Keşfet, özel arayüz, kenar çubuğu grupları)
 export default {
-  sidebar: { discover: "Keşfet", mine: "Benimkiler", latest: "Yeni", new: "Yeni" },
+  sidebar: { discover: "Studio", mine: "Benimkiler", latest: "Yeni", new: "Yeni" },
   discover: {
-    title: "Keşfet",
+    title: "Studio",
     lead: "Hazır araçlar. Birini aç, kullan ve neyin değişeceğini söylemen yeter.",
     featured: "Öne çıkanlar",
     latest: "Yeni",
@@ -33,10 +33,10 @@ export default {
   tip: { kept: "{name} Benimkiler içinde kalır. Yarın da burada olur." },
   remove: {
     title: "{name} kaldırılsın mı?",
-    body: "Kenar çubuğundan çıkar; sohbetleri, görevleri ve kuralları silinir. Keşfet üzerinden yeniden ekleyebilirsin.",
+    body: "Kenar çubuğundan çıkar; sohbetleri, görevleri ve kuralları silinir. Studio üzerinden yeniden ekleyebilirsin.",
     confirm: "Kaldır",
     keep: "Yeniden ekleyince sürdürebilmen için dosyalarını ve çalışma alanını tut",
-    done: "{name} kaldırıldı. Keşfet üzerinden yeniden ekleyebilirsin",
+    done: "{name} kaldırıldı. Studio üzerinden yeniden ekleyebilirsin",
   },
   errors: {
     catalog_not_found: "Bu bot bulunamadı.",
