@@ -125,7 +125,7 @@ export function AccountButton({ account, onSettings, update, onUpdateChanged }) 
     <div class=${`account-row${open ? " on" : ""}`}>
       <div class=${`account${open ? " on" : ""}`}>
         <button type="button" class="account-identity" ref=${ref} title=${me} aria-label=${t("firstUse.accountMenu", { name: me })} aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
-          <${UserAvatar} name=${me} tone=${id.key} src=${id.avatar} fallback=${id.logo} loading=${profileLoading} class="me" /><span class=${`who${profileLoading ? " connecting" : ""}`}>${profileLoading ? t("account.profile.connecting") : me}</span>
+          <${UserAvatar} name=${me} tone=${id.key} src=${id.avatar} fallback=${id.logo} loading=${profileLoading} class="me" /><span class="side-reference-user-text"><span class=${`who${profileLoading ? " connecting" : ""}`}>${profileLoading ? t("account.profile.connecting") : me}</span><span class="side-reference-user-sub">${id.sub}</span></span>
         </button>
         ${appsAttention && html`<span class="dot warn account-dot" title=${t("apps.attention")}></span>`}
         ${profileFailed && html`<button type="button" class="icon-btn account-retry" title=${t("account.profile.retryHint")} aria-label=${t("account.profile.retry")} onClick=${retryProfile}><${Icon} name="refresh" size="sm" /></button>`}
@@ -159,15 +159,54 @@ export function AccountButton({ account, onSettings, update, onUpdateChanged }) 
   </div>`;
 }
 
+// Full sidebar reference: reproduce the provided trigger and four primary menu icons
+// without copying a second set of routes, conversations or application state.
+const SIDEBAR_REFERENCE_PATHS = {
+  new: [
+    "M2.5 12C2.5 7.52166 2.5 5.28249 3.89124 3.89124C5.28249 2.5 7.52166 2.5 12 2.5C16.4783 2.5 18.7175 2.5 20.1088 3.89124C21.5 5.28249 21.5 7.52166 21.5 12C21.5 16.4783 21.5 18.7175 20.1088 20.1088C18.7175 21.5 16.4783 21.5 12 21.5C7.52166 21.5 5.28249 21.5 3.89124 20.1088C2.5 18.7175 2.5 16.4783 2.5 12Z",
+    "M12 8V16M16 12H8",
+  ],
+  files: [
+    "M8 7H16.75C18.8567 7 19.91 7 20.6667 7.50559C20.9943 7.72447 21.2755 8.00572 21.4944 8.33329C22 9.08996 22 10.1433 22 12.25C22 15.7612 22 17.5167 21.1573 18.7779C20.7926 19.3238 20.3238 19.7926 19.7779 20.1573C18.5167 21 16.7612 21 13.25 21H12C7.28595 21 4.92893 21 3.46447 19.5355C2 18.0711 2 15.714 2 11V7.94427C2 6.1278 2 5.21956 2.38032 4.53806C2.65142 4.05227 3.05227 3.65142 3.53806 3.38032C4.21956 3 5.1278 3 6.94427 3C8.10802 3 8.6899 3 9.19926 3.19101C10.3622 3.62712 10.8418 4.68358 11.3666 5.73313L12 7",
+  ],
+  integrations: [
+    "M17.25 3V10.5M21 6.75L13.5 6.75",
+    "M13.6903 19.4567C13.5 18.9973 13.5 18.4149 13.5 17.25C13.5 16.0851 13.5 15.5027 13.6903 15.0433C13.944 14.4307 14.4307 13.944 15.0433 13.6903C15.5027 13.5 16.0851 13.5 17.25 13.5C18.4149 13.5 18.9973 13.5 19.4567 13.6903C20.0693 13.944 20.556 14.4307 20.8097 15.0433C21 15.5027 21 16.0851 21 17.25C21 18.4149 21 18.9973 20.8097 19.4567C20.556 20.0693 20.0693 20.556 19.4567 20.8097C18.9973 21 18.4149 21 17.25 21C16.0851 21 15.5027 21 15.0433 20.8097C14.4307 20.556 13.944 20.0693 13.6903 19.4567Z",
+    "M3.1903 19.4567C3 18.9973 3 18.4149 3 17.25C3 16.0851 3 15.5027 3.1903 15.0433C3.44404 14.4307 3.93072 13.944 4.54329 13.6903C5.00272 13.5 5.58515 13.5 6.75 13.5C7.91485 13.5 8.49728 13.5 8.95671 13.6903C9.56928 13.944 10.056 14.4307 10.3097 15.0433C10.5 15.5027 10.5 16.0851 10.5 17.25C10.5 18.4149 10.5 18.9973 10.3097 19.4567C10.056 20.0693 9.56928 20.556 8.95671 20.8097C8.49728 21 7.91485 21 6.75 21C5.58515 21 5.00272 21 4.54329 20.8097C3.93072 20.556 3.44404 20.0693 3.1903 19.4567Z",
+    "M3.1903 8.95671C3 8.49728 3 7.91485 3 6.75C3 5.58515 3 5.00272 3.1903 4.54329C3.44404 3.93072 3.93072 3.44404 4.54329 3.1903C5.00272 3 5.58515 3 6.75 3C7.91485 3 8.49728 3 8.95671 3.1903C9.56928 3.44404 10.056 3.93072 10.3097 4.54329C10.5 5.00272 10.5 5.58515 10.5 6.75C10.5 7.91485 10.5 8.49728 10.3097 8.95671C10.056 9.56928 9.56928 10.056 8.95671 10.3097C8.49728 10.5 7.91485 10.5 6.75 10.5C5.58515 10.5 5.00272 10.5 4.54329 10.3097C3.93072 10.056 3.44404 9.56928 3.1903 8.95671Z",
+  ],
+  apps: [
+    "M13.3382 10H10.6618C9.1273 10 8.36006 10 8.08543 9.49297C7.8108 8.98594 8.21743 8.32019 9.0307 6.9887L10.3689 4.79773C11.101 3.59924 11.467 3 12 3C12.533 3 12.899 3.59924 13.6311 4.79773L14.9693 6.9887C15.7826 8.32019 16.1892 8.98594 15.9146 9.49297C15.6399 10 14.8727 10 13.3382 10Z",
+    "M9.66294 20.1111C10 19.6067 10 18.9045 10 17.5C10 16.0955 10 15.3933 9.66294 14.8889C9.51702 14.6705 9.32952 14.483 9.11114 14.3371C8.60669 14 7.90446 14 6.5 14C5.09554 14 4.39331 14 3.88886 14.3371C3.67048 14.483 3.48298 14.6705 3.33706 14.8889C3 15.3933 3 16.0955 3 17.5C3 18.9045 3 19.6067 3.33706 20.1111C3.48298 20.3295 3.67048 20.517 3.88886 20.6629C4.39331 21 5.09554 21 6.5 21C7.90446 21 8.60669 21 9.11114 20.6629C9.32952 20.517 9.51702 20.3295 9.66294 20.1111Z",
+    "M21 17.5C21 19.433 19.433 21 17.5 21C15.567 21 14 19.433 14 17.5C14 15.567 15.567 14 17.5 14C19.433 14 21 15.567 21 17.5Z",
+  ],
+};
+function ReferenceSidebarIcon({ kind }) {
+  return html`<svg viewBox="0 0 24 24" fill="none" width="20" height="20" aria-hidden="true">
+    ${(SIDEBAR_REFERENCE_PATHS[kind] || []).map((d) => html`<path d=${d} stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />`)}
+  </svg>`;
+}
+function ReferenceSidebarTrigger({ collapsed = false, onClick }) {
+  return html`<button type="button" class="side-ref-toggle" data-slot="sidebar-trigger" data-sidebar="trigger"
+    aria-label=${t(collapsed ? "sidebar.expand" : "sidebar.collapse")}
+    aria-expanded=${!collapsed} aria-controls="dotg-sidebar" onClick=${onClick}>
+    <svg viewBox="0 0 24 24" fill="none" width="20" height="20" aria-hidden="true">
+      <path d="M11 3H13C16.7712 3 18.6569 3 19.8284 4.17157C21 5.34315 21 7.22876 21 11V13C21 16.7712 21 18.6569 19.8284 19.8284C18.6569 21 16.7712 21 13 21H11C7.22876 21 5.34315 21 4.17157 19.8284C3 18.6569 3 16.7712 3 13V11C3 7.22876 3 5.34315 4.17157 4.17157C5.34315 3 7.22876 3 11 3Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M8 8L8 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+        class="side-ref-toggle-line" style=${{ transform: collapsed ? "translateX(8px)" : "translateX(0)" }} />
+    </svg>
+  </button>`;
+}
+
 /**
  * 顶部只保留收起、搜索、新建：收起靠左，搜索和新建靠右，新建使用常驻底色。
  * children 放在收起之后（Windows 的应用名和撑开的空白）；定时作为带文字的导航行。
  */
-export function SideActions({ collapsed, bots, onToggleSide, onOpenSearch, onNew, onTemplates, onNewGroup, children }) {
+export function SideActions({ collapsed, bots, onToggleSide, onOpenSearch, onNew, onTemplates, onNewGroup, children, hideToggle = false }) {
   const [newMenu, setNewMenu] = useState(null); // 新建菜单的锚点
   const canGroup = !!bots && bots.length >= 2;
   return html`
-    <${IconButton} icon="sidebar" iconSize="md" class="side-toggle" label=${t(collapsed ? "sidebar.expand" : "sidebar.collapse")} onClick=${onToggleSide} />
+    ${!hideToggle && html`<${ReferenceSidebarTrigger} collapsed=${collapsed} onClick=${onToggleSide} />`}
     ${children}
     <${IconButton} icon="search" iconSize="md" class="side-search-btn" label=${t("sidebar.searchShortcut", { keys: isMac ? "⌘⇧F" : "Ctrl+Shift+F" })} aria-haspopup="dialog" onClick=${() => onOpenSearch?.()} />
     <${IconButton} icon="plus" iconSize="md" class="side-new" label=${t("sidebar.newMenu")} on=${!!newMenu} aria-haspopup="menu" aria-expanded=${!!newMenu}
@@ -185,7 +224,7 @@ export function SideRail(props) {
   return html`<div class="side-rail anim-fade-in"><${SideActions} collapsed ...${props} /></div>`;
 }
 
-export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide }) {
+export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenApps, onOpenCustomApps }) {
   const lang = useLang();
   const seen = useStore(catalogSeen);
   const removedNow = useStore(locallyRemoved);
@@ -440,14 +479,50 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
   };
 
   // 收起时侧栏滑出窗口（shell.css 的 .side-off），这期间和收起之后都不让它拿到焦点
-  return html`<aside class="side" ref=${root} aria-label=${t("sidebar.bots")} inert=${collapsed || undefined}>
-    <div class="side-top">
-      <${SideActions} bots=${bots} view=${view} onToggleSide=${onToggleSide} onOpenSearch=${onOpenSearch} onNew=${onNew} onTemplates=${onTemplates} onNewGroup=${onNewGroup}>
-        <span class="side-brand"><img src="/amb/static/assets/favicon-64.png" alt="" /><span>AnyModelBot</span></span>
-        <span class="grow"></span>
-      <//>
-    </div>
-    <div class="side-nav">
+  return html`<aside id="dotg-sidebar" data-slot="sidebar" data-state=${collapsed ? "collapsed" : "expanded"}
+    data-variant="sidebar" data-side="left" data-collapsible=${collapsed ? "offcanvas" : ""}
+    class="side side-reference" ref=${root} aria-label=${t("sidebar.bots")} inert=${collapsed || undefined}>
+    <div data-slot="sidebar-inner" data-sidebar="sidebar" class="side-reference-inner">
+      <div data-slot="sidebar-header" data-sidebar="header" class="side-top side-reference-header">
+        <${ReferenceSidebarTrigger} collapsed=${collapsed} onClick=${onToggleSide} />
+        <div data-slot="sidebar-menu" data-sidebar="menu" class="side-reference-mode">
+          <div data-slot="sidebar-menu-item" data-sidebar="menu-item">
+            <span data-mode-selector="true" class="side-reference-mode-label">
+              <span>Agent</span><${Icon} name="chevDown" size="xs" />
+            </span>
+          </div>
+        </div>
+      </div>
+      <div data-slot="sidebar-content" data-sidebar="content" class="side-reference-content">
+        <div data-slot="sidebar-group" data-sidebar="group" class="side-reference-group">
+          <ul data-slot="sidebar-menu" data-sidebar="menu" class="side-reference-menu">
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
+              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class="side-reference-link"
+                onClick=${onNewSession}><${ReferenceSidebarIcon} kind="new" /><span>New session</span></button>
+            </li>
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
+              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class="side-reference-link"
+                disabled=${!onOpenFiles} onClick=${onOpenFiles}><${ReferenceSidebarIcon} kind="files" /><span>Files</span></button>
+            </li>
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
+              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
+                class=${`side-reference-link${view === "apps" && !location.hash.includes("/custom") ? " active" : ""}`}
+                onClick=${onOpenApps}><${ReferenceSidebarIcon} kind="integrations" /><span>Skills & Integrations</span></button>
+            </li>
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
+              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
+                class=${`side-reference-link${view === "apps" && location.hash.includes("/custom") ? " active" : ""}`}
+                onClick=${onOpenCustomApps}><${ReferenceSidebarIcon} kind="apps" /><span>Custom apps</span></button>
+            </li>
+          </ul>
+        </div>
+        <div class="side-reference-secondary" data-slot="sidebar-group" data-sidebar="group">
+          <div class="side-reference-tools">
+            <${SideActions} hideToggle bots=${bots} view=${view} onToggleSide=${onToggleSide}
+              onOpenSearch=${onOpenSearch} onNew=${onNew} onTemplates=${onTemplates} onNewGroup=${onNewGroup} />
+          </div>
+        </div>
+        <div class="side-nav side-reference-extra" data-slot="sidebar-group" data-sidebar="group">
       ${frontendOnly && html`<button type="button" class=${`nav-item${view === "chat" ? " sel" : ""}`} aria-current=${view === "chat" ? "page" : undefined} onClick=${() => onSelect()}>
         <${Icon} name="chat" size="md" /><span class="label">${t("sidebar.chat")}</span>
       </button>`}
@@ -457,21 +532,21 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
       <${ScheduledButton} active=${view === "scheduled"} />
       <${NeedsRow} count=${needs.n} on=${view === "needs"} onClick=${onNeeds} showEmpty=${frontendOnly} />
     </div>
-    <nav class="side-list" aria-label=${t("sidebar.list")} onDragLeave=${(e) => drag && !e.currentTarget.contains(e.relatedTarget) && setDrop(null)}>
+    <nav data-slot="sidebar-group-content" data-sidebar="group-content" class="side-list side-reference-history" aria-label=${t("sidebar.list")} onDragLeave=${(e) => drag && !e.currentTarget.contains(e.relatedTarget) && setDrop(null)}>
       ${sections.map((s) => {
         const rows = rowsIn(s);
-        const name = secName(s);
+        const name = s.default && !s.name ? "Older" : secName(s);
         const folded = showHeads && fold.includes(s.id);
         const secFx = (drop?.sec === s.id && !drop.key ? ` drop-${drop.where}` : "") + (drag?.type === "section" && drag.id === s.id ? " drag-src" : "");
         const menuOpen = !!(secCtx && secCtx.el && secCtx.sec.id === s.id);
-        return html`<div role="group" aria-label=${name} class=${`side-sec${secFx}`} key=${"s" + s.id}
+        return html`<div role="group" data-slot="sidebar-group" data-sidebar="group" aria-label=${name} class=${`side-sec${secFx}`} key=${"s" + s.id}
           onDragOver=${(e) => drag && over(e, drag.type === "section" ? (drag.id === s.id ? null : { sec: s.id, where: half(e) }) : { sec: s.id, where: "into" })}
           onDrop=${onDropHere}>
           ${showHeads && (secRenaming === s.id
             ? html`<div class="side-sec-head editing"><input class="field" value=${secText} maxlength="40" aria-label=${t("sidebar.section.name")} ref=${secRenameRef}
                 onInput=${(e) => setSecText(e.target.value)} onBlur=${() => renameSec(s)}
                 onKeyDown=${(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter") e.target.blur(); if (e.key === "Escape") { e.stopPropagation(); secCancel.current = true; setSecRenaming(""); } }} /></div>`
-            : html`<div class="side-sec-head" draggable="true" onDragStart=${(e) => startDrag(e, { type: "section", id: s.id })} onDragEnd=${endDrag}
+            : html`<div data-slot="sidebar-group-label" data-sidebar="group-label" class="side-sec-head" draggable="true" onDragStart=${(e) => startDrag(e, { type: "section", id: s.id })} onDragEnd=${endDrag}
                 onContextMenu=${(e) => { e.preventDefault(); setSecCtx({ sec: s, x: e.clientX, y: e.clientY }); }}>
                 <button type="button" class="side-group text" aria-expanded=${!folded} onClick=${() => toggleSideFold(s.id)}>
                   <span class="text t-label">${name}</span><${Icon} name=${folded ? "chevRight" : "chevDown"} size="sm" />
@@ -498,8 +573,13 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
         </div>`;
       })}
     </nav>
-    ${bots && bots.length > 0 && html`<${GuidePill} onGo=${onGuide} />`}
-    <div class="side-foot"><${AccountButton} username=${username} account=${account} update=${update} onUpdateChanged=${onUpdateChanged} onSettings=${() => onOpenSettings()} onModelflare=${() => onOpenSettings("modelflare")} /></div>
+      </div>
+      <div data-slot="sidebar-footer" data-sidebar="footer" class="side-foot side-reference-footer">
+        ${bots && bots.length > 0 && html`<${GuidePill} onGo=${onGuide} />`}
+        <${AccountButton} username=${username} account=${account} update=${update}
+          onUpdateChanged=${onUpdateChanged} onSettings=${() => onOpenSettings()} onModelflare=${() => onOpenSettings("modelflare")} />
+      </div>
+    </div>
     ${ctx && html`<${Menu} anchor=${ctx.el || { left: ctx.x, right: ctx.x, top: ctx.y, bottom: ctx.y, width: 0 }} align=${ctx.el ? "right" : undefined}
       width=${200} label=${t("sidebar.actionsFor", { name: ctx.bot.name })} onClose=${() => setCtx(null)}
       items=${[
