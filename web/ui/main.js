@@ -61,7 +61,7 @@ function parseHash() {
   if (kind === "new") return { view: "new", query };
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
-  if (kind === "discover") return { view: "discover" };
+  if (kind === "studio" || kind === "discover") return { view: "studio" };
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
   if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : a === "custom" ? "custom" : "all" };
   if (kind === "skills") return { view: "apps", tab: "skills" };
@@ -535,7 +535,7 @@ function App() {
   const openDiscover = () => {
     setSearchOpen(false);
     setFromSearch(false);
-    go("/discover");
+    go("/studio");
   };
   const generateFromDiscover = (text) => {
     const prompt = String(text || "").trim();
@@ -708,7 +708,7 @@ function App() {
         else if (route.view === "template-preview" && !document.querySelector(".pop")) go("/templates");
         else if (route.view === "new" && !typing && bots && bots.length) openChat();
         else if (route.view === "settings" && !typing) openChat();
-        else if ((route.view === "needs" || route.view === "discover" || route.view === "apps") && !typing) openChat();
+        else if ((route.view === "needs" || route.view === "studio" || route.view === "apps") && !typing) openChat();
         else if (workExpanded && !typing) setExpandedState(null);
         else if (panelOpen && !typing) setPanelOpen(false);
       }
@@ -730,7 +730,7 @@ function App() {
     { label: t("templates.title"), keys: "template role 模板 角色", run: () => openTemplates() }, // i18n-ignore: search aliases
     { label: t("app.cmd.newBot"), kbd: isMac ? "⌘N" : "Ctrl+N", keys: t("app.cmd.newBotKeys"), run: newBot },
     ...(needs.n > 0 ? [{ label: t("app.cmd.needs", { count: needs.n }), keys: t("app.cmd.needsKeys"), run: openNeeds }] : []),
-    ...(catalog.length > 0 ? [{ label: t("botapp.sidebar.discover"), keys: "discover", run: openDiscover }] : []),
+    { label: t("botapp.sidebar.discover"), keys: "studio", run: openDiscover },
     { label: t("apps.menu"), keys: t("apps.commandKeys"), run: () => openApps() },
     ...(panelKind !== "resources" || resources.items.length ? [{ label: panelOpen ? t("app.cmd.closeInfo") : t("app.cmd.openInfo"), kbd: isMac ? "⌘⇧I" : "Ctrl+Shift+I", keys: t("app.cmd.infoKeys"), run: togglePanel }] : []),
     // 任务和规则在当前机器人右侧面板的「任务」标签里
@@ -786,10 +786,10 @@ function App() {
           onNew=${newBot} onTemplates=${() => openTemplates()} onSelect=${openChat} onNeeds=${openNeeds} onDeleted=${onDeleted} onOpenSettings=${(tab) => openSettings(tab)} onBotSettings=${openBotSettings} onGuide=${startGuide}
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
-          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenApps=${() => openApps()} onOpenCustomApps=${() => openApps("custom")} />`}
+          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenApps=${() => openApps()} />`}
     ${mobile && mobileSideOpen && html`<button type="button" class="mobile-side-scrim" aria-label=${t("sidebar.collapse")} onClick=${() => setMobileSideOpen(false)}></button>`}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
-    <main class=${`main${view === "discover" ? " discover-edge-to-edge" : ""}`}>
+    <main class=${`main${view === "studio" ? " discover-edge-to-edge" : ""}`}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
       <div class="route-content" inert=${searchOpen || undefined}>
       ${view === "chat" && (bot || frontendOnly) && html`<${ChatScreen} key=${bot?.id || "unconnected"} bot=${bot} newSessionRequest=${sidebarSessionRequest} onNewSessionHandled=${() => setSidebarSessionRequest(null)} discoverRun=${discoverRun} onDiscoverRunHandled=${() => setDiscoverRun(null)} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
@@ -797,7 +797,7 @@ function App() {
         defaultModel=${settings && settings.defaultModel} infoOpen=${panelOpen} onToggleInfo=${togglePanel} onOpenSearch=${openSearch}
         onWorking=${onWorking} pending=${bot ? pending[bot.id] || 0 : 0} serverBusy=${!!(bot && agentWorking[bot.id])} onOpenSettings=${openSettings} onOpenBotSettings=${openBotSettings} onBotUpdated=${onBotUpdated}
         account=${managed ? account : null} onAccount=${setAccount} cuBlocked=${!!(bot && cuBlocked.includes(bot.id))} />`}
-      ${view === "discover" && html`<${DiscoverScreen} catalog=${catalog} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
+      ${view === "studio" && html`<${DiscoverScreen} catalog=${catalog} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
         onGenerate=${generateFromDiscover} onOpen=${openCatalog} onTemplates=${() => openTemplates("discover")} />`}
       ${view === "templates" && html`<${TemplateGallery} bots=${bots || []} />`}
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
