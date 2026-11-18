@@ -15,6 +15,23 @@ const require = createRequire(import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
+
+// Read real, checked-in backend metadata for the Pages UI; no mock API.
+const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
+const matches = [...appSource.matchAll(/^    id: "([^"]+)",\s*\n    name: \{ zh: "([^"]+)", en: "([^"]+)" \},/gm)];
+if (matches.length !== 10) throw new Error("Builtin app catalog changed; review the Pages metadata extractor");
+const builtinApps = matches.map((m, i) => {
+  const end = matches[i + 1]?.index ?? appSource.indexOf("\n];", m.index);
+  const chunk = appSource.slice(m.index, end);
+  const method = chunk.match(/methods:\s*\[\s*\{\s*kind:\s*"([^"]+)"/);
+  const keywords = chunk.match(/keywords:\s*\[([^\]]*)\]/);
+  const docs = chunk.match(/docs:\s*"([^"]+)"/);
+  if (!method || !keywords || !docs) throw new Error(`Incomplete app catalog entry: ${m[1]}`);
+  return { id: m[1], name: { zh: m[2], en: m[3] },
+    methods: [{ kind: method[1] }],
+    keywords: [...keywords[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]), docs: docs[1] };
+});
+await writeFile(join(output, "amb", "static", "data", "builtin-apps.json"), JSON.stringify(builtinApps));
 for (const asset of ["main.js", "design/index.css", "locales/manifest.json"]) {
   await readFile(join(output, "amb", "static", asset));
 }

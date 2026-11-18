@@ -2,6 +2,7 @@
 // 清单是全局一份：应用页、机器人设置的「应用」一节、对话里的连接卡片、头像菜单上的提醒点都读它。
 import { createStore } from "./store.js";
 import { api } from "./api.js";
+import { frontendOnly } from "./runtime.js";
 import { getLang, has, t } from "./i18n.js";
 import { fold } from "./text-fold.js";
 
@@ -16,6 +17,15 @@ export function setApps(data) {
 
 let loading = null;
 export function loadApps() {
+  if (frontendOnly) {
+    if (appsStore.get().loaded) return Promise.resolve();
+    loading ??= fetch("/amb/static/data/builtin-apps.json")
+      .then((res) => { if (!res.ok) throw new Error("App catalog unavailable"); return res.json(); })
+      .then((catalog) => setApps({ catalog, apps: [], attention: false, customCount: 0, maxCustom: 20 }))
+      .catch((e) => appsStore.set((s) => ({ ...s, loaded: true, error: e.message })))
+      .finally(() => { loading = null; });
+    return loading;
+  }
   loading ??= api("/apps")
     .then(setApps)
     .catch((e) => {
