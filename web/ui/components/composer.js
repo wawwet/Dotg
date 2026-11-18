@@ -232,7 +232,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
         ${generating
           ? html`<button type="button" class="send stop" aria-label=${stopping ? t("chat.composer.stopping") : t("chat.composer.stop")} title=${stopping ? t("chat.composer.stopping") : t("chat.composer.stopTitle")}
               disabled=${stopping} aria-busy=${stopping} onMouseDown=${keepFocus} onClick=${onStop}>${stopping ? html`<${Spinner} />` : html`<${Icon} name="stop" size="md" />`}</button>`
-          : html`<button type="button" class=${`send${sent ? " back" : ""}`} aria-label=${hero ? "Generate" : t("chat.composer.send")} title=${hero ? "Generate" : t("chat.composer.sendTitle", { key })} disabled=${!text.trim()} onMouseDown=${keepFocus} onClick=${() => onSend()}><${Icon} name="sparkle" size="md" /></button>`}
+          : html`<button type="button" class=${`send${sent ? " back" : ""}`} aria-label=${hero ? "Generate" : t("chat.composer.send")} title=${hero ? "Generate" : t("chat.composer.sendTitle", { key })} disabled=${!hero && !text.trim()} onMouseDown=${keepFocus} onClick=${() => onSend()}><${Icon} name="sparkle" size="md" /></button>`}
         </div>
       </div>
     </div>
