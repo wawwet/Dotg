@@ -59,6 +59,11 @@
   --discover-hero-style-image-size: 18px;
   --discover-hero-style-image-width: 62px;
   --discover-hero-style-image-step: 22px;
+  --discover-hero-arrow-offset: 56px;
+  --discover-hero-arrow-icon: 14px;
+  --discover-hero-scroll-icon: 12px;
+  --discover-hero-glass-blur: 24px;
+  --discover-hero-arrow-blur: 12px;
   --discover-hero-example-w: 192px;
   --discover-hero-example-h: 120px;
   --discover-hero-example-w-sm: 128px;
