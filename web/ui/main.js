@@ -741,7 +741,6 @@ function App() {
           onOpenSearch=${openSearch} />`}
     ${!sideOff && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class="main">
-      ${frontendOnly && html`<div class="dotg-offline-banner" role="status"><${Notice} tone="amber">The Dotg web interface is running without a server. You can explore the interface and change local appearance settings. Chat, agents, accounts and server-side saving will be available after connecting a backend.<//></div>`}
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
       <div class="route-content" inert=${searchOpen || undefined}>
       ${view === "chat" && bot && html`<${ChatScreen} key=${bot.id} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
