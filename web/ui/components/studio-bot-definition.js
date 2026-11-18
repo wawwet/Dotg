@@ -73,7 +73,7 @@ export function StudioBotDefinition() {
 
   const nextFace = () => setFace((index) => (index + 1) % FACES.length);
 
-  return html`<section class="studio-bot-definition" aria-labelledby="studio-bot-definition-heading">
+  return html`<section id="studio-bot-definition" class="studio-bot-definition" aria-labelledby="studio-bot-definition-heading">
     <div class="rise mx-auto flex flex-col items-center gap-6 text-center"
       ref=${definition} data-in=${entered ? "" : undefined}>
       <p class="eyebrow">What is a bot?</p>
