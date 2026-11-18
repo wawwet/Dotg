@@ -248,7 +248,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
           title=${effective ? t("chat.composer.currentModel", { model: effective }) : t("chat.composer.pickModel")}
           aria-haspopup="listbox" aria-expanded=${menu === "model"}
           onClick=${() => setMenu(menu === "model" ? null : "model")}>
-          <span class="discover-composer-model-mark" aria-hidden="true">✦</span>
+          <${Icon} name="sparkle" size="sm" />
           <span class="discover-composer-model-name">${effective ? shortModel(effective) : "Model"}</span>
         </button>`}
         ${hero && html`<button type="button" class="discover-composer-original"
