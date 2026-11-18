@@ -11,6 +11,8 @@ const composer = read("web/ui/components/composer.js");
 const main = read("web/ui/main.js");
 const chat = read("web/ui/screens/chat.js");
 const css = read("web/ui/css/discover-hero.css");
+const tokens = read("web/ui/design/tokens/discover.css");
+const designEntry = read("web/ui/design/index.css");
 const entry = read("web/ui/index.html");
 
 describe("Discover hero reference fidelity", () => {
@@ -75,14 +77,18 @@ describe("Discover hero reference fidelity", () => {
   });
 
   it("matches source geometry and mobile breakpoints without overwriting the global composer", () => {
-    expect(css).toContain("font-size: 88px");
-    expect(css).toContain("font-size: 48px");
-    expect(css).toContain("width: 192px");
-    expect(css).toContain("height: 120px");
-    expect(css).toContain("width: 128px");
-    expect(css).toContain("height: 80px");
-    expect(css).toContain("width: 112px");
-    expect(css).toContain("height: 64px");
+    expect(tokens).toContain("--discover-hero-title-size: 88px");
+    expect(tokens).toContain("--discover-hero-title-size-sm: 48px");
+    expect(tokens).toContain("--discover-hero-example-w: 192px");
+    expect(tokens).toContain("--discover-hero-example-h: 120px");
+    expect(tokens).toContain("--discover-hero-example-w-sm: 128px");
+    expect(tokens).toContain("--discover-hero-example-h-sm: 80px");
+    expect(tokens).toContain("--discover-hero-example-w-xs: 112px");
+    expect(tokens).toContain("--discover-hero-example-h-xs: 64px");
+    expect(css).toContain("font-size: var(--discover-hero-title-size)");
+    expect(css).toContain("width: var(--discover-hero-example-w)");
+    expect(css).toContain("background: var(--discover-hero-overlay)");
+    expect(designEntry).toContain('tokens/discover.css');
     expect(css).toContain("scroll-snap-type: x mandatory");
     expect(css).toContain("@media (max-width: 1023px)");
     expect(css).toContain("@media (max-width: 639px)");
