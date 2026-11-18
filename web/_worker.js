@@ -83,6 +83,37 @@ export default {
         },
       });
     }
+    // The original bot workspace HTML uses a sandboxed opaque origin. On
+    // frontend-only Pages, serve ONLY the checked-in app/kit files with the
+    // same cross-origin and restrictive CSP headers as src/botkit/static.ts.
+    // With a backend connected, forward these paths to its real catalog so
+    // dynamically installed app UIs keep working.
+    if ((request.method === "GET" || request.method === "HEAD")
+        && !backendUrl(env.DOTG_ORIGIN_URL, url.hostname)
+        && (url.pathname.startsWith("/amb/botapp/b/") || url.pathname.startsWith("/amb/botapp/kit/"))) {
+      const asset = await env.ASSETS.fetch(request);
+      const headers = new Headers(asset.headers);
+      headers.set("access-control-allow-origin", "*");
+      headers.set("cross-origin-resource-policy", "cross-origin");
+      headers.set("x-content-type-options", "nosniff");
+      if (url.pathname.endsWith(".html")) {
+        const self = `'self' ${url.origin}`;
+        headers.set("content-security-policy", [
+          "default-src 'none'",
+          `script-src ${self}`,
+          `style-src ${self}`,
+          `img-src ${self} data: blob:`,
+          `font-src ${self}`,
+          `media-src ${self} data: blob:`,
+          "connect-src 'none'",
+          "form-action 'none'",
+          "base-uri 'none'",
+          `frame-ancestors ${self}`,
+          "sandbox allow-scripts allow-forms",
+        ].join("; "));
+      }
+      return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+    }
     // A ?token=... visit must reach the original server to establish its
     // HttpOnly amb_token cookie on the Pages domain (src/web/server.ts).
     if (request.method === "GET" || request.method === "HEAD") {

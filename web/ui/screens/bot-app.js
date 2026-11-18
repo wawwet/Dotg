@@ -14,6 +14,7 @@ import { ChatScreen } from "./chat.js";
 import { Portal } from "./work-panel.js";
 import { appFileResource, openResource, websiteResource } from "../lib/resource-preview.js";
 import { api, watchApp } from "../lib/api.js";
+import { frontendOnly } from "../lib/runtime.js";
 import { attachBridge, currentEnv, pickFiles, safeExternalUrl, watchEnv } from "../lib/bot-bridge.js";
 import { markCatalogSeen, tr } from "../lib/catalog.js";
 import { guide, markSeen, requestHint, composerBusy } from "../lib/guide.js";
@@ -57,7 +58,7 @@ function BotIntro({ entry, lang, busy, onSend }) {
  * frameHost：右侧面板「工作台」标签的宿主节点（面板关着时为空）；panelOpen / onTogglePanel：顶栏的面板开关；
  * onEntry(entry)：读到目录条目后告诉外壳（面板的概览里列出 Bot 的说明）
  */
-export function BotAppScreen({ catalogId, bot, frameHost, panelOpen, expanded, onExpand, onTogglePanel, onEntry, onInstalled, onBotUpdated, onOpenBotSettings, onOpenSettings, chatProps }) {
+export function BotAppScreen({ catalogId, catalogEntry, bot, frameHost, panelOpen, expanded, onExpand, onTogglePanel, onEntry, onInstalled, onBotUpdated, onOpenBotSettings, onOpenSettings, chatProps }) {
   const lang = useLang();
   const [entry, setEntry] = useState(null);
   const onboarding = useStore(guide);
@@ -85,7 +86,7 @@ export function BotAppScreen({ catalogId, bot, frameHost, panelOpen, expanded, o
 
   useEffect(() => {
     let alive = true;
-    api("/status").then((s) => alive && setDesktop(!!s?.desktop)).catch(() => {});
+    if (!frontendOnly) api("/status").then((s) => alive && setDesktop(!!s?.desktop)).catch(() => {});
     return () => {
       alive = false;
     };
@@ -102,6 +103,16 @@ export function BotAppScreen({ catalogId, bot, frameHost, panelOpen, expanded, o
     markCatalogSeen(catalogId);
     (async () => {
       try {
+        if (frontendOnly) {
+          // These are the actual checked-in bot manifests and UI bundles.
+          // Loading the preview requires no bot installation or API response.
+          if (catalogEntry) {
+            setEntry(catalogEntry);
+            setBase(`/amb/botapp/b/${encodeURIComponent(catalogId)}/`);
+            setLoadErr("");
+          }
+          return;
+        }
         if (bot) {
           const d = await api(`/bots/${encodeURIComponent(bot.id)}/app`);
           if (!alive) return;
@@ -130,7 +141,7 @@ export function BotAppScreen({ catalogId, bot, frameHost, panelOpen, expanded, o
     return () => {
       alive = false;
     };
-  }, [catalogId]);
+  }, [catalogId, catalogEntry]);
 
   useEffect(() => onEntry?.(entry), [entry]);
 
@@ -174,6 +185,10 @@ export function BotAppScreen({ catalogId, bot, frameHost, panelOpen, expanded, o
   const send = (text) => {
     const msg = String(text || "").trim();
     if (!msg) return false;
+    if (frontendOnly) {
+      failed(new Error("Connect the Dotg backend before sending messages or running bot actions."));
+      return false;
+    }
     if (live.current.bot && chat.current) return chat.current.send(msg);
     if (busyRef.current || first.current) return false;
     void install(msg);

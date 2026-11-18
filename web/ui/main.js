@@ -190,7 +190,12 @@ function App() {
   const [groupSheet, setGroupSheet] = useState(null); // 建群 / 改群的弹窗：{ group? }
   const [modelsData, , loadModels] = useLoader(() => frontendOnly ? Promise.resolve({ models: [] }) : (connected ? api("/models") : Promise.resolve(null)), [connected]);
   // 目录 Bot：目录是空的时候界面和没有这个功能时一样
-  const [catalogData, , reloadCatalog] = useLoader(() => frontendOnly ? Promise.resolve({ bots: [] }) : api("/catalog"));
+  const [catalogData, , reloadCatalog] = useLoader(() => frontendOnly
+    ? fetch("/amb/static/data/bot-catalog.json").then((response) => {
+        if (!response.ok) throw new Error("Bundled bot catalog is unavailable");
+        return response.json();
+      })
+    : api("/catalog"));
   const catalog = catalogData ? catalogData.bots : [];
   useInterval(reloadCatalog, 600_000);
   // Modelflare 账户与余额：后端每 5 分钟读一次；界面每分钟取快照，切回窗口时请后端立刻刷新
@@ -754,7 +759,7 @@ function App() {
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} />`}
-      ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} bot=${appBot}
+      ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
         frameHost=${workHost} panelOpen=${panelOpen} onTogglePanel=${togglePanel} onEntry=${(entry) => setAppEntry({ catalogId: appCatalogId, entry })}
         onInstalled=${onInstalled} onBotUpdated=${onBotUpdated} onOpenBotSettings=${openBotSettings} onOpenSettings=${openSettings}
