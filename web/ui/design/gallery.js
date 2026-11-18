@@ -298,8 +298,8 @@ const splitStage = (c) => html`<div class="gal-split mini"><div class="gal-split
 const menuItem = (c, label = "机器人设置") => html`<div class="pop gal-pop-static"><ul>
   <li class=${c}><span class="v">${label}</span><span class="check"><${Icon} name="check" size="sm" /></span></li></ul></div>`;
 const composer = (c) => html`<div class=${`composer ${c}`} style="width: 250px"><textarea rows="1" placeholder="发消息，/ 查看命令" tabindex="-1"></textarea>
-  <div class="composer-bar"><button type="button" class="plus" tabindex="-1" aria-label="更多"><${Icon} name="plus" size="md" /></button><span class="grow"></span>
-    <button type="button" class="send" tabindex="-1" aria-label="发送"><${Icon} name="up" size="md" strong /></button></div></div>`;
+  <div class="composer-bar" data-slot="prompt-box-bottom"><div class="composer-bar-left" data-slot="prompt-box-bottom-left"><button type="button" class="plus" tabindex="-1" aria-label="更多"><${Icon} name="plus" size="md" /></button></div><div class="composer-bar-center grow" data-slot="prompt-box-bottom-center"></div>
+    <div class="composer-bar-right" data-slot="prompt-box-bottom-right"><button type="button" class="send" tabindex="-1" aria-label="发送"><${Icon} name="sparkle" size="md" /></button></div></div></div>`;
 
 const STATE_ROWS = [
   { name: "主按钮", note: ".btn.primary · 加载保持本色只是不可点；禁用退成中性灰", cells: [...basic(btn("primary", "保存")), ["加载", () => html`<${Button} variant="primary" loading>保存<//>`], ["禁用", () => html`<button type="button" class="btn primary" disabled>保存</button>`]] },
