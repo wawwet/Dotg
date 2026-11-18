@@ -25,7 +25,7 @@ export function StudioHexShowcase() {
     event.currentTarget.parentElement?.querySelectorAll('[role="radio"]')[next]?.focus();
   };
 
-  return html`<section class="studio-hex" aria-labelledby="studio-hex-heading"
+  return html`<section id="studio-hex-showcase" class="studio-hex" aria-labelledby="studio-hex-heading"
       data-slot="studio-hex-ad" style=${{ "--hex": swatch.hex || "#D9C3A3" }}>
     <div class="studio-hex-head">
       <h2 id="studio-hex-heading" class="studio-hex-title">
@@ -63,10 +63,11 @@ export function StudioHexShowcase() {
       ${studioHexPhotos.map((item, i) => html`<figure class="studio-hex-card" key=${item.id}
         style=${{ "--ratio": item.width / item.height, "--delay": item.delay + "ms" }}>
         <div class="studio-hex-frame" style=${{ aspectRatio: item.ratio }}>
-          <img class="studio-hex-base" src=${item.photos.sunflower} alt="" draggable="false"
+          <img class="studio-hex-base" src=${item.photos.sunflower}
+            alt=${availablePreview === "sunflower" ? item.name + " in Sunflower, #FFC12E" : ""} draggable="false"
             loading="lazy" decoding="async" />
           <img class=${"studio-hex-result" + (availablePreview === "sand" ? " shown" : "")}
-            src=${item.photos.sand} alt=${item.name + " in Sand, #D9C3A3"}
+            src=${item.photos.sand} alt=${availablePreview === "sand" ? item.name + " in Sand, #D9C3A3" : ""}
             draggable="false" loading="lazy" decoding="async" />
           <span class="studio-hex-edge" aria-hidden="true" key=${availablePreview}
             style=${{ "--delay": item.delay + "ms" }}></span>
