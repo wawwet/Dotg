@@ -25,7 +25,7 @@ describe("Studio What is a bot — source structure", () => {
     expect(definition).toContain('class="narrow"');
     expect(definition).toContain('class="task"');
     expect(definition).toContain('class="slot"');
-    expect(definition).toContain('class="rest"');
+    expect(definition).toContain('class=${"rest" + (entered ? " ticked" : "")}');
     expect(definition).toContain("You message it like a colleague, and it gets the work");
     expect(definition).toContain('class="end"');
     expect(definition).toContain('class="done"');
