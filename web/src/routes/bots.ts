@@ -210,7 +210,8 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         if (!absolute || rel.startsWith("..") || path.isAbsolute(rel)) throw new HttpError(403, "Unsafe resource path");
         if ((await stat(absolute)).size > 2 * 1024 * 1024) throw new HttpError(413, "Image too large for preview");
         res.writeHead(200, { "content-type": type, "content-security-policy": "default-src 'none'; sandbox", "x-content-type-options": "nosniff", "cache-control": "private, max-age=60" });
-        return res.end(await readFile(absolute));
+        res.end(await readFile(absolute));
+        return;
       }
       // Upload only into this bot's own inbox; do not trust filenames, size, or arbitrary paths.
       if (sub === "chat/attachments" && m === "POST") {
