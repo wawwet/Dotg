@@ -1,9 +1,11 @@
 // Discover landing hero: the supplied visual reference is expressed as one stateful
 // gallery + one variant of Dotg's EXISTING Composer, not a second prompt runtime.
 import { h } from "preact";
-import { useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { uploadComposerAttachment } from "../lib/composer-attachments.js";
+import { failed } from "../lib/store.js";
 import { Composer } from "./composer.js";
-import { discoverExamples, discoverStyleReferences } from "../lib/discover-examples.js";
+import { discoverExamples } from "../lib/discover-examples.js";
 
 const el = (tag, props, ...children) => h(tag, props, ...children);
 const shufflePaths = [
@@ -28,17 +30,84 @@ function LearnMore({ onClick, mobile = false }) {
     el("path", { d: scrollHint, fill: "currentColor" })), "Scroll to learn more");
 }
 
-export function DiscoverHero({ title, subtitle, bot, onGenerate, onExplore }) {
+// A selected example is a numbered source reference. Actual user uploads receive
+// a workspace path from Dotg's own attachment API; URLs are only for previews.
+const exampleReference = (sample) => ({
+  id: "example:" + sample.id, src: sample.image, label: sample.prompt, name: "Example", example: true,
+});
+const promptWithReferences = (prompt, references) => {
+  const lines = references.map((reference, i) =>
+    reference.path
+      ? 'Image ' + (i + 1) + ': workspace file "' + reference.path + '" (' + reference.name + ')'
+      : 'Image ' + (i + 1) + ': image URL ' + reference.src);
+  return lines.length ? prompt + "\n\nReference images (numbered above):\n" + lines.join("\n") : prompt;
+};
+
+export function DiscoverHero({ title, subtitle, bot, models, modelsError, reloadModels, defaultModel, onGenerate, onExplore }) {
   const [active, setActive] = useState(0);
   const [prompt, setPrompt] = useState("");
+  const [references, setReferences] = useState(() => [exampleReference(discoverExamples[0])]);
+  const [uploading, setUploading] = useState(false);
+  const objectUrls = useRef(new Set());
   const gallery = useRef(null);
   const examples = discoverExamples;
   const current = examples[active];
+
+  // Blob previews live only with this component; uploaded workspace files stay
+  // on the original bot and are referenced by path in the submitted message.
+  useEffect(() => () => {
+    for (const url of objectUrls.current) URL.revokeObjectURL(url);
+    objectUrls.current.clear();
+  }, []);
+
+  const removeReference = (id) => {
+    setReferences((items) => {
+      const reference = items.find((item) => item.id === id);
+      if (reference?.objectUrl) {
+        objectUrls.current.delete(reference.objectUrl);
+        URL.revokeObjectURL(reference.objectUrl);
+      }
+      return items.filter((item) => item.id !== id);
+    });
+  };
+  const uploadReferences = async (event) => {
+    const selected = Array.from(event.currentTarget.files || []);
+    event.currentTarget.value = "";
+    if (!selected.length || uploading) return;
+    if (!bot?.id) return failed(new Error("Connect a bot and the Dotg backend before uploading reference images."));
+    setUploading(true);
+    try {
+      for (const file of selected) {
+        if (!file.type.startsWith("image/")) throw new Error("Only images are supported: " + file.name);
+        // The ref count is capped to match the visible source component.
+        if (references.length >= 6) throw new Error("Maximum 6 reference images.");
+        const uploaded = await uploadComposerAttachment(bot.id, file);
+        const url = URL.createObjectURL(file);
+        objectUrls.current.add(url);
+        setReferences((items) => {
+          if (items.length >= 6) { objectUrls.current.delete(url); URL.revokeObjectURL(url); return items; }
+          return [...items, {
+            id: uploaded.path, path: uploaded.path, name: uploaded.name,
+            label: uploaded.name, src: url, objectUrl: url,
+          }];
+        });
+      }
+    } catch (error) {
+      failed(error);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const choose = (i) => {
     if (i < 0 || i >= examples.length) return;
     setActive(i);
     setPrompt(examples[i].prompt);
+    setReferences((items) => {
+      const chosen = exampleReference(examples[i]);
+      if (items.some((item) => item.example)) return items.map((item) => item.example ? chosen : item);
+      return items.length < 6 ? [chosen, ...items] : items;
+    });
     gallery.current?.children[i]?.scrollIntoView?.({ behavior: "smooth", inline: "center", block: "nearest" });
   };
   const random = () => {
@@ -54,11 +123,6 @@ export function DiscoverHero({ title, subtitle, bot, onGenerate, onExplore }) {
     strip.scrollBy({ left: step * ((item?.getBoundingClientRect().width || 190) + 12) * 2, behavior: "smooth" });
   };
 
-  const styleReference = el("div", { class: "discover-hero-style", "aria-label": "Style references" },
-    el("span", { class: "discover-hero-style-images" }, ...discoverStyleReferences.map((src) =>
-      el("img", { key: src, src, alt: "", loading: "lazy", draggable: false, referrerPolicy: "no-referrer" }))),
-    el("span", { class: "discover-hero-style-label" }, "Style reference"));
-
   return el("section", { class: "discover-hero", "data-slot": "discover-hero", "aria-label": "Discover creative ideas" },
     el("div", { class: "discover-hero-background", "aria-hidden": "true" },
       el("img", { key: current.id, src: current.image, alt: "", loading: "eager", draggable: false, referrerPolicy: "no-referrer" })),
@@ -71,11 +135,14 @@ export function DiscoverHero({ title, subtitle, bot, onGenerate, onExplore }) {
         el("p", { class: "discover-hero-caption" }, "Choose an example or describe your own creative idea.")),
       el("div", { class: "discover-hero-prompt" },
         el(Composer, {
-          variant: "discover-hero", leading: styleReference, bot,
+          variant: "discover-hero", bot,
+          models, modelsError, reloadModels, defaultModel,
+          references, onAddReferences: uploadReferences,
+          onRemoveReference: removeReference, referenceBusy: uploading,
           text: prompt, setText: setPrompt,
-          placeholder: "Describe any visual idea. Dotg will help you bring it to life.",
-          label: "Describe what to create", showPerm: false,
-          onSend: () => onGenerate?.(prompt.trim() || current.prompt),
+          placeholder: "Describe an edit…",
+          label: "Prompt", showPerm: false,
+          onSend: () => !uploading && onGenerate?.(promptWithReferences(prompt.trim() || current.prompt, references)),
         })),
       el(LearnMore, { onClick: onExplore })),
     el("div", { class: "discover-hero-bottom" },
