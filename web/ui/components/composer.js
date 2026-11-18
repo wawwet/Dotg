@@ -41,7 +41,8 @@ export const useConvModel = (key) => useStore(convModels)[key] || "";
  * ctl：页面拿到 { openModel, closeSlash }（出错提示里的「换个模型」、引导卡片填入句子）。
  */
 export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeholder, label, generating = false, stopping = false, sent = false, steer = false, onSend, onStop,
-  models, modelsError, reloadModels, defaultModel, account, onAccount, onBotUpdated, onOpenBotSettings, showPerm = true, guide = false, ctl, onNewConversation }) {
+  models, modelsError, reloadModels, defaultModel, account, onAccount, onBotUpdated, onOpenBotSettings, showPerm = true, guide = false, ctl, onNewConversation,
+  variant = "default", leading = null }) {
   const own = useRef(null);
   const ta = taRef || own;
   const plusRef = useRef(null);
@@ -202,8 +203,9 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
   const key = sendKey === "mod" ? MOD_ENTER : "Enter";
   const permMap = perms();
   const permChip = showPerm && bot && permMap[perm];
-  return html`<div class="composer" data-guide=${guide ? "composer" : undefined}>
-      <textarea ref=${ta} rows="1" placeholder=${placeholder} aria-label=${label} value=${text}
+  const hero = variant === "discover-hero";
+  return html`<div class=${`composer${hero ? " discover-composer" : ""}`} data-guide=${guide ? "composer" : undefined}>
+      <textarea ref=${ta} rows=${hero ? 4 : 1} placeholder=${placeholder} aria-label=${label} value=${text}
         onInput=${(e) => { setText(e.target.value); setSlashOff(false); setSlashSel(0); autoGrow(e.target);
           if (/(^|\s)@$/.test(e.target.value.slice(0, e.target.selectionStart))) setMenu("reference");
           else if (menu === "reference") setMenu(null);
@@ -211,25 +213,26 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
         onKeyDown=${onKey} />
       <div class="composer-bar" data-slot="prompt-box-bottom">
         <div class="composer-bar-left" data-slot="prompt-box-bottom-left">
-        ${plusItems && html`<button type="button" class="plus" ref=${plusRef} aria-label=${t("chat.menu.more")} aria-haspopup="menu" aria-expanded=${menu === "plus"} onClick=${() => setMenu(menu === "plus" ? null : "plus")}><${Icon} name="plus" size="md" /></button>`}
-        ${permChip && html`<button type="button" class=${`model-chip perm ${perm}`} ref=${permRef} title=${t("chat.perm.title", { note: permChip.note })} aria-haspopup="menu" aria-expanded=${menu === "perm"}
+        ${hero ? leading : null}
+        ${!hero && plusItems && html`<button type="button" class="plus" ref=${plusRef} aria-label=${t("chat.menu.more")} aria-haspopup="menu" aria-expanded=${menu === "plus"} onClick=${() => setMenu(menu === "plus" ? null : "plus")}><${Icon} name="plus" size="md" /></button>`}
+        ${!hero && permChip && html`<button type="button" class=${`model-chip perm ${perm}`} ref=${permRef} title=${t("chat.perm.title", { note: permChip.note })} aria-haspopup="menu" aria-expanded=${menu === "perm"}
           onClick=${() => setMenu(menu === "perm" ? null : "perm")}>
           <${Icon} name=${permChip.icon} size="sm" class="lead" /><span class="v">${permChip.label}</span><${Icon} name="chevDown" />
         </button>`}
         </div>
         <div class="composer-bar-center grow" data-slot="prompt-box-bottom-center"></div>
         <div class="composer-bar-right" data-slot="prompt-box-bottom-right">
-        <button type="button" class="model-chip" ref=${modelRef} data-guide=${guide ? "model" : undefined} title=${effective ? t("chat.composer.currentModel", { model: effective }) : t("chat.composer.pickModel")} aria-haspopup="listbox" aria-expanded=${menu === "model"}
+        ${!hero && html`<button type="button" class="model-chip" ref=${modelRef} data-guide=${guide ? "model" : undefined} title=${effective ? t("chat.composer.currentModel", { model: effective }) : t("chat.composer.pickModel")} aria-haspopup="listbox" aria-expanded=${menu === "model"}
           onClick=${() => setMenu(menu === "model" ? null : "model")}>
           <span class="v">${effective ? shortModel(effective) : t("chat.composer.pickModel")}</span><${Icon} name="chevDown" />
-        </button>
+        </button>`}
         ${steer && generating && text.trim() && !text.trim().startsWith("/") && !stopping
           ? html`<button type="button" class="send" aria-label=${t("chat.composer.steer")} title=${t("chat.composer.steerTitle", { key })} onMouseDown=${keepFocus} onClick=${() => onSend()}><${Icon} name="sparkle" size="md" /></button>`
           : null}
         ${generating
           ? html`<button type="button" class="send stop" aria-label=${stopping ? t("chat.composer.stopping") : t("chat.composer.stop")} title=${stopping ? t("chat.composer.stopping") : t("chat.composer.stopTitle")}
               disabled=${stopping} aria-busy=${stopping} onMouseDown=${keepFocus} onClick=${onStop}>${stopping ? html`<${Spinner} />` : html`<${Icon} name="stop" size="md" />`}</button>`
-          : html`<button type="button" class=${`send${sent ? " back" : ""}`} aria-label=${t("chat.composer.send")} title=${t("chat.composer.sendTitle", { key })} disabled=${!text.trim()} onMouseDown=${keepFocus} onClick=${() => onSend()}><${Icon} name="sparkle" size="md" /></button>`}
+          : html`<button type="button" class=${`send${sent ? " back" : ""}`} aria-label=${hero ? "Generate" : t("chat.composer.send")} title=${hero ? "Generate" : t("chat.composer.sendTitle", { key })} disabled=${!text.trim()} onMouseDown=${keepFocus} onClick=${() => onSend()}><${Icon} name="sparkle" size="md" /></button>`}
         </div>
       </div>
     </div>
