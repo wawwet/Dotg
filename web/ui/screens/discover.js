@@ -65,7 +65,7 @@ export function DiscoverScreen({ catalog, onOpen, onTemplates, bot, onGenerate }
   const rest = needle ? hits : hits.filter((e) => !e.featured);
   const cards = (items, big) => items.map((e) => html`<${Card} key=${e.id} entry=${e} lang=${lang} theme=${theme} big=${big} onOpen=${onOpen} />`);
   return html`<section class="discover" ref=${root} data-screen="discover">
-    <${DiscoverHero} subtitle=${t("botapp.discover.lead")} bot=${bot} onGenerate=${onGenerate}
+    <${DiscoverHero} title=${t("botapp.discover.title")} subtitle=${t("botapp.discover.lead")} bot=${bot} onGenerate=${onGenerate}
       onExplore=${() => library.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />
     <div class="discover-catalog" ref=${library} id="discover-library">
       ${list.length >= SEARCH_MIN && html`<header class="discover-library-head">
