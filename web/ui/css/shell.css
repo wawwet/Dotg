@@ -891,11 +891,13 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 }
 
 
-/* Unboxed page layout: pages remain below the independent header controls;
-   the layout host is transparent and has no border, rounding, or shadow. */
+/* Compact unboxed page layout: the old 80px outer top offset doubled the
+   page's own 48px title padding and produced a huge empty header band.
+   Keep the page host flush to the normal window inset; each page already
+   reserves its own room for the independent collapsed-menu controls. */
 @layer app {
   .app {
-    --page-surface-top: calc(var(--pane-gap) + var(--head-h) + var(--space-4));
+    --page-surface-top: var(--pane-gap);
   }
   .app > .main {
     margin-top: var(--page-surface-top);
