@@ -1,8 +1,8 @@
 /** 模型：列表、Modelflare 线路与测速、官方 API、生图 / 生视频模型、模型资料。 */
-import { normalizeLine } from "../../providers/modelflare.js";
-import { officialProvider } from "../../providers/official.js";
-import { testModelflareDomains } from "../../providers/modelflare-domains.js";
-import { t } from "../../i18n/index.js";
+import { normalizeLine } from "../../../src/providers/modelflare.js";
+import { officialProvider } from "../../../src/providers/official.js";
+import { testModelflareDomains } from "../../../src/providers/modelflare-domains.js";
+import { t } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 
 export function modelsRoutes(ctx: WebContext): Route {

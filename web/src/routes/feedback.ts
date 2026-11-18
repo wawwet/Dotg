@@ -4,8 +4,8 @@
  * - POST /feedback/preview  按当前输入生成要发送的正文，界面的「预览」显示的就是它
  * - POST /feedback          提交到用户的 Modelflare 工单，返回在 Modelflare 查看回复的地址
  */
-import { FEEDBACK_KINDS, FEEDBACK_TEXT_MAX, FEEDBACK_TEXT_MIN, FeedbackError, canSendFeedback, draftFeedback, environmentLine, feedbackEnvironment, sendFeedback, type FeedbackSubmission } from "../../feedback.js";
-import { t } from "../../i18n/index.js";
+import { FEEDBACK_KINDS, FEEDBACK_TEXT_MAX, FEEDBACK_TEXT_MIN, FeedbackError, canSendFeedback, draftFeedback, environmentLine, feedbackEnvironment, sendFeedback, type FeedbackSubmission } from "../../../src/feedback.js";
+import { t } from "../../../src/i18n/index.js";
 import { HttpError, accountCall, readJson, send, type Route, type WebContext } from "../http.js";
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");

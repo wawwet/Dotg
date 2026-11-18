@@ -2,7 +2,7 @@
  * 技能安装卡片（skills/installs.ts）：对话里的卡片读状态、展开 SKILL.md、点「安装 / 替换 / 取消 / 重试」。
  * 对话历史里的卡片随 GET /bots/:id/chat、GET /groups/:id 的 installs 返回。
  */
-import { SkillError } from "../../skills/archive.js";
+import { SkillError } from "../../../src/skills/archive.js";
 import { send, type Route, type WebContext } from "../http.js";
 
 export function skillInstallsRoutes(ctx: WebContext): Route {

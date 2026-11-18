@@ -1,9 +1,9 @@
 /** 需要你、后台任务、规则、审批。 */
 import fs from "node:fs";
-import type { RuleMode } from "../../store/db.js";
-import { describe, normalizeSchedule, parseSchedule, previewSchedule, type Schedule } from "../../tasks/schedule.js";
-import type { StageGroup } from "../../tasks/stage.js";
-import { normalizeLang, t, withLang, t as tr } from "../../i18n/index.js";
+import type { RuleMode } from "../../../src/store/db.js";
+import { describe, normalizeSchedule, parseSchedule, previewSchedule, type Schedule } from "../../../src/tasks/schedule.js";
+import type { StageGroup } from "../../../src/tasks/stage.js";
+import { normalizeLang, t, withLang, t as tr } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, sendMarkdown, publicApproval, type Route, type WebContext } from "../http.js";
 
 export function tasksRoutes(ctx: WebContext): Route {
