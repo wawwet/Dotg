@@ -1,7 +1,7 @@
 /** 机器人：列表、新建、设置、技能、网页对话（含流式与接上进行中的消息），以及目录 Bot 接口的转发（web/botapp.ts）。 */
 import crypto from "node:crypto";
 import path from "node:path";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, realpath, writeFile } from "node:fs/promises";
 import { botWorkspace } from "../files.js";
 import { TemplateCreator, TemplateError } from "../../../src/templates/create.js";
 import { botAppApi } from "../botapp.js";
@@ -179,7 +179,10 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         const ws = botWorkspace(app.config.dataDir, id);
         if (!ws) throw new HttpError(400, "Invalid bot workspace");
         const folder = path.join(ws, "inbox", "uploads");
-        const uploaded = await readdir(folder, { withFileTypes: true }).catch(() => []);
+        const root = await realpath(ws).catch(() => "");
+        const actual = await realpath(folder).catch(() => "");
+        if (actual && (!root || path.relative(root, actual).startsWith("..") || path.isAbsolute(path.relative(root, actual)))) throw new HttpError(403, "Unsafe upload directory");
+        const uploaded = actual ? await readdir(actual, { withFileTypes: true }) : [];
         const recent = uploaded.filter((f) => f.isFile()).slice(-80).reverse().map((f) => ({
           kind: "workspace", name: f.name.replace(/^[0-9a-f-]{36}-/, ""), path: `inbox/uploads/${f.name}`,
         }));
@@ -207,8 +210,12 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         if (!bytes) throw new HttpError(400, "Empty file");
         const dir = path.join(ws, "inbox", "uploads");
         await mkdir(dir, { recursive: true });
+        const root = await realpath(ws);
+        const actual = await realpath(dir);
+        const rel = path.relative(root, actual);
+        if (rel.startsWith("..") || path.isAbsolute(rel)) throw new HttpError(403, "Unsafe upload directory");
         const filename = `${crypto.randomUUID()}-${safe}`;
-        await writeFile(path.join(dir, filename), Buffer.concat(chunks), { flag: "wx", mode: 0o600 });
+        await writeFile(path.join(actual, filename), Buffer.concat(chunks), { flag: "wx", mode: 0o600 });
         return send(res, 201, { name: original, path: `inbox/uploads/${filename}`, size: bytes });
       }
       // —— 谁能使用：主人、允许名单、使用请求 ——
