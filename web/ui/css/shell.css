@@ -47,11 +47,11 @@
 .app > .splitter { --side-col: inherit; --panel-track: inherit; z-index: calc(var(--z-float) + 1); --split-inset: calc(var(--pane-gap) + var(--r-pane)); }
 .app > .split-side { --split-x: calc(var(--side-col) - var(--pane-gap) / 2); }
 .app > .split-panel { --split-x: calc(100% - var(--panel-track) - var(--pane-gap) / 2); }
-/* 主区：窗口底色上的一块面板，只有一道细线、没有投影。不要给它加 backdrop-filter / transform——里面的菜单是 position: fixed */
+/* Main remains the page layout host; the page is no longer wrapped in a card.\n   Keep its sizing/overflow for routes and fixed popovers, but draw no surface. */
 .main {
   position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column;
   margin: var(--pane-gap) var(--pane-gap) var(--pane-gap) 0;
-  border-radius: var(--r-pane); background: var(--surface); box-shadow: var(--shadow-pane); overflow: hidden;   /* 描边：--shadow-pane 就是一道细线，面板靠它和底色分开 */
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden;
   transition: margin-left var(--dur-slow) var(--ease-spring);
 }
 /* 侧栏收起后：主区左边也离窗口 --pane-gap；左上角浮着顶部三个按钮（.side-rail），
@@ -237,7 +237,7 @@ button.thread:active { background: var(--side-press); }
 :root.win-app .app > .main {
   --corner-gap: calc(var(--pane-gap) * var(--main-corner, 0));
   margin-top: calc(var(--pane-gap) - var(--corner-gap)); margin-right: calc(var(--pane-gap) - var(--corner-gap)); padding-top: var(--corner-gap);
-  border-top-right-radius: calc(var(--r-pane) * (1 - var(--main-corner, 0))); border-bottom-right-radius: calc(var(--r-pane) * (1 - var(--main-corner, 0)));
+  border-top-right-radius: 0; border-bottom-right-radius: 0;
   transition: margin var(--dur-slow) var(--ease-spring), padding var(--dur-slow) var(--ease-spring), border-radius var(--dur-slow) var(--ease-spring);
 }
 :root.win-app .main .chat-head {
@@ -877,15 +877,18 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 }
 
 
-/* Page layout: the bordered page surface starts below the independent sidebar
-   header / collapsed-menu controls. Keep the page container itself unchanged;
-   every routed page still owns its original internal layout and scroll region. */
+/* Unboxed page layout: pages remain below the independent header controls;
+   the layout host is transparent and has no border, rounding, or shadow. */
 @layer app {
   .app {
     --page-surface-top: calc(var(--pane-gap) + var(--head-h) + var(--space-4));
   }
   .app > .main {
     margin-top: var(--page-surface-top);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
   /* After collapsing the sidebar its floating trigger belongs to the header
      band, no longer to the page panel. Do not reserve room for it twice. */
@@ -899,8 +902,8 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     margin-top: var(--page-surface-top);
     margin-right: var(--pane-gap);
     padding-top: 0;
-    border-top-right-radius: var(--r-pane);
-    border-bottom-right-radius: var(--r-pane);
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
   }
   :root.win-app .main .chat-head {
     margin-top: 0;
