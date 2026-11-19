@@ -69,6 +69,7 @@ import { SkillDrafts } from "./skills/drafts.js";
 import { skillState } from "./skills/display.js";
 import { CollabService } from "./collab/service.js";
 import { TaskService } from "./tasks/service.js";
+import { SynapseService } from "./synapse/Service.js";
 import { RuleEvents } from "./tasks/rule-events.js";
 import { lockDataDir, type DataDirLock } from "./store/lock.js";
 import { detached, setLangPref, t, t as tr } from "./i18n/index.js";
@@ -211,6 +212,8 @@ export class App {
   readonly access: AccessControl;
   /** 后台任务：自己的会话和文件夹，结果经出站队列回到请求它的会话；规则（3d）也由它跑（定时器是 tasks.scheduler） */
   readonly tasks: TaskService;
+  /** Workflow graph adapter; all executable work stays in existing Dotg Tasks. */
+  readonly synapse: SynapseService;
   /** 机器人之间发消息（collab/service.ts） */
   readonly collab: CollabService;
   /** 事件触发的规则的入口：以后用户配置的 workload（事件源）在这里把事件交进来（见 tasks/rule-events.ts） */
@@ -409,7 +412,11 @@ export class App {
       host: this.agent.taskHost(),
       delivery: this.delivery,
       approvals: this.agent.approvals,
-      onChange: () => this.attention.kick(),
+      onChange: (taskId) => {
+        this.attention.kick();
+        try { this.synapse?.onTaskChanged(taskId); }
+        catch (error) { log.warn("synapse task progression failed", { taskId, message: String(error) }); }
+      },
       defaultModel: () => this.config.llm.defaultModel,
       route: (botId, model) => this.routeModel(botId, model),
       maxBackground: config.agent.maxBackground,
@@ -442,6 +449,7 @@ export class App {
         approval: (task, e) => this.collab?.hooks.approval(task, e),
       },
     });
+    this.synapse = new SynapseService(this.store, this.tasks);
     this.agent.tasks = this.tasks;
     this.collab = new CollabService({
       store: this.store,
