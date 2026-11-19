@@ -1,7 +1,7 @@
 // 「应用与技能」页的「技能」标签（screens/apps.js 里切换）：分类胶囊 → 按分类分节的两列列表 → 第三方声明；
 // 点一行开右侧半屏的详情，悬停头像或作者标签出作者浮层。文案在 ui/locales/<语言>/skills.js，清单见 lib/skill-library.js。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Button, Icon, Popover, Sheet, Spinner } from "./ui.js";
+import { html, Button, Icon, Popover, Sheet, Spinner, Tabs } from "./ui.js";
 import { toast } from "../lib/store.js";
 import { t, useLang } from "../lib/i18n.js";
 import {
@@ -286,7 +286,6 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
 
   const searched = lib.skills.filter((s) => matchesSkill(s, q, lib) && (!author || s.author === author));
   const shown = category === "all" ? searched : searched.filter((s) => s.category === category);
-  const countOf = (c) => searched.filter((s) => s.category === c).length;
   const authorObj = author ? lib.authors[author] : null;
   const current = detail && lib.skills.find((s) => s.id === detail.id);
   const open = (s) => { setActions(null); setDetail({ id: s.id, manual: false }); };
@@ -294,12 +293,15 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
     onActions=${(skill, anchor) => (closePop(), setActions((prev) => prev?.id === skill.id ? null : { id: skill.id, anchor }))} />`;
 
   return html`<div class="skill-panel" data-lang=${lang}>
-    <div class="skill-pills" role="radiogroup" aria-label=${t("skills.categoryLabel")}>
+    <div class="skill-category-controls">
       ${authorObj && html`<span class="skill-author-chip">${t("skills.authorFilter", { name: authorName(authorObj) })}
         <button type="button" class="icon-btn xs" aria-label=${t("skills.clearAuthor")} title=${t("skills.clearAuthor")} onClick=${() => onAuthor("")}><${Icon} name="close" size="xs" /></button></span>`}
-      ${[["all", t("skills.allCategories"), searched.length], ...lib.categories.map((c) => [c, categoryName(c), countOf(c)])].map(([v, label, n]) => html`<button type="button" key=${v} role="radio" aria-checked=${category === v}
-        class=${`skill-pill${category === v ? " on" : ""}`} onClick=${() => onCategory(v)}>${label}<span class="skill-pill-n">${n}</span></button>`)}
+      <${Tabs} class="skill-category-tabs" label=${t("skills.categoryLabel")}
+        panelId="skill-category-results" value=${category} onChange=${onCategory}
+        items=${[{ value: "all", label: t("skills.allCategories") }, ...lib.categories.map((value) => ({ value, label: categoryName(value) }))]} />
     </div>
+    <div id="skill-category-results" class="skill-category-results"
+      role="tabpanel" aria-labelledby=${`skill-category-results-${category}`} tabindex="0">
     ${!shown.length
       ? html`<div class="page-empty skill-empty">
           <h2>${q.trim() ? t("skills.empty.title", { query: q.trim() }) : t("skills.empty.none")}</h2>
@@ -312,6 +314,7 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
             return list.length ? html`<${Section} key=${c} title=${categoryName(c)} count=${list.length}>${list.map(row)}<//>` : null;
           })
         : html`<${Section} title=${categoryName(category)} count=${shown.length}>${shown.map(row)}<//>`}
+    </div>
     <p class="skill-notice">${t("skills.notice.page")}</p>
     ${pop && html`<${AuthorPop} pop=${pop} lib=${lib} onClose=${closePop} onAuthor=${onAuthor} hover=${hover} />`}
     ${actions && shown.some((s) => s.id === actions.id) && html`<${SkillActions} s=${lib.skills.find((s) => s.id === actions.id)} lib=${lib} anchor=${actions.anchor}
