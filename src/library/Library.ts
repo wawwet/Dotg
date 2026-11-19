@@ -275,8 +275,15 @@ export class Library {
       ).all(id) as Array<{ id: string; scope: string }>;
       for (const member of members) {
         const botId = member.scope.slice(4);
-        const asset = this.getAsset(member.id, botId);
-        if (asset?.storage === "meta") this.updateAsset(member.id, botId, { folderId: null }, asset.revision!);
+        if (!this.store.getBot(botId)) continue;
+        const actor = synapseActor(botId);
+        const unit = this.store.graph.unit(member.id, actor);
+        const data = unit && assetOf(unit);
+        if (!unit || !data) continue;
+        const updated = assetData(data, data.createdAt, Math.max(Date.now(), data.updatedAt),
+          data.favorite, null);
+        this.store.graph.updateUnit(changeFacet(unit, ASSET_FACET, assetFacet(updated)),
+          unit.revision, actor);
       }
       this.store.db.prepare("DELETE FROM library_folder_items WHERE folder_id = ?").run(id);
       this.store.db.prepare("DELETE FROM library_folders WHERE id = ?").run(id);
@@ -348,7 +355,7 @@ export class Library {
         { ...resource.facets, [ASSET_FACET]: assetFacet(data) }), actor);
       if (input.sourceUnitId) {
         const linkId = "l:" + createHash("sha256")
-          .update(id).update("\\0").update("references").update("\\0")
+          .update(id).update("\0").update("references").update("\0")
           .update(input.sourceUnitId).digest("hex").slice(0, 40);
         this.synapse.synapse.link(linkId, id, input.sourceUnitId, "references", actor);
       }
@@ -410,8 +417,8 @@ export class Library {
     if (query.folderId === null) where.push("folder_id IS NULL");
     else if (query.folderId !== undefined) { where.push("folder_id = ?"); args.push(query.folderId); }
     if (query.query?.trim()) {
-      where.push("name LIKE ? ESCAPE '\\\\'");
-      args.push("%" + query.query.trim().slice(0, 100).replace(/[\\\\%_]/g, "\\\\  setFavorite(id: string, favorite: boolean): LibraryItem | undefined {") + "%");
+      where.push("name LIKE ? ESCAPE '\\'");
+      args.push("%" + query.query.trim().slice(0, 100).replace(/[\\%_]/g, "\\      args.push("%" + query.query.trim().slice(0, 100).replace(/[\\\\%_]/g, "\\\\  setFavorite(id: string, favorite: boolean): LibraryItem | undefined {") + "%");") + "%");
     }
     const filter = where.length ? " WHERE " + where.join(" AND ") : "";
     const total = (this.store.db.prepare(base + " SELECT COUNT(*) AS n FROM assets" + filter)
