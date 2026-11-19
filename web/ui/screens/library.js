@@ -186,35 +186,22 @@ export function LibraryScreen({ bots = [] }) {
 
   const shown = items;
   return h("section", { class: "library-page", "aria-label": "File library" },
-    h("div", { class: "library-header" },
-      h("div", null, h("h1", null, "Library"),
-        h("p", null, "Files, media and assets from your bots — in one place.")),
-      h("div", { class: "library-header-actions" },
-        h("select", { class: "field", "aria-label": "Upload to bot", disabled: !bots.length || uploading,
-          value: targetBot, onChange: e => setUploadBot(e.currentTarget.value) },
-          bots.map(b => h("option", { key: b.id, value: b.id }, b.name))),
-        h("input", { type: "file", ref: input, multiple: true, hidden: true, onChange: upload }),
-        h("button", { type: "button", class: "btn lib-create-folder", disabled: frontendOnly,
-          onClick: createFolder }, "New folder"),
-        h("button", { type: "button", class: "btn primary", disabled: frontendOnly || !targetBot || uploading,
-          onClick: () => input.current?.click() },
-          uploading ? h(Spinner, {}) : h(Icon, { name: "plus", size: "sm" }),
-          uploading ? " Uploading…" : " Upload files"))),
-    h("div", { class: "library-toolbar" },
-      h("label", { class: "library-search" }, h(Icon, { name: "search", size: "md" }),
-        h("input", { type: "search", class: "field", placeholder: "Search files",
-          "aria-label": "Search library", value: search, onInput: e => filter(setSearch, e.currentTarget.value) })),
-    ),
     h(LibraryFilterBar, {
       favorites, onFavorites: () => { setFavorites(v => !v); setOffset(0); },
       bot, onBot: value => filter(setBot, value), bots,
       kind, onKind: value => filter(setKind, value),
     }),
-    frontendOnly ? h("div", { class: "library-notice", role: "status" },
-      "Library requires the Dotg backend for actual files. Cloudflare Pages publishes the interface only.") : null,
     error ? h("div", { class: "library-error", role: "alert" }, error,
       h("button", { type: "button", onClick: () => setReload(n => n + 1) }, "Retry")) : null,
-    h("main", { class: "lib-main", "aria-label": "Library content" },
+    h("main", {
+      class: "lib-main", "aria-label": "Library content",
+      onScroll: e => {
+        const el = e.currentTarget;
+        if (hasMore && !loading && el.scrollHeight - el.scrollTop - el.clientHeight < 200) {
+          setOffset(current => current + 48);
+        }
+      },
+    },
       currentFolder ? h("div", { class: "lib-breadcrumb" },
         h("button", { type: "button", onClick: root }, "All files"),
         h("span", { "aria-hidden": "true" }, "/"),
@@ -225,23 +212,7 @@ export function LibraryScreen({ bots = [] }) {
         onOpen: openFolder, onRename: renameFolder, onDelete: deleteFolder,
         onFavorite: favoriteFolder, onDropAsset: dropAsset,
       }) : null,
-      selectedFolders.length > 0 && !currentFolder
-        ? h("div", { class: "lib-selected-folders" },
-          selectedFolders.length + " selected",
-          h("button", { type: "button", onClick: () => setSelectedFolders([]) }, "Clear"))
-        : null,
-      loading && !items.length ? h("div", { class: "lib-empty" }, h(Spinner, {})) :
-        !shown.length && !(folders.length && !kind && !currentFolder)
-          ? h("div", { class: "lib-empty" },
-            h(Icon, { name: "file", size: "xl" }),
-            h("strong", null, "No files to show"),
-            h("span", null, frontendOnly ? "Connect the backend to browse." : "Upload a file or adjust the filters."))
-          : h(AssetGrid, { items: shown, onOpen: setPicked, onFavorite: favorite }),
-      hasMore && !loading
-        ? h("div", { class: "library-more" },
-          h("button", { type: "button", class: "btn",
-            onClick: () => setOffset(x => x + 48) }, "Load more"))
-        : null,
+      h(AssetGrid, { items: shown, onOpen: setPicked, onFavorite: favorite }),
     ),
     picked ? h(Preview, { item: picked, botName: names[picked.botId],
       onClose: () => setPicked(null), onFavorite: favorite }) : null);
