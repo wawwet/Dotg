@@ -87,6 +87,44 @@ export function Switch({ value, onChange, disabled, label, size }) {
     disabled=${disabled} onClick=${() => onChange(!value)}></button>`;
 }
 
+/**
+ * Reusable free-flow tabs. The visual treatment lives in design/components/tabs.css:
+ * flex-wrap / justify-evenly / 12px medium labels / 8px 12px padding / full pills /
+ * 200ms color + scale and 0.97 pressed scale. No content state is stored here.
+ *
+ * items: [{ value, label, disabled? }]; a parent controls value and the panel.
+ * Left/Right and Home/End move selection and focus; Tab enters at the active tab.
+ */
+export function Tabs({ items, value, onChange, label, class: cls = "", panelId }) {
+  const choose = (item) => { if (!item.disabled && item.value !== value) onChange(item.value); };
+  const onKeys = (e) => {
+    const direction = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1
+      : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!direction && e.key !== "Home" && e.key !== "End") return;
+    const enabled = items.filter((item) => !item.disabled);
+    if (!enabled.length) return;
+    const current = enabled.findIndex((item) => item.value === value);
+    const nextIndex = e.key === "Home" ? 0 : e.key === "End" ? enabled.length - 1
+      : (current + direction + enabled.length) % enabled.length;
+    const next = enabled[nextIndex];
+    if (!next) return;
+    e.preventDefault();
+    const index = items.indexOf(next);
+    e.currentTarget.querySelectorAll('[role="tab"]')[index]?.focus();
+    choose(next);
+  };
+  return html`<div class=${cx("tabs flow", cls)} role="tablist" aria-label=${label} onKeyDown=${onKeys}>
+    ${items.map((item) => html`<button type="button" key=${item.value}
+      id=${panelId ? `${panelId}-${item.value}` : undefined}
+      role="tab" aria-selected=${item.value === value}
+      aria-controls=${panelId}
+      tabindex=${item.value === value ? 0 : -1}
+      disabled=${!!item.disabled} onClick=${() => choose(item)}>
+      ${item.label}
+    </button>`)}
+  </div>`;
+}
+
 // —— 分段控件：滑动的 thumb ——
 export function Seg({ options, value, onChange, disabled, label }) {
   const ref = useRef(null);
