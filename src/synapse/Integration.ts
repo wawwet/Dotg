@@ -125,6 +125,7 @@ export class DotgSynapse {
   }
 
   trackSavedFile(botId: string, relativePath: string): void {
+    if (!/^media\/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(relativePath)) throw new Error("Synapse: invalid saved media location");
     const encoded = botId + ":" + relativePath.replace("/", ":");
     const file = this.file(encoded);
     if (!file) throw new Error("Synapse: saved file not accessible");
@@ -162,7 +163,7 @@ export class DotgSynapse {
       for (const name of names) {
         const id = botId + ":" + dir + ":" + name;
         const file = this.file(id);
-        if (file) add({ owner: "files", entityId: id, kind: file.kind }, name);
+        if (file && token.test(id)) add({ owner: "files", entityId: id, kind: file.kind }, name);
       }
     }
     const taskRows = this.store.db.prepare("SELECT id FROM tasks WHERE bot_id = ? ORDER BY created_at DESC LIMIT 16").all(botId) as Array<{ id: string }>;

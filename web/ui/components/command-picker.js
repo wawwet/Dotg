@@ -95,7 +95,7 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
 
   // Selected references carry stable Unit IDs through the existing Composer send flow.
   const synapseRows = synapseRefs.map((ref) => item("synapse:" + ref.unitId, ref.label,
-    ref.owner + " · " + ref.kind, ref.kind === "bot" ? "bot" : ref.kind === "skill" ? "star" : "file",
+    ref.owner + " · " + ref.kind, ref.kind === "skill" ? "star" : "link",
     () => {
       onPick({ text: ref.label, start: ref.label.length, end: ref.label.length,
         reference: { unitId: ref.unitId, label: ref.label } });
