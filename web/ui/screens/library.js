@@ -7,24 +7,9 @@ import { frontendOnly } from "../lib/runtime.js";
 import { fmtSize } from "../lib/format.js";
 import { libraryFileUrl, uploadLibraryFile } from "../lib/library.js";
 import { LibraryFilterBar } from "../components/library-filter-bar.js";
+import { FolderGrid, AssetGrid } from "../components/library-content.js";
 
 function displayName(name) { return name.replace(/^[0-9a-f]{8}-[0-9a-f-]{27}-/, ""); }
-const kindIcon = (kind) => kind === "image" ? "photo" : kind === "video" ? "play" : "file";
-
-function Card({ item, botName, onOpen, onFavorite }) {
-  return h("article", { class: "lib-card" },
-    h("button", { type: "button", class: "lib-card-open", onClick: () => onOpen(item), "aria-label": "Preview " + displayName(item.name) },
-      h("span", { class: "lib-card-cover" },
-        item.kind === "image" ? h("img", { loading: "lazy", alt: "", src: libraryFileUrl(item.id) }) :
-        h(Icon, { name: kindIcon(item.kind), size: "xl" })),
-      h("span", { class: "lib-card-info" },
-        h("strong", { title: displayName(item.name) }, displayName(item.name)),
-        h("small", null, (botName || item.botId) + " · " + fmtSize(item.size)))),
-    h("button", { type: "button", class: "lib-favorite" + (item.favorite ? " on" : ""),
-      title: item.favorite ? "Remove favorite" : "Add favorite", "aria-pressed": item.favorite,
-      "aria-label": item.favorite ? "Remove favorite" : "Add favorite",
-      onClick: () => onFavorite(item) }, item.favorite ? "★" : "☆"));
-}
 function Preview({ item, botName, onClose, onFavorite }) {
   const url = libraryFileUrl(item.id);
   const content = item.kind === "image" ? h("img", { src: url, alt: item.name }) :
@@ -67,6 +52,10 @@ export function LibraryScreen({ bots = [] }) {
   const [uploadBot, setUploadBot] = useState("");
   const [uploading, setUploading] = useState(false);
   const [favorites, setFavorites] = useState(false);
+  const [folders, setFolders] = useState([]);
+  const [currentFolder, setCurrentFolder] = useState(null);
+  const [selectedFolders, setSelectedFolders] = useState([]);
+
   const input = useRef(null);
   const names = Object.fromEntries(bots.map(b => [b.id, b.name]));
   const targetBot = (uploadBot && bots.some(b => b.id === uploadBot) ? uploadBot :
@@ -81,6 +70,7 @@ export function LibraryScreen({ bots = [] }) {
       if (bot) query.set("bot", bot);
       if (kind) query.set("kind", kind);
       if (favorites) query.set("favorite", "1");
+      query.set("folder", currentFolder?.id || "");
       if (search.trim()) query.set("q", search.trim());
       api("/library?" + query.toString()).then(data => {
         if (!active) return;
@@ -92,7 +82,20 @@ export function LibraryScreen({ bots = [] }) {
         .finally(() => { if (active) setLoading(false); });
     }, search ? 220 : 0);
     return () => { active = false; clearTimeout(timer); };
-  }, [bot, kind, search, favorites, offset, reload]);
+  }, [bot, kind, search, favorites, offset, reload, currentFolder?.id]);
+
+  useEffect(() => {
+    if (frontendOnly || currentFolder) { setFolders([]); return; }
+    let alive = true;
+    const query = new URLSearchParams();
+    if (search.trim()) query.set("q", search.trim());
+    if (favorites) query.set("favorite", "1");
+    api("/library/folders?" + query.toString())
+      .then(data => { if (alive) setFolders(data.folders || []); })
+      .catch(err => { if (alive) setError(err.message); });
+    return () => { alive = false; };
+  }, [search, favorites, reload, currentFolder?.id]);
+
 
   useEffect(() => {
     if (!picked) return;
@@ -123,6 +126,58 @@ export function LibraryScreen({ bots = [] }) {
     finally { setUploading(false); }
   };
   const filter = (setter, value) => { setter(value); setOffset(0); };
+  const root = () => { setCurrentFolder(null); setOffset(0); setItems([]); };
+  const openFolder = folder => { setCurrentFolder(folder); setOffset(0); setItems([]); };
+  const refresh = () => setReload(n => n + 1);
+  const createFolder = async () => {
+    if (frontendOnly) return;
+    const name = window.prompt("Folder name", "New folder");
+    if (!name?.trim()) return;
+    try {
+      const result = await api("/library/folders", { method: "POST", body: { name: name.trim() } });
+      refresh();
+      setSelectedFolders([]);
+      if (result.folder) setCurrentFolder(null);
+    } catch (e) { setError(e.message); }
+  };
+  const renameFolder = async folder => {
+    const name = window.prompt("Rename folder", folder.name);
+    if (!name?.trim() || name.trim() === folder.name) return;
+    try {
+      const result = await api("/library/folders/" + encodeURIComponent(folder.id), {
+        method: "PATCH", body: { name: name.trim() },
+      });
+      if (currentFolder?.id === folder.id) setCurrentFolder(result.folder);
+      refresh();
+    } catch (e) { setError(e.message); }
+  };
+  const deleteFolder = async folder => {
+    if (!window.confirm("Delete “" + folder.name + "”? Files will return to All files, not be deleted.")) return;
+    try {
+      await api("/library/folders/" + encodeURIComponent(folder.id), { method: "DELETE" });
+      if (currentFolder?.id === folder.id) root();
+      setSelectedFolders(ids => ids.filter(id => id !== folder.id));
+      refresh();
+    } catch (e) { setError(e.message); }
+  };
+  const favoriteFolder = async folder => {
+    try {
+      const result = await api("/library/folders/" + encodeURIComponent(folder.id) + "/favorite",
+        { method: "PUT", body: { favorite: !folder.favorite } });
+      if (currentFolder?.id === folder.id) setCurrentFolder(result.folder);
+      refresh();
+    } catch (e) { setError(e.message); }
+  };
+  const dropAsset = async (folder, assetId) => {
+    try {
+      await api("/library/" + encodeURIComponent(assetId) + "/folder",
+        { method: "PUT", body: { folderId: folder.id } });
+      refresh();
+    } catch (e) { setError(e.message); }
+  };
+  const selectFolder = id => setSelectedFolders(prev =>
+    prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+
   const shown = items;
   return h("section", { class: "library-page", "aria-label": "File library" },
     h("div", { class: "library-header" },
@@ -133,6 +188,8 @@ export function LibraryScreen({ bots = [] }) {
           value: targetBot, onChange: e => setUploadBot(e.currentTarget.value) },
           bots.map(b => h("option", { key: b.id, value: b.id }, b.name))),
         h("input", { type: "file", ref: input, multiple: true, hidden: true, onChange: upload }),
+        h("button", { type: "button", class: "btn lib-create-folder", disabled: frontendOnly,
+          onClick: createFolder }, "New folder"),
         h("button", { type: "button", class: "btn primary", disabled: frontendOnly || !targetBot || uploading,
           onClick: () => input.current?.click() },
           uploading ? h(Spinner, {}) : h(Icon, { name: "plus", size: "sm" }),
@@ -151,17 +208,35 @@ export function LibraryScreen({ bots = [] }) {
       "Library requires the Dotg backend for actual files. Cloudflare Pages publishes the interface only.") : null,
     error ? h("div", { class: "library-error", role: "alert" }, error,
       h("button", { type: "button", onClick: () => setReload(n => n + 1) }, "Retry")) : null,
-    h("div", { class: "library-count" }, loading && !items.length ? "Loading library…" :
-      shown.length + " shown · " + total + " indexed"),
-    loading && !items.length ? h("div", { class: "lib-empty" }, h(Spinner, {})) :
-      !shown.length ? h("div", { class: "lib-empty" }, h(Icon, { name: "file", size: "xl" }),
-        h("strong", null, "No files to show"),
-        h("span", null, frontendOnly ? "Connect the backend to browse." : "Upload a file or adjust the filters.")) :
-      h("div", { class: "lib-grid" }, shown.map(item => h(Card, { key: item.id, item,
-        botName: names[item.botId], onOpen: setPicked, onFavorite: favorite }))),
-    hasMore && !loading ?
-      h("div", { class: "library-more" },
-        h("button", { type: "button", class: "btn", onClick: () => setOffset(x => x + 48) }, "Load more")) : null,
+    h("main", { class: "lib-main", "aria-label": "Library content" },
+      currentFolder ? h("div", { class: "lib-breadcrumb" },
+        h("button", { type: "button", onClick: root }, "All files"),
+        h("span", { "aria-hidden": "true" }, "/"),
+        h("span", { class: "lib-breadcrumb-current" }, currentFolder.name)
+      ) : null,
+      !currentFolder && !kind ? h(FolderGrid, {
+        folders, selected: selectedFolders, onSelect: selectFolder,
+        onOpen: openFolder, onRename: renameFolder, onDelete: deleteFolder,
+        onFavorite: favoriteFolder, onDropAsset: dropAsset,
+      }) : null,
+      selectedFolders.length > 0 && !currentFolder
+        ? h("div", { class: "lib-selected-folders" },
+          selectedFolders.length + " selected",
+          h("button", { type: "button", onClick: () => setSelectedFolders([]) }, "Clear"))
+        : null,
+      loading && !items.length ? h("div", { class: "lib-empty" }, h(Spinner, {})) :
+        !shown.length && !(folders.length && !kind && !currentFolder)
+          ? h("div", { class: "lib-empty" },
+            h(Icon, { name: "file", size: "xl" }),
+            h("strong", null, "No files to show"),
+            h("span", null, frontendOnly ? "Connect the backend to browse." : "Upload a file or adjust the filters."))
+          : h(AssetGrid, { items: shown, onOpen: setPicked, onFavorite: favorite }),
+      hasMore && !loading
+        ? h("div", { class: "library-more" },
+          h("button", { type: "button", class: "btn",
+            onClick: () => setOffset(x => x + 48) }, "Load more"))
+        : null,
+    ),
     picked ? h(Preview, { item: picked, botName: names[picked.botId],
       onClose: () => setPicked(null), onFavorite: favorite }) : null);
 }
