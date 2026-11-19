@@ -114,3 +114,338 @@
 /* 「已连接」为空时用整页空状态（.page-empty）：页面从网格换成竖排，空状态占满工具栏下面剩下的高度 */
 .discover:has(> .page-empty) { display: flex; flex-direction: column; }
 }
+
+
+/* Krea Skills & Integrations reference layout.
+   Scoped to this catalog screen: do not change connection dialogs, bot settings or chat cards.
+   Layout numbers follow the supplied DOM (800px column, 42px marks, 32px controls,
+   16px row radius, 150ms moving tab pill and a 2-column responsive grid). */
+@layer app {
+  .apps[data-screen="apps"] {
+    --discover-w: 800px;
+    --page-px: max(16px, calc((100% - 800px) / 2));
+    display: flex;
+    flex-direction: column;
+    align-content: initial;
+    gap: 24px;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    padding: 64px var(--page-px) 96px;
+  }
+  .apps[data-screen="apps"] > .apps-krea-header {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin: 0;
+    padding: 0 10px;
+    -webkit-app-region: drag;
+  }
+  .apps[data-screen="apps"] .apps-krea-header > * { -webkit-app-region: no-drag; }
+  .apps-krea-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .apps-krea-heading-copy { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
+  .apps[data-screen="apps"] .apps-krea-heading-copy h1 {
+    margin: 0;
+    font-size: 30px;
+    line-height: 36px;
+    font-weight: 500;
+    letter-spacing: -.025em;
+    color: var(--fg);
+    text-wrap: balance;
+  }
+  .apps[data-screen="apps"] .apps-krea-heading-copy p {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+    color: color-mix(in srgb, var(--fg) 70%, transparent);
+    text-wrap: pretty;
+  }
+  .apps[data-screen="apps"] .btn.primary.apps-krea-create {
+    --btn-h: 32px;
+    --btn-px: 12px;
+    --btn-r: 10px;
+    --btn-fs: 14px;
+    flex: none;
+    gap: 6px;
+    padding-left: 12px;
+    padding-right: 10px;
+    font-weight: 400;
+    transition: background 150ms, transform 150ms;
+  }
+  .apps[data-screen="apps"] .apps-krea-create:active:not(:disabled) { transform: scale(.98); }
+  .apps-krea-nav {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    direction: ltr;
+    width: max-content;
+    max-width: 100%;
+    min-height: 32px;
+  }
+  .apps-krea-nav .apps-krea-pill {
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 0;
+    height: 32px;
+    border-radius: 999px;
+    background: var(--pill);
+    pointer-events: none;
+    transition: transform 150ms cubic-bezier(.33,1,.68,1), width 150ms cubic-bezier(.33,1,.68,1);
+  }
+  .apps-krea-nav a {
+    position: relative;
+    display: inline-flex;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 16px;
+    letter-spacing: -.15px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 150ms;
+  }
+  .apps-krea-nav a[aria-current="page"],
+  .apps-krea-nav a:hover { color: var(--fg); }
+  .apps-krea-nav a:focus-visible,
+  .apps-krea-search:focus-within {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--ring, color-mix(in srgb, var(--fg) 16%, transparent));
+  }
+  .apps-krea-search {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 32px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--pill);
+    transition: box-shadow 150ms;
+  }
+  .apps-krea-search > .ic {
+    position: absolute;
+    left: 10px;
+    top: 8px;
+    color: var(--muted);
+    pointer-events: none;
+    stroke-width: 2;
+  }
+  .apps-krea-search input {
+    display: block;
+    width: 100%;
+    height: 32px;
+    min-width: 0;
+    margin: 0;
+    padding: 4px 12px 4px 32px;
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+    color: var(--fg);
+    background: transparent;
+    border-radius: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .apps-krea-search input::placeholder { color: var(--muted); opacity: 1; }
+  .apps-krea-search input::-webkit-search-cancel-button { appearance: none; }
+  .apps-krea-content {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    min-width: 0;
+    container: krea-integrations / inline-size;
+  }
+  .apps-krea-content > .discover-sec,
+  .apps-krea-content > .apps-krea-filter {
+    margin: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .discover-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .discover-part {
+    margin: 0;
+    padding: 0 12px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--fg);
+  }
+  .apps-krea-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-grid > .apps-card {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+    min-width: 0;
+    padding: 10px 14px 10px 10px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    box-shadow: none;
+    transition: none;
+  }
+  .apps[data-screen="apps"] .apps-krea-grid > .apps-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    background: var(--pill);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms;
+  }
+  .apps[data-screen="apps"] .apps-krea-grid > .apps-card:hover,
+  .apps[data-screen="apps"] .apps-krea-grid > .apps-card:focus-within {
+    background: transparent;
+  }
+  .apps[data-screen="apps"] .apps-krea-grid > .apps-card:hover::before,
+  .apps[data-screen="apps"] .apps-krea-grid > .apps-card:focus-within::before { opacity: 1; }
+  .apps[data-screen="apps"] .apps-krea-grid .apps-card-main {
+    all: unset;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    gap: 12px;
+    min-width: 0;
+    min-height: 42px;
+    cursor: pointer;
+  }
+  .apps[data-screen="apps"] .apps-krea-grid .apps-card-main:disabled { cursor: default; }
+  .apps[data-screen="apps"] .apps-krea-grid .apps-card-main:focus-visible,
+  .apps[data-screen="apps"] .apps-krea-grid .apps-card-action:focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+  .apps[data-screen="apps"] .apps-krea-grid .apps-mark {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    padding: 0;
+    border: .5px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    font-size: 18px;
+  }
+  .apps[data-screen="apps"] .apps-krea-grid .apps-mark.branded { padding: 9px; }
+  .apps[data-screen="apps"] .apps-krea-grid .apps-mark.branded img {
+    display: block;
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+  .apps-krea-grid .apps-card-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+  }
+  .apps[data-screen="apps"] .apps-krea-grid .apps-card-name {
+    display: block;
+    max-width: 100%;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    color: var(--fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .apps[data-screen="apps"] .apps-krea-grid .apps-card-desc {
+    display: block;
+    max-width: 100%;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 14px;
+    color: color-mix(in srgb, var(--fg) 50%, transparent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-line-clamp: unset;
+  }
+  .apps-krea-grid .apps-card-action {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 50%;
+    color: var(--fg);
+    background: transparent;
+    cursor: pointer;
+  }
+  .apps-krea-grid .apps-card-action:hover:not(:disabled) { background: var(--pill-hover); }
+  .apps-krea-grid .apps-card-action:disabled { opacity: .45; cursor: default; }
+  .apps-krea-grid .apps-card-status {
+    position: absolute;
+    right: 43px;
+    bottom: 0;
+    max-width: calc(100% - 100px);
+    overflow: hidden;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .apps-krea-grid .apps-card-status .apps-state { font-size: 11px; line-height: 12px; }
+  .apps-krea-grid .apps-card-skeleton .apps-card-info { gap: 8px; }
+  .apps-krea-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .apps[data-screen="apps"] .apps-krea-content .skill-panel {
+    --section-gap: 40px;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-grid {
+    gap: 8px;
+  }
+  @container krea-integrations (max-width: 511px) {
+    .apps-krea-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .apps[data-screen="apps"] { padding-top: 64px; }
+    .apps-krea-heading { flex-direction: column; gap: 16px; }
+    .apps[data-screen="apps"] .apps-krea-create { width: 100%; }
+    .apps-krea-search input { font-size: 16px; }
+    .apps-krea-grid .apps-card-status { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .apps-krea-nav .apps-krea-pill, .apps-krea-grid > .apps-card::before { transition: none; }
+  }
+}
