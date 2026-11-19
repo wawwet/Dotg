@@ -286,3 +286,56 @@ textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px;
 .skill-source-line { overflow-wrap: anywhere; }
 .settings .sheet .skill-source { margin-top: var(--space-1); }
 }
+
+
+/* Deterministic colorful artwork for skill covers in the catalog and dialog.
+   The author avatar component remains separate and unchanged. */
+@layer app {
+  .skill-cover {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    width: var(--skill-avatar, 42px);
+    height: var(--skill-avatar, 42px);
+    border-radius: 10px;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--cover-a) 0%, var(--cover-b) 55%, var(--cover-c) 100%);
+    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14);
+  }
+  .skill-cover::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: -22%;
+    background:
+      radial-gradient(ellipse at 35% 22%, var(--cover-glow), transparent 53%),
+      radial-gradient(ellipse at 88% 80%, var(--cover-shadow), transparent 58%);
+    opacity: .54;
+    filter: blur(9px);
+  }
+  .skill-cover svg {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: saturate(1.15) contrast(1.08);
+  }
+  .skill-cover::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, .29), transparent 38%, rgba(0, 0, 0, .07)),
+      radial-gradient(ellipse at 73% 17%, rgba(255, 255, 255, .22), transparent 35%);
+    pointer-events: none;
+  }
+  .skill-row-avatar .skill-cover { width: 100%; height: 100%; border-radius: inherit; }
+  .skill-detail-head > .skill-cover { --skill-avatar: 48px; }
+  @media (max-width: 560px) {
+    .skill-detail-head > .skill-cover { --skill-avatar: 42px; }
+  }
+}
