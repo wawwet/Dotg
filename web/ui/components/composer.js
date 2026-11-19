@@ -139,6 +139,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     setMenu(null);
     const r = insertPhrase(text, ta.current, p.text, { start: p.start, end: p.end });
     setText(r.text);
+    if (p.reference) onSelectReference?.(p.reference);
     setSlashOff(true);
     requestAnimationFrame(() => autoGrow(ta.current));
     focusRange(ta.current, r.start, r.end);

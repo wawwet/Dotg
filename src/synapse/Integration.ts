@@ -183,7 +183,7 @@ export class DotgSynapse {
       ...(bot.app?.skills ?? []),
       ...this.userSkills.list(botId).filter(s => s.enabled).map(s => s.name),
     ]);
-    for (const name of [...skills].sort().slice(0, 40)) if (token.test(name)) {
+    for (const name of [...skills].sort().slice(0, 40)) if (token.test(name) && token.test(botId + ":" + name)) {
       const unit = this.ensure(botId, { owner: "skills", entityId: botId + ":" + name, kind: "skill" }, name);
       this.relate(botId, actorUnit, unit, "has-skill");
       items.push({ unitId: unit, label: "@" + name, owner: "skills", kind: "skill" });
