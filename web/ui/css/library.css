@@ -72,9 +72,28 @@
   .lib-shell-search-input { width: 288px; }
   .lib-shell-breadcrumb-list { gap: 10px; }
 }
-@media (max-width: 480px) {
+/* The existing SideRail floats over the top band when the sidebar is closed.
+   Reserve its actual width on Files instead of letting its toggle cover the title. */
+.app.side-off .library-page .lib-shell-header {
+  padding-inline-start: max(24px, calc(var(--rail-l) + var(--rail-w) - var(--pane-gap) + 12px));
+}
+.lib-shell-breadcrumb-page { display: block; }
+.lib-shell-search:not(.is-open) .lib-shell-search-input {
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
   .lib-shell-header { gap: 12px; }
-  .lib-shell-search.is-open { width: min(224px, calc(100vw - 170px)); }
+  /* On narrow screens, expanding search temporarily uses the title's width. */
+  .lib-shell-header.is-search-open .lib-shell-breadcrumb { display: none; }
+  .lib-shell-search.is-open {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 224px;
+  }
+  .lib-shell-search.is-open .lib-shell-search-input { width: 100%; }
+  .lib-shell-header.is-search-open .lib-shell-search { margin-inline-start: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lib-shell-search, .lib-shell-search-icon { transition: none; }

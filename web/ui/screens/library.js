@@ -199,7 +199,7 @@ export function LibraryScreen({ bots = [] }) {
     if (search) { setSearch(""); setOffset(0); }
   };
   return h("section", { class: "library-page", "aria-label": "File library" },
-    h("div", { class: "lib-shell-header shell-header-row" },
+    h("div", { class: "lib-shell-header shell-header-row" + (searchOpen ? " is-search-open" : "") },
       h("nav", { "data-slot": "breadcrumb", class: "lib-shell-breadcrumb", "aria-label": "breadcrumb" },
         h("ol", { "data-slot": "breadcrumb-list", class: "lib-shell-breadcrumb-list" },
           h("li", { "data-slot": "breadcrumb-item", class: "lib-shell-breadcrumb-item" },
@@ -235,6 +235,7 @@ export function LibraryScreen({ bots = [] }) {
           "data-slot": "input", class: "lib-shell-search-input",
           placeholder: "Search in Agent context", "aria-label": "Search assets",
           value: search, tabIndex: searchOpen ? 0 : -1,
+          "aria-hidden": searchOpen ? undefined : "true",
           onInput: e => filter(setSearch, e.currentTarget.value),
           onKeyDown: e => { if (e.key === "Escape") { e.preventDefault(); closeSearch(); } },
         }),
