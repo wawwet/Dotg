@@ -1,12 +1,12 @@
 // 「应用与技能」页（头像菜单 › 应用与技能）：「应用」标签把常用应用连上，机器人就能替你读写其中的内容；
 // 「技能」标签是技能库（components/skill-library.js），只展示和导航，安装在对话里完成。
-// 推荐应用是内置的 10 个连接器（按界面语言置顶），我的 MCP 是自己添加的自定义连接器；每个应用只有一张卡片，账号都归在它下面。
+// 集成目录还展示参考设计的品牌标志：仅内置连接器能实际连接，其余仅供识别、不可发起假授权。已有 10 个原生连接器、自定义 MCP 和技能流程保持原样。
 // 页面和发现页同一种结构：占满主区、内容列居中、顶上一条通栏的拖动区。连接、管理、自定义连接器都是弹窗（components/app-dialogs.js）。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Button, Icon, Seg, Skeleton, Spinner } from "../components/ui.js";
 import { SkillsPanel } from "../components/skill-library.js";
 import { loadLibrary, libraryNow, matchesSkill } from "../lib/skill-library.js";
-import { AppMark } from "../components/app-mark.js";
+import { IntegrationMark } from "../components/integration-mark.js";
 import { ATTENTION, appsStore, builtinMethod, builtinName, loadApps, matchesApp, methodLabel, openConnect, openCustom, openManage, orderCatalog, stateText, stateTone } from "../lib/apps.js";
 import { useStore } from "../lib/store.js";
 import { has, t, useLang } from "../lib/i18n.js";
@@ -22,17 +22,17 @@ function CardState({ view }) {
 }
 
 /** Krea-style compact rows keep the existing Dotg connection and management actions. */
-function BuiltinCard({ entry, view, lang }) {
+function BuiltinCard({ entry, view, lang, reference }) {
   const name = builtinName(entry, lang);
   const linked = !!(view && view.accounts.length > 0);
   const open = () => (linked ? openManage(entry.id) : openConnect(entry.id));
   const action = t(linked ? "apps.card.manage" : "apps.card.connect");
   return html`<div class="apps-card" role="group" aria-label=${name}>
     <button type="button" class="apps-card-main" disabled=${frontendOnly} onClick=${open} aria-label=${action + " " + name}>
-      <${AppMark} app=${entry.id} name=${name} />
+      <${IntegrationMark} app=${entry.id} name=${name} />
       <span class="apps-card-info">
         <span class="apps-card-name">${name}</span>
-        <span class="apps-card-desc">${has(`apps.catalog.${entry.id}.desc`) ? t(`apps.catalog.${entry.id}.desc`) : methodLabel(builtinMethod(entry))}</span>
+        <span class="apps-card-desc">${reference?.description || (has(`apps.catalog.${entry.id}.desc`) ? t(`apps.catalog.${entry.id}.desc`) : methodLabel(builtinMethod(entry)))}</span>
       </span>
     </button>
     <button type="button" class="apps-card-action" disabled=${frontendOnly} onClick=${open} title=${action + " " + name} aria-label=${action + " " + name}>
@@ -47,7 +47,7 @@ function CustomCard({ view }) {
   const open = () => openManage(view.key);
   return html`<div class="apps-card" role="group" aria-label=${view.name}>
     <button type="button" class="apps-card-main" disabled=${frontendOnly} onClick=${open} aria-label=${t("apps.card.manage") + " " + view.name}>
-      <${AppMark} name=${view.name} />
+      <${IntegrationMark} name=${view.name} />
       <span class="apps-card-info">
         <span class="apps-card-name">${view.name}</span>
         <span class="apps-card-desc">${t(c.transport === "stdio" ? "apps.custom.type.local" : "apps.custom.type.remote")} · ${methodLabel(view.accounts[0]?.method || "none")}</span>
@@ -62,14 +62,171 @@ function Skeletons() {
   return html`<div class="apps-krea-grid">${[0, 1, 2, 3, 4, 5].map((i) => html`<div key=${i} class="apps-card apps-card-skeleton"><${Skeleton} w="42px" h="42px" /><span class="apps-card-info"><${Skeleton} w="45%" /><${Skeleton} w="82%" /></span></div>`)}</div>`;
 }
 
-/** Categories follow the visual grouping of the supplied reference; only existing, functional Dotg connectors appear. */
+/** Visual grouping from the supplied DOM. Missing backend connectors remain display-only. */
 const INTEGRATION_SECTIONS = [
-  { title: "Productivity", ids: ["notion", "linear", "tencent-docs", "yuque"] },
-  { title: "Communication", ids: ["feishu", "dingtalk"] },
-  { title: "Files & storage", ids: [] },
-  { title: "Marketing & social", ids: ["canva"] },
-  { title: "Developer", ids: ["github", "atlassian"] },
+  {
+    "title": "Productivity",
+    "rows": [
+      {
+        "id": "krea",
+        "name": "KREA",
+        "description": "Control how the agent uses built-in tools"
+      },
+      {
+        "id": "linear",
+        "name": "Linear",
+        "description": "Search, create, and update issues, projects, and comments in Linear."
+      },
+      {
+        "id": "notion",
+        "name": "Notion",
+        "description": "Search and read pages and databases in your Notion workspace."
+      },
+      {
+        "id": "airtable",
+        "name": "Airtable",
+        "description": "Search, read, and update records, tables, and bases in Airtable, and read record comments."
+      },
+      {
+        "id": "google-docs",
+        "name": "Google Docs",
+        "description": "Create, read, and edit documents in Google Docs."
+      },
+      {
+        "id": "google-sheets",
+        "name": "Google Sheets",
+        "description": "Read, write, and update spreadsheets in Google Sheets."
+      }
+    ]
+  },
+  {
+    "title": "Communication",
+    "rows": [
+      {
+        "id": "slack",
+        "name": "Slack",
+        "description": "Search messages, read channels, threads, and DMs, and send messages in your Slack workspace."
+      },
+      {
+        "id": "gmail",
+        "name": "Gmail",
+        "description": "Search, read, draft, and send email in Gmail."
+      },
+      {
+        "id": "whatsapp",
+        "name": "WhatsApp Business",
+        "description": "Send messages and manage conversations through the WhatsApp Business Platform."
+      },
+      {
+        "id": "manychat",
+        "name": "ManyChat",
+        "description": "Send messages to ManyChat subscribers, tag them, and read their custom fields across your chat channels."
+      }
+    ]
+  },
+  {
+    "title": "Files & storage",
+    "rows": [
+      {
+        "id": "google-drive",
+        "name": "Google Drive",
+        "description": "Search, read, and create files and folders in Google Drive."
+      },
+      {
+        "id": "dropbox",
+        "name": "Dropbox",
+        "description": "Search, read, upload, and organize files in Dropbox."
+      },
+      {
+        "id": "onedrive",
+        "name": "Microsoft OneDrive",
+        "description": "Search, read, upload, and manage files in Microsoft OneDrive."
+      },
+      {
+        "id": "box",
+        "name": "Box",
+        "description": "Search, read, upload, and share files and folders in Box."
+      },
+      {
+        "id": "frameio",
+        "name": "Frame.io",
+        "description": "Search assets, and create assets, projects, and comments in Frame.io."
+      }
+    ]
+  },
+  {
+    "title": "Marketing & social",
+    "rows": [
+      {
+        "id": "pinterest",
+        "name": "Pinterest",
+        "description": "Manage Pinterest ad campaigns, ad groups, ads, catalogs, boards, and pins, and pull performance reporting."
+      },
+      {
+        "id": "arena",
+        "name": "Are.na",
+        "description": "Browse and manage Are.na channels and blocks, search public content, and organize research."
+      },
+      {
+        "id": "meta",
+        "name": "Meta Ads",
+        "description": "Create and manage Meta (Facebook & Instagram) ad campaigns, ad sets, ads, creatives, audiences, and performance insights."
+      },
+      {
+        "id": "youtube",
+        "name": "YouTube",
+        "description": "Search videos, manage playlists, and upload to your YouTube channel."
+      },
+      {
+        "id": "tiktok",
+        "name": "TikTok Ads",
+        "description": "Create and manage TikTok ad campaigns, ad groups, and ads, and pull performance reporting."
+      }
+    ]
+  },
+  {
+    "title": "Developer",
+    "rows": [
+      {
+        "id": "webflow",
+        "name": "Webflow",
+        "description": "Update designs, components, styles, pages, assets, and CMS content in Webflow."
+      },
+      {
+        "id": "github",
+        "name": "GitHub",
+        "description": "Search, read, and manage issues, pull requests, and repositories on GitHub."
+      },
+      {
+        "id": "supabase",
+        "name": "Supabase",
+        "description": "Query and manage data in your Supabase project."
+      },
+      {
+        "id": "figma",
+        "name": "Figma",
+        "description": "Read Figma files, nodes, components, styles, and variables, export images, and manage comments."
+      }
+    ]
+  }
 ];
+const REF_IDS = new Set(INTEGRATION_SECTIONS.flatMap((section) => section.rows.map((item) => item.id)));
+const matchesReference = (item, query) => !query.trim() || (item.name + " " + item.description).toLowerCase().includes(query.trim().toLowerCase());
+
+/** Reference-only entries never pretend to have an OAuth/MCP connector. */
+function ReferenceCard({ item }) {
+  const info = "No built-in connector is configured for this integration";
+  return html`<div class="apps-card apps-reference-only" role="group" aria-label=${item.name + ". " + info}>
+    <button type="button" class="apps-card-main" disabled title=${info} aria-label=${item.name + ". " + info}>
+      <${IntegrationMark} app=${item.id} name=${item.name} />
+      <span class="apps-card-info">
+        <span class="apps-card-name">${item.name}</span>
+        <span class="apps-card-desc">${item.description}</span>
+      </span>
+    </button>
+    ${item.id !== "krea" && html`<button type="button" class="apps-card-action" disabled title=${info} aria-label=${info}><${Icon} name="plus" size="md" /></button>`}
+  </div>`;
+}
 
 const filterPill = (on, label, n, onClick) => html`<button type="button" role="radio" aria-checked=${on} class=${`skill-pill${on ? " on" : ""}`} onClick=${onClick}>${label}<span class="skill-pill-n">${n}</span></button>`;
 
@@ -214,7 +371,8 @@ export function AppsScreen({ initialTab = "all" }) {
   const customOnly = tab === "plugins";
   const shownBuiltin = customOnly ? [] : connectedOnly ? hitBuiltin.filter(linked) : hitBuiltin;
   const shownCustom = connectedOnly && !customOnly ? hitCustom.filter((v) => v.enabled) : hitCustom;
-  const allCount = hitBuiltin.length + hitCustom.length;
+  const referenceMatches = INTEGRATION_SECTIONS.flatMap((group) => group.rows).filter((item) => !builtin.some((e) => e.id === item.id) && matchesReference(item, q));
+  const allCount = hitBuiltin.length + hitCustom.length + referenceMatches.length;
   const connectedCount = hitBuiltin.filter(linked).length + hitCustom.filter((v) => v.enabled).length;
   const searching = !!q.trim();
   const skillHits = lib ? lib.skills.filter((x) => matchesSkill(x, q, lib)).length : 0;
@@ -227,11 +385,17 @@ export function AppsScreen({ initialTab = "all" }) {
     else if (skillHits > allCount && tab !== "skills") show("skills");
   }, [q, allCount, skillHits, s.loaded, !!lib]);
   const full = s.customCount >= s.maxCustom;
-  const nothing = !shownBuiltin.length && !shownCustom.length;
+  const nothing = !shownBuiltin.length && !shownCustom.length && (connectedOnly || !referenceMatches.length);
   const bothEmpty = tab !== "plugins" && searching && !allCount && !skillHits && !!lib;
-  const grouped = INTEGRATION_SECTIONS.map((group) => ({ ...group, items: group.ids.map((id) => shownBuiltin.find((e) => e.id === id)).filter(Boolean) })).filter((group) => group.items.length > 0);
-  const listed = new Set(INTEGRATION_SECTIONS.flatMap((group) => group.ids));
-  const other = shownBuiltin.filter((e) => !listed.has(e.id));
+  const grouped = INTEGRATION_SECTIONS.map((group) => ({
+    ...group,
+    items: group.rows.map((reference) => ({
+      reference,
+      native: shownBuiltin.find((entry) => entry.id === reference.id),
+      known: builtin.some((entry) => entry.id === reference.id),
+    })).filter(({ reference, native, known }) => native || (!connectedOnly && !known && matchesReference(reference, q))),
+  })).filter((group) => group.items.length > 0);
+  const other = shownBuiltin.filter((entry) => !REF_IDS.has(entry.id));
 
   return html`<section class="discover apps" data-screen="apps" ref=${scroller}>
     <header class="discover-head apps-krea-header">
@@ -276,7 +440,7 @@ export function AppsScreen({ initialTab = "all" }) {
         ${full && html`<p class="hint">${t("apps.limit", { max: s.maxCustom })}</p>`}
         ${!customOnly && grouped.map((group) => html`<section class="discover-sec" key=${group.title} aria-label=${group.title}>
           <h2 class="discover-part">${group.title}</h2>
-          <div class="apps-krea-grid">${group.items.map((e) => html`<${BuiltinCard} key=${e.id} entry=${e} view=${viewOf(e.id)} lang=${lang} />`)}</div>
+          <div class="apps-krea-grid">${group.items.map(({ reference, native }) => native ? html`<${BuiltinCard} key=${reference.id} entry=${native} reference=${reference} view=${viewOf(native.id)} lang=${lang} />` : html`<${ReferenceCard} key=${reference.id} item=${reference} />`)}</div>
         </section>`)}
         ${!customOnly && other.length > 0 && html`<section class="discover-sec" aria-label="Other">
           <h2 class="discover-part">Other</h2><div class="apps-krea-grid">${other.map((e) => html`<${BuiltinCard} key=${e.id} entry=${e} view=${viewOf(e.id)} lang=${lang} />`)}</div>

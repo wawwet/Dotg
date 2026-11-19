@@ -1,0 +1,29 @@
+{
+  "notice": "Third-party brand trademarks remain with their owners. These images identify integrations; an icon alone never enables a connector. Native availability and auth are governed by src/tools/apps/catalog.ts.",
+  "icons": {
+    "krea": "User-supplied reference DOM inline SVG",
+    "linear": "https://github.com/simple-icons/simple-icons/blob/develop/icons/linear.svg",
+    "notion": "https://github.com/simple-icons/simple-icons/blob/develop/icons/notion.svg",
+    "airtable": "https://github.com/gilbarbara/logos/blob/main/logos/airtable.svg",
+    "google-docs": "User-supplied reference DOM inline SVG",
+    "google-sheets": "User-supplied reference DOM inline SVG",
+    "slack": "https://github.com/gilbarbara/logos/blob/main/logos/slack-icon.svg",
+    "gmail": "User-supplied reference DOM inline SVG",
+    "whatsapp": "https://github.com/gilbarbara/logos/blob/main/logos/whatsapp-icon.svg",
+    "manychat": "User-supplied reference DOM inline SVG",
+    "google-drive": "https://github.com/gilbarbara/logos/blob/main/logos/google-drive.svg",
+    "dropbox": "https://github.com/simple-icons/simple-icons/blob/develop/icons/dropbox.svg",
+    "onedrive": "User-supplied reference DOM inline SVG",
+    "box": "https://github.com/simple-icons/simple-icons/blob/develop/icons/box.svg",
+    "frameio": "User-supplied reference DOM inline SVG",
+    "pinterest": "https://github.com/simple-icons/simple-icons/blob/develop/icons/pinterest.svg",
+    "arena": "User-supplied reference DOM inline SVG",
+    "meta": "https://github.com/simple-icons/simple-icons/blob/develop/icons/meta.svg",
+    "youtube": "https://github.com/simple-icons/simple-icons/blob/develop/icons/youtube.svg",
+    "tiktok": "https://github.com/simple-icons/simple-icons/blob/develop/icons/tiktok.svg (layered brand colors)",
+    "webflow": "https://github.com/simple-icons/simple-icons/blob/develop/icons/webflow.svg",
+    "github": "https://github.com/simple-icons/simple-icons/blob/develop/icons/github.svg",
+    "supabase": "https://github.com/devicons/devicon/blob/master/icons/supabase/supabase-original.svg",
+    "figma": "https://github.com/devicons/devicon/blob/master/icons/figma/figma-original.svg"
+  }
+}

@@ -449,3 +449,9 @@
     .apps-krea-nav .apps-krea-pill, .apps-krea-grid > .apps-card::before { transition: none; }
   }
 }
+
+@layer app {
+  /* Reference-only entries retain brand/icon contrast, but never claim they can connect. */
+  .apps[data-screen="apps"] .apps-reference-only .apps-card-main:disabled { opacity: 1; cursor: default; }
+  .apps[data-screen="apps"] .apps-reference-only .apps-card-action:disabled { opacity: .72; cursor: default; }
+}
