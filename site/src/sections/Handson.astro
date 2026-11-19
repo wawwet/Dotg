@@ -28,7 +28,7 @@ const chapters = [
 ---
 <section class="section" id="features" aria-labelledby="features-h2">
   <div class="container">
-    <SectionHead n={3} label={t.home.kicker.features} id="features-h2" title={t.home.features.h2} dim={t.home.features.h2dim} lead={t.home.features.lead} host="orange" />
+    <SectionHead n={3} label={t.home.kicker.features} id="features-h2" title={t.home.features.h2} dim={t.home.features.h2dim} lead={t.home.features.lead} host="soft-bloom" />
     <div class="story" data-story>
       <article class="story__ch" data-ch="0" aria-labelledby="handson-h2" style="--tint:var(--bot-orange-glow)">
         <p class="story__no"><span class="story__n mono">01</span><span class="badge badge--neutral">{h.badge}</span><span class="badge badge--warn">{h.status}</span></p>
@@ -61,7 +61,7 @@ const chapters = [
               <div class="desk__files">{Array.from({ length: 12 }, (_, i) => <span class={`desk__file f${i % 4}`}></span>)}</div>
               <span class="desk__cursor tour__cursor" data-moves="[[0,18,60],[1200,58,30],[3600,38,52],[7600,68,66],[11000,18,60]]">
                 <Icon name="pointer" size={22} />
-                <BotFace char="orange" size={40} state="working" class="desk__rider"
+                <BotFace char="soft-bloom" size={40} state="working" class="desk__rider"
                   data-states='[[0,"working"],[5600,"waiting"],[8000,"working"],[9000,"idle"]]' data-shots='[[9000,"done"]]' />
               </span>
             </div>
@@ -79,7 +79,7 @@ const chapters = [
 
         <div class="story__scene" data-scene="1" style="--tint:var(--bot-green-glow)">
           <figure class="memfile" data-loop="12000">
-            <BotFace char="green" size={64} lively class="memfile__bot"
+            <BotFace char="soft-pudding" size={64} lively class="memfile__bot"
               data-states={JSON.stringify([[0, "working"], [secretAt - 200, "idle"]])}
               data-shots={JSON.stringify([[secretAt + 700, "error"], [secretAt + 3600, "done"]])}
               data-say-at={String(secretAt + 900)} data-say={m.nope} />
