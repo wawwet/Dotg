@@ -34,7 +34,7 @@ const bad = (msg: string): never => { throw new SynapseError("invalid_graph", ms
 const plain = (x: unknown): x is Record<string, unknown> =>
   !!x && typeof x === "object" && !Array.isArray(x);
 const idOk = (x: unknown): x is string => typeof x === "string" && /^[a-zA-Z0-9_-]{1,72}$/.test(x);
-const textOk = (x: unknown, n: number) => typeof x === "string" && x.trim().length > 0 && x.length <= n;
+const textOk = (x: unknown, n: number): x is string => typeof x === "string" && x.trim().length > 0 && x.length <= n;
 
 /** Validate untrusted browser edits. Node task references are server-owned and ignored here. */
 export function validateDraft(input: unknown): WorkflowDraft {
