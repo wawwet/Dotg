@@ -672,9 +672,8 @@
   }
 }
 
-/* Krea skills catalog exterior: keep Dotg's category filters, author interactions,
-   metadata and GitHub/Copy commands intact; only reshape the list surface.
-   The existing SkillDetail drawer (web/ui/css/skills.css) is not changed. */
+/* Krea Skills catalog: shared reference tabs plus existing author interactions,
+   metadata and GitHub/Copy commands. No duplicate category pills or extra UI. */
 @layer app {
   .apps[data-screen="apps"] .apps-krea-content .skill-panel {
     --skill-avatar: 42px;
@@ -684,31 +683,6 @@
     gap: 40px;
     min-width: 0;
   }
-  .apps[data-screen="apps"] .apps-krea-content .skill-pills {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 6px;
-    min-width: 0;
-  }
-  .apps[data-screen="apps"] .apps-krea-content .skill-pill {
-    min-height: 28px;
-    padding: 0 10px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 400;
-    transition: color 150ms, background 150ms;
-  }
-  .apps[data-screen="apps"] .apps-krea-content .skill-pill.on {
-    background: var(--pill);
-    color: var(--fg);
-    font-weight: 500;
-  }
-  .apps[data-screen="apps"] .apps-krea-content .skill-pill:hover:not(.on) {
-    color: var(--fg);
-    background: var(--pill);
-  }
-
   /* Shared free-flow tabs under Skills search; layout is the same as the
      reference (wrap + justify-evenly). They stay legible in both themes. */
   .apps[data-screen="apps"] .apps-krea-content .skill-category-controls {
@@ -940,7 +914,6 @@
     .apps[data-screen="apps"] .apps-krea-content .skill-row-more { opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .apps[data-screen="apps"] .apps-krea-content .skill-pill { transition: none; }
   }
 }
 
