@@ -8,6 +8,7 @@ import type { Schedule } from "../domain/schedule.js";
 import { usedSummary, type ActivityStep, type UsedItem } from "../domain/activity.js";
 import { ChatSearch } from "./ChatSearch.js";
 import { CollabStore } from "./Collab.js";
+import { Graph } from "./Graph.js";
 
 /**
  * SQLite 存储（node:sqlite，无原生模块，Electron 下也无需 rebuild）。
@@ -700,6 +701,8 @@ export class Store {
   readonly chatSearch: ChatSearch;
   /** 机器人之间发消息：件和两人对话（collab.ts） */
   readonly collab: CollabStore;
+  /** Canonical indexed property graph (same SQLite connection). */
+  readonly graph: Graph;
 
   constructor(file: string) {
     if (file !== ":memory:") {
@@ -721,6 +724,7 @@ export class Store {
     }
     this.chatSearch = new ChatSearch(this.db, (row) => this.toMessage(row));
     this.collab = new CollabStore(this.db);
+    this.graph = new Graph(this.db);
     this.migrateComputerUseAuto();
     this.migrateAccess();
   }
