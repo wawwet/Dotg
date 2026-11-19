@@ -32,6 +32,8 @@ export function resourceNodeId(owner: string, entityId: string): string {
 export interface ReferenceOption extends SelectedReference {
   readonly kind: string;
   readonly owner: string;
+  readonly location?: string;
+  readonly display?: string;
 }
 
 export interface VerifiedInput {
@@ -95,15 +97,27 @@ export class DotgSynapse {
     const colon = id.indexOf(":");
     if (colon < 1) return undefined;
     const botId = id.slice(0, colon), encoded = id.slice(colon + 1);
-    const slash = encoded.indexOf(":");
-    if (!this.store.getBot(botId) || slash < 1) return undefined;
-    const dir = encoded.slice(0, slash), name = encoded.slice(slash + 1);
-    const rel = dir + "/" + name;
-    if (!MEDIA_DIRS.includes(dir as typeof MEDIA_DIRS[number]) || !fileName.test(name)) return undefined;
+    if (!this.store.getBot(botId)) return undefined;
+    let rel: string;
+    if (/^f:[a-f0-9]{40}$/.test(encoded)) {
+      rel = this.store.getKV("synapse:file:" + id) ?? "";
+    } else {
+      const index = encoded.indexOf(":");
+      if (index < 1) return undefined;
+      const dir = encoded.slice(0, index), name = encoded.slice(index + 1);
+      if (!MEDIA_DIRS.includes(dir as typeof MEDIA_DIRS[number]) || !fileName.test(name)) return undefined;
+      rel = dir + "/" + name;
+    }
+    // Only known workspace media/ and inbox/ files, never arbitrary dataDir paths.
+    if (!/^(?:media|inbox|inbox\/uploads)\/[^/\\]+$/.test(rel) ||
+        rel.includes("\0") || path.basename(rel) === "." || path.basename(rel) === "..") return undefined;
     try {
       const root = fs.realpathSync(this.workspace(botId));
-      const full = fs.realpathSync(path.join(root, dir, name));
+      const input = path.join(root, rel);
+      if (fs.lstatSync(input).isSymbolicLink()) return undefined;
+      const full = fs.realpathSync(input);
       if (!full.startsWith(root + path.sep) || !fs.statSync(full).isFile()) return undefined;
+      const name = path.basename(rel);
       return { botId, location: rel, kind: /\.(?:mp4|mov|webm)$/i.test(name) ? "video" : /\.(?:png|jpe?g|gif|webp|avif)$/i.test(name) ? "image" : "file" };
     } catch { return undefined; }
   }
@@ -184,9 +198,34 @@ export class DotgSynapse {
         if (file && token.test(id)) {
           const unit = this.ensure(botId, { owner: "files", entityId: id, kind: file.kind }, name);
           this.relate(botId, actorUnit, unit, "has-file");
-          items.push({ unitId: unit, label: "@" + name, owner: "files", kind: file.kind });
+          items.push({ unitId: unit, label: "@" + name, owner: "files", kind: file.kind, location: file.location });
         }
       }
+    }
+    // The existing Composer uploads to inbox/uploads; use a durable opaque ID
+    // for long or Unicode filenames rather than weakening Meta's token contract.
+    let uploads: string[] = [];
+    try {
+      uploads = fs.readdirSync(path.join(this.workspace(botId), "inbox", "uploads"))
+        .filter(n => n.length > 0 && n.length <= 170 && n !== "." && n !== "..")
+        .sort().reverse().slice(0, 30);
+    } catch { /* no uploads */ }
+    for (const name of uploads) {
+      const rel = "inbox/uploads/" + name;
+      const entityId = botId + ":f:" + createHash("sha256").update(rel).digest("hex").slice(0, 40);
+      if (!token.test(entityId)) continue;
+      const locator = "synapse:file:" + entityId;
+      const previous = this.store.getKV(locator);
+      if (previous && previous !== rel) continue;
+      if (!previous) this.store.setKV(locator, rel);
+      const file = this.file(entityId);
+      if (!file) continue;
+      const display = name.replace(/^[0-9a-f]{8}-[0-9a-f-]{27}-/, "") || name;
+      const alias = token.test(display) ? display : "asset-" + entityId.slice(-12);
+      const unit = this.ensure(botId, { owner: "files", entityId, kind: file.kind }, alias);
+      this.relate(botId, actorUnit, unit, "has-file");
+      items.push({ unitId: unit, label: "@" + alias, display, owner: "files",
+        kind: file.kind, location: file.location });
     }
     const taskRows = this.store.db.prepare("SELECT id FROM tasks WHERE bot_id = ? ORDER BY created_at DESC LIMIT 16").all(botId) as Array<{ id: string }>;
     for (const { id } of taskRows) {
