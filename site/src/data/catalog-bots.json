@@ -2,7 +2,7 @@
   {
     "id": "company-research",
     "minAppVersion": "0.1.33",
-    "avatar": "dossier",
+    "avatar": "soft-mallow",
     "name": {
       "zh-CN": "尽调助手",
       "en": "Company Research",
@@ -111,7 +111,7 @@
   {
     "id": "ppt-master",
     "minAppVersion": "0.1.33",
-    "avatar": "slides",
+    "avatar": "soft-petal",
     "name": {
       "zh-CN": "PPT 大师",
       "en": "PPT Master",
@@ -220,7 +220,7 @@
   {
     "id": "printfilm",
     "minAppVersion": "0.1.33",
-    "avatar": "film",
+    "avatar": "soft-nova",
     "name": {
       "zh-CN": "影视创作室",
       "en": "Film Studio",
@@ -329,7 +329,7 @@
   {
     "id": "us-stock-research",
     "minAppVersion": "0.1.33",
-    "avatar": "ticker",
+    "avatar": "soft-bubble",
     "name": {
       "zh-CN": "美股研报",
       "en": "US Stock Research",
