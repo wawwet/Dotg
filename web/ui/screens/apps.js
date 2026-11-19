@@ -3,12 +3,13 @@
 // 集成目录还展示参考设计的品牌标志：仅内置连接器能实际连接，其余仅供识别、不可发起假授权。已有 10 个原生连接器、自定义 MCP 和技能流程保持原样。
 // 页面和发现页同一种结构：占满主区、内容列居中、顶上一条通栏的拖动区。连接、管理、自定义连接器都是弹窗（components/app-dialogs.js）。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Button, Icon, Seg, Skeleton, Spinner } from "../components/ui.js";
+import { html, Button, Icon, Menu, Seg, Skeleton, Spinner } from "../components/ui.js";
 import { SkillsPanel } from "../components/skill-library.js";
 import { loadLibrary, libraryNow, matchesSkill } from "../lib/skill-library.js";
 import { IntegrationMark } from "../components/integration-mark.js";
 import { ATTENTION, appsStore, builtinMethod, builtinName, loadApps, matchesApp, methodLabel, openConnect, openCustom, openManage, orderCatalog, stateText, stateTone } from "../lib/apps.js";
-import { useStore } from "../lib/store.js";
+import { toast, useStore } from "../lib/store.js";
+import { fillChat } from "../lib/usage.js";
 import { has, t, useLang } from "../lib/i18n.js";
 import { frontendOnly } from "../lib/runtime.js";
 
@@ -236,11 +237,13 @@ const filterPill = (on, label, n, onClick) => html`<button type="button" role="r
  * 搜索时两个标签的数量变成命中数，自动停在命中多的标签（一样多时不动）；用户手动切过就不再自动跳，直到清空。
  * 搜索时筛选临时回到「全部」，清空后恢复原来的标签、筛选和滚动位置。
  */
-export function AppsScreen({ initialTab = "all" }) {
+export function AppsScreen({ initialTab = "all", bot }) {
   const lang = useLang();
   const s = useStore(appsStore);
   const [tab, setTab] = useState(initialTab === "skills" ? "skills" : initialTab === "custom" ? "plugins" : "apps");
   const navRef = useRef(null);
+  const skillMenuAnchor = useRef(null);
+  const [skillMenuOpen, setSkillMenuOpen] = useState(false);
   const [navPill, setNavPill] = useState({ left: 0, width: 99 });
   const [filter, setFilter] = useState(initialTab === "connected" ? "connected" : "all");
   const [q, setQ] = useState("");
@@ -316,6 +319,7 @@ export function AppsScreen({ initialTab = "all" }) {
 
   /** 切到某个标签（记下当前标签的滚动位置）；byUser：用户点的，写进地址，搜索期间不再自动跳 */
   const show = (next, byUser = false) => {
+    setSkillMenuOpen(false);
     setTab((cur) => {
       if (cur !== next) {
         scrolls.current[cur] = scroller.current?.scrollTop ?? 0;
@@ -397,6 +401,27 @@ export function AppsScreen({ initialTab = "all" }) {
   })).filter((group) => group.items.length > 0);
   const other = shownBuiltin.filter((entry) => !REF_IDS.has(entry.id));
 
+  // Every action enters the existing per-bot skill workflow; never creates
+  // a competing skills store or pretends the static Cloudflare preview has one.
+  const skillAction = (kind) => {
+    setSkillMenuOpen(false);
+    if (frontendOnly) {
+      toast("Connect the Dotg backend to create or import skills.", "warn");
+      return;
+    }
+    if (!bot?.id) {
+      toast("Open a bot first to create or import a skill.", "warn");
+      return;
+    }
+    if (kind === "zip") {
+      location.hash = `/bot/${encodeURIComponent(bot.id)}/settings/skills`;
+    } else if (kind === "github") {
+      fillChat(bot.id, "Install this skill for me: https://github.com/");
+    } else {
+      fillChat(bot.id, "Help me create a new skill. ");
+    }
+  };
+
   return html`<section class="discover apps" data-screen="apps" ref=${scroller}>
     <header class="discover-head apps-krea-header">
       <div class="apps-krea-heading">
@@ -404,10 +429,24 @@ export function AppsScreen({ initialTab = "all" }) {
           <h1>Skills & Integrations</h1>
           <p>Automate your workflow with connected apps and custom skills.</p>
         </div>
-        <button type="button" class="btn primary apps-krea-create" disabled=${full}
+        ${tab === "skills" ? html`<div class="apps-krea-skill-create-wrap">
+          <button type="button" class="btn primary apps-krea-create apps-krea-new-skill"
+            ref=${skillMenuAnchor} aria-haspopup="menu" aria-expanded=${skillMenuOpen}
+            onClick=${() => setSkillMenuOpen((v) => !v)}
+            onKeyDown=${(e) => { if (e.key === "ArrowDown" && !skillMenuOpen) { e.preventDefault(); setSkillMenuOpen(true); } }}>
+            New skill <${Icon} name="chevDown" size="md" />
+          </button>
+          ${skillMenuOpen && html`<${Menu} anchor=${skillMenuAnchor.current} align="right"
+            width=${208} class="apps-krea-new-skill-menu" label="New skill"
+            onClose=${() => setSkillMenuOpen(false)} items=${[
+              { label: "Create new skill", icon: "skillNew", onSelect: () => skillAction("create") },
+              { label: "Import skill", icon: "skillUpload", onSelect: () => skillAction("zip") },
+              { label: "Import from GitHub", icon: "github", onSelect: () => skillAction("github") },
+            ]} />`}
+        </div>` : html`<button type="button" class="btn primary apps-krea-create" disabled=${full}
           title=${full ? t("apps.limit", { max: s.maxCustom }) : undefined} onClick=${() => openCustom()}>
           New integration <${Icon} name="plus" size="md" />
-        </button>
+        </button>`}
       </div>
       <nav class="apps-krea-nav" ref=${navRef} aria-label="Skills and Integrations">
         <span aria-hidden="true" class="apps-krea-pill" style=${{ width: navPill.width, transform: "translateX(" + navPill.left + "px)" }}></span>
