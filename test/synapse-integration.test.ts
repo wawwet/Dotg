@@ -43,7 +43,10 @@ describe("Dotg Synapse integration over canonical Meta Store", () => {
     expect(video?.kind).toBe("video");
     expect(video?.owner).toBe("files");
     expect(dotg.options("ibrim").find(x => x.label === video?.label)?.unitId).toBe(video?.unitId);
-    expect(meta.graph.db.prepare("SELECT COUNT(*) AS n FROM meta_units").get()).toEqual({ n: 2 });
+    const count = meta.graph.db.prepare("SELECT COUNT(*) AS n FROM meta_units").get() as { n: number };
+    expect(count.n).toBe(2);
+    const linkRows = meta.graph.db.prepare("SELECT relation FROM meta_links ORDER BY relation").all() as Array<{ relation: string }>;
+    expect(linkRows.map(x => x.relation)).toEqual(["has-file"]);
   });
 
   it("passes precise selected IDs to the agent and persists them with a message", () => {
@@ -76,6 +79,34 @@ describe("Dotg Synapse integration over canonical Meta Store", () => {
     expect(() => synapse.resolve({ unitId: video.unitId, label: video.label }, synapseActor("other"))).toThrow("unavailable");
     fs.unlinkSync(path.join(workspace("ibrim"), "media", "sample-video.mp4"));
     expect(() => dotg.prepare(event([{ unitId: video.unitId, label: video.label }], "Use @sample-video.mp4"))).toThrow("unavailable");
+  });
+
+  it("indexes the Composer's actual inbox/uploads assets with a verified stable locator", () => {
+    const { dotg, workspace, event, store } = fixture();
+    const uploads = path.join(workspace("ibrim"), "inbox", "uploads");
+    fs.mkdirSync(uploads, { recursive: true });
+    const name = "11111111-1111-4111-8111-111111111111-reference-image.png";
+    fs.writeFileSync(path.join(uploads, name), "uploaded");
+    const ref = dotg.options("ibrim").find(x => x.location === "inbox/uploads/" + name);
+    expect(ref?.kind).toBe("image");
+    expect(ref?.display).toBe("reference-image.png");
+    expect(ref?.label).toBe("@reference-image.png");
+    const verified = dotg.prepare(event([{ unitId: ref!.unitId, label: ref!.label }], "Use " + ref!.label));
+    expect(verified.references[0].location).toBe("workspace:inbox/uploads/" + name);
+    expect(store.getKV("synapse:file:" + verified.references[0].entityId)).toBe("inbox/uploads/" + name);
+    expect(dotg.options("ibrim").find(x => x.location === ref!.location)?.unitId).toBe(ref?.unitId);
+  });
+
+  it("records verified owner relations but not inferred skill invocations or derivations", () => {
+    const { dotg, store } = fixture();
+    dotg.options("ibrim");
+    const rows = store.db.prepare("SELECT relation FROM meta_links").all() as Array<{ relation: string }>;
+    expect(rows.map(r => r.relation)).toContain("has-file");
+    expect(rows.some(r => r.relation === "uses" || r.relation === "derived_from")).toBe(false);
+    dotg.trackSavedFile("ibrim", "media/sample-video.mp4");
+    dotg.trackSavedFile("ibrim", "media/sample-video.mp4");
+    const updated = store.db.prepare("SELECT relation FROM meta_links ORDER BY relation").all() as Array<{ relation: string }>;
+    expect(updated.map(r => r.relation)).toEqual(["created", "has-file"]);
   });
 
   it("does not invent projects or skills that are not installed", () => {
