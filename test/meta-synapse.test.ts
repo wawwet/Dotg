@@ -76,6 +76,30 @@ describe("Meta consolidation and Synapse", () => {
     store.close();
   });
 
+
+  it("resolves durable aliases only when unique and authorized", () => {
+    const { store, synapse, add } = setup();
+    add("scene1", "project:one");
+    add("image1", "project:one");
+    add("secret", "project:one");
+    synapse.alias("project:one", "scene", "scene1", actor);
+    expect(synapse.resolveAlias("project:one", "scene", guest).unitId).toBe("scene1");
+    synapse.alias("project:one", "scene", "secret", actor);
+    expect(synapse.resolveAlias("project:one", "scene", guest).unitId).toBe("scene1");
+    synapse.alias("project:one", "scene", "image1", actor);
+    expect(() => synapse.resolveAlias("project:one", "scene", guest)).toThrow("ambiguous");
+    expect(() => synapse.resolveAlias("project:one", "not-found", guest)).toThrow("unavailable");
+    store.close();
+  });
+
+  it("rejects duplicate resource identity even under a different graph Unit ID", () => {
+    const { store, synapse, add } = setup();
+    add("ibrim", "bot:one");
+    expect(() => synapse.registerResource("another-id", "bot:one",
+      { owner: "dotg", entityId: "ibrim", kind: "bot" }, actor)).toThrow();
+    store.close();
+  });
+
   it("keeps access scopes verified for both endpoints", () => {
     const { store, meta } = setup();
     meta.graph.createUnit(createUnit("a", "bot:one"), actor);
