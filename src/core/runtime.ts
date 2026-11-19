@@ -912,7 +912,7 @@ export class BotRuntime {
     });
     if (!ok) return false;
     log.info("message steered into the running turn", { bot: botId, conversationId: convId });
-    this.opts.saveUserMessage(store, convId, text, inflight);
+    saveUserMessage(this.opts.store, convId, text, t);
     t.userStored = true;
     t.steered = true;
     t.release?.();
