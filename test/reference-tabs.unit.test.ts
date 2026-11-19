@@ -11,6 +11,7 @@ const root = join(import.meta.dirname, "..", "web", "ui");
 const read = (name: string) => readFileSync(join(root, name), "utf8");
 const css = read("design/components/tabs.css");
 const motion = read("design/tokens/motion.css");
+const primitives = read("design/tokens/primitives.css");
 const component = read("components/ui.js");
 const skills = read("components/skill-library.js");
 const appsCss = read("css/apps.css");
@@ -20,19 +21,26 @@ describe("reference-style shared tabs", () => {
     expect(css).toContain(".reference-tabs {");
     expect(css).toContain("flex-wrap: wrap;");
     expect(css).toContain("justify-content: space-evenly;");
-    expect(css).toContain("padding: var(--space-2) var(--space-3);");
-    expect(css).toContain("font-size: var(--fs-2xs);");
-    expect(css).toContain("font-weight: var(--fw-medium);");
-    expect(css).toContain("border-radius: var(--r-ctl);");
-    expect(css).toContain("--reference-tab-text: var(--white);");
-    expect(css).toContain("color: color-mix(in srgb, var(--reference-tab-text) 80%, transparent);");
+    expect(css).toContain("padding: var(--reference-tab-py) var(--reference-tab-px);");
+    expect(primitives).toContain("--reference-tab-py: 8px;");
+    expect(primitives).toContain("--reference-tab-px: 12px;");
+    expect(css).toContain("font-size: var(--reference-tab-font-size);");
+    expect(primitives).toContain("--reference-tab-font-size: 12px;");
+    expect(css).toContain("font-weight: 500;");
+    expect(css).toContain("border-radius: var(--reference-tab-radius);");
+    expect(primitives).toContain("--reference-tab-radius: 9999px;");
+    expect(css).toContain("--reference-tab-text: var(--reference-tab-ink);");
+    expect(primitives).toContain("--reference-tab-ink: #ffffff;");
+    expect(css).toContain("color: var(--reference-tab-ink-hover);");
+    expect(primitives).toContain("--reference-tab-ink-hover: rgba(255, 255, 255, .8);");
   });
 
   it("keeps exact 200ms ease-out color/scale and 0.97 press without active backgrounds", () => {
     expect(motion).toContain("--dur-reference-tabs: 200ms;");
     expect(motion).toContain("--t-reference-tabs: var(--dur-reference-tabs) ease-out;");
     expect(css).toContain("transition: color var(--t-reference-tabs), scale var(--t-reference-tabs);");
-    expect(css).toContain(":active:not(:disabled) { scale: .97; }");
+    expect(css).toContain(":active:not(:disabled) { scale: var(--reference-tab-press-scale); }");
+    expect(primitives).toContain("--reference-tab-press-scale: .97;");
     expect(css).not.toContain('.reference-tabs > [role="tab"][aria-selected="true"]');
   });
 
@@ -42,7 +50,8 @@ describe("reference-style shared tabs", () => {
     expect(component).toContain('role="tablist"');
     expect(skills).toContain('<${Tabs} class="skill-category-tabs"');
     expect(skills).not.toContain('class="skill-pills"');
-    expect(appsCss).toContain("--reference-tab-text: var(--fg);");
+    expect(appsCss).not.toContain("--reference-tab-text: var(--fg);");
+    expect(appsCss).toContain("mix-blend-mode: difference;");
     expect(appsCss).not.toContain(".apps-krea-content .skill-pill");
   });
 });
