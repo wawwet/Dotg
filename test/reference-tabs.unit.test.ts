@@ -48,12 +48,15 @@ describe("standalone glass tabs", () => {
   });
 
   it("renders the actual blur behind every tab instead of a transparent track", () => {
-    expect(css).toContain("background: rgba(19, 20, 24, .66);");
+    expect(css).toContain("--st-track-surface: color-mix(in srgb, black 66%, transparent);");
+    expect(css).toContain("background: var(--st-track-surface);");
     expect(css).toContain("-webkit-backdrop-filter: blur(20px) saturate(150%);");
     expect(css).toContain("backdrop-filter: blur(20px) saturate(150%);");
     expect(css).toContain(".standalone-tabs__active {");
-    expect(css).toContain("background: rgba(255, 255, 255, .20);");
+    expect(css).toContain("--st-active-surface: color-mix(in srgb, white 20%, transparent);");
+    expect(css).toContain("background: var(--st-active-surface);");
     expect(css).toContain("backdrop-filter: blur(12px);");
+    expect(css).toContain("transition: transform var(--st-tab-time)");
   });
 
   it("shows a selected pill and keeps its moving rectangle in sync with wrapped tabs", () => {
