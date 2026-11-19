@@ -534,8 +534,6 @@
   .apps-krea-advanced-toggle .ic { transition: transform 200ms; }
   .apps-krea-advanced-toggle .ic.rotated { transform: rotate(180deg); }
   .apps-krea-advanced-content { display: flex; flex-direction: column; gap: 20px; padding-top: 20px; }
-  .apps-krea-other-config { background: none; border: 0; padding: 0; align-self: flex-start; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; cursor: pointer; }
-  .apps-krea-other-config:hover { color: var(--fg); }
   .apps-krea-dialog-footer { flex: none; display: flex; flex-direction: column; gap: 20px; }
   .apps-krea-consent { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
   .apps-krea-consent input { appearance: none; flex: 0 0 16px; width: 16px; height: 16px; margin: 2px 0 0; border: .5px solid var(--line-strong); border-radius: 4px; background: var(--surface-solid); cursor: pointer; }
@@ -570,3 +568,106 @@
 }
 
 @layer app { .apps-krea-dialog-scroll.expanded { height: 415px; flex-basis: 415px; } }
+
+/* Transport method tabs live INSIDE the original Krea-styled dialog.
+   Match its 36px/10px controls; do not change the shared Tabs primitive. */
+@layer app {
+  .apps-krea-transport-tabs {
+    --tabs-h: 36px;
+    --tabs-pad: 4px;
+    --tabs-r: 10px;
+    --tabs-px: 12px;
+    --tabs-fs: 14px;
+    width: 100%;
+    box-sizing: border-box;
+    gap: 4px;
+    background: var(--pill);
+  }
+  .apps-krea-transport-tabs > [role="tab"] {
+    flex: 1 1 0;
+    min-width: 0;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .apps-krea-transport-tabs > [role="tab"][aria-selected="true"] {
+    background: var(--surface-solid);
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .apps-krea-transport-tabs > [role="tab"]:focus-visible {
+    outline: 2px solid var(--line-strong);
+    outline-offset: -2px;
+  }
+  .apps-krea-transport-panel { flex: none; min-width: 0; }
+  .apps-krea-transport-fields { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .apps-krea-field textarea {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 72px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-solid);
+    box-shadow: 0 1px 2px rgba(0,0,0,.035);
+    color: var(--fg);
+    font-size: 14px;
+    line-height: 20px;
+    outline: none;
+    resize: vertical;
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .apps-krea-field textarea::placeholder { color: var(--placeholder); }
+  .apps-krea-field textarea:focus-visible {
+    border-color: var(--line-strong);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 12%, transparent);
+  }
+  .apps-krea-field textarea.apps-krea-json-editor {
+    min-height: 168px;
+    font-family: var(--code);
+    font-size: 12px;
+    tab-size: 2;
+  }
+  .apps-krea-env-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+    gap: 8px;
+    align-items: center;
+  }
+  .apps-krea-remove-env {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .apps-krea-remove-env:hover { color: var(--fg); background: var(--pill-hover); }
+  .apps-krea-add-env {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+  .apps-krea-add-env:hover { color: var(--fg); }
+  .apps-krea-json-select { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .apps-krea-json-select > span { font-size: 14px; font-weight: 500; color: var(--fg); }
+  .apps-krea-json-select > small { font-size: 12px; line-height: 18px; color: var(--muted); }
+  .apps-krea-json-choice { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: var(--fg); cursor: pointer; min-width: 0; }
+  .apps-krea-json-choice input { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--primary); }
+  .apps-krea-json-choice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .apps-krea-json-choice small { margin-left: 8px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 560px) {
+    .apps-krea-field textarea { font-size: 16px; }
+    .apps-krea-field textarea.apps-krea-json-editor { font-size: 12px; }
+  }
+}
