@@ -47,10 +47,10 @@ function CustomCard({ view }) {
   const open = () => openManage(view.key);
   return html`<div class="apps-card" role="group" aria-label=${view.name}>
     <button type="button" class="apps-card-main" disabled=${frontendOnly} onClick=${open} aria-label=${t("apps.card.manage") + " " + view.name}>
-      <${IntegrationMark} name=${view.name} />
+      ${view.iconDataUrl ? html`<span class="apps-mark branded" aria-hidden="true"><img src=${view.iconDataUrl} alt="" draggable="false" /></span>` : html`<${IntegrationMark} name=${view.name} />`}
       <span class="apps-card-info">
         <span class="apps-card-name">${view.name}</span>
-        <span class="apps-card-desc">${t(c.transport === "stdio" ? "apps.custom.type.local" : "apps.custom.type.remote")} · ${methodLabel(view.accounts[0]?.method || "none")}</span>
+        <span class="apps-card-desc">${view.description || (t(c.transport === "stdio" ? "apps.custom.type.local" : "apps.custom.type.remote") + " · " + methodLabel(view.accounts[0]?.method || "none"))}</span>
       </span>
     </button>
     <button type="button" class="apps-card-action" disabled=${frontendOnly} onClick=${open} title=${t("apps.card.manage")} aria-label=${t("apps.card.manage") + " " + view.name}><${Icon} name="check" size="md" /></button>
@@ -404,7 +404,7 @@ export function AppsScreen({ initialTab = "all" }) {
           <h1>Skills & Integrations</h1>
           <p>Automate your workflow with connected apps and custom skills.</p>
         </div>
-        <button type="button" class="btn primary apps-krea-create" disabled=${full || frontendOnly}
+        <button type="button" class="btn primary apps-krea-create" disabled=${full}
           title=${full ? t("apps.limit", { max: s.maxCustom }) : undefined} onClick=${() => openCustom()}>
           New integration <${Icon} name="plus" size="md" />
         </button>
@@ -452,10 +452,10 @@ export function AppsScreen({ initialTab = "all" }) {
         ${customOnly && !shownCustom.length && html`<div class="page-empty">
           <h2>${t("apps.mine")}</h2>
           <p>${searching ? t("apps.searchEmpty") : t("apps.customEmpty")}</p>
-          <${Button} disabled=${full || frontendOnly} onClick=${() => openCustom()}>${t("apps.addCustom")}<//>
+          <${Button} disabled=${full} onClick=${() => openCustom()}>${t("apps.addCustom")}<//>
         </div>`}
         ${!customOnly && nothing && searching && html`<div class="apps-empty"><p>${t("apps.searchEmpty")}</p>
-          <${Button} disabled=${full || frontendOnly} onClick=${() => openCustom()}>${t("apps.addCustom")}<//></div>`}
+          <${Button} disabled=${full} onClick=${() => openCustom()}>${t("apps.addCustom")}<//></div>`}
         ${!customOnly && nothing && !searching && connectedOnly && html`<div class="page-empty">
           <h2>${t("apps.connectedEmpty")}</h2>
           <${Button} onClick=${() => { setFilter("all"); location.hash = "/apps"; }}>${t("apps.goConnect")}<//>

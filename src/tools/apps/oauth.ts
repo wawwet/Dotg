@@ -106,9 +106,52 @@ export class OAuthManager {
   }
 
   /** 这台 MCP 服务器的授权服务器；没有授权登录时是 undefined */
-  async discover(serverUrl: string, challenge?: OAuthChallenge): Promise<Discovered | undefined> {
-    const cached = this.discovered.get(serverUrl);
+  async discover(serverUrl: string, challenge?: OAuthChallenge, authorizationServer?: string): Promise<Discovered | undefined> {
+    // A user-supplied OAuth issuer overrides MCP resource discovery. Keep the
+    // normal discovery path untouched when the issuer is not provided.
+    const cacheKey = authorizationServer ? serverUrl + "|" + authorizationServer : serverUrl;
+    const cached = this.discovered.get(cacheKey);
     if (cached && this.now() - cached.at < DISCOVERY_TTL_MS) return cached;
+    if (authorizationServer) {
+      const issuer = new URL(authorizationServer);
+      if (issuer.protocol !== "https:" || issuer.username || issuer.password) throw new OAuthFlowError("no-oauth", "Invalid authorization server.");
+      // RFC 8414 supports issuers with a path: insert /.well-known before that path.
+      const suffix = issuer.pathname.replace(/\/+$/, "");
+      const targets = [
+        issuer.origin + "/.well-known/oauth-authorization-server" + suffix,
+        issuer.origin + "/.well-known/openid-configuration" + suffix,
+      ];
+      let metadata: any;
+      for (const endpoint of targets) {
+        try {
+          const response = await this.send()(endpoint, { redirect: "error", headers: { accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+          if (!response.ok) continue;
+          const data = await response.json();
+          if (data?.authorization_endpoint && data?.token_endpoint) { metadata = data; break; }
+        } catch { /* Try the next standard metadata location. */ }
+      }
+      if (!metadata) throw new OAuthFlowError("no-oauth", "The authorization server did not provide OAuth metadata.");
+      const endpoint = (value: unknown) => {
+        if (typeof value !== "string") return "";
+        try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password ? u.toString() : ""; }
+        catch { return ""; }
+      };
+      const authorizationEndpoint = endpoint(metadata.authorization_endpoint);
+      const tokenEndpoint = endpoint(metadata.token_endpoint);
+      if (!authorizationEndpoint || !tokenEndpoint) throw new OAuthFlowError("no-oauth", "The authorization server supplied invalid endpoints.");
+      const out: Discovered = {
+        issuer: String(metadata.issuer ?? authorizationServer),
+        authorizationEndpoint,
+        tokenEndpoint,
+        ...(endpoint(metadata.registration_endpoint) ? { registrationEndpoint: endpoint(metadata.registration_endpoint) } : {}),
+        tokenAuthMethods: Array.isArray(metadata.token_endpoint_auth_methods_supported) ? metadata.token_endpoint_auth_methods_supported.map(String) : [],
+        challengeMethods: Array.isArray(metadata.code_challenge_methods_supported) ? metadata.code_challenge_methods_supported.map(String) : undefined,
+        scopesSupported: Array.isArray(metadata.scopes_supported) ? metadata.scopes_supported.map(String) : undefined,
+        at: this.now(),
+      };
+      this.discovered.set(cacheKey, out);
+      return out;
+    }
     const fetchFn = this.send() as any;
     let info: Awaited<ReturnType<typeof discoverOAuthServerInfo>> | undefined;
     try {
@@ -137,7 +180,7 @@ export class OAuthManager {
       resource: (info?.resourceMetadata as any)?.resource ? String((info!.resourceMetadata as any).resource) : undefined,
       at: this.now(),
     };
-    this.discovered.set(serverUrl, out);
+    this.discovered.set(cacheKey, out);
     return out;
   }
 
@@ -176,7 +219,7 @@ export class OAuthManager {
    */
   async start(input: { key: string; serverUrl: string; redirectUri: string; settings: OAuthSettings; clientSecret?: string; known?: OAuthClient; challenge?: OAuthChallenge }): Promise<{ state: string; url: string }> {
     this.sweep();
-    const d = await this.discover(input.serverUrl, input.challenge);
+    const d = await this.discover(input.serverUrl, input.challenge, input.settings.authorizationServer);
     if (!d) throw new OAuthFlowError("no-oauth", "This server does not offer sign-in.");
     const scope = input.settings.scopes?.length ? input.settings.scopes.join(" ") : input.challenge?.scope || d.scopesSupported?.join(" ") || undefined;
     let client: OAuthClient;
@@ -233,11 +276,11 @@ export class OAuthManager {
   }
 
   /** 续期。同一个 key 同时只做一次；失败抛 OAuthFlowError（exchange = 授权已失效，要重新授权；unavailable = 稍后再试） */
-  refresh(input: { key: string; serverUrl: string; client: OAuthClient; refreshToken: string }): Promise<OAuthTokens> {
+  refresh(input: { key: string; serverUrl: string; authorizationServer?: string; client: OAuthClient; refreshToken: string }): Promise<OAuthTokens> {
     const running = this.refreshing.get(input.key);
     if (running) return running;
     const p = (async () => {
-      const d = await this.discover(input.serverUrl);
+      const d = await this.discover(input.serverUrl, undefined, input.authorizationServer);
       if (!d) throw new OAuthFlowError("unavailable", "The authorization service could not be reached.");
       const form = new URLSearchParams({ grant_type: "refresh_token", refresh_token: input.refreshToken });
       if (d.resource) form.set("resource", d.resource);

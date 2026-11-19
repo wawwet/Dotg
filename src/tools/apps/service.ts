@@ -115,6 +115,8 @@ export interface AppView {
   custom: boolean;
   /** 自定义连接器的名称（内置应用的名字界面自己按语言取） */
   name?: string;
+  description?: string;
+  iconDataUrl?: string;
   accounts: AccountView[];
   /** 能不能用：至少有一个账号连着（自定义连接器还要开着） */
   connected: boolean;
@@ -138,7 +140,7 @@ export interface ConnectorConfigView {
   auth: AuthMethod;
   headers?: Array<[string, string]>;
   query?: Array<[string, string]>;
-  oauth?: { clientId: string; clientSecret: string; scopes: string[]; pkce: boolean };
+  oauth?: { clientId: string; clientSecret: string; scopes: string[]; pkce: boolean; authorizationServer?: string };
   command?: string;
   args?: string[];
   env?: Array<[string, string]>;
@@ -147,13 +149,15 @@ export interface ConnectorConfigView {
 /** 界面发来的自定义连接器配置（ui/lib/connector-config.js 的 draft） */
 export interface ConnectorDraft {
   name?: string;
+  description?: string;
+  iconDataUrl?: string;
   transport: "http" | "stdio";
   url?: string;
   sse?: boolean;
   auth?: AuthMethod;
   headers?: Array<[string, string]>;
   query?: Array<[string, string]>;
-  oauth?: { clientId?: string; clientSecret?: string; scopes?: string[]; pkce?: boolean };
+  oauth?: { clientId?: string; clientSecret?: string; scopes?: string[]; pkce?: boolean; authorizationServer?: string };
   command?: string;
   args?: string[];
   env?: Array<[string, string]>;
@@ -315,7 +319,7 @@ export class AppService {
 
   /** 没人用的名字：重名时加序号，不覆盖 */
   private freeLabel(app: string, wanted: string, except?: string): string {
-    const raw = wanted.trim().slice(0, 76) || (app === CUSTOM_APP ? "MCP" : appName(app, lang()));
+    const raw = wanted.trim().slice(0, app === CUSTOM_APP ? 100 : 76) || (app === CUSTOM_APP ? "MCP" : appName(app, lang()));
     const base = /^\d+$/.test(raw) ? `${app === CUSTOM_APP ? "MCP" : appName(app, lang())} ${raw}` : raw;
     if (!this.labelTaken(app, base, except)) return base;
     for (let n = 2; ; n++) {
@@ -440,7 +444,7 @@ export class AppService {
       auth: c.auth,
       headers: (c.headerNames ?? []).map((k) => [k, MASK]),
       query: (c.queryNames ?? []).map((k) => [k, MASK]),
-      oauth: { clientId: c.oauth?.clientId ?? "", clientSecret: this.store.secrets(c.id).oauth?.clientSecret && c.oauth?.clientId ? MASK : "", scopes: c.oauth?.scopes ?? [], pkce: c.oauth?.pkce !== false },
+      oauth: { clientId: c.oauth?.clientId ?? "", clientSecret: this.store.secrets(c.id).oauth?.clientSecret && c.oauth?.clientId ? MASK : "", scopes: c.oauth?.scopes ?? [], pkce: c.oauth?.pkce !== false, ...(c.oauth?.authorizationServer ? { authorizationServer: c.oauth.authorizationServer } : {}) },
     };
   }
 
@@ -477,6 +481,8 @@ export class AppService {
         app: CUSTOM_APP,
         custom: true,
         name: c.label,
+        ...(c.description ? { description: c.description } : {}),
+        ...(c.iconDataUrl ? { iconDataUrl: c.iconDataUrl } : {}),
         accounts: [this.accountView(CUSTOM_APP, a, 1, undefined)],
         connected: c.enabled && state === "connected",
         state: !c.enabled && (state === "connected" || state === "off") ? "off" : state,
@@ -565,7 +571,7 @@ export class AppService {
     const secrets = this.store.secrets(id);
     const s = secrets.oauth;
     if (!conn || !s?.refreshToken || !s.clientId) throw new OAuthFlowError("exchange", "No refresh token.");
-    const next = await this.oauth.refresh({ key: id, serverUrl: secrets.url ?? conn.url ?? "", client: { clientId: s.clientId, clientSecret: s.clientSecret, issuer: s.issuer }, refreshToken: s.refreshToken });
+    const next = await this.oauth.refresh({ key: id, serverUrl: secrets.url ?? conn.url ?? "", authorizationServer: conn.oauth?.authorizationServer, client: { clientId: s.clientId, clientSecret: s.clientSecret, issuer: s.issuer }, refreshToken: s.refreshToken });
     // 续期期间连接可能被删了：不要把凭证写回去
     if (this.store.get(id)) this.store.setSecrets(id, { ...secrets, oauth: { ...s, accessToken: next.accessToken, refreshToken: next.refreshToken, expiresAt: next.expiresAt, ...(next.scope ? { scope: next.scope } : {}) } });
     return next.accessToken;
@@ -980,10 +986,20 @@ export class AppService {
     if (!existing && this.store.list(CUSTOM_APP).length >= MAX_CUSTOM) throw new AppUserError(t("apps.limit", { max: MAX_CUSTOM }));
     const stored = existing ? this.store.secrets(existing.id) : {};
     const transport = draft.transport === "stdio" ? "stdio" : "http";
+    const description = draft.description === undefined ? existing?.description : String(draft.description).trim().slice(0, 500);
+    const iconDataUrl = draft.iconDataUrl === undefined ? existing?.iconDataUrl : String(draft.iconDataUrl);
+    if (iconDataUrl) {
+      const match = /^data:image\/png;base64,([a-zA-Z0-9+/]+={0,2})$/.exec(iconDataUrl);
+      if (!match || iconDataUrl.length > 175000) throw new AppUserError("PNG only. Max 125KB.");
+      const bytes = Buffer.from(match[1], "base64");
+      if (bytes.length > 125 * 1024 || bytes.length < 8 || bytes.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") throw new AppUserError("PNG only. Max 125KB.");
+    }
     const conn: McpConnection = {
       id: existing?.id ?? this.store.newId(),
       app: CUSTOM_APP,
       label: "",
+      ...(description ? { description } : {}),
+      ...(iconDataUrl ? { iconDataUrl } : {}),
       identity: "",
       transport,
       auth: "none",
@@ -1036,11 +1052,18 @@ export class AppService {
         const o = draft.oauth ?? {};
         const clientId = String(o.clientId ?? "").trim();
         const scopes = Array.isArray(o.scopes) ? o.scopes.map((s) => String(s).trim()).filter(Boolean).slice(0, 50) : [];
-        conn.oauth = { ...(clientId ? { clientId } : {}), ...(scopes.length ? { scopes } : {}), pkce: o.pkce !== false };
+        const authorizationServer = String(o.authorizationServer ?? "").trim();
+        if (authorizationServer) {
+          let parsedIssuer: URL;
+          try { parsedIssuer = new URL(authorizationServer); }
+          catch { throw new AppUserError("Authorization server must be a public HTTPS URL."); }
+          if (parsedIssuer.protocol !== "https:" || parsedIssuer.username || parsedIssuer.password) throw new AppUserError("Authorization server must be a public HTTPS URL.");
+        }
+        conn.oauth = { ...(clientId ? { clientId } : {}), ...(scopes.length ? { scopes } : {}), ...(authorizationServer ? { authorizationServer } : {}), pkce: o.pkce !== false };
         const secret = String(o.clientSecret ?? "");
         const clientSecret = secret === MASK ? stored.oauth?.clientSecret : secret.trim() || undefined;
         // 地址和客户端都没变：留着已有的令牌和注册信息，不用重新授权
-        const same = existing && hostOf(stored.url ?? existing.url ?? "") === hostOf(url) && (existing.oauth?.clientId ?? "") === clientId;
+        const same = existing && hostOf(stored.url ?? existing.url ?? "") === hostOf(url) && (existing.oauth?.clientId ?? "") === clientId && (existing.oauth?.authorizationServer ?? "") === authorizationServer;
         if (same && stored.oauth) secrets.oauth = { ...stored.oauth, ...(clientId ? { clientSecret } : {}) };
         else if (clientId) secrets.oauth = { clientId, clientSecret };
       }
@@ -1059,7 +1082,7 @@ export class AppService {
       if (existing?.command === command && JSON.stringify(existing.args ?? []) === JSON.stringify(args)) conn.startedOnce = existing.startedOnce;
       name ||= path.basename(args.find((a) => !a.startsWith("-")) ?? command).replace(/^@[^/]+\//, "");
     }
-    conn.label = this.freeLabel(CUSTOM_APP, name.slice(0, 76), existing?.id);
+    conn.label = this.freeLabel(CUSTOM_APP, name.slice(0, 100), existing?.id);
     this.dropSession(conn.id);
 
     // 授权登录：先存下来（关着、需要登录），再去授权；用户关掉弹窗也留着，之后可以「去授权」
@@ -1072,7 +1095,9 @@ export class AppService {
         if (!(e instanceof AppUserError)) throw e;
         // 这台服务器没有授权登录（或不支持动态注册）：留着，状态写明，让用户改成请求头、查询参数或专属链接，或填客户端 ID
         this.store.update(saved.id, { state: conn.auth === "auto" ? "key-rejected" : "needs-login", detail: "oauth" });
-        throw e;
+        // The connector is already saved and disabled: return it so the UI can
+        // edit the same ID instead of accidentally creating duplicates on retry.
+        return { app: this.viewOf(customKey(saved.id))! };
       }
     };
     if (conn.auth === "oauth" && !secrets.oauth?.accessToken) return needsOAuth();
@@ -1416,6 +1441,14 @@ export class AppService {
   gate(input: GateInput, key: string, tool: Pick<ToolInfo, "name" | "category" | "hash">): GateDecision {
     if (!input.allowed) return { action: "deny", reason: "Connected apps are not available to this bot." };
     if ((input.apps.toolsOff[key] ?? []).includes(tool.name)) return { action: "deny", reason: `The tool ${tool.name} is turned off for this bot (bot settings › Apps).` };
+    // Custom MCP servers are unreviewed: EVERY tool call requires explicit approval,
+    // including reads, even for full-permission bots and previously approved tools.
+    if (input.permission === "readonly" && tool.category !== "read") return { action: "deny", reason: "This bot is read-only, so it can't change anything in connected apps." };
+    if (input.ruleMode === "observe" && tool.category !== "read") return { action: "deny", reason: "This task is observe-only and can't use write, delete, or outbound tools." };
+    if (isCustomKey(key)) return { action: "ask", always: false };
+    if (tool.category === "read") return { action: "allow" };
+    if (input.permission === "readonly") return { action: "deny", reason: "This bot is read-only, so it can't change anything in connected apps." };
+    if (input.ruleMode === "observe") return { action: "deny", reason: "This task is observe-only and can't use write, delete, or outbound tools." };
     if (tool.category === "read") return { action: "allow" };
     if (input.permission === "readonly") return { action: "deny", reason: "This bot is read-only, so it can't change anything in connected apps." };
     if (input.ruleMode === "observe") return { action: "deny", reason: "This task is observe-only and can't use write, delete, or outbound tools." };

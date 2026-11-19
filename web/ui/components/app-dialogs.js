@@ -13,6 +13,7 @@ import { confirmSheet, failed, saved, useStore } from "../lib/store.js";
 import { copyExample, fillChat } from "../lib/usage.js";
 import { has, t, useLang } from "../lib/i18n.js";
 import { CustomConnectorSheet } from "./custom-connector.js";
+import { KreaIntegrationDialog } from "./krea-integration-dialog.js";
 
 const POLL_MS = 2000;
 /** 等浏览器里授权最多这么久，和授权页的有效期一致 */
@@ -494,6 +495,8 @@ export function AppDialogHost({ bots, chatBot, onOpenSettings }) {
   if (!s.loaded) return null;
   if (dialog.kind === "connect") return html`<${ConnectSheet} key=${`${dialog.app}:${dialog.accountId || ""}`} dialog=${dialog} catalog=${s.catalog} apps=${s.apps} chatBot=${chatBot} onClose=${close} />`;
   if (dialog.kind === "manage") return html`<${ManageSheet} key=${dialog.key} dialog=${dialog} catalog=${s.catalog} apps=${s.apps} bots=${bots} onClose=${close} onOpenSettings=${onOpenSettings} />`;
-  if (dialog.kind === "custom") return html`<${CustomConnectorSheet} key=${dialog.id || "new"} id=${dialog.id} apps=${s.apps} full=${s.customCount >= s.maxCustom} chatBot=${chatBot} onClose=${close} />`;
+  if (dialog.kind === "custom") return dialog.id
+    ? html`<${CustomConnectorSheet} key=${dialog.id} id=${dialog.id} apps=${s.apps} full=${s.customCount >= s.maxCustom} chatBot=${chatBot} onClose=${close} />`
+    : html`<${KreaIntegrationDialog} key="new" full=${s.customCount >= s.maxCustom} chatBot=${chatBot} onClose=${close} />`;
   return null;
 }

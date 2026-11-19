@@ -475,3 +475,98 @@
     filter: brightness(0) invert(1);
   }
 }
+
+
+/* Krea New integration: scoped modal, leaving every other Dotg sheet unchanged. */
+@layer app {
+  .scrim:has(> .sheet.apps-krea-dialog) {
+    background: rgba(0, 0, 0, .4);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .sheet.apps-krea-dialog {
+    --sheet-w: 500px;
+    box-sizing: border-box;
+    position: relative;
+    width: min(500px, calc(100dvw - 32px));
+    max-height: min(700px, calc(100dvh - 32px));
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px;
+    overflow: hidden;
+    border: .5px solid var(--glass-edge);
+    border-radius: 20px;
+    background: var(--surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: var(--shadow-modal);
+    animation: apps-krea-dialog-enter 200ms ease-out both;
+  }
+  @keyframes apps-krea-dialog-enter {
+    from { opacity: 0; transform: scale(.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .apps-krea-dialog-head { flex: none; min-width: 0; padding-right: 30px; display: flex; flex-direction: column; gap: 4px; }
+  .sheet.apps-krea-dialog .apps-krea-dialog-head h2 { margin: 0; font-size: 18px; font-weight: 500; line-height: 23px; letter-spacing: normal; }
+  .sheet.apps-krea-dialog .apps-krea-dialog-head p { margin: 0; color: var(--muted); font-size: 14px; line-height: 20px; letter-spacing: .01em; }
+  .apps-krea-dialog-form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 20px; }
+  .apps-krea-dialog-scroll { display: flex; flex-direction: column; gap: 20px; height: 350px; flex: 0 1 350px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 4px; scrollbar-width: none; }
+  .apps-krea-dialog-scroll::-webkit-scrollbar { display: none; }
+  .apps-krea-icon-row { display: flex; align-items: center; gap: 8px; flex: none; }
+  .apps-krea-icon-upload { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-solid); box-shadow: 0 1px 2px rgba(0,0,0,.04); color: var(--muted); overflow: hidden; cursor: pointer; transition: background 150ms; }
+  .apps-krea-icon-upload:hover { background: var(--pill-hover); }
+  .apps-krea-icon-upload img { width: 100%; height: 100%; object-fit: contain; }
+  .apps-krea-icon-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .apps-krea-icon-row label, .apps-krea-field > span { color: var(--fg); font-weight: 500; font-size: 14px; line-height: 16px; }
+  .apps-krea-icon-row i, .apps-krea-field i { color: var(--faint); font-size: 12px; font-style: italic; font-weight: 400; margin-left: 3px; }
+  .sheet.apps-krea-dialog .apps-krea-icon-row p, .apps-krea-field small { color: var(--muted); font-size: 14px; font-weight: 400; line-height: 20px; margin: 0; }
+  .apps-krea-field { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
+  .apps-krea-field input, .apps-krea-field .pick.block { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-solid); color: var(--fg); font-size: 14px; font-weight: 400; box-shadow: 0 1px 2px rgba(0,0,0,.035); outline: none; transition: border-color 150ms, box-shadow 150ms; }
+  .apps-krea-field input::placeholder { color: var(--placeholder); }
+  .apps-krea-field input:focus-visible, .apps-krea-field .pick.block:focus-visible { border-color: var(--line-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 12%, transparent); }
+  .apps-krea-field .pick.block { display: flex; align-items: center; }
+  .apps-krea-field .pick.block .v { flex: 1; text-align: left; }
+  .apps-krea-advanced { min-width: 0; }
+  .apps-krea-advanced-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: none; background: none; color: var(--muted); font-size: 14px; font-weight: 500; line-height: 20px; cursor: pointer; transition: color 150ms; }
+  .apps-krea-advanced-toggle:hover { color: var(--fg); }
+  .apps-krea-advanced-toggle .ic { transition: transform 200ms; }
+  .apps-krea-advanced-toggle .ic.rotated { transform: rotate(180deg); }
+  .apps-krea-advanced-content { display: flex; flex-direction: column; gap: 20px; padding-top: 20px; }
+  .apps-krea-other-config { background: none; border: 0; padding: 0; align-self: flex-start; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; cursor: pointer; }
+  .apps-krea-other-config:hover { color: var(--fg); }
+  .apps-krea-dialog-footer { flex: none; display: flex; flex-direction: column; gap: 20px; }
+  .apps-krea-consent { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+  .apps-krea-consent input { appearance: none; flex: 0 0 16px; width: 16px; height: 16px; margin: 2px 0 0; border: .5px solid var(--line-strong); border-radius: 4px; background: var(--surface-solid); cursor: pointer; }
+  .apps-krea-consent input:checked { background: var(--primary); border-color: var(--primary); }
+  .apps-krea-consent input:checked::before { content: "✓"; display: block; color: var(--on-primary); font-size: 13px; line-height: 16px; text-align: center; }
+  .apps-krea-consent input:focus-visible, .apps-krea-icon-upload:focus-visible, .apps-krea-submit:focus-visible, .apps-krea-advanced-toggle:focus-visible, .apps-krea-dialog-close:focus-visible { outline: 3px solid color-mix(in srgb, var(--fg) 25%, transparent); outline-offset: 2px; }
+  .apps-krea-consent span { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .apps-krea-consent strong { color: var(--fg); font-size: 14px; line-height: 16px; font-weight: 500; }
+  .apps-krea-consent small { font-size: 14px; line-height: 20px; color: var(--muted); font-weight: 400; }
+  .apps-krea-footer-actions { display: flex; justify-content: flex-end; }
+  .apps-krea-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; height: 36px; border: 0; border-radius: 10px; background: var(--primary); color: var(--on-primary); font-size: 14px; font-weight: 400; cursor: pointer; transition: background 150ms; }
+  .apps-krea-submit:hover:not(:disabled) { background: var(--primary-hover); }
+  .apps-krea-submit:disabled { opacity: .5; cursor: not-allowed; }
+  .apps-krea-error { margin: 0; color: var(--red); font-size: 13px; }
+  .apps-krea-dialog-close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; transition: background 150ms, color 150ms; }
+  .apps-krea-dialog-close:hover { background: var(--pill-hover); color: var(--fg); }
+  .apps-krea-outcome { overflow: auto !important; }
+  .apps-krea-outcome-body { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
+  .apps-krea-outcome-body p { width: 100%; }
+  @media (max-width: 560px) {
+    .sheet.apps-krea-dialog { padding: 20px; }
+    .apps-krea-field input { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet.apps-krea-dialog { animation: none; }
+    .apps-krea-advanced-toggle .ic { transition: none; }
+  }
+}
+
+@layer app {
+  .apps-krea-oauth-fields { display: flex; flex-direction: column; gap: 20px; }
+}
+
+@layer app { .apps-krea-dialog-scroll.expanded { height: 415px; flex-basis: 415px; } }

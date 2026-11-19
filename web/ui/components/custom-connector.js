@@ -29,7 +29,7 @@ function draftOf(view) {
     d.auth = c.auth || "auto";
     d.headers = (c.headers || []).map((r) => [...r]);
     d.query = (c.query || []).map((r) => [...r]);
-    d.oauth = { clientId: c.oauth?.clientId || "", clientSecret: c.oauth?.clientSecret || "", scopes: [...(c.oauth?.scopes || [])], pkce: c.oauth?.pkce !== false };
+    d.oauth = { clientId: c.oauth?.clientId || "", clientSecret: c.oauth?.clientSecret || "", scopes: [...(c.oauth?.scopes || [])], pkce: c.oauth?.pkce !== false, authorizationServer: c.oauth?.authorizationServer || "" };
   }
   return d;
 }
