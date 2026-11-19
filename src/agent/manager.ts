@@ -1281,7 +1281,7 @@ export class AgentManager {
       if (op === "search") {
         const rows = library.search(botId, {
           ...(args.query !== undefined ? { query: String(args.query) } : {}),
-          ...(args.kind !== undefined ? { kind: String(args.kind) as "image" | "video" | "audio" | "document" | "other" } : {}),
+          ...(args.kind !== undefined ? { kind: String(args.kind) } : {}),
           ...(args.limit !== undefined ? { limit: Number(args.limit) } : {}),
         });
         return { text: JSON.stringify({ items: rows }) };
