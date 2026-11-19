@@ -88,9 +88,10 @@ export function Switch({ value, onChange, disabled, label, size }) {
 }
 
 /**
- * Reusable free-flow tabs. The visual treatment lives in design/components/tabs.css:
- * flex-wrap / justify-evenly / 12px medium labels / 8px 12px padding / full pills /
- * 200ms color + scale and 0.97 pressed scale. No content state is stored here.
+ * Reusable reference-style tabs, completely isolated from the original .tabs.
+ * Markup and sizing follow the supplied tab HTML: flex-wrap, justify-evenly,
+ * 12px medium labels, padding 8px/12px, and 200ms color/scale feedback.
+ * The parent controls selection. Existing .tabs and Seg remain unchanged.
  *
  * items: [{ value, label, disabled? }]; a parent controls value and the panel.
  * Left/Right and Home/End move selection and focus; Tab enters at the active tab.
@@ -113,7 +114,7 @@ export function Tabs({ items, value, onChange, label, class: cls = "", panelId }
     e.currentTarget.querySelectorAll('[role="tab"]')[index]?.focus();
     choose(next);
   };
-  return html`<div class=${cx("tabs flow", cls)} role="tablist" aria-label=${label} onKeyDown=${onKeys}>
+  return html`<div class=${cx("reference-tabs", cls)} role="tablist" aria-label=${label} onKeyDown=${onKeys}>
     ${items.map((item) => html`<button type="button" key=${item.value}
       id=${panelId ? `${panelId}-${item.value}` : undefined}
       role="tab" aria-selected=${item.value === value}
