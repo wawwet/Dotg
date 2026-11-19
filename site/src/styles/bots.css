@@ -58,6 +58,9 @@
 .bot-face[data-char="red"] { --bf-eye: var(--bot-red-eye); --bf-glow: var(--bot-red-glow); }
 .bot-face[data-char="purple"] { --bf-eye: var(--bot-purple-eye); --bf-glow: var(--bot-purple-glow); }
 .bot-face[data-char="orange"] { --bf-eye: var(--bot-orange-eye); --bf-glow: var(--bot-orange-glow); }
+/* SVG geometry replaces all old sprite parts but inherits the same state/motion selectors. */
+.bot-face .bf-figure { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.bot-face.svg-character .bf-eyes { filter: none; }
 .bot-face.pokeable { cursor: pointer; }
 .bot-face.neutral { filter: grayscale(1) contrast(.85) brightness(1.06); opacity: .5; }
 
