@@ -468,7 +468,7 @@ function ManageSheet({ dialog, catalog, apps, bots, onClose, onOpenSettings }) {
     }
     setBusy(false);
   };
-  return html`<${Sheet} label=${name} title=${html`<span class="apps-title"><${AppMark} app=${view.custom ? undefined : view.app} name=${name} size="sm" /><span>${name}</span></span>`} wide onClose=${onClose}>
+  return html`<${Sheet} label=${name} title=${html`<span class="apps-title">${view.custom && view.iconDataUrl ? html`<span class="apps-mark sm branded" aria-hidden="true"><img src=${view.iconDataUrl} alt="" draggable="false" /></span>` : html`<${AppMark} app=${view.custom ? undefined : view.app} name=${name} size="sm" />`}<span>${name}</span></span>`} wide onClose=${onClose}>
     <div class="apps-manage">
       ${view.custom && html`<div class="apps-block-head"><b>${t(view.enabled ? "apps.manage.on" : "apps.manage.off")}</b>
         <span class="apps-inline">${busy && html`<${Spinner} />`}<${Switch} value=${!!view.enabled} disabled=${busy} label=${t("apps.manage.enable")} onChange=${toggle} />
