@@ -19,7 +19,8 @@ describe("Studio What is a bot — source structure", () => {
     expect(definition).toContain('class="lead"');
     expect(definition).toContain('class="intro"');
     expect(definition).toContain("A bot is an AI teammate with a");
-    expect(definition).toContain('class="swap face" aria-label="Face: show another bot"');
+    expect(definition).toContain('class=${"swap face" + (showFace ? " showing-bot" : "")}');
+    expect(definition).toContain('aria-label="Face: show another bot"');
     expect(definition).toContain('class="word">face</span>');
     expect(definition).toContain('class="wide"');
     expect(definition).toContain('class="narrow"');
