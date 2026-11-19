@@ -10,6 +10,7 @@ import { Meta } from "./meta/Meta.js";
 import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
 import { Library } from "./library/Library.js";
+import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
 import { BotRuntime } from "./core/runtime.js";
 import { KeyedQueue } from "./core/queue.js";
@@ -351,6 +352,7 @@ export class App {
     });
     this.agent = new AgentManager({
       store: this.store,
+      library: new LibraryTools(this.library),
       dataDir: config.dataDir,
       runtimeDir: config.agent.mode === "dsh" ? locateDshRuntime(findAppRoot()) : undefined,
       upstream,

@@ -801,6 +801,8 @@ export class AgentHost {
       // 生图 / 生视频：宿主带着本机器人的 Key 调 Modelflare，文件存进工作区 media/；技能说明在 skills/media
       "    - id: amb-media",
       `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-media.mjs"))}`,
+      "    - id: amb-library",
+      `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-library.mjs"))}`,
       // 按 GitHub 链接安装技能：install_skill 让宿主读取、预检并在对话里出确认卡片，用户点「安装」才写入（skills/installs.ts）
       "    - id: amb-skills",
       `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-skills.mjs"))}`,

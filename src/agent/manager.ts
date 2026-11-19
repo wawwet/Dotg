@@ -12,6 +12,7 @@ import type { SkillRuntime } from "../skills/display.js";
 import { ActivityLog, promotedJob, type ActivityStep } from "./activity.js";
 import { ApiFallbacks, type ApiFallback } from "./api-fallback.js";
 import type { MediaModel, MediaPlan, MediaService } from "../tools/media/index.js";
+import type { LibraryTools } from "../tools/library/index.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";
 import type { SkillDrafts, SkillRecords } from "../skills/drafts.js";
 import type { UserSkills } from "../skills/service.js";
@@ -67,6 +68,8 @@ export interface AgentManagerOptions {
   reviewDelayMs?: number;
   /** 生图 / 生视频（amb-media 插件经 bridge 调用）；缺省时工具返回不可用 */
   media?: MediaService;
+  /** Read-only, owner-scoped library tool adapter. */
+  library?: LibraryTools;
   /** 生图 / 生视频现在能不能用（要连着 Modelflare：只填了官方 Key 时不能）。缺省 = 有 media 就能用 */
   mediaReady?: () => boolean;
   /** 技能安装卡片（amb-skills 插件的 install_skill 经 bridge 调用）；缺省时工具返回不可用 */
@@ -243,6 +246,7 @@ export class AgentManager {
       collab: (b) => this.collabOp(b),
       steward: (b) => this.stewardCall(b),
       media: (b) => this.mediaOp(b),
+      library: (b) => this.libraryOp(b),
       skills: (b) => this.skillOp(b),
       search: (b, signal) => this.searchOp(b, signal),
       apps: (b, signal) => this.appOp(b, signal),
@@ -1251,6 +1255,33 @@ export class AgentManager {
   /** 这段对话里用户最近说的话（数被挡在技能外的密钥） */
   private recentUserText(conv: string): string {
     return this.o.store.listMessages(conv, 40).filter((m) => m.role === "user").map((m) => m.content).join("\n");
+  }
+
+  private async libraryOp(b: any): Promise<{ text?: string; error?: string }> {
+    const botId = String(b?.botId ?? "");
+    const sessionId = String(b?.sessionId ?? "");
+    const library = this.o.library;
+    if (!library || !this.hosts.has(botId) || !sessionId) return { error: "Library is unavailable" };
+    const conversationId = this.resolveConversation(botId, sessionId);
+    if (!conversationId || this.o.store.getConversation(conversationId)?.botId !== botId)
+      return { error: "Library session is not authorized" };
+    const args = (b?.args ?? {}) as Record<string, unknown>;
+    try {
+      const op = String(b?.op ?? "");
+      if (op === "search") {
+        const rows = library.search(botId, {
+          ...(args.query !== undefined ? { query: String(args.query) } : {}),
+          ...(args.kind !== undefined ? { kind: String(args.kind) as "image" | "video" | "audio" | "document" | "other" } : {}),
+          ...(args.limit !== undefined ? { limit: Number(args.limit) } : {}),
+        });
+        return { text: JSON.stringify({ items: rows }) };
+      }
+      if (op === "asset") {
+        const asset = library.asset(botId, String(args.id ?? ""));
+        return asset ? { text: JSON.stringify(asset) } : { error: "Library asset unavailable" };
+      }
+      return { error: "Unknown library operation" };
+    } catch (e) { return { error: (e as Error).message }; }
   }
 
   private async mediaOp(b: any): Promise<{ text?: string; error?: string }> {
