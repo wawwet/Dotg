@@ -181,7 +181,7 @@ export function BotAvatar({ bot, id, name, char, size = 34, state = "idle", work
 
   const eyes = (shot && SHOT_EYES[shot]) || STATE_EYES[st] || "open";
   const style = {
-    "--s": size + "px", "--bf-eye": "#231a2e", "--bf-glow": shape.color,
+    "--s": size + "px", "--bf-eye": shape.eyeColor || "#231a2e", "--bf-glow": shape.color,
     "--tip-x": "50%", "--tip-y": "16%",
     "--bf-seed": ((hash(String((bot && bot.id) || id || key)) % 1000) / 1000).toFixed(3),
   };
@@ -193,12 +193,12 @@ export function BotAvatar({ bot, id, name, char, size = 34, state = "idle", work
     <div class="bf-body">
       <div class="bf-shot" key=${n}>
         <div class="bf-look">
-          <svg class="bf-figure" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d=${shape.path} fill=${shape.color} /></svg>
+          <svg class="bf-figure" viewBox=${shape.viewBox || "0 0 100 100"} xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d=${shape.path} fill=${shape.color} /></svg>
           ${c.lens && c.lens.slice(0, 2).map((l) => html`<i class="bf-lens" style=${{ left: l[0] + "%", top: l[1] + "%", "--lens": c.lens[2] * 2 + "%" }}></i>`)}
           ${c.eyes.map((e) => html`<i class="bf-blush" style=${{ left: (e[0] + (e[0] < 50 ? -5.6 : 5.6)).toFixed(2) + "%", top: (e[1] + 6.2).toFixed(2) + "%" }}></i>`)}
           <svg class="bf-eyes" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <g class="bf-gaze"><g class="bf-glance">
-              ${c.eyes.map((e, i) => html`<g transform=${`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}><g class="bf-lid" transform=${shape ? "scale(1 1.55)" : undefined}>${eyeShapes(c.r)}</g></g>`)}
+              ${c.eyes.map((e, i) => html`<g transform=${`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}><g class="bf-lid" transform=${`scale(1 ${shape.eyeStretch || 1.55})`}>${eyeShapes(c.r)}</g></g>`)}
             </g></g>
           </svg>
           ${size >= FX_MIN && key === MAIN_CHAR && BUSY.has(st) && html`<span class="fx fx-rings"><i></i><i></i><i></i></span>`}
