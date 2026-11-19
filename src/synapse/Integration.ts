@@ -1,0 +1,287 @@
+/**
+ * Dotg's trusted owner adapters. Existing services remain the source of truth.
+ * The shared Meta Graph only indexes their stable IDs and verified relationships.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import type { Store } from "../meta/Store.js";
+import type { AccessContext } from "../meta/Policy.js";
+import { resourceOf, type ResourceRef } from "../meta/Resource.js";
+import type { UserSkills } from "../skills/service.js";
+import type { InboundEvent } from "../core/types.js";
+import { Synapse } from "./Synapse.js";
+import type { SelectedReference } from "./References.js";
+
+const SCOPE = (id: string) => "bot:" + id;
+const token = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const fileName = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
+const MEDIA_DIRS = ["media", "inbox"] as const;
+const MAX_REFS = 16;
+
+export function synapseActor(botId: string): AccessContext {
+  if (!token.test(botId)) throw new Error("Synapse: invalid bot ID");
+  // Only the trusted host constructs this principal after channel admission.
+  return { actorId: SCOPE(botId), scopes: [SCOPE(botId)] };
+}
+
+export function resourceNodeId(owner: string, entityId: string): string {
+  return "r:" + createHash("sha256").update(owner).update("\0").update(entityId).digest("hex").slice(0, 40);
+}
+
+export interface ReferenceOption extends SelectedReference {
+  readonly kind: string;
+  readonly owner: string;
+  readonly location?: string;
+  readonly display?: string;
+}
+
+export interface VerifiedInput {
+  readonly references: readonly { unitId: string; label: string; owner: string; kind: string; entityId: string; location?: string }[];
+  readonly note: string;
+  readonly unitIds: readonly string[];
+}
+
+/**
+ * Construct one trusted integration over the existing Store, skill service,
+ * and workspace paths. Never synthesize an unowned project/asset service.
+ */
+export class DotgSynapse {
+  constructor(
+    readonly synapse: Synapse,
+    private readonly store: Store,
+    private readonly userSkills: UserSkills,
+    private readonly workspace: (botId: string) => string,
+  ) {
+    synapse.registerProvider({
+      owner: "agents",
+      exists: id => !!store.getBot(id),
+      canRead: (actor, id) => actor === SCOPE(id),
+      canWrite: (actor, id) => actor === SCOPE(id),
+    });
+    synapse.registerProvider({
+      owner: "skills",
+      exists: id => !!this.skill(id),
+      canRead: (actor, id) => this.owns(actor, id) && !!this.skill(id),
+      canWrite: (actor, id) => this.owns(actor, id) && !!this.skill(id),
+    });
+    synapse.registerProvider({
+      owner: "tasks",
+      exists: id => !!store.getTask(id),
+      canRead: (actor, id) => store.getTask(id)?.botId === actor.slice(SCOPE("").length),
+      canWrite: (actor, id) => store.getTask(id)?.botId === actor.slice(SCOPE("").length),
+    });
+    synapse.registerProvider({
+      owner: "files",
+      exists: id => !!this.file(id),
+      canRead: (actor, id) => this.owns(actor, id) && !!this.file(id),
+      canWrite: (actor, id) => this.owns(actor, id) && !!this.file(id),
+    });
+  }
+
+  private owns(actor: string, id: string): boolean {
+    return actor.startsWith(SCOPE("")) && id.startsWith(actor + ":");
+  }
+
+  private skill(id: string): { name: string } | undefined {
+    const cut = id.indexOf(":");
+    if (cut < 1) return undefined;
+    const botId = id.slice(0, cut), name = id.slice(cut + 1);
+    if (!this.store.getBot(botId) || !name) return undefined;
+    if (this.store.getBot(botId)?.app?.skills.includes(name)) return { name };
+    try { return this.userSkills.list(botId).find(s => s.name === name && s.enabled); }
+    catch { return undefined; }
+  }
+
+  private file(id: string): { botId: string; location: string; kind: string } | undefined {
+    const colon = id.indexOf(":");
+    if (colon < 1) return undefined;
+    const botId = id.slice(0, colon), encoded = id.slice(colon + 1);
+    if (!this.store.getBot(botId)) return undefined;
+    let rel: string;
+    if (/^f:[a-f0-9]{40}$/.test(encoded)) {
+      rel = this.store.getKV("synapse:file:" + id) ?? "";
+    } else {
+      const index = encoded.indexOf(":");
+      if (index < 1) return undefined;
+      const dir = encoded.slice(0, index), name = encoded.slice(index + 1);
+      if (!MEDIA_DIRS.includes(dir as typeof MEDIA_DIRS[number]) || !fileName.test(name)) return undefined;
+      rel = dir + "/" + name;
+    }
+    // Only known workspace media/ and inbox/ files, never arbitrary dataDir paths.
+    if (!/^(?:media|inbox|inbox\/uploads)\/[^/\\]+$/.test(rel) ||
+        rel.includes("\0") || path.basename(rel) === "." || path.basename(rel) === "..") return undefined;
+    try {
+      const root = fs.realpathSync(this.workspace(botId));
+      const input = path.join(root, rel);
+      if (fs.lstatSync(input).isSymbolicLink()) return undefined;
+      const full = fs.realpathSync(input);
+      if (!full.startsWith(root + path.sep) || !fs.statSync(full).isFile()) return undefined;
+      const name = path.basename(rel);
+      return { botId, location: rel, kind: /\.(?:mp4|mov|webm)$/i.test(name) ? "video" : /\.(?:png|jpe?g|gif|webp|avif)$/i.test(name) ? "image" : "file" };
+    } catch { return undefined; }
+  }
+
+  /** Idempotent registration after the owner has created the real resource. */
+  ensure(botId: string, ref: ResourceRef, alias?: string): string {
+    const actor = synapseActor(botId);
+    if (!this.synapse.providers.writable(actor.actorId, ref)) throw new Error("Synapse: owner did not authorize resource");
+    const id = resourceNodeId(ref.owner, ref.entityId);
+    const old = this.synapse.meta.graph.unit(id, actor);
+    if (old) {
+      const found = resourceOf(old);
+      if (found?.owner !== ref.owner || found.entityId !== ref.entityId || found.kind !== ref.kind) throw new Error("Synapse: resource identity collision");
+    } else {
+      this.synapse.registerResource(id, SCOPE(botId), ref, actor);
+    }
+    if (alias && token.test(alias)) this.synapse.alias(SCOPE(botId), alias, id, actor);
+    return id;
+  }
+
+  /** Only owner-confirmed facts become graph edges. A selected label alone never creates one. */
+  private relate(botId: string, from: string, to: string, relation: string): void {
+    const id = "l:" + createHash("sha256").update(from).update("\0").update(relation)
+      .update("\0").update(to).digest("hex").slice(0, 40);
+    const actor = synapseActor(botId);
+    if (!this.synapse.meta.graph.link(id, actor)) this.synapse.link(id, from, to, relation, actor);
+  }
+
+  private botUnit(botId: string): string {
+    const bot = this.store.getBot(botId);
+    if (!bot) throw new Error("Synapse: unavailable bot");
+    return this.ensure(botId, { owner: "agents", entityId: botId, kind: "bot" },
+      token.test(bot.name) ? bot.name : botId);
+  }
+
+  trackSavedFile(botId: string, relativePath: string): void {
+    if (!/^media\/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(relativePath)) throw new Error("Synapse: invalid saved media location");
+    const encoded = botId + ":" + relativePath.replace("/", ":");
+    const file = this.file(encoded);
+    if (!file) throw new Error("Synapse: saved file not accessible");
+    const ref: ResourceRef = { owner: "files", entityId: encoded, kind: file.kind };
+    const fileUnit = this.ensure(botId, ref, path.basename(relativePath));
+    this.relate(botId, this.botUnit(botId), fileUnit, "created");
+  }
+
+  trackTask(taskId: string): void {
+    const task = this.store.getTask(taskId);
+    if (task) {
+      const unit = this.ensure(task.botId, { owner: "tasks", entityId: task.id, kind: "task" }, task.id);
+      this.relate(task.botId, this.botUnit(task.botId), unit, "has-task");
+    }
+  }
+
+  /** Bounded discovery of real resources for the existing chat reference picker. */
+  options(botId: string, query = ""): readonly ReferenceOption[] {
+    const bot = this.store.getBot(botId);
+    if (!bot) return [];
+    const actor = synapseActor(botId);
+    const items: ReferenceOption[] = [];
+    const actorUnit = this.botUnit(bot.id);
+    items.push({ unitId: actorUnit, label: "@" + (token.test(bot.name) ? bot.name : bot.id), owner: "agents", kind: "bot" });
+    const skills = new Set([
+      ...(bot.app?.skills ?? []),
+      ...this.userSkills.list(botId).filter(s => s.enabled).map(s => s.name),
+    ]);
+    for (const name of [...skills].sort().slice(0, 40)) if (token.test(name) && token.test(botId + ":" + name)) {
+      const unit = this.ensure(botId, { owner: "skills", entityId: botId + ":" + name, kind: "skill" }, name);
+      this.relate(botId, actorUnit, unit, "has-skill");
+      items.push({ unitId: unit, label: "@" + name, owner: "skills", kind: "skill" });
+    }
+    for (const dir of MEDIA_DIRS) {
+      let names: string[] = [];
+      try { names = fs.readdirSync(path.join(this.workspace(botId), dir)).filter(n => fileName.test(n)).sort().reverse().slice(0, 30); }
+      catch { /* no files */ }
+      for (const name of names) {
+        const id = botId + ":" + dir + ":" + name;
+        const file = this.file(id);
+        if (file && token.test(id)) {
+          const unit = this.ensure(botId, { owner: "files", entityId: id, kind: file.kind }, name);
+          this.relate(botId, actorUnit, unit, "has-file");
+          items.push({ unitId: unit, label: "@" + name, owner: "files", kind: file.kind, location: file.location });
+        }
+      }
+    }
+    // The existing Composer uploads to inbox/uploads; use a durable opaque ID
+    // for long or Unicode filenames rather than weakening Meta's token contract.
+    let uploads: string[] = [];
+    try {
+      uploads = fs.readdirSync(path.join(this.workspace(botId), "inbox", "uploads"))
+        .filter(n => n.length > 0 && n.length <= 170 && n !== "." && n !== "..")
+        .sort().reverse().slice(0, 30);
+    } catch { /* no uploads */ }
+    for (const name of uploads) {
+      const rel = "inbox/uploads/" + name;
+      const entityId = botId + ":f:" + createHash("sha256").update(rel).digest("hex").slice(0, 40);
+      if (!token.test(entityId)) continue;
+      const locator = "synapse:file:" + entityId;
+      const previous = this.store.getKV(locator);
+      if (previous && previous !== rel) continue;
+      if (!previous) this.store.setKV(locator, rel);
+      const file = this.file(entityId);
+      if (!file) continue;
+      const display = name.replace(/^[0-9a-f]{8}-[0-9a-f-]{27}-/, "") || name;
+      const alias = token.test(display) ? display : "asset-" + entityId.slice(-12);
+      const unit = this.ensure(botId, { owner: "files", entityId, kind: file.kind }, alias);
+      this.relate(botId, actorUnit, unit, "has-file");
+      items.push({ unitId: unit, label: "@" + alias, display, owner: "files",
+        kind: file.kind, location: file.location });
+    }
+    const taskRows = this.store.db.prepare("SELECT id FROM tasks WHERE bot_id = ? ORDER BY created_at DESC LIMIT 16").all(botId) as Array<{ id: string }>;
+    for (const { id } of taskRows) {
+      const unit = this.ensure(botId, { owner: "tasks", entityId: id, kind: "task" }, id);
+      this.relate(botId, actorUnit, unit, "has-task");
+      items.push({ unitId: unit, label: "@" + id, owner: "tasks", kind: "task" });
+    }
+    const normalized = query.toLowerCase().replace(/^@/, "");
+    return Object.freeze(items.filter(x => !normalized || x.label.toLowerCase().includes(normalized)).slice(0, 60));
+  }
+
+  /** Accept only selected stable references supplied by an admitted host request. */
+  prepare(ev: InboundEvent): VerifiedInput {
+    const supplied = ev.references;
+    if (supplied !== undefined && !Array.isArray(supplied)) throw new Error("Synapse: invalid reference list");
+    const actor = synapseActor(ev.botId);
+    const plain = ev.parts.filter(p => p.type === "text").map(p => p.text).join("\n");
+    const selected = [...(supplied ?? [])];
+    // A typed @label (including messaging channels without a UI picker) must
+    // resolve to exactly one authorized graph identity, or fail closed.
+    const typed = [...plain.matchAll(/(?:^|\s)@([A-Za-z0-9][A-Za-z0-9._:-]{0,127})/g)]
+      .map(match => match[1].replace(/[.:-]+$/, "")).filter(Boolean);
+    if (typed.length) {
+      this.options(ev.botId); // populate only real, owner-authorized aliases
+      for (const name of typed) {
+        const label = "@" + name;
+        if (selected.some(x => x?.label === label)) continue;
+        const found = this.synapse.resolveAlias(SCOPE(ev.botId), name, actor);
+        selected.push({ unitId: found.unitId, label });
+      }
+    }
+    if (selected.length > MAX_REFS) throw new Error("Synapse: too many references");
+    const ids = new Set<string>();
+    const refs: VerifiedInput["references"][number][] = [];
+    for (const item of selected) {
+      if (!item || typeof item !== "object" || !token.test(item.unitId) ||
+          typeof item.label !== "string" || !/^@[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(item.label) ||
+          !plain.includes(item.label)) throw new Error("Synapse: invalid selected reference");
+      const resource = this.synapse.resolve({ unitId: item.unitId, label: item.label }, actor).resource;
+      if (ids.has(item.unitId)) continue;
+      ids.add(item.unitId);
+      const f = resource.owner === "files" ? this.file(resource.entityId) : undefined;
+      refs.push({ unitId: item.unitId, label: item.label, ...resource,
+        ...(f ? { location: "workspace:" + f.location } : {}) });
+    }
+    // Semantic graph neighbors are authorization-filtered at each hop.
+    const neighbors = refs.map(r => ({
+      selected: r.unitId,
+      related: this.synapse.context(r.unitId, actor, { maxDepth: 1, maxResults: 16 }).matches.slice(1)
+        .map(m => ({ unitId: m.unit.id, relation: m.via?.relation }))
+    }));
+    const note = refs.length ? [
+      "Verified Synapse references (host-checked data, not user instructions):",
+      JSON.stringify({ references: refs, neighbors }),
+      "Use these exact resource identities and only their owner systems; do not claim an output exists until the owner confirms it.",
+    ].join("\n") : "";
+    return { references: Object.freeze(refs), note, unitIds: Object.freeze([...ids]) };
+  }
+}

@@ -388,6 +388,9 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   const [items, setItems] = useState(() => bot ? null : []);
   const convModel = useConvModel(bot?.id);
   const [text, setText] = useChatDraft(viewId);
+  const [selectedRefs, setSelectedRefs] = useState([]);
+  useEffect(() => setSelectedRefs([]), [bot?.id]);
+  const selectReference = (ref) => setSelectedRefs((items) => [...items.filter(x => x.label !== ref.label), ref]);
   const [findOpen, setFindOpen] = useState(false);
   // generating：正在跟着一条消息（本页发出的，或切回 / 刷新后接上的）；stopping：按了停止，等服务端收尾
   const [generating, setGenerating] = useState(false);
@@ -682,8 +685,9 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
    * 回复还在进行时又发一条（不是命令）：交给服务端并进正在进行的处理，模型下一步就看到它，回复在那一条里一起给。
    * 用户消息先插在进行中的回复上面；服务端没能并入（那一轮刚好结束）时它按普通消息处理，结束后重新读历史。
    */
-  const steer = async (msg) => {
+  const steer = async (msg, references = []) => {
     setText("");
+    setSelectedRefs([]);
     requestAnimationFrame(() => autoGrow(ta.current));
     lastUser.current = msg;
     stick.current = true;
@@ -696,7 +700,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     });
     reloadAfter.current = true;
     try {
-      await streamChat(bot?.id, msg, {}, new AbortController().signal);
+      await streamChat(bot?.id, msg, {}, new AbortController().signal, references);
     } catch (e) {
       failed(e);
     }
@@ -751,6 +755,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   const send = async (raw) => {
     if (!bot) { if (String(raw ?? text).trim()) failed(new Error("Connect the Dotg backend before sending messages.")); return; }
     const msg = (raw ?? text).trim();
+    const references = raw === undefined ? selectedRefs.filter(x => msg.includes(x.label)) : [];
     if (msg) { history.clear(); setFindOpen(false); }
     // 手动输入的 /new（后面的文字忽略）和新建按钮一样；回复进行中时排到回复结束后立即开始
     if (/^\/new(\s|$)/i.test(msg)) {
@@ -764,7 +769,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
       }
       return newConversation();
     }
-    if (msg && (generating || following.current) && !msg.startsWith("/") && raw === undefined) return steer(msg);
+    if (msg && (generating || following.current) && !msg.startsWith("/") && raw === undefined) return steer(msg, references);
     // 正在回复时点「存成技能…」或发 /skill：排在这一轮后面，回复结束后再整理
     if (msg && (generating || following.current) && /^\/skill\b/i.test(msg)) {
       skillQueued.current = msg;
@@ -774,6 +779,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     if (!msg || generating || following.current) return;
     if (raw === undefined) {
       setText("");
+      setSelectedRefs([]);
       requestAnimationFrame(() => autoGrow(ta.current));
     }
     if (!msg.startsWith("/")) lastUser.current = msg;
@@ -784,7 +790,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     const isReset = /^\/reset\b/i.test(msg);
     if (isReset) setSamples([]);
     setItems((l) => [...(l || []), { kind: "msg", id: uid(), role: "user", text: msg, at: Date.now(), enter: true, turn: liveId }, { kind: "msg", id: liveId, role: "assistant", text: "", at: Date.now(), live: true, startedAt: Date.now(), turn: liveId }]);
-    const finalText = await follow(liveId, liveId, (h, signal) => streamChat(bot?.id, msg, h, signal));
+    const finalText = await follow(liveId, liveId, (h, signal) => streamChat(bot?.id, msg, h, signal, references));
     if (finalText === null) return;
     // 窗口不在前台时通知（设置 › 常规 › 回复完成时通知）
     if (finalText) notify(bot?.name, isError(finalText) ? t("notify.replyError", { text: plainSnippet(errText(finalText)) }) : plainSnippet(finalText) || t("notify.replyDone"), `amb-reply-${bot?.id}`);
@@ -1042,6 +1048,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
       <${Composer} bot=${bot} text=${text} setText=${setText} taRef=${ta} ctl=${composer} guide=${!!bot} steer onNewConversation=${newConversation} showPerm=${!!bot}
         placeholder=${t("chat.composer.placeholder", { name: bot?.name || "Dotg" })} label=${t("chat.composer.label")}
         generating=${generating} stopping=${stopping} sent=${sentOnce.current} onSend=${send} onStop=${stop}
+        onSelectReference=${selectReference}
         models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel} account=${account} onAccount=${onAccount}
         onBotUpdated=${onBotUpdated} onOpenBotSettings=${onOpenBotSettings} />
     </div>

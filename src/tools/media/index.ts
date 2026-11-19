@@ -28,6 +28,8 @@ export interface MediaOptions {
   /** 额外请求头（调用归因） */
   headers: () => Record<string, string>;
   workspace: (botId: string) => string;
+  /** Trusted notification after the actual file has been written. */
+  onSaved?: (botId: string, kind: MediaKind, relativePath: string) => void;
   /** 设置里选的默认图片 / 视频模型；空 = 按推荐顺序的第一个 */
   defaults?: () => { image: string; video: string };
   /** 公开价格目录（参数范围、参考价、推荐顺序）；取不到时只是少了这些信息 */
@@ -507,6 +509,7 @@ export class MediaService {
     let name = `${kind}-${stamp}.${ext}`;
     for (let i = 2; fs.existsSync(path.join(dir, name)); i++) name = `${kind}-${stamp}-${i}.${ext}`;
     fs.writeFileSync(path.join(dir, name), data);
+    this.o.onSaved?.(botId, kind, `media/${name}`);
     return `media/${name}`;
   }
 

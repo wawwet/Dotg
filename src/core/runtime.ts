@@ -9,6 +9,7 @@ import { acceptsImages, type ModelClient, type ChatMessage } from "../llm/client
 import { TurnStopped, type TurnImage } from "../agent/host.js";
 import { describeStep, fmtSecs, type ActivityStep } from "../agent/activity.js";
 import type { Store } from "../store/db.js";
+import type { VerifiedInput } from "../synapse/Integration.js";
 import { logger } from "../log.js";
 import type { AgentManager } from "../agent/manager.js";
 import { promptButtons, promptText, questionsOf } from "../agent/approvals.js";
@@ -94,6 +95,8 @@ export function storeInbound(workspace: string, ev: InboundEvent, now = new Date
 
 export interface RuntimeOptions {
   store: Store;
+  /** Trusted host resolution after channel admission, before any model call. */
+  synapse?: (event: InboundEvent) => VerifiedInput;
   models: ModelClient;
   defaultModel: () => string;
   contextMessages: number;
@@ -125,6 +128,7 @@ const help = () => t("runtime.help");
 /** 一条正在处理的消息（各渠道都有）：/stop、网页的停止按钮经 abort 中止它 */
 interface Inflight {
   botId: string;
+  synapse?: VerifiedInput;
   since: number;
   abort: AbortController;
   /** 被应用退出打断：不回复，标记留着，下次启动时告诉用户（recovery.ts） */
@@ -135,6 +139,17 @@ interface Inflight {
   userStored?: boolean;
   /** 并进了进行中的回合：那一轮的回复也是它的回复 */
   steered?: boolean;
+}
+
+/** Persist the original user text and its verified references atomically. */
+function saveUserMessage(store: Store, convId: string, text: string, run: Inflight): number {
+  const ids = run.synapse?.unitIds;
+  if (!ids?.length) return store.addMessage(convId, "user", text);
+  return store.transaction(() => {
+    const id = store.addMessage(convId, "user", text);
+    store.graph.attachMessageRefs(id, ids);
+    return id;
+  });
 }
 
 /** 回合还没交给代理（或纯对话还没出字）就被停止时的回复 */
@@ -295,10 +310,11 @@ export class BotRuntime {
     }
     const bot = store.getBot(ev.botId);
     if (!bot) throw new Error(`unknown bot ${ev.botId}`);
+    const verified = this.opts.synapse?.(ev);
     const conv = store.ensureConversation(bot.id, ev.channel, ev.conversation.id, ev.sender.name || ev.sender.id, ev.conversation.kind === "group" ? "group" : "dm");
     // 回复和之后的主动消息走这个账号
     if (ev.account && conv.account !== ev.account) store.setConversationAccount(conv.id, ev.account);
-    const t: Inflight = { botId: bot.id, since: Date.now(), abort: new AbortController(), release: KeyedQueue.releaser() };
+    const t: Inflight = { botId: bot.id, since: Date.now(), abort: new AbortController(), release: KeyedQueue.releaser(), synapse: verified };
     const link = () => t.abort.abort();
     if (opts.signal?.aborted) link();
     else opts.signal?.addEventListener("abort", link, { once: true });
@@ -399,7 +415,7 @@ export class BotRuntime {
     if (signal.aborted) {
       const msg = stoppedText(Date.now() - run.since);
       if (!text.startsWith("/")) {
-        if (!run.userStored) store.addMessage(conv.id, "user", text);
+        if (!run.userStored) saveUserMessage(store, conv.id, text, run);
         store.addMessage(conv.id, "assistant", msg);
       }
       await out.apply({ type: "text", text: msg });
@@ -412,7 +428,7 @@ export class BotRuntime {
     if (skillCmd) {
       const gate = agent?.available ? agent.saveSkillGate(bot.id, conv.id) : { why: "", say: t("mySkills.nothing") };
       if (gate && !gate.say) return;
-      if (!run.userStored) store.addMessage(conv.id, "user", text);
+      if (!run.userStored) saveUserMessage(store, conv.id, text, run);
       run.userStored = true;
       if (gate) {
         store.addMessage(conv.id, "assistant", gate.say);
@@ -457,13 +473,15 @@ export class BotRuntime {
       if (handled === "starting") note = t("runtime.startingNote");
     }
 
-    if (!run.userStored) store.addMessage(conv.id, "user", text);
+    if (!run.userStored) saveUserMessage(store, conv.id, text, run);
     run.userStored = true;
     const history = store.contextWindow(conv.id, this.opts.contextMessages, this.opts.contextChars);
     const messages: ChatMessage[] = [];
     if (bot.systemPrompt.trim()) messages.push({ role: "system", content: bot.systemPrompt });
     for (const m of history) if (m.role !== "system") messages.push({ role: m.role, content: m.content });
     const last = messages[messages.length - 1];
+    if (run.synapse?.note && last?.role === "user" && typeof last.content === "string")
+      last.content += "\n\n" + run.synapse.note;
     if (seen.length && last?.role === "user" && typeof last.content === "string") {
       last.content = [{ type: "text", text: last.content }, ...seen.map((i) => ({ type: "image_url" as const, image_url: { url: `data:${i.mimeType};base64,${i.data}` } }))];
     }
@@ -511,7 +529,7 @@ export class BotRuntime {
   private async installFromPrompt(ev: InboundEvent, out: ReplySession, botId: string, convId: string, text: string, links: string[], run: Inflight): Promise<void> {
     const { store } = this.opts;
     const installs = this.opts.skillInstalls!;
-    if (!run.userStored) store.addMessage(convId, "user", text);
+    if (!run.userStored) saveUserMessage(store, convId, text, run);
     run.userStored = true;
     const say = async (msg: string) => {
       store.addMessage(convId, "assistant", msg);
@@ -747,7 +765,7 @@ export class BotRuntime {
       clearInterval(startup);
       log.info("message stopped before the agent took it", { bot: botId, conversationId: convId });
       const msg = stoppedText(Date.now() - inflight.since);
-      if (!inflight.userStored) store.addMessage(convId, "user", text);
+      if (!inflight.userStored) saveUserMessage(store, convId, text, inflight);
       inflight.userStored = true;
       store.addMessage(convId, "assistant", msg);
       await out.apply({ type: "stream.finish", text: msg });
@@ -781,7 +799,7 @@ export class BotRuntime {
       // 后台任务的结果发出去之后，下一条聊天消息带上那张便条：聊天代理知道发生了什么；
       // 关于我在这段开始之后变了（别的机器人刚记下的）：带上新的全文
       const notes = [takeTaskNotes(store, convId), store.getAgentSession(convId) ? (agent.aboutMeUpdate?.(botId, convId) ?? "") : "", agent.collab?.chatNote(botId, convId) ?? ""].filter(Boolean).join("\n\n");
-      const input = notes ? `${notes}\n\n${first}` : first;
+      const input = [notes, first, inflight.synapse?.note].filter(Boolean).join("\n\n");
       const runOnce = async () => {
         // runTurn 同步登记回合，之后的停止交给代理（TurnStopped，会重启代理进程）
         const turn = agent.runTurn(botId, {
@@ -798,7 +816,7 @@ export class BotRuntime {
             },
             // 代理收下了这条消息：先存用户消息（之后并进来的消息排在它后面），再让出渠道队列，后来的消息可以并入这一轮
             onStart: () => {
-              if (!inflight.userStored) store.addMessage(convId, "user", text);
+              if (!inflight.userStored) saveUserMessage(store, convId, text, inflight);
               inflight.userStored = true;
               inflight.release?.();
             },
@@ -820,7 +838,7 @@ export class BotRuntime {
           return runOnce();
         })
         .finally(() => clearInterval(startup));
-      if (!inflight.userStored) store.addMessage(convId, "user", text);
+      if (!inflight.userStored) saveUserMessage(store, convId, text, inflight);
       inflight.userStored = true;
       const reply = said.reply(r.text, t("runtime.doneNoText"));
       const ruleChanges = agent.tasks?.pendingRuleActions(convId) || [];
@@ -859,7 +877,7 @@ export class BotRuntime {
         log.warn("agent host unavailable, falling back to plain chat");
         return false;
       }
-      if (!inflight.userStored) store.addMessage(convId, "user", text);
+      if (!inflight.userStored) saveUserMessage(store, convId, text, inflight);
       inflight.userStored = true;
       let msg: string;
       if (err instanceof TurnStopped && err.reason === "permission") {
@@ -888,13 +906,13 @@ export class BotRuntime {
    */
   private async steer(agent: AgentManager, botId: string, convId: string, text: string, images: TurnImage[], out: ReplySession, t: Inflight): Promise<boolean> {
     if (!agent.canSteer(convId)) return false;
-    const ok = await agent.steer(botId, convId, { text, ...(images.length ? { images } : {}) }).catch((e: Error) => {
+    const ok = await agent.steer(botId, convId, { text: t.synapse?.note ? text + "\n\n" + t.synapse.note : text, ...(images.length ? { images } : {}) }).catch((e: Error) => {
       log.warn("steer failed", { message: e.message.slice(0, 200) });
       return false;
     });
     if (!ok) return false;
     log.info("message steered into the running turn", { bot: botId, conversationId: convId });
-    this.opts.store.addMessage(convId, "user", text);
+    saveUserMessage(this.opts.store, convId, text, t);
     t.userStored = true;
     t.steered = true;
     t.release?.();

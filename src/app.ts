@@ -6,6 +6,9 @@ import { firstUseModel } from "./account/first-model.js";
 import { CuPermissions, type CuPermissionHooks } from "./tools/computer-use/permissions.js";
 import { saveConfigFile, type AppConfig, type ReasoningEffort } from "./config.js";
 import { Store, type Bot, type ChannelAccount } from "./store/db.js";
+import { Meta } from "./meta/Meta.js";
+import { Synapse } from "./synapse/Synapse.js";
+import { DotgSynapse } from "./synapse/Integration.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
 import { BotRuntime } from "./core/runtime.js";
 import { KeyedQueue } from "./core/queue.js";
@@ -194,6 +197,9 @@ interface BotChannels {
 
 export class App {
   readonly store: Store;
+  readonly meta: Meta;
+  readonly synapse: Synapse;
+  readonly synapseDotg: DotgSynapse;
   readonly magpie: MagpieSupervisor | undefined;
   readonly models: ModelClient;
   readonly runtime: BotRuntime;
@@ -275,12 +281,16 @@ export class App {
     });
     const freshData = !fs.existsSync(path.join(config.dataDir, "anymodel.db"));
     this.store = new Store(path.join(config.dataDir, "anymodel.db"));
+    this.meta = new Meta(this.store);
+    this.synapse = new Synapse(this.meta);
     this.cuPermissions.bindStore(this.store);
     // "更新了什么"：全新安装第一次启动不弹，直接记成当前版本；升级上来的（库已经在）还没有记录时弹一次这一版
     if (freshData && !this.store.getKV(WHATS_NEW_SEEN) && appVersion()) this.store.setKV(WHATS_NEW_SEEN, appVersion());
     // 旧版仅有默认会话的库仍需补齐默认机器人；用户删光机器人时会话也已删除，不重新创建。
     if (!freshData && (this.store.listBots().length || !this.store.listConversations("default").length)) this.store.setKV("bots.initialized", "1");
     this.userSkills = new UserSkills(config.dataDir, this.store);
+    this.synapseDotg = new DotgSynapse(this.synapse, this.store, this.userSkills,
+      (botId) => path.join(config.dataDir, "workspaces", botId));
     this.outbox = new Outbox(this.store);
     this.delivery = new Delivery({ store: this.store, outbox: this.outbox, timeZone: opts.timeZone, ...opts.deliveryLimits });
     this.access = new AccessControl(this.store, { notify: (to, text, id) => this.reach(to, text, id) });
@@ -377,6 +387,10 @@ export class App {
             keyFor: (botId) => this.botKey(botId),
             headers: () => this.requestHeaders(),
             workspace: (botId) => path.join(config.dataDir, "workspaces", botId),
+            onSaved: (botId, _kind, relativePath) => {
+              try { this.synapseDotg.trackSavedFile(botId, relativePath); }
+              catch (e) { log.warn("media saved but Synapse indexing failed", { botId, message: (e as Error).message }); }
+            },
             defaults: () => ({ image: this.config.media.imageModel, video: this.config.media.videoModel }),
             pricingUrl: () => `${modelflareIssuer()}/api/pricing`,
           })
@@ -409,7 +423,13 @@ export class App {
       host: this.agent.taskHost(),
       delivery: this.delivery,
       approvals: this.agent.approvals,
-      onChange: () => this.attention.kick(),
+      onChange: (taskId) => {
+        this.attention.kick();
+        if (taskId) {
+          try { this.synapseDotg.trackTask(taskId); }
+          catch (e) { log.warn("task Synapse indexing failed", { taskId, message: (e as Error).message }); }
+        }
+      },
       defaultModel: () => this.config.llm.defaultModel,
       route: (botId, model) => this.routeModel(botId, model),
       maxBackground: config.agent.maxBackground,
@@ -480,6 +500,7 @@ export class App {
     this.delivery.onChange(() => this.attention.kick());
     this.runtime = new BotRuntime({
       agent: this.agent,
+      synapse: (ev) => this.synapseDotg.prepare(ev),
       store: this.store,
       models: this.models,
       defaultModel: () => this.config.llm.defaultModel,

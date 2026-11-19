@@ -109,12 +109,12 @@ async function readEvents(req, handlers) {
  * 流式对话。返回 Promise（结束或中止时 resolve）。handlers: text/typing/activity/prompt/file/stopping/done/error。
  * 中止只是不再接收：消息在服务端照常处理（停止要调 /conversations/:id/stop），回来时用 attachChat 接上。
  */
-export function streamChat(botId, text, handlers, signal) {
+export function streamChat(botId, text, handlers, signal, references = []) {
   return readEvents(
     fetch(`/amb/api/bots/${encodeURIComponent(botId)}/chat/stream`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-amb-lang": getLang() },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, ...(references.length ? { references } : {}) }),
       signal,
     }),
     handlers,
