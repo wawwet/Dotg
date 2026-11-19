@@ -237,6 +237,9 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         if (rel.startsWith("..") || path.isAbsolute(rel)) throw new HttpError(403, "Unsafe upload directory");
         const filename = `${crypto.randomUUID()}-${safe}`;
         await writeFile(path.join(actual, filename), Buffer.concat(chunks), { flag: "wx", mode: 0o600 });
+        // The existing Composer upload is also a canonical Library resource.
+        try { app.library.index(id, `inbox/uploads/${filename}`); }
+        catch { /* The saved file remains available; Library sync can repair its index. */ }
         return send(res, 201, { name: original, path: `inbox/uploads/${filename}`, size: bytes });
       }
       // Synapse: real, owner-validated @ identities for the existing Composer picker.
