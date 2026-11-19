@@ -106,6 +106,17 @@
   --space-12: 48px;
   --space-16: 64px;
 
+  /* Exact Krea tab reference. Fixed values, not theme / font-scale tokens. */
+  --reference-tab-ink: #ffffff;
+  --reference-tab-ink-hover: rgba(255, 255, 255, .8);
+  --reference-tab-gap: 6px;
+  --reference-tab-px: 12px;
+  --reference-tab-py: 8px;
+  --reference-tab-font-size: 12px;
+  --reference-tab-line-height: 16px;
+  --reference-tab-radius: 9999px;
+  --reference-tab-press-scale: .97;
+
   /* 控件和界面正文比桌面工具常见的 13 大一档（参考 Grok）：读起来松一些，界面更像面向个人用户的应用 */
   /* —— 字号：9 级。不用半像素（Windows 上发虚）；控件和界面正文都是 14，都乘以 --fs-scale（设置 › 外观 › 字体大小） —— */
   --fs-2xs: calc(12px * var(--fs-scale));    /* 分组标题、徽标、快捷键 */
