@@ -75,6 +75,41 @@ export class Session {
   }
 
   /**
+   * Idempotently record the active work scope in Meta.
+   * Called by the chat runtime on a real inbound conversation and by the
+   * agent manager after a manual /new. No new chat/DSH session is created.
+   */
+  ensure(botId: string, conversationId: string): SessionScope {
+    const current = this.current(botId, conversationId);
+    const actor = synapseActor(botId);
+    const found = this.store.graph.unit(current.id, actor);
+    if (found) {
+      this.assertActive(found);
+      return current;
+    }
+    this.store.transaction(() => this.ensureAt(current, actor));
+    return current;
+  }
+
+  private assertActive(unit: Unit): void {
+    if (!isSession(unit) || (unit.facets[SESSION_FACET].data as { status?: string }).status !== "active") {
+      throw new Error("Session: invalid active session Unit");
+    }
+  }
+
+  /** Called inside the caller's existing Meta Store transaction. */
+  private ensureAt(current: SessionScope, actor: ReturnType<typeof synapseActor>): void {
+    this.archivePrevious(current, actor);
+    const found = this.store.graph.unit(current.id, actor);
+    if (found) {
+      this.assertActive(found);
+      return;
+    }
+    const title = this.store.getConversation(current.conversationId)?.title.trim().slice(0, 160) || "Session";
+    this.store.graph.createUnit(createSession(current.id, current.scope, title), actor);
+  }
+
+  /**
    * Attach a real, owner-authorized Unit (Board, scene, file, etc.) to the
    * active work scope. The resource's owner remains authoritative.
    * Repeating an attachment is idempotent.
@@ -89,14 +124,7 @@ export class Session {
     }
 
     this.store.transaction(() => {
-      this.archivePrevious(session, actor);
-      const existing = this.store.graph.unit(session.id, actor);
-      if (!existing) {
-        const title = this.store.getConversation(conversationId)?.title.trim().slice(0, 160) || "Session";
-        this.store.graph.createUnit(createSession(session.id, session.scope, title), actor);
-      } else if (!isSession(existing)) {
-        throw new Error("Session: Unit ID collision");
-      }
+      this.ensureAt(session, actor);
       const id = edgeId(session.id, resolved.unitId);
       const prior = this.store.graph.link(id, actor);
       if (!prior) {

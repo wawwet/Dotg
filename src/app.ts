@@ -9,6 +9,7 @@ import { Store, type Bot, type ChannelAccount } from "./store/db.js";
 import { Meta } from "./meta/Meta.js";
 import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
+import { Session } from "./session.js";
 import { Library } from "./library/Library.js";
 import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
@@ -201,6 +202,7 @@ export class App {
   readonly store: Store;
   readonly meta: Meta;
   readonly synapse: Synapse;
+  readonly session: Session;
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
   readonly magpie: MagpieSupervisor | undefined;
@@ -286,6 +288,7 @@ export class App {
     this.store = new Store(path.join(config.dataDir, "anymodel.db"));
     this.meta = new Meta(this.store);
     this.synapse = new Synapse(this.meta);
+    this.session = new Session(this.store, this.synapse);
     this.cuPermissions.bindStore(this.store);
     // "更新了什么"：全新安装第一次启动不弹，直接记成当前版本；升级上来的（库已经在）还没有记录时弹一次这一版
     if (freshData && !this.store.getKV(WHATS_NEW_SEEN) && appVersion()) this.store.setKV(WHATS_NEW_SEEN, appVersion());
@@ -352,6 +355,7 @@ export class App {
     });
     this.agent = new AgentManager({
       store: this.store,
+      session: this.session,
       library: new LibraryTools(this.library),
       dataDir: config.dataDir,
       runtimeDir: config.agent.mode === "dsh" ? locateDshRuntime(findAppRoot()) : undefined,
@@ -509,6 +513,7 @@ export class App {
     this.delivery.onChange(() => this.attention.kick());
     this.runtime = new BotRuntime({
       agent: this.agent,
+      session: this.session,
       synapse: (ev) => this.synapseDotg.prepare(ev),
       store: this.store,
       models: this.models,

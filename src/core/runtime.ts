@@ -10,6 +10,7 @@ import { TurnStopped, type TurnImage } from "../agent/host.js";
 import { describeStep, fmtSecs, type ActivityStep } from "../agent/activity.js";
 import type { Store } from "../store/db.js";
 import type { VerifiedInput } from "../synapse/Integration.js";
+import type { Session } from "../session.js";
 import { logger } from "../log.js";
 import type { AgentManager } from "../agent/manager.js";
 import { promptButtons, promptText, questionsOf } from "../agent/approvals.js";
@@ -95,6 +96,8 @@ export function storeInbound(workspace: string, ev: InboundEvent, now = new Date
 
 export interface RuntimeOptions {
   store: Store;
+  /** Shared Meta/Synapse work-session coordinator, not a second chat runtime. */
+  session?: Session;
   /** Trusted host resolution after channel admission, before any model call. */
   synapse?: (event: InboundEvent) => VerifiedInput;
   models: ModelClient;
@@ -312,6 +315,7 @@ export class BotRuntime {
     if (!bot) throw new Error(`unknown bot ${ev.botId}`);
     const verified = this.opts.synapse?.(ev);
     const conv = store.ensureConversation(bot.id, ev.channel, ev.conversation.id, ev.sender.name || ev.sender.id, ev.conversation.kind === "group" ? "group" : "dm");
+    this.opts.session?.ensure(bot.id, conv.id);
     // 回复和之后的主动消息走这个账号
     if (ev.account && conv.account !== ev.account) store.setConversationAccount(conv.id, ev.account);
     const t: Inflight = { botId: bot.id, since: Date.now(), abort: new AbortController(), release: KeyedQueue.releaser(), synapse: verified };

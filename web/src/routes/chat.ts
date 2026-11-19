@@ -127,6 +127,15 @@ export function chatRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
       }
     }
     if (seg[0] === "conversations") {
+      if (seg.length === 3 && seg[2] === "session" && m === "GET") {
+        const conv = app.store.getConversation(decodeURIComponent(seg[1]));
+        if (!conv) throw new HttpError(404, t("web.conversationNotFound"));
+        const active = app.session.current(conv.botId, conv.id);
+        return send(res, 200, {
+          session: { id: active.id, botId: active.botId, conversationId: active.conversationId },
+          resources: app.session.resources(conv.botId, conv.id),
+        });
+      }
       if (seg.length === 1 && m === "GET") return send(res, 200, { conversations: app.store.listConversations(url.searchParams.get("bot") || undefined) });
       if (seg.length === 3 && seg[2] === "messages" && m === "GET") {
         const conv = app.store.getConversation(decodeURIComponent(seg[1]));

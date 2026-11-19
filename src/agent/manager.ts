@@ -13,6 +13,7 @@ import { ActivityLog, promotedJob, type ActivityStep } from "./activity.js";
 import { ApiFallbacks, type ApiFallback } from "./api-fallback.js";
 import type { MediaModel, MediaPlan, MediaService } from "../tools/media/index.js";
 import type { LibraryTools } from "../tools/library/index.js";
+import type { Session } from "../session.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";
 import type { SkillDrafts, SkillRecords } from "../skills/drafts.js";
 import type { UserSkills } from "../skills/service.js";
@@ -52,6 +53,8 @@ const AUTO_REJECT = "auto-reject:";
 
 export interface AgentManagerOptions {
   store: Store;
+  /** Shared work-session identity. DSH session IDs remain AgentHost-owned. */
+  session?: Session;
   dataDir: string;
   runtimeDir: string | undefined;
   upstream: () => { baseUrl: string; apiKey: string };
@@ -698,12 +701,16 @@ export class AgentManager {
   newSegment(botId: string, conversationId: string, model: string): number | undefined {
     const sessionId = this.o.store.getAgentSession(conversationId);
     if (!sessionId) return undefined;
+    this.o.session?.ensure(botId, conversationId);
     const conv = conversationId;
     const lines = this.transcript(conv);
     const fallback = recentTranscript(lines.slice(-6), 4000).slice(0, 4000);
     const at = Date.now();
     const segment = this.o.store.archiveSegment(conv, sessionId, "manual", fallback, at);
     if (this.o.store.getAgentSession(conv) === sessionId) this.o.store.clearAgentSession(conv);
+    // The manual boundary is now durable; archive the old work scope and
+    // materialize the new one before any next turn or Board can read it.
+    this.o.session?.ensure(botId, conversationId);
     this.o.store.setKV(`seed:${conv}`, fallback);
     this.judgedAt.delete(sessionId);
     this.note(conv, "switch", "manual");
