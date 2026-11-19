@@ -1,0 +1,154 @@
+/**
+ * Session-scoped resource coordinator for Dotg conversations.
+ *
+ * Not a chat session engine, a new graph, or a second store:
+ * - core/runtime.ts and Meta Store own conversations and DSH segments;
+ * - Meta Graph owns persistent Session Units and resource Links;
+ * - Synapse authorizes every referenced resource through its real owner.
+ *
+ * A manual /new establishes a new work scope. Automatic DSH rotation does not.
+ * Three.js / Cinecode renderers and UI belong elsewhere and are never loaded here.
+ */
+import { createHash } from "node:crypto";
+import type { Store } from "./meta/Store.js";
+import { createFacet } from "./meta/Facet.js";
+import { createSessionLink, SESSION_RELATIONS } from "./meta/Link.js";
+import { changeFacet, createSession, isSession, SESSION_FACET } from "./meta/Unit.js";
+import { resourceOf, type ResourceRef } from "./meta/Resource.js";
+import type { Unit } from "./meta/Unit.js";
+import type { Synapse } from "./synapse/Synapse.js";
+import { synapseActor } from "./synapse/Integration.js";
+import type { SelectedReference } from "./synapse/References.js";
+
+/** Stable work scope; runtimeSessionId is informative, never its identity. */
+export interface SessionScope {
+  readonly id: string;
+  readonly botId: string;
+  readonly conversationId: string;
+  readonly scope: string;
+  readonly boundary: string;
+  readonly runtimeSessionId?: string;
+}
+
+/** A verified reference, not a copy of the asset or the editor state. */
+export interface SessionResource extends ResourceRef {
+  readonly unitId: string;
+}
+
+const workId = (conversationId: string, boundary: string): string =>
+  "s:" + createHash("sha256").update(conversationId).update("\0").update(boundary).digest("hex").slice(0, 40);
+
+const edgeId = (from: string, to: string): string =>
+  "l:" + createHash("sha256").update(from).update("\0").update(SESSION_RELATIONS.resource)
+    .update("\0").update(to).digest("hex").slice(0, 40);
+
+const manualBoundary = (sessionId: string): string => "manual:" + sessionId;
+
+/**
+ * Session is a thin, stateless façade for session identity and scoped links.
+ * Construct it once at the trusted host with the existing Store and Synapse.
+ * Never accept a botId from unverified client input.
+ */
+export class Session {
+  constructor(readonly store: Store, readonly synapse: Synapse) {
+    if (synapse.meta.store !== store || synapse.meta.graph !== store.graph) {
+      throw new Error("Session: Meta and Synapse must use the same Dotg Store");
+    }
+  }
+
+  /** Read-only lookup: opening a session never creates a duplicate record. */
+  current(botId: string, conversationId: string): SessionScope {
+    const actor = synapseActor(botId);
+    const conversation = this.store.getConversation(conversationId);
+    if (!conversation || conversation.botId !== botId) {
+      throw new Error("Session: unavailable conversation");
+    }
+    const lastManual = this.store.listSegments(conversationId)
+      .filter(segment => segment.reason === "manual").at(-1);
+    const boundary = lastManual ? manualBoundary(lastManual.sessionId) : "initial";
+    const runtimeSessionId = this.store.getAgentSession(conversationId);
+    return Object.freeze({
+      id: workId(conversationId, boundary),
+      botId, conversationId, scope: actor.scopes[0], boundary,
+      ...(runtimeSessionId ? { runtimeSessionId } : {}),
+    });
+  }
+
+  /**
+   * Attach a real, owner-authorized Unit (Board, scene, file, etc.) to the
+   * active work scope. The resource's owner remains authoritative.
+   * Repeating an attachment is idempotent.
+   */
+  attach(botId: string, conversationId: string, reference: SelectedReference): SessionResource {
+    const session = this.current(botId, conversationId);
+    const actor = synapseActor(botId);
+    const resolved = this.synapse.resolve(reference, actor);
+    const target = this.store.graph.unit(resolved.unitId, actor);
+    if (!target || target.scope !== session.scope) {
+      throw new Error("Session: resource is outside the conversation scope");
+    }
+
+    this.store.transaction(() => {
+      this.archivePrevious(session, actor);
+      const existing = this.store.graph.unit(session.id, actor);
+      if (!existing) {
+        const title = this.store.getConversation(conversationId)?.title.trim().slice(0, 160) || "Session";
+        this.store.graph.createUnit(createSession(session.id, session.scope, title), actor);
+      } else if (!isSession(existing)) {
+        throw new Error("Session: Unit ID collision");
+      }
+      const id = edgeId(session.id, resolved.unitId);
+      const prior = this.store.graph.link(id, actor);
+      if (!prior) {
+        this.store.graph.createLink(createSessionLink(id, session.id, resolved.unitId, "resource"), actor);
+      } else if (prior.from !== session.id || prior.to !== resolved.unitId ||
+                 prior.relation !== SESSION_RELATIONS.resource) {
+        throw new Error("Session: Link ID collision");
+      }
+    });
+    return Object.freeze({ unitId: resolved.unitId, ...resolved.resource });
+  }
+
+  /**
+   * Read linked resources, rechecking the original Synapse owner on every read.
+   * A missing/revoked resource is never exposed just because its Link remains.
+   */
+  resources(botId: string, conversationId: string, limit = 50): readonly SessionResource[] {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      throw new Error("Session: invalid resource limit");
+    }
+    const session = this.current(botId, conversationId);
+    const actor = synapseActor(botId);
+    const graph = this.store.graph;
+    if (!graph.unit(session.id, actor)) return Object.freeze([]);
+    const visible = (unit: Unit): boolean => {
+      if (unit.id === session.id) return isSession(unit);
+      const ref = resourceOf(unit);
+      return !!ref && unit.scope === session.scope && this.synapse.providers.readable(actor.actorId, ref);
+    };
+    return Object.freeze(graph.traverse(session.id, actor, {
+      relation: SESSION_RELATIONS.resource, direction: "outgoing",
+      maxDepth: 1, maxResults: limit + 1,
+    }, visible).slice(1).map(({ unit }) => {
+      const resource = resourceOf(unit)!;
+      return Object.freeze({ unitId: unit.id, ...resource });
+    }));
+  }
+
+  /** Reflect manual /new boundaries in existing Session facets when we next attach. */
+  private archivePrevious(current: SessionScope, actor: ReturnType<typeof synapseActor>): void {
+    const manual = this.store.listSegments(current.conversationId)
+      .filter(segment => segment.reason === "manual");
+    if (!manual.length) return;
+    const previous = ["initial", ...manual.slice(0, -1).map(segment => manualBoundary(segment.sessionId))];
+    for (const boundary of previous) {
+      const old = this.store.graph.unit(workId(current.conversationId, boundary), actor);
+      if (!old) continue; // No session Unit was needed for this older, empty scope.
+      if (!isSession(old)) throw new Error("Session: Unit ID collision");
+      const data = old.facets[SESSION_FACET]?.data as { name: string; status: string };
+      if (data.status === "archived") continue;
+      const updated = changeFacet(old, SESSION_FACET, createFacet(1, { name: data.name, status: "archived" }));
+      this.store.graph.updateUnit(updated, old.revision, actor);
+    }
+  }
+}
