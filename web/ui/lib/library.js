@@ -6,7 +6,7 @@ export const libraryFileUrl = (id, download = false) =>
 export async function uploadLibraryFile(botId, file) {
   if (frontendOnly) throw new Error("Connect the Dotg backend to upload files.");
   if (!botId) throw new Error("Choose a bot for this upload.");
-  if (!file?.size || file.size > MAX_LIBRARY_UPLOAD_BYTES) throw new Error("A file must be between 1 byte and 200 MiB.");
+  if (!file || !Number.isFinite(file.size) || file.size < 0 || file.size > MAX_LIBRARY_UPLOAD_BYTES) throw new Error("File exceeds 200 MiB.");
   const url = "/amb/api/library/upload?bot=" + encodeURIComponent(botId) + "&name=" + encodeURIComponent(file.name);
   const response = await fetch(url, { method: "POST",
     headers: { "content-type": "application/octet-stream", "x-amb-lang": getLang() }, body: file });

@@ -96,7 +96,7 @@ export function libraryRoutes(ctx: WebContext): Route {
           if (size > MAX_LIBRARY_UPLOAD_BYTES) throw new HttpError(413, "File exceeds 200 MiB");
           await f.writeFile(buffer as Buffer);
         }
-        if (!size) throw new HttpError(400, "Empty file");
+        // Empty documents are valid assets (including files from a selected folder).
         ok = true;
       } finally {
         await f.close();
@@ -104,6 +104,40 @@ export function libraryRoutes(ctx: WebContext): Route {
       }
       const item = app.library.index(botId, relative);
       if (!item) throw new HttpError(500, "File saved but could not be indexed");
+      return send(res, 201, { item });
+    }
+    // Create a real empty text document in the existing bot workspace.
+    // The Library and Synapse index it; no parallel text-file store.
+    if (seg.length === 2 && seg[1] === "text" && method === "POST") {
+      const botId = url.searchParams.get("bot") ?? "";
+      if (!app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
+      const body = await readJson(req);
+      const name = body.name === undefined ? "Untitled.txt" : body.name;
+      if (typeof name !== "string" || name.length > 120 ||
+          !/^[\p{L}\p{N}][\p{L}\p{N} ._-]*\.txt$/iu.test(name))
+        throw new HttpError(400, "Invalid text filename");
+      const folderId = body.folderId ?? null;
+      if (folderId !== null && (typeof folderId !== "string" || !app.library.folder(folderId)))
+        throw new HttpError(404, "Folder not found");
+      const ws = path.join(app.config.dataDir, "workspaces", botId);
+      const directory = path.join(ws, "inbox", "uploads");
+      await mkdir(directory, { recursive: true });
+      const root = await realpath(ws);
+      const actual = await realpath(directory);
+      if (!actual.startsWith(root + path.sep)) throw new HttpError(403, "Unsafe text file path");
+      const relative = "inbox/uploads/" + crypto.randomUUID() + "-" + name;
+      const target = path.join(actual, path.basename(relative));
+      const file = await open(target, "wx", 0o600);
+      await file.close();
+      let item;
+      try {
+        item = app.library.index(botId, relative);
+        if (!item) throw new Error("Could not index text file");
+        if (folderId) item = app.library.moveToFolder(item.id, folderId);
+      } catch (e) {
+        await unlink(target).catch(() => {});
+        throw new HttpError(500, (e as Error).message);
+      }
       return send(res, 201, { item });
     }
     // Real virtual folders live in Library's same SQLite Store; source files remain untouched.
