@@ -1,0 +1,97 @@
+import { afterEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { Store } from "../src/meta/Store.js";
+import { Meta } from "../src/meta/Meta.js";
+import { Synapse } from "../src/synapse/Synapse.js";
+import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
+import { UserSkills } from "../src/skills/service.js";
+import type { InboundEvent } from "../src/core/types.js";
+
+const cleanup: Array<() => void> = [];
+afterEach(() => { for (const f of cleanup.splice(0)) f(); });
+
+function fixture() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dotg-synapse-"));
+  const store = new Store(":memory:");
+  cleanup.push(() => { store.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+  store.createBot({ id: "ibrim", name: "ibrim" });
+  store.createBot({ id: "other", name: "other" });
+  const workspace = (botId: string) => path.join(dir, "workspaces", botId);
+  const media = path.join(workspace("ibrim"), "media");
+  fs.mkdirSync(media, { recursive: true });
+  fs.writeFileSync(path.join(media, "sample-video.mp4"), "test-output");
+  const skills = new UserSkills(dir, store);
+  const meta = new Meta(store);
+  const synapse = new Synapse(meta);
+  const dotg = new DotgSynapse(synapse, store, skills, workspace);
+  const event = (references: InboundEvent["references"], text: string): InboundEvent => ({
+    id: "event1", channel: "web", botId: "ibrim", conversation: { kind: "dm", id: "console" },
+    sender: { id: "owner" }, parts: [{ type: "text", text }], replyHandle: {},
+    receivedAt: Date.now(), ...(references === undefined ? {} : { references }),
+  });
+  return { dir, store, meta, synapse, dotg, workspace, event };
+}
+
+describe("Dotg Synapse integration over canonical Meta Store", () => {
+  it("exposes only existing owner resources using persistent stable IDs", () => {
+    const { dotg, meta } = fixture();
+    const first = dotg.options("ibrim");
+    expect(first.some(x => x.label === "@ibrim" && x.owner === "agents")).toBe(true);
+    const video = first.find(x => x.label === "@sample-video.mp4");
+    expect(video?.kind).toBe("video");
+    expect(video?.owner).toBe("files");
+    expect(dotg.options("ibrim").find(x => x.label === video?.label)?.unitId).toBe(video?.unitId);
+    expect(meta.graph.db.prepare("SELECT COUNT(*) AS n FROM meta_units").get()).toEqual({ n: 2 });
+  });
+
+  it("passes precise selected IDs to the agent and persists them with a message", () => {
+    const { dotg, store, event } = fixture();
+    const refs = dotg.options("ibrim");
+    const bot = refs.find(x => x.label === "@ibrim")!;
+    const file = refs.find(x => x.label === "@sample-video.mp4")!;
+    const text = "Use @ibrim with @sample-video.mp4";
+    const prepared = dotg.prepare(event([
+      { unitId: bot.unitId, label: bot.label },
+      { unitId: file.unitId, label: file.label },
+    ], text));
+    expect(prepared.references.map(x => x.kind)).toEqual(["bot", "video"]);
+    expect(prepared.references[1].location).toBe("workspace:media/sample-video.mp4");
+    const conv = store.ensureConversation("ibrim", "web", "console", "Console", "dm");
+    const id = store.transaction(() => {
+      const saved = store.addMessage(conv.id, "user", text);
+      store.graph.attachMessageRefs(saved, prepared.unitIds);
+      return saved;
+    });
+    expect(store.graph.messageRefs(id)).toEqual([...prepared.unitIds].sort());
+    expect(store.getMessage(id)?.content).toBe(text);
+  });
+
+  it("rejects unselected, unknown, unowned or stale references", () => {
+    const { dotg, synapse, workspace, event } = fixture();
+    const video = dotg.options("ibrim").find(x => x.kind === "video")!;
+    expect(() => dotg.prepare(event([{ unitId: video.unitId, label: "@wrong" }], "No such label"))).toThrow();
+    expect(() => dotg.prepare(event([{ unitId: "r:missing", label: "@missing" }], "Use @missing"))).toThrow("unavailable");
+    expect(() => synapse.resolve({ unitId: video.unitId, label: video.label }, synapseActor("other"))).toThrow("unavailable");
+    fs.unlinkSync(path.join(workspace("ibrim"), "media", "sample-video.mp4"));
+    expect(() => dotg.prepare(event([{ unitId: video.unitId, label: video.label }], "Use @sample-video.mp4"))).toThrow("unavailable");
+  });
+
+  it("does not invent projects or skills that are not installed", () => {
+    const { dotg, event } = fixture();
+    const items = dotg.options("ibrim");
+    expect(items.some(x => x.kind === "project" || x.kind === "skill")).toBe(false);
+    expect(() => dotg.prepare(event([{ unitId: "project1", label: "@project1" }], "Use @project1"))).toThrow();
+  });
+
+  it("rejects invalid mention writes atomically", () => {
+    const { store } = fixture();
+    const conv = store.ensureConversation("ibrim", "web", "console", "Console", "dm");
+    expect(() => store.transaction(() => {
+      const mid = store.addMessage(conv.id, "user", "@missing");
+      store.graph.attachMessageRefs(mid, ["does-not-exist"]);
+    })).toThrow("missing reference Unit");
+    expect(store.listMessages(conv.id)).toHaveLength(0);
+  });
+});
