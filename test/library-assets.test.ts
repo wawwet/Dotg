@@ -9,6 +9,7 @@ import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Library } from "../src/library/Library.js";
 import { assetOf, ASSET_FACET } from "../src/library/Asset.js";
+import { LibraryTools } from "../src/tools/library/index.js";
 import { resourceOf } from "../src/meta/Resource.js";
 
 const cleanup: Array<() => void> = [];
@@ -62,6 +63,11 @@ describe("unified Meta-backed Library assets", () => {
     expect(assetOf(unit)?.properties).toMatchObject({ renderer: "three", duration: 20 });
     expect(resourceOf(unit)).toMatchObject({ owner: "library", kind: "frame" });
     expect(library.listAssets({ botId: "two" }).items).toHaveLength(0);
+    const tools = new LibraryTools(library);
+    const found = tools.search("one", { kind: "frame" });
+    expect(found).toHaveLength(2);
+    expect(found.every(x => x.storage === "meta" && x.path === undefined)).toBe(true);
+    expect(tools.asset("two", threeD.id)).toBeUndefined();
   });
 
   it("indexes files and frames together without copying either source", () => {
