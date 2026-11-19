@@ -18,7 +18,6 @@
     "build:draft": "tsx scripts/sync-from-app.ts && tsx scripts/check-images.ts && astro build && tsx scripts/banned.ts --dist && tsx scripts/check-links.ts && tsx scripts/check-placeholders.ts --warn",
     "preview": "astro preview",
     "og": "python3 scripts/make-og.py",
-    "bots:avif": "tsx scripts/make-bot-avif.ts",
     "badges:copies": "tsx scripts/make-badge-copies.ts",
     "releases": "tsx scripts/releases-from-github.ts",
     "releases:dir": "tsx scripts/releases-from-dir.ts",
