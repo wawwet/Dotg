@@ -34,7 +34,7 @@
    the older .tabs / Seg layout. No track, no active pill, no extra decoration.
    --reference-tab-text is white as in the provided Svelte DOM. */
 .reference-tabs {
-  --reference-tab-text: #ffffff;
+  --reference-tab-text: var(--white);
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -51,19 +51,19 @@
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1-5);
   flex: 0 0 auto;
   transform-origin: center;
-  padding: 8px 12px;
-  border-radius: 9999px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-ctl);
   color: var(--reference-tab-text);
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-medium);
   line-height: 16px;
   white-space: nowrap;
   cursor: pointer;
   scale: 1;
-  transition: color 200ms ease-out, scale 200ms ease-out;
+  transition: color var(--t-reference-tabs), scale var(--t-reference-tabs);
 }
 .reference-tabs > [role="tab"]:hover:not(:disabled) {
   color: color-mix(in srgb, var(--reference-tab-text) 80%, transparent);
