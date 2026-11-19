@@ -1,4 +1,4 @@
-/** Site mirror of the SVG bot shapes in web/ui/components/bot-shapes.js.
+/** Site mirror of all 25 SVG bot shapes in web/ui/components/bot-shapes.js.
  * Keep this pure-TS copy synchronized; no legacy WebP or AVIF sprites. Optional viewBox preserves custom character proportions.
  */
 export const CHAR_KEYS = ["soft-mochi", "soft-pebble", "soft-pudding", "soft-bean", "soft-puff", "soft-bloom"] as const;
