@@ -5,7 +5,6 @@ import path from "node:path";
 import { mkdir, open, realpath, unlink } from "node:fs/promises";
 import { fileHeaders, sendFile } from "../files.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
-import type { LibraryKind } from "../../../src/library/Library.js";
 import type { AssetInput, AssetPatch } from "../../../src/library/Asset.js";
 
 export const MAX_LIBRARY_UPLOAD_BYTES = 200 * 1024 * 1024;
@@ -14,7 +13,6 @@ const mediaTypes: Record<string, string> = {
   ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg",
   ".flac": "audio/flac", ".aac": "audio/aac",
 };
-const kinds = new Set<LibraryKind>(["image", "video", "audio", "document", "other"]);
 function nonnegative(value: string | null, fallback: number): number {
   if (value === null) return fallback;
   const n = Number(value);
@@ -67,7 +65,7 @@ export function libraryRoutes(ctx: WebContext): Route {
       const query = url.searchParams.get("q") ?? "";
       if (query.length > 100) throw new HttpError(400, "Search too long");
       return send(res, 200, app.library.listAssets({
-        botId, kind: kind as LibraryKind | undefined, query,
+        botId, kind, query,
         limit: nonnegative(url.searchParams.get("limit"), 48),
         offset: nonnegative(url.searchParams.get("offset"), 0),
         favorite: url.searchParams.get("favorite") === "1",
