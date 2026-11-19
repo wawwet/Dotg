@@ -239,11 +239,25 @@ export class DotgSynapse {
 
   /** Accept only selected stable references supplied by an admitted host request. */
   prepare(ev: InboundEvent): VerifiedInput {
-    const selected = ev.references;
-    if (selected === undefined) return { references: [], note: "", unitIds: [] };
-    if (!Array.isArray(selected) || selected.length > MAX_REFS) throw new Error("Synapse: invalid reference count");
+    const supplied = ev.references;
+    if (supplied !== undefined && !Array.isArray(supplied)) throw new Error("Synapse: invalid reference list");
     const actor = synapseActor(ev.botId);
     const plain = ev.parts.filter(p => p.type === "text").map(p => p.text).join("\n");
+    const selected = [...(supplied ?? [])];
+    // A typed @label (including messaging channels without a UI picker) must
+    // resolve to exactly one authorized graph identity, or fail closed.
+    const typed = [...plain.matchAll(/(?:^|\s)@([A-Za-z0-9][A-Za-z0-9._:-]{0,127})/g)]
+      .map(match => match[1].replace(/[.:-]+$/, "")).filter(Boolean);
+    if (typed.length) {
+      this.options(ev.botId); // populate only real, owner-authorized aliases
+      for (const name of typed) {
+        const label = "@" + name;
+        if (selected.some(x => x?.label === label)) continue;
+        const found = this.synapse.resolveAlias(SCOPE(ev.botId), name, actor);
+        selected.push({ unitId: found.unitId, label });
+      }
+    }
+    if (selected.length > MAX_REFS) throw new Error("Synapse: too many references");
     const ids = new Set<string>();
     const refs: VerifiedInput["references"][number][] = [];
     for (const item of selected) {
