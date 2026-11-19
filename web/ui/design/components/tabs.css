@@ -30,68 +30,50 @@
 .tabs > [role="tab"]:disabled { opacity: var(--o-disabled); }
 .tabs.bare { --tabs-pad: 0px; --tabs-track: transparent; --tabs-on: var(--pill-hover); --tabs-on-edge: none; --tabs-h: var(--ctl-md); --tabs-px: var(--ctl-px-md); }
 
-/* Shared free-flow tab variant: faithful proportions/motion to the supplied
-   Svelte tab reference. No track or selected background, unlike .tabs/.bare.
-   On images/dark surfaces set --flow-tab-ink: #fff; normal UI uses theme fg. */
-.tabs.flow {
-  --flow-tab-ink: var(--fg);
+/* Exact reference-style tabs, independently reusable and independent of
+   the older .tabs / Seg layout. No track, no active pill, no extra decoration.
+   --reference-tab-text is white as in the provided Svelte DOM. */
+.reference-tabs {
+  --reference-tab-text: #ffffff;
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-evenly;
   align-items: center;
   gap: 0;
   width: 100%;
-  height: auto;
-  min-height: 0;
+  min-width: 0;
+  margin: 0;
   padding: 0;
-  border-radius: 0;
-  background: transparent;
 }
-.tabs.flow > [role="tab"] {
+.reference-tabs > [role="tab"] {
+  all: unset;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  height: auto;
-  min-height: 32px;
+  flex: 0 0 auto;
+  transform-origin: center;
   padding: 8px 12px;
-  border: 0;
   border-radius: 9999px;
-  background: transparent;
-  box-shadow: none;
-  color: var(--flow-tab-ink);
+  color: var(--reference-tab-text);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
-  text-align: center;
   white-space: nowrap;
-  transform-origin: center;
+  cursor: pointer;
   scale: 1;
   transition: color 200ms ease-out, scale 200ms ease-out;
-  cursor: pointer;
 }
-.tabs.flow > [role="tab"][aria-selected="true"] {
-  background: transparent;
-  box-shadow: none;
-  color: var(--flow-tab-ink);
-  font-weight: 500;
+.reference-tabs > [role="tab"]:hover:not(:disabled) {
+  color: color-mix(in srgb, var(--reference-tab-text) 80%, transparent);
 }
-.tabs.flow > [role="tab"]:hover:not(:disabled),
-.tabs.flow > [role="tab"][aria-selected="true"]:hover:not(:disabled) {
-  background: transparent;
-  color: color-mix(in srgb, var(--flow-tab-ink) 80%, transparent);
-}
-.tabs.flow > [role="tab"]:active:not(:disabled),
-.tabs.flow > [role="tab"][aria-selected="true"]:active:not(:disabled) {
-  background: transparent;
-  scale: .97;
-}
-.tabs.flow > [role="tab"]:focus-visible {
-  outline: 2px solid var(--accent);
+.reference-tabs > [role="tab"]:active:not(:disabled) { scale: .97; }
+.reference-tabs > [role="tab"]:focus-visible {
+  outline: 2px solid currentColor;
   outline-offset: -2px;
 }
-.tabs.flow.on-dark { --flow-tab-ink: #fff; }
+.reference-tabs > [role="tab"]:disabled { cursor: default; opacity: .5; }
 @media (prefers-reduced-motion: reduce) {
-  .tabs.flow > [role="tab"] { transition: none; }
+  .reference-tabs > [role="tab"] { transition: none; }
 }
