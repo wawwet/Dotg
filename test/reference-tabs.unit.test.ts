@@ -33,7 +33,7 @@ describe("reference-style shared tabs", () => {
     expect(motion).toContain("--t-reference-tabs: var(--dur-reference-tabs) ease-out;");
     expect(css).toContain("transition: color var(--t-reference-tabs), scale var(--t-reference-tabs);");
     expect(css).toContain(":active:not(:disabled) { scale: .97; }");
-    expect(css).not.toMatch(/\\.reference-tabs[^{}]*\\[aria-selected="true"\\][^{]*\\{/);
+    expect(css).not.toContain('.reference-tabs > [role="tab"][aria-selected="true"]');
   });
 
   it("uses one shared component under Skills search, never legacy pill markup", () => {
