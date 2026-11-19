@@ -76,7 +76,8 @@ const FOLDER_SELECT = `SELECT f.*, (SELECT COUNT(*) FROM library_folder_items i
 const FILE_SELECT = `SELECT a.*, (SELECT i.folder_id FROM library_folder_items i
   WHERE i.file_id = a.id) AS folder_id FROM library_files a`;
 const folderName = (name: string): string => {
-  if (typeof name !== "string" || !name.trim() || name.trim().length > 80 || /[\\/\\0-\\x1f]/.test(name))
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 80 ||
+      [...name].some(ch => ch === "/" || ch === "\\" || ch.charCodeAt(0) < 32))
     throw new Error("Invalid folder name");
   return name.trim();
 };
@@ -188,7 +189,11 @@ export class Library {
   folders(query: { name?: string; favorites?: boolean } = {}): LibraryFolder[] {
     const name = (query.name ?? "").trim().slice(0, 100);
     const where: string[] = [], args: string[] = [];
-    if (name) { where.push("f.name LIKE ? ESCAPE '\\'"); args.push("%" + name.replace(/[\\%_]/g, "\\  setFavorite(id: string, favorite: boolean): LibraryItem | undefined {") + "%"); }
+    if (name) {
+      where.push("f.name LIKE ? ESCAPE '\\'");
+      const escaped = name.split("\\").join("\\\\").split("%").join("\\%").split("_").join("\\_");
+      args.push("%" + escaped + "%");
+    }
     if (query.favorites) where.push("f.favorite = 1");
     const clause = where.length ? " WHERE " + where.join(" AND ") : "";
     const rows = this.store.db.prepare(FOLDER_SELECT + clause + " ORDER BY f.created_at ASC, f.id ASC LIMIT 200")
