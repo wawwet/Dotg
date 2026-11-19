@@ -286,7 +286,7 @@
   .awin__search { display: flex; flex: none; align-items: center; gap: 10px; height: 32px; margin: 0 8px 8px; padding: 0 10px; border-radius: 10px; background: var(--a-pill); color: var(--a-muted); font-size: 13px; }
   .awin__list { flex: 1; min-height: 0; display: grid; align-content: start; gap: 2px; padding: 2px 8px; }
   .awin__row { display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 10px; border-radius: 12px; transition: background .45s var(--ease-out), box-shadow .45s var(--ease-out); }
-  :is([data-step~="a"] [data-bot="blue"], [data-step~="b"] [data-bot="orange"], [data-step~="c"] [data-bot="green"]).awin__row { background: var(--a-side-active); box-shadow: var(--a-shadow-tile); }
+  :is([data-step~="a"] [data-bot="soft-mochi"], [data-step~="b"] [data-bot="soft-bloom"], [data-step~="c"] [data-bot="soft-pudding"]).awin__row { background: var(--a-side-active); box-shadow: var(--a-shadow-tile); }
   .awin__av { position: relative; flex: none; display: grid; }
   .awin__dot { position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; background: var(--a-green); box-shadow: 0 0 0 2px var(--a-side-solid-on); opacity: 0; scale: .3; transition: opacity .3s var(--ease-out), scale .4s cubic-bezier(.34, 1.56, .64, 1); }
   .awin__body { flex: 1; min-width: 0; display: grid; gap: 2px; }
@@ -296,9 +296,9 @@
   .awin__snip { display: grid; color: var(--a-muted); font-size: 12.5px; line-height: 1.4; }
   .awin__snip > span { grid-area: 1 / 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; transition: opacity .3s var(--ease-out); }
   .awin__snip-busy { opacity: 0; color: var(--a-green); }
-  :is([data-step~="a"] [data-bot="blue"], [data-step~="b"] [data-bot="orange"], [data-step~="c"] [data-bot="green"]) .awin__snip { color: var(--a-fg2); }
-  :is([data-step~="a"][data-step~="busy"] [data-bot="blue"], [data-step~="b"][data-step~="busy"] [data-bot="orange"], [data-step~="c"][data-step~="busy"] [data-bot="green"]) :is(.awin__dot, .awin__snip-busy) { opacity: 1; scale: 1; }
-  :is([data-step~="a"][data-step~="busy"] [data-bot="blue"], [data-step~="b"][data-step~="busy"] [data-bot="orange"], [data-step~="c"][data-step~="busy"] [data-bot="green"]) .awin__snip > :first-child { opacity: 0; }
+  :is([data-step~="a"] [data-bot="soft-mochi"], [data-step~="b"] [data-bot="soft-bloom"], [data-step~="c"] [data-bot="soft-pudding"]) .awin__snip { color: var(--a-fg2); }
+  :is([data-step~="a"][data-step~="busy"] [data-bot="soft-mochi"], [data-step~="b"][data-step~="busy"] [data-bot="soft-bloom"], [data-step~="c"][data-step~="busy"] [data-bot="soft-pudding"]) :is(.awin__dot, .awin__snip-busy) { opacity: 1; scale: 1; }
+  :is([data-step~="a"][data-step~="busy"] [data-bot="soft-mochi"], [data-step~="b"][data-step~="busy"] [data-bot="soft-bloom"], [data-step~="c"][data-step~="busy"] [data-bot="soft-pudding"]) .awin__snip > :first-child { opacity: 0; }
   .awin__acct { display: flex; flex: none; align-items: center; gap: 10px; height: 44px; margin: 8px; padding: 0 10px; border-radius: 12px; color: var(--a-muted); }
   .awin__me { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--a-pill); color: var(--a-fg2); font-size: 12.5px; font-weight: 600; }
   .awin__who { flex: 1; min-width: 0; display: grid; color: var(--a-fg); font-size: 13px; font-weight: 500; line-height: 1.35; white-space: nowrap; }
@@ -594,11 +594,11 @@
     background: var(--grain), radial-gradient(46% 42% at 27% 60%, rgba(255, 255, 255, .9), transparent 76%), linear-gradient(180deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .56));
     box-shadow: var(--glass-ring), var(--card-shadow);
   }
-  .crew[data-char="yellow"] { --stage-glow: var(--bot-yellow-glow); }
-  .crew[data-char="green"] { --stage-glow: var(--bot-green-glow); }
-  .crew[data-char="red"] { --stage-glow: var(--bot-red-glow); }
-  .crew[data-char="purple"] { --stage-glow: var(--bot-purple-glow); }
-  .crew[data-char="orange"] { --stage-glow: var(--bot-orange-glow); }
+  .crew[data-char="soft-pebble"] { --stage-glow: var(--bot-yellow-glow); }
+  .crew[data-char="soft-pudding"] { --stage-glow: var(--bot-green-glow); }
+  .crew[data-char="soft-bean"] { --stage-glow: var(--bot-red-glow); }
+  .crew[data-char="soft-puff"] { --stage-glow: var(--bot-purple-glow); }
+  .crew[data-char="soft-bloom"] { --stage-glow: var(--bot-orange-glow); }
 
   /* 一排角色：等宽六列，站在细线上；选中的往上一跳、头顶一束光、线上一道黄绿短线 */
   .lineup { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-inline: calc(-1 * var(--card-pad)); padding: clamp(20px, 2.4vw, 28px) var(--card-pad) 0; border-bottom: 1px solid var(--line); }
