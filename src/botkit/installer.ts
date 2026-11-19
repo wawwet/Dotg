@@ -51,8 +51,8 @@ const BORROWED_AVATARS: Record<string, string> = { "ppt-master": "design", print
 /** 目录 Bot 现在该用的头像：用户自己换过的不动，否则跟着目录 */
 export function followedAvatar<A extends string>(current: A | "", ref: Pick<BotAppRef, "catalogId" | "avatar">, entryAvatar: A): A | "" {
   const fromCatalog = ref.avatar ?? BORROWED_AVATARS[ref.catalogId];
-  const previous = LEGACY_AVATARS[fromCatalog] ?? fromCatalog;
-  const selected = LEGACY_AVATARS[current] ?? current;
+  const previous = (fromCatalog && LEGACY_AVATARS[fromCatalog]) || fromCatalog;
+  const selected = (LEGACY_AVATARS[current] ?? current) as A | "";
   return !selected || selected === previous ? entryAvatar : selected;
 }
 
