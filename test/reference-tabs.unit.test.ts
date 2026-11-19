@@ -77,6 +77,17 @@ describe("standalone glass tabs", () => {
     expect(css).toContain("pointer-events: none;");
   });
 
+  it("lifts the active white pill above the glass rail but keeps it overlapping the tabs", () => {
+    expect(css).toContain("--st-active-lift: 12px;");
+    expect(css).toContain("overflow: visible;");
+    const lift = "translate: 0 calc(-1 * var(--st-active-lift));";
+    expect(css.split(lift).length - 1).toBe(2); // white pill and selected text move together
+    expect(css).toContain('translate var(--st-tab-time) var(--st-tab-easing)');
+    expect(css).toContain('--st-active-surface: white;');
+    expect(css).toContain('--st-active-text: black;');
+    expect(component).toContain('selected.offsetTop'); // measured alignment is based on layout
+  });
+
   it("binds the selected tab to the existing Skills category filter", () => {
     expect(skills).toContain('import { StandaloneTabs } from "./standalone-tabs.js";');
     expect(skills).toContain("<${StandaloneTabs} label=${t(\"skills.categoryLabel\")}");
