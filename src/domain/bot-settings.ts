@@ -5,8 +5,8 @@ export type CuBackend = "cua" | "codex";
 export type CuApproval = "auto" | "ask-input";
 /** auto = 只在预计花费超过上限时问（视频算不出花费也问）；always = 每次生成前都问 */
 export type MediaConfirm = "auto" | "always";
-/** 头像选择器里人人可选的角色（ui/components/avatar.js 的 BOT_CHARS + EXPERT_CHARS）：6 个基础角色 + 12 个领域专家；blue 是默认头像 */
-export const PICKABLE_AVATARS = ["blue", "yellow", "green", "red", "purple", "orange", "law", "health", "finance", "code", "design", "writing", "education", "science", "data", "marketing", "cooking", "translate"] as const;
+/** Every bot can choose the six original characters, 12 experts, or 24 soft SVG shapes. Keep old IDs stable; blue remains the default. */
+export const PICKABLE_AVATARS = ["blue", "yellow", "green", "red", "purple", "orange", "law", "health", "finance", "code", "design", "writing", "education", "science", "data", "marketing", "cooking", "translate", "soft-mochi", "soft-pebble", "soft-pudding", "soft-bean", "soft-puff", "soft-bloom", "soft-jelly", "soft-bun", "soft-dew", "soft-cloud", "soft-bloop", "soft-cushion", "soft-flora", "soft-orbit", "soft-squish", "soft-dream", "soft-dumpling", "soft-wobble", "soft-petal", "soft-nova", "soft-mallow", "soft-bubble", "soft-noodle", "soft-pearl"] as const;
 /**
  * 目录 Bot 的专属形象（avatar.js 的 CATALOG_CHARS）：一个形象只属于一个目录 Bot，别的 Bot（包括别的目录 Bot）不能用，
  * 选择器也只在它自己的设置里列出。值是所属目录 Bot 的 id。用户 2026-11-09：两个 Bot 共用一个头像是最忌讳的。
