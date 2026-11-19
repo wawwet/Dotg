@@ -217,6 +217,19 @@
     font: inherit;
     white-space: nowrap;
     vertical-align: baseline;
+    transform-origin: center;
+  }
+  /* In the reference, "done" is a completed-status animation, not simply
+     a static green capsule. Trigger the capsule entrance when .rest is ticked.
+     Keep the full word in the document throughout (no layout-width changes). */
+  .studio-bot-definition .rest.ticked .done {
+    animation: studio-bot-done-pill 640ms cubic-bezier(.22, 1, .36, 1) 120ms both;
+  }
+  @keyframes studio-bot-done-pill {
+    0%   { opacity: 0; transform: translateY(.20em) scale(.72); filter: brightness(.8); }
+    62%  { opacity: 1; transform: translateY(-.04em) scale(1.055); filter: brightness(1.12); }
+    82%  { transform: translateY(.015em) scale(.985); filter: brightness(1.04); }
+    100% { opacity: 1; transform: translateY(0) scale(1); filter: brightness(1); }
   }
   .studio-bot-definition .rest .ring {
     display: inline-flex;
@@ -229,6 +242,15 @@
     border-radius: 50%;
     background: var(--bot-def-check-bg);
     color: #fff;
+    transform-origin: center;
+  }
+  .studio-bot-definition .rest.ticked .ring {
+    animation: studio-bot-done-check 420ms cubic-bezier(.22, 1.4, .4, 1) 400ms both;
+  }
+  @keyframes studio-bot-done-check {
+    0%   { opacity: 0; transform: scale(.15) rotate(-25deg); }
+    65%  { opacity: 1; transform: scale(1.18) rotate(5deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
   }
   .studio-bot-definition .rest .ring svg {
     display: block;
@@ -246,9 +268,12 @@
     stroke-dashoffset: 1;
   }
   .studio-bot-definition .rest.ticked .ring svg path {
-    animation: studio-bot-definition-tick 600ms cubic-bezier(.22, .7, .3, 1) 400ms forwards;
+    animation: studio-bot-definition-tick 430ms cubic-bezier(.22, .7, .3, 1) 660ms both;
   }
-  @keyframes studio-bot-definition-tick { to { stroke-dashoffset: 0; } }
+  @keyframes studio-bot-definition-tick {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
 
   @media (max-width: 760px) {
     .studio-bot-definition {
@@ -279,11 +304,16 @@
     .studio-bot-definition .task .phrase,
     .studio-bot-definition .swap.face .bot,
     .studio-bot-definition .swap.face .word,
-    .studio-bot-definition .swap.face img {
+    .studio-bot-definition .swap.face img,
+    .studio-bot-definition .rest.ticked .done,
+    .studio-bot-definition .rest.ticked .ring,
+    .studio-bot-definition .rest.ticked .ring svg path {
       animation: none !important;
       transition: none !important;
     }
     .studio-bot-definition .rise { opacity: 1; transform: none; }
+    .studio-bot-definition .rest .done { opacity: 1; transform: none; filter: none; }
+    .studio-bot-definition .rest .ring { opacity: 1; transform: none; }
     .studio-bot-definition .rest .ring svg path { stroke-dashoffset: 0; }
   }
 }
