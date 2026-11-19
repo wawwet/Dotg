@@ -9,6 +9,7 @@ import { Store, type Bot, type ChannelAccount } from "./store/db.js";
 import { Meta } from "./meta/Meta.js";
 import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
+import { Library } from "./library/Library.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
 import { BotRuntime } from "./core/runtime.js";
 import { KeyedQueue } from "./core/queue.js";
@@ -200,6 +201,7 @@ export class App {
   readonly meta: Meta;
   readonly synapse: Synapse;
   readonly synapseDotg: DotgSynapse;
+  readonly library: Library;
   readonly magpie: MagpieSupervisor | undefined;
   readonly models: ModelClient;
   readonly runtime: BotRuntime;
@@ -290,6 +292,8 @@ export class App {
     if (!freshData && (this.store.listBots().length || !this.store.listConversations("default").length)) this.store.setKV("bots.initialized", "1");
     this.userSkills = new UserSkills(config.dataDir, this.store);
     this.synapseDotg = new DotgSynapse(this.synapse, this.store, this.userSkills,
+      (botId) => path.join(config.dataDir, "workspaces", botId));
+    this.library = new Library(this.store, this.synapseDotg,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.outbox = new Outbox(this.store);
     this.delivery = new Delivery({ store: this.store, outbox: this.outbox, timeZone: opts.timeZone, ...opts.deliveryLimits });
@@ -388,7 +392,10 @@ export class App {
             headers: () => this.requestHeaders(),
             workspace: (botId) => path.join(config.dataDir, "workspaces", botId),
             onSaved: (botId, _kind, relativePath) => {
-              try { this.synapseDotg.trackSavedFile(botId, relativePath); }
+              try {
+                this.library.index(botId, relativePath);
+                this.synapseDotg.trackSavedFile(botId, relativePath);
+              }
               catch (e) { log.warn("media saved but Synapse indexing failed", { botId, message: (e as Error).message }); }
             },
             defaults: () => ({ image: this.config.media.imageModel, video: this.config.media.videoModel }),
