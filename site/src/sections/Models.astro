@@ -46,7 +46,7 @@ const inner = vendors.slice(0, 8);
   <VendorSprite vendors={vendors} color />
   <div class="container">
     {/* 章节头两侧的厂商图标砖 + 标题下的"1 个 Key → 所有模型"胶囊：把两句标题各落成一样实物，标题区不再空着 */}
-    <SectionHead n={4} label={t.home.kicker.models} id="models-h2" title={t.home.models.h2} dim={t.home.models.h2dim} lead={t.home.models.lead} host="purple" center>
+    <SectionHead n={4} label={t.home.kicker.models} id="models-h2" title={t.home.models.h2} dim={t.home.models.h2dim} lead={t.home.models.lead} host="soft-puff" center>
       <ModelsHeadArt lang={lang} />
     </SectionHead>
 
@@ -60,7 +60,7 @@ const inner = vendors.slice(0, 8);
         <div class="orbit__ring orbit__ring--in" style={`--n:${inner.length}`}>
           {inner.map((vd, i) => <span class="orbit__slot" style={`--i:${i}`}><span class="orbit__chip orbit__chip--vendor"><VendorLogo vendor={vd} size={13} />{vd}</span></span>)}
         </div>
-        <div class="orbit__core"><BotFace char="purple" size={96} lively /></div>
+        <div class="orbit__core"><BotFace char="soft-puff" size={96} lively /></div>
       </div>
 
       <div class="model-demo" data-model-demo>
@@ -87,7 +87,7 @@ const inner = vendors.slice(0, 8);
             </div>
           </div>
           <p class="msg msg--user" data-q>{t.home.models.question.copy}</p>
-          <div class="msg msg--bot"><BotFace char="purple" size={36} /><p data-a aria-live="polite">{t.home.models.answer.copy}</p></div>
+          <div class="msg msg--bot"><BotFace char="soft-puff" size={36} /><p data-a aria-live="polite">{t.home.models.answer.copy}</p></div>
         </div>
         <p class="small model-demo__price tnum" data-price-line>{fmt(t.home.models.priceLine, { model: first.model, input: fmtPrice(first.input, lang), output: fmtPrice(first.output, lang) })}</p>
         <p class="small muted">{t.home.models.example}</p>
