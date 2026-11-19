@@ -706,8 +706,9 @@
     .apps[data-screen="apps"] .apps-krea-filter .skill-pill { transition: none; }
   }
 
-  /* Shared free-flow tabs under Skills search; layout is the same as the
-     reference (wrap + justify-evenly). They stay legible in both themes. */
+  /* Skills uses the shared fixed white reference tabs exactly. The text
+     blends against the actual page backdrop for contrast, without reading
+     --fg, --muted, theme state, or changing the transparent tab background. */
   .apps[data-screen="apps"] .apps-krea-content .skill-category-controls {
     display: flex;
     flex-direction: column;
@@ -719,11 +720,11 @@
     align-self: flex-start;
   }
   .apps[data-screen="apps"] .apps-krea-content .skill-category-tabs {
-    /* Reference uses white text over dark artwork. Skills is a page surface:
-       use its actual foreground in light mode, white in dark mode. */
-    --reference-tab-text: var(--fg);
     width: 100%;
     min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-category-tabs > [role="tab"] {
+    mix-blend-mode: difference;
   }
   .apps[data-screen="apps"] .apps-krea-content .skill-category-results {
     display: flex;
