@@ -683,6 +683,29 @@
     gap: 40px;
     min-width: 0;
   }
+  /* Keep the existing Integrations 'All/Connected' filter appearance intact.
+     These are NOT the Skills reference tabs; do not restyle them globally. */
+  .apps[data-screen="apps"] .apps-krea-filter .skill-pill {
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 400;
+    transition: color 150ms, background 150ms;
+  }
+  .apps[data-screen="apps"] .apps-krea-filter .skill-pill.on {
+    background: var(--pill);
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .apps[data-screen="apps"] .apps-krea-filter .skill-pill:hover:not(.on) {
+    color: var(--fg);
+    background: var(--pill);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .apps[data-screen="apps"] .apps-krea-filter .skill-pill { transition: none; }
+  }
+
   /* Shared free-flow tabs under Skills search; layout is the same as the
      reference (wrap + justify-evenly). They stay legible in both themes. */
   .apps[data-screen="apps"] .apps-krea-content .skill-category-controls {
