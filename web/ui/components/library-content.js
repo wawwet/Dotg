@@ -8,7 +8,7 @@ import { libraryFileUrl } from "../lib/library.js";
 export function FolderGlyph({ hue = 0 }) {
   return h("svg", {
     class: "lib-folder-glyph", width: 28, height: 28, viewBox: "0 0 46 46",
-    fill: "none", "aria-hidden": "true", style: { filter: "hue-rotate(" + hue + "deg)" },
+    fill: "none", "aria-hidden": "true", style: { "--folder-hue": hue + "deg" },
   },
     h("path", { d: "M5.16699 9.41601C5.16699 8.31144 6.06242 7.41602 7.16699 7.41602H16.7125C17.4968 7.41602 18.2087 7.87442 18.5332 8.58841L19.3008 10.277C19.6253 10.9909 20.3372 11.4493 21.1215 11.4493H39.8337C40.9382 11.4493 41.8337 12.3448 41.8337 13.4493V25.5827C41.8337 26.6873 40.9382 27.5827 39.8337 27.5827H7.16699C6.06243 27.5827 5.16699 26.6873 5.16699 25.5827V9.41601Z", fill: "#2B93BF" }),
     h("rect", { x: 5.16699, y: 13.2598, width: 36.6667, height: 25.3229, rx: 2, fill: "#3AC4FF" }),

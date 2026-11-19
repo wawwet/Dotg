@@ -119,7 +119,13 @@ export function LibraryScreen({ bots = [] }) {
     setUploading(true);
     setError("");
     try {
-      for (const file of files) await uploadLibraryFile(targetBot, file);
+      for (const file of files) {
+        const uploaded = await uploadLibraryFile(targetBot, file);
+        if (currentFolder?.id && uploaded?.id) {
+          await api("/library/" + encodeURIComponent(uploaded.id) + "/folder",
+            { method: "PUT", body: { folderId: currentFolder.id } });
+        }
+      }
       setOffset(0);
       setReload(n => n + 1);
     } catch (e) { setError(e.message); }
