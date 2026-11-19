@@ -63,9 +63,8 @@ export class Session {
     if (!conversation || conversation.botId !== botId) {
       throw new Error("Session: unavailable conversation");
     }
-    const lastManual = this.store.listSegments(conversationId)
-      .filter(segment => segment.reason === "manual").at(-1);
-    const boundary = lastManual ? manualBoundary(lastManual.sessionId) : "initial";
+    const lastManual = this.store.lastManualSegment(conversationId);
+    const boundary = lastManual ? manualBoundary(lastManual) : "initial";
     const runtimeSessionId = this.store.getAgentSession(conversationId);
     return Object.freeze({
       id: workId(conversationId, boundary),

@@ -173,8 +173,8 @@ describe("live runtime session wiring", () => {
     const filename = path.join(dir, "dotg.db");
     try {
       const store = new Store(filename);
-      const conv = store.ensureConversation("ibrim", "web", "console", "Studio");
       store.createBot({ id: "ibrim", name: "Ibrim" });
+      const conv = store.ensureConversation("ibrim", "web", "console", "Studio");
       const synapse = new Synapse(new Meta(store));
       synapse.registerProvider({
         owner: "cinecode", exists: id => id === "scene-a",

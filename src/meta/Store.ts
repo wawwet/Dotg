@@ -581,6 +581,7 @@ CREATE INDEX IF NOT EXISTS approvals_status ON approvals(status, expires_at);
 CREATE TABLE IF NOT EXISTS agent_segments (
   id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id TEXT NOT NULL, session_id TEXT NOT NULL,
   reason TEXT NOT NULL DEFAULT '', handoff TEXT NOT NULL DEFAULT '', ended_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS agent_segments_scope ON agent_segments(conversation_id, reason, id DESC);
 CREATE TABLE IF NOT EXISTS access (
   id TEXT PRIMARY KEY, bot_id TEXT NOT NULL, channel TEXT NOT NULL, peer_id TEXT NOT NULL,
   sender_id TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '', status TEXT NOT NULL,
@@ -1267,6 +1268,12 @@ export class Store {
       handoff: String(r.handoff),
       endedAt: Number(r.ended_at),
     }));
+  }
+  /** Indexed active manual boundary; avoid scanning entire conversation history on every message. */
+  lastManualSegment(conversationId: string): string | undefined {
+    const r = this.db.prepare("SELECT session_id FROM agent_segments WHERE conversation_id = ? AND reason = 'manual' ORDER BY id DESC LIMIT 1")
+      .get(conversationId) as Row | undefined;
+    return r ? String(r.session_id) : undefined;
   }
   /** 消息 id 大于 afterId 的消息（旧→新） */
   messagesAfter(conversationId: string, afterId: number, limit = 60): Message[] {
