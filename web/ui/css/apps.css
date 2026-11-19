@@ -708,6 +708,36 @@
     color: var(--fg);
     background: var(--pill);
   }
+
+  /* Shared free-flow tabs under Skills search; layout is the same as the
+     reference (wrap + justify-evenly). They stay legible in both themes. */
+  .apps[data-screen="apps"] .apps-krea-content .skill-category-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-category-controls > .skill-author-chip {
+    align-self: flex-start;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-category-tabs {
+    width: 100%;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-category-results {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    min-width: 0;
+    outline: none;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-category-results:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
   .apps[data-screen="apps"] .apps-krea-content .skill-sec {
     display: flex;
     flex-direction: column;
