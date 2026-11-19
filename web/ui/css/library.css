@@ -308,3 +308,45 @@
 }
 @media (prefers-reduced-motion: reduce) { .lib-folder-glyph, .lib-folder-selection, .lib-document-sheet, .lib-card-open, .lib-favorite, .lib-tile-hover-shade { transition: none; } }
 }
+
+/* Reference Add DropdownMenuContent on the canonical Menu primitive:
+   208px, 12px radius, 90%-opaque popover, 40px blur, 6px padding,
+   28px item height with 4px radius and a hairline separator. */
+.pop.menu-pop.lib-add-dropdown {
+  --pop-r: 12px; --pop-pad: 6px;
+  border: .5px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--glass-pop) 90%, transparent);
+  box-shadow: var(--shadow-pop);
+  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(40px);
+  overflow-x: hidden;
+  animation: fade-in var(--dur-fast) var(--ease-out);
+}
+.pop.menu-pop.lib-add-dropdown ul {
+  padding: 6px; margin: 0; overflow-x: hidden; overflow-y: auto;
+}
+.pop.menu-pop.lib-add-dropdown li:not(.group):not(.sep) {
+  box-sizing: border-box; min-height: 28px; padding: 4px 8px;
+  border-radius: 4px; gap: 8px; font-size: 14px; font-weight: 400;
+  line-height: 20px;
+}
+.pop.menu-pop.lib-add-dropdown li:not(.sep):not(.group) + li:not(.sep):not(.group) { margin-top: 2px; }
+.pop.menu-pop.lib-add-dropdown li .lead {
+  width: 16px; height: 16px; flex: 0 0 16px;
+  display: inline-flex; align-items: center; justify-content: center;
+  margin: 0; border-radius: 0; color: var(--muted); background: transparent;
+}
+.pop.menu-pop.lib-add-dropdown li .lead > svg {
+  display: block; width: 16px; height: 16px; flex-shrink: 0;
+}
+.pop.menu-pop.lib-add-dropdown li.sel .lead { background: transparent; color: var(--fg); }
+.pop.menu-pop.lib-add-dropdown li .v { flex: 1 1 auto; font-size: 14px; line-height: 20px; }
+.pop.menu-pop.lib-add-dropdown li.sep {
+  height: .5px; min-height: 0; margin: 6px 0;
+  padding: 0; background: var(--line); pointer-events: none;
+}
+.pop.menu-pop.lib-add-dropdown li .check { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pop.menu-pop.lib-add-dropdown { animation: none; }
+}

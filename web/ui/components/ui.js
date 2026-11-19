@@ -389,15 +389,15 @@ export function Popover({ anchor, trigger, onClose, class: cls = "", width = 280
 }
 
 /**
- * 菜单：items = [{ label, icon, note, onSelect, danger, disabled, cur, sub, title, kbd }] | { sep: true } | { group: "…" } | { custom: 节点 }。title：悬停提示（置灰时说明原因）
+ * 菜单：items = [{ label, icon (name or SVG vnode), note, onSelect, danger, disabled, cur, sub, title, kbd }] | { sep: true } | { group: "…" } | { custom: 节点 }。title：悬停提示（置灰时说明原因）
  * sub：点了打开下一层（右边一个箭头，代替勾）。custom：自己画的一行（缩放条、搜索框），不参与键盘选择，点里面不收起菜单。
  * 键盘：↑↓ 选择，Enter 执行，Esc 关闭。
  */
-export function Menu({ anchor, items, onClose, width = 240, prefer, align, label, class: cls = "" }) {
+export function Menu({ anchor, items, onClose, width = 240, prefer, align, label, class: cls = "", selectFirst = true }) {
   const hasIcons = items.some((it) => it.icon);
   const pickable = items.map((it, i) => (it.sep || it.group || it.custom || it.disabled ? -1 : i)).filter((i) => i >= 0);
   // 打开时指着当前项（有勾的那项），没有就指第一项；列表长时把它滚到看得见的地方
-  const [sel, setSel] = useState(() => pickable.find((i) => items[i].cur) ?? pickable[0] ?? -1);
+  const [sel, setSel] = useState(() => pickable.find((i) => items[i].cur) ?? (selectFirst ? pickable[0] : -1) ?? -1);
   const listRef = useRef(null);
   useEffect(() => listRef.current?.querySelector("li.sel")?.scrollIntoView?.({ block: "nearest" }), [sel]);
   const run = (it) => {
@@ -412,7 +412,7 @@ export function Menu({ anchor, items, onClose, width = 240, prefer, align, label
       setSel(pickable[(k + 1) % pickable.length]);
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setSel(pickable[(k - 1 + pickable.length) % pickable.length]);
+      setSel(pickable[k < 0 ? pickable.length - 1 : (k - 1 + pickable.length) % pickable.length]);
     } else if (e.key === "Enter" && sel >= 0) {
       e.preventDefault();
       run(items[sel]);
@@ -431,7 +431,7 @@ export function Menu({ anchor, items, onClose, width = 240, prefer, align, label
             : html`<li role="menuitem" aria-disabled=${!!it.disabled} title=${it.title}
                 class=${[sel === i ? "sel" : "", it.danger ? "danger" : "", it.disabled ? "disabled" : "", it.cur ? "cur" : "", it.note ? "rich" : ""].join(" ")}
                 onPointerMove=${() => !it.disabled && setSel(i)} onClick=${() => !it.disabled && run(it)}>
-                ${hasIcons && html`<span class=${cx("lead", !it.icon && "empty-icon")} aria-hidden="true">${it.icon && html`<${Icon} name=${it.icon} size="sm" />`}</span>`}
+                ${hasIcons && html`<span class=${cx("lead", !it.icon && "empty-icon")} aria-hidden="true">${it.icon && (typeof it.icon === "string" ? html`<${Icon} name=${it.icon} size="sm" />` : it.icon)}</span>`}
                 ${it.note ? html`<span class="txt"><span class="v">${it.label}</span><span class="n">${it.note}</span></span>` : html`<span class="v">${it.label}</span>`}
                 ${it.kbd && html`<kbd class="menu-shortcut">${it.kbd}</kbd>`}
                 ${it.sub ? html`<${Icon} name="chevRight" size="xs" class="menu-sub" />` : html`<span class="check"><${Icon} name="check" size="sm" /></span>`}
