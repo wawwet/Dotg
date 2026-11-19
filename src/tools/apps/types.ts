@@ -51,6 +51,8 @@ export interface OAuthSettings {
   /** 预注册的客户端 ID；空 = 动态注册 */
   clientId?: string;
   scopes?: string[];
+  /** Optional OAuth issuer explicitly supplied by the user. */
+  authorizationServer?: string;
   /** 默认开；服务不支持 PKCE 时关掉 */
   pkce: boolean;
 }
@@ -62,6 +64,9 @@ export interface McpConnection {
   app: string;
   /** 别名（内置应用的账号）或名称（自定义连接器）。同一个应用里不重复 */
   label: string;
+  /** User-supplied metadata for a custom connector. Not credentials. */
+  description?: string;
+  iconDataUrl?: string;
   /** 这个账号是谁：同一个账号再连一次时更新它，不多出一条 */
   identity: string;
   transport: "http" | "stdio";

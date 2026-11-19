@@ -47,6 +47,8 @@ function parse(raw: any): McpConnection | undefined {
     id: raw.id,
     app: raw.app,
     label: typeof raw.label === "string" && raw.label ? raw.label : raw.app,
+    ...(typeof raw.description === "string" ? { description: raw.description.slice(0, 500) } : {}),
+    ...(typeof raw.iconDataUrl === "string" && raw.iconDataUrl.length < 175000 && /^data:image\/png;base64,/.test(raw.iconDataUrl) ? { iconDataUrl: raw.iconDataUrl } : {}),
     identity: typeof raw.identity === "string" ? raw.identity : raw.id,
     transport,
     ...(typeof raw.url === "string" ? { url: raw.url } : {}),
@@ -56,7 +58,7 @@ function parse(raw: any): McpConnection | undefined {
     ...(strings(raw.queryNames) ? { queryNames: strings(raw.queryNames) } : {}),
     ...(strings(raw.envNames) ? { envNames: strings(raw.envNames) } : {}),
     ...(raw.oauth && typeof raw.oauth === "object"
-      ? { oauth: { ...(typeof raw.oauth.clientId === "string" && raw.oauth.clientId ? { clientId: raw.oauth.clientId } : {}), ...(strings(raw.oauth.scopes)?.length ? { scopes: strings(raw.oauth.scopes) } : {}), pkce: raw.oauth.pkce !== false } }
+      ? { oauth: { ...(typeof raw.oauth.clientId === "string" && raw.oauth.clientId ? { clientId: raw.oauth.clientId } : {}), ...(strings(raw.oauth.scopes)?.length ? { scopes: strings(raw.oauth.scopes) } : {}), pkce: raw.oauth.pkce !== false, ...(typeof raw.oauth.authorizationServer === "string" && /^https:\/\//.test(raw.oauth.authorizationServer) ? { authorizationServer: raw.oauth.authorizationServer } : {}) } }
       : {}),
     ...(typeof raw.command === "string" ? { command: raw.command } : {}),
     ...(strings(raw.args) ? { args: strings(raw.args) } : {}),

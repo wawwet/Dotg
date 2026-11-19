@@ -315,6 +315,18 @@ describe("过程区按应用的 key 显示名字（keyOf）", () => {
 });
 
 describe("自定义连接器", () => {
+  it("persists custom integration description and PNG icon through edit, and rejects non-PNG icon payloads", async () => {
+    const f = await newFake("none");
+    const { apps } = setup();
+    const iconDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/2ioAAAAASUVORK5CYII=";
+    const r = await apps.saveCustom({ name: "Design Docs", description: "My custom MCP integration", iconDataUrl, transport: "http", url: f.url, auth: "none" }, { redirectUri: REDIRECT });
+    expect(r.app).toMatchObject({ description: "My custom MCP integration", iconDataUrl });
+    const id = r.app.accounts[0].id;
+    const edit = await apps.saveCustom({ name: "Design Docs 2", transport: "http", url: f.url, auth: "none" }, { id, redirectUri: REDIRECT });
+    expect(edit.app).toMatchObject({ description: "My custom MCP integration", iconDataUrl });
+    await expect(apps.saveCustom({ name: "bad", iconDataUrl: "data:image/svg+xml;base64,PHN2Zz4=", transport: "http", url: f.url, auth: "none" }, { redirectUri: REDIRECT })).rejects.toThrow(/PNG/);
+  });
+
   it("请求头：密钥不对也保存，但保持关闭、状态是密钥被拒；改对之后已连接、开启，工具分好类", async () => {
     const f = await newFake("header");
     const { apps, kv, secrets } = setup();
@@ -409,7 +421,8 @@ describe("自定义连接器", () => {
     const r = await apps.saveCustom({ name: "docs", transport: "http", url: f.url, auth: "none" }, { redirectUri: REDIRECT });
     expect(apps.setCategory(r.app.key, "create_doc", "read")).toBe(true);
     expect(apps.viewOf(r.app.key)!.tools.find((x) => x.name === "create_doc")).toMatchObject({ category: "read", overridden: true });
-    expect(apps.gate(input(), r.app.key, apps.prepare("b1", input(), { app: "docs", tool: "create_doc" }).tool)).toEqual({ action: "allow" });
+    // Every tool from an unreviewed custom MCP server requires approval, even after reclassification.
+    expect(apps.gate(input(), r.app.key, apps.prepare("b1", input(), { app: "docs", tool: "create_doc" }).tool)).toEqual({ action: "ask", always: false });
     apps.setCategory(r.app.key, "create_doc", null);
     expect(apps.viewOf(r.app.key)!.tools.find((x) => x.name === "create_doc")!.category).toBe("write");
   });
@@ -553,7 +566,9 @@ describe("授权登录", () => {
   it("服务不接受动态注册、又没填客户端 ID：说清要填客户端 ID，连接留着（需要登录）", async () => {
     const f = await newFake("oauth", { noRegistration: true });
     const { apps } = setup();
-    await expect(apps.saveCustom({ name: "svc", transport: "http", url: f.url, auth: "oauth" }, { redirectUri: REDIRECT })).rejects.toThrow(/客户端 ID/);
+    const result = await apps.saveCustom({ name: "svc", transport: "http", url: f.url, auth: "oauth" }, { redirectUri: REDIRECT });
+    expect(result.app).toMatchObject({ name: "svc", enabled: false, state: "needs-login" });
+    expect(apps.view().customCount).toBe(1);
     expect(apps.view().apps.find((x) => x.custom)).toMatchObject({ name: "svc", state: "needs-login", enabled: false });
   });
 
@@ -824,6 +839,23 @@ describe("按机器人分配与模型看到的东西", () => {
     expect(apps.repairKind(r.app.key)).toMatchObject({ kind: "key" });
     // 之后的调用不再去撞服务器，直接说要更新密钥
     await expect(apps.call(p.conn, "search_docs", { q: "b" })).rejects.toThrow(/update it/);
+  });
+});
+
+describe("custom MCP approval safety", () => {
+  const { apps } = setup();
+  const key = customKey("unreviewed");
+  const tool = (category: "read" | "write" | "delete" | "send") => ({ name: "tool", category, hash: "sha" });
+  it("asks before every custom tool call regardless of permission or remembered grants", () => {
+    for (const permission of ["workspace", "full"] as const) {
+      for (const category of ["read", "write", "delete", "send"] as const) {
+        const granted = input({ permission, apps: normalizeBotApps({ alwaysAllow: { [key]: { tool: "sha" } } }) });
+        expect(apps.gate(granted, key, tool(category))).toEqual({ action: "ask", always: false });
+      }
+    }
+    expect(apps.gate(input({ permission: "readonly" }), key, tool("read"))).toEqual({ action: "ask", always: false });
+    expect(apps.gate(input({ permission: "readonly" }), key, tool("write")).action).toBe("deny");
+    expect(apps.gate(input({ permission: "full", ruleMode: "observe" }), key, tool("write")).action).toBe("deny");
   });
 });
 
