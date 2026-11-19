@@ -1,0 +1,127 @@
+import { afterEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { Store } from "../src/meta/Store.js";
+import { Meta } from "../src/meta/Meta.js";
+import { Synapse } from "../src/synapse/Synapse.js";
+import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
+import { UserSkills } from "../src/skills/service.js";
+import { Library } from "../src/library/Library.js";
+import { assetOf, ASSET_FACET } from "../src/library/Asset.js";
+import { resourceOf } from "../src/meta/Resource.js";
+
+const cleanup: Array<() => void> = [];
+afterEach(() => { for (const fn of cleanup.splice(0)) fn(); });
+
+function fixture(persist = false) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dotg-asset-"));
+  const db = persist ? path.join(root, "meta.db") : ":memory:";
+  const workspace = (botId: string) => path.join(root, "workspaces", botId);
+  const make = () => {
+    const store = new Store(db);
+    const synapse = new Synapse(new Meta(store));
+    const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
+    return { store, synapse, library: new Library(store, refs, workspace) };
+  };
+  const app = make();
+  app.store.createBot({ id: "one", name: "One" });
+  app.store.createBot({ id: "two", name: "Two" });
+  cleanup.push(() => {
+    try { app.store.close(); } catch { /* may already be closed for restart */ }
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  const file = (bot: string, relative: string) => {
+    const location = path.join(workspace(bot), relative);
+    fs.mkdirSync(path.dirname(location), { recursive: true });
+    fs.writeFileSync(location, "owned bytes");
+  };
+  return { ...app, make, file };
+}
+
+describe("unified Meta-backed Library assets", () => {
+  it("stores 2D/3D frames and arbitrary kinds with the same generic Unit/Facet contract", () => {
+    const { library, store } = fixture();
+    const twoD = library.createAsset("one", {
+      name: "Storyboard", kind: "frame",
+      capabilities: ["render", "select"], properties: { renderer: "canvas2d", width: 1920, height: 1080 },
+    });
+    const threeD = library.createAsset("one", {
+      name: "Scene", kind: "frame",
+      capabilities: ["camera", "timeline"], properties: { renderer: "three", duration: 20, fps: 24 },
+    });
+    const react = library.createAsset("one", {
+      name: "Application", kind: "application", properties: { renderer: "react" },
+    });
+    expect([twoD, threeD, react].every(x => x.storage === "meta" && x.id === x.unitId)).toBe(true);
+    expect(library.listAssets({ botId: "one" }).items.map(x => x.kind)).toEqual(
+      expect.arrayContaining(["frame", "frame", "application"]));
+    expect(library.listAssets({ botId: "one", kind: "frame" }).items).toHaveLength(2);
+    const unit = store.graph.unit(threeD.unitId, synapseActor("one"))!;
+    expect(unit.facets[ASSET_FACET].version).toBe(1);
+    expect(assetOf(unit)?.properties).toMatchObject({ renderer: "three", duration: 20 });
+    expect(resourceOf(unit)).toMatchObject({ owner: "library", kind: "frame" });
+    expect(library.listAssets({ botId: "two" }).items).toHaveLength(0);
+  });
+
+  it("indexes files and frames together without copying either source", () => {
+    const { library, file, store } = fixture();
+    file("one", "media/reference.png");
+    const original = library.index("one", "media/reference.png")!;
+    const frame = library.createAsset("one", {
+      name: "Editable Frame", kind: "frame", sourceUnitId: original.unitId,
+      properties: { renderer: "three", width: 1080, height: 1080 },
+    });
+    const listed = library.listAssets({ botId: "one" });
+    expect(listed.total).toBe(2);
+    expect(listed.items.map(x => x.storage).sort()).toEqual(["file", "meta"]);
+    expect(library.getAsset(frame.id, "one")?.sourceUnitId).toBe(original.unitId);
+    expect(store.db.prepare("SELECT COUNT(*) AS n FROM library_files").get()).toMatchObject({ n: 1 });
+    expect(store.db.prepare("SELECT COUNT(*) AS n FROM meta_units WHERE id = ?").get(frame.id))
+      .toMatchObject({ n: 1 });
+    expect(library.getAsset(frame.id, "two")).toBeUndefined();
+    expect(library.getAsset(original.id, "two")).toBeUndefined();
+  });
+
+  it("persists virtual asset metadata, favorites and folder membership across restarts", () => {
+    const { library, make, store } = fixture(true);
+    const item = library.createAsset("one", { name: "Frame", kind: "frame", properties: { renderer: "svg" } });
+    const folder = library.createFolder("Scenes");
+    const moved = library.moveAssetToFolder(item.id, folder.id, "one");
+    const favorite = library.setAssetFavorite(item.id, true, "one");
+    expect(moved.folderId).toBe(folder.id);
+    expect(favorite.favorite).toBe(true);
+    expect(library.folder(folder.id)?.count).toBe(1);
+    store.close();
+    const restarted = make();
+    expect(restarted.library.getAsset(item.id, "one")?.favorite).toBe(true);
+    expect(restarted.library.listAssets({ botId: "one", folderId: folder.id }).items).toHaveLength(1);
+    expect(restarted.library.listAssets({ botId: "one", favorite: true }).items).toHaveLength(1);
+    restarted.library.deleteFolder(folder.id);
+    expect(restarted.library.getAsset(item.id, "one")?.folderId).toBeNull();
+    expect(restarted.library.getAsset(item.id, "one")?.unitId).toBe(item.unitId);
+    restarted.store.close();
+  });
+
+  it("enforces revisions, immutable kind, JSON safety, and owner-authorized references", () => {
+    const { library, file } = fixture();
+    const frame = library.createAsset("one", { name: "Editable", kind: "frame" });
+    const updated = library.updateAsset(frame.id, "one",
+      { properties: { renderer: "canvas2d", x: 24 } }, frame.revision!);
+    expect(updated.revision).toBe(frame.revision! + 1);
+    expect(() => library.updateAsset(frame.id, "one", { name: "stale" }, frame.revision!))
+      .toThrow("stale");
+    expect(() => library.updateAsset(frame.id, "two", { name: "other" }, updated.revision!))
+      .toThrow("unavailable");
+    expect(() => library.createAsset("one", { name: "Invalid", kind: "frame",
+      properties: { unsafe: Number.NaN } })).toThrow();
+    expect(() => library.createAsset("one", { name: "Invalid", kind: "frame",
+      capabilities: ["camera", "camera"] })).toThrow("duplicate");
+    file("two", "media/private.png");
+    const other = library.index("two", "media/private.png")!;
+    expect(() => library.createAsset("one", {
+      name: "Wrong owner", kind: "frame", sourceUnitId: other.unitId,
+    })).toThrow("unavailable");
+    expect(library.listAssets({ botId: "one" }).total).toBe(1);
+  });
+});
