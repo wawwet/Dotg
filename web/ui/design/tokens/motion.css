@@ -21,6 +21,9 @@
   --t-fast: var(--dur-fast) var(--ease-out);
   --t-base: var(--dur-base) var(--ease-out);
   --t-moderate: var(--dur-moderate) var(--ease-out);
+  /* Krea reference tab motion: its actual 200ms ease-out, not Dotg's 140ms. */
+  --dur-reference-tabs: 200ms;
+  --t-reference-tabs: var(--dur-reference-tabs) ease-out;
 
   /* 循环 */
   --dur-spin: 800ms;
@@ -56,6 +59,7 @@
   --dur-spin: 1.6s;
 }
 :root[data-motion="off"] {
+  --dur-reference-tabs: var(--dur-off);
   --dur-fast: var(--dur-off);
   --dur-feedback: var(--dur-off);
   --dur-base: var(--dur-off);
