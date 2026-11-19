@@ -297,7 +297,7 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
     <div class="skill-category-controls">
       ${authorObj && html`<span class="skill-author-chip">${t("skills.authorFilter", { name: authorName(authorObj) })}
         <button type="button" class="icon-btn xs" aria-label=${t("skills.clearAuthor")} title=${t("skills.clearAuthor")} onClick=${() => onAuthor("")}><${Icon} name="close" size="xs" /></button></span>`}
-      <${StandaloneTabs} blend=${true} label=${t("skills.categoryLabel")}
+      <${StandaloneTabs} label=${t("skills.categoryLabel")}
         panelId="skill-category-results" value=${category} onChange=${onCategory}
         items=${[{ value: "all", label: t("skills.allCategories") }, ...lib.categories.map((value) => ({ value, label: categoryName(value) }))]} />
     </div>
