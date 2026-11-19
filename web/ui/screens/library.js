@@ -6,9 +6,8 @@ import { api } from "../lib/api.js";
 import { frontendOnly } from "../lib/runtime.js";
 import { fmtSize } from "../lib/format.js";
 import { libraryFileUrl, uploadLibraryFile } from "../lib/library.js";
+import { LibraryFilterBar } from "../components/library-filter-bar.js";
 
-const filters = [["", "All files"], ["image", "Images"], ["video", "Videos"],
-  ["audio", "Audio"], ["document", "Documents"], ["other", "Other"]];
 function displayName(name) { return name.replace(/^[0-9a-f]{8}-[0-9a-f-]{27}-/, ""); }
 const kindIcon = (kind) => kind === "image" ? "photo" : kind === "video" ? "play" : "file";
 
@@ -142,15 +141,12 @@ export function LibraryScreen({ bots = [] }) {
       h("label", { class: "library-search" }, h(Icon, { name: "search", size: "md" }),
         h("input", { type: "search", class: "field", placeholder: "Search files",
           "aria-label": "Search library", value: search, onInput: e => filter(setSearch, e.currentTarget.value) })),
-      h("select", { class: "field", "aria-label": "Filter by bot", value: bot,
-        onChange: e => filter(setBot, e.currentTarget.value) },
-        h("option", { value: "" }, "All bots"), bots.map(b => h("option", { key: b.id, value: b.id }, b.name))),
-      h("button", { type: "button", class: "btn lib-only-favorites" + (favorites ? " on" : ""),
-        "aria-pressed": favorites, onClick: () => { setFavorites(v => !v); setOffset(0); } }, "★ Favorites")),
-    h("div", { class: "library-filters", role: "group", "aria-label": "File type" },
-      filters.map(([value, label]) => h("button", { type: "button", key: value,
-        class: "lib-filter" + (kind === value ? " active" : ""), "aria-pressed": kind === value,
-        onClick: () => filter(setKind, value) }, label))),
+    ),
+    h(LibraryFilterBar, {
+      favorites, onFavorites: () => { setFavorites(v => !v); setOffset(0); },
+      bot, onBot: value => filter(setBot, value), bots,
+      kind, onKind: value => filter(setKind, value),
+    }),
     frontendOnly ? h("div", { class: "library-notice", role: "status" },
       "Library requires the Dotg backend for actual files. Cloudflare Pages publishes the interface only.") : null,
     error ? h("div", { class: "library-error", role: "alert" }, error,
