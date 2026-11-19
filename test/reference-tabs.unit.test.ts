@@ -1,57 +1,69 @@
 /**
- * Lock the supplied Krea 2 tab reference to a reusable UI primitive.
- * These are source-level parity guards; browser screenshots still require
- * an actual running app and are not implied by these assertions.
+ * The user's Krea tab reference is a separate, self-owned component.
+ * These static checks guard exact visual values, stylesheet loading,
+ * and category-filter wiring. They do not claim browser screenshot parity.
  */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "..", "web", "ui");
-const read = (name: string) => readFileSync(join(root, name), "utf8");
-const css = read("design/components/tabs.css");
-const motion = read("design/tokens/motion.css");
-const primitives = read("design/tokens/primitives.css");
-const component = read("components/ui.js");
+const read = (file: string) => readFileSync(join(root, file), "utf8");
+const css = read("css/standalone-tabs.css");
+const component = read("components/standalone-tabs.js");
 const skills = read("components/skill-library.js");
-const appsCss = read("css/apps.css");
+const page = read("index.html");
+const shared = read("components/ui.js");
+const legacy = read("design/components/tabs.css");
+const apps = read("css/apps.css");
 
-describe("reference-style shared tabs", () => {
-  it("keeps Krea's layout and exact 8px/12px padding, 12px typography, full radius", () => {
-    expect(css).toContain(".reference-tabs {");
+describe("standalone Krea tabs", () => {
+  it("owns a separate file, classes and stylesheet loaded after page CSS", () => {
+    expect(component).toContain("export function StandaloneTabs(");
+    expect(component).toContain('import { h } from "preact";');
+    expect(component).not.toContain("./ui.js");
+    expect(component).toContain('role="tablist"');
+    expect(component).toContain('role="tab" aria-selected=${item.value === value}');
+    expect(css).toContain(".standalone-tabs {");
+    expect(css).toContain('.standalone-tabs > [role="tab"] {');
+    expect(page).toContain('/amb/static/css/standalone-tabs.css');
+    expect(page.indexOf("/amb/static/css/standalone-tabs.css"))
+      .toBeGreaterThan(page.indexOf("/amb/static/css/skills.css"));
+    expect(shared).not.toContain("export function Tabs(");
+    expect(legacy).not.toContain(".reference-tabs");
+  });
+
+  it("keeps original 12px / 8px 12px / 6px and wrap-evenly layout", () => {
     expect(css).toContain("flex-wrap: wrap;");
     expect(css).toContain("justify-content: space-evenly;");
-    expect(css).toContain("padding: var(--reference-tab-py) var(--reference-tab-px);");
-    expect(primitives).toContain("--reference-tab-py: 8px;");
-    expect(primitives).toContain("--reference-tab-px: 12px;");
-    expect(css).toContain("font-size: var(--reference-tab-font-size);");
-    expect(primitives).toContain("--reference-tab-font-size: 12px;");
+    expect(css).toContain("--st-tab-horizontal: 12px;");
+    expect(css).toContain("--st-tab-vertical: 8px;");
+    expect(css).toContain("--st-tab-internal-spacing: 6px;");
+    expect(css).toContain("--st-tab-type-size: 12px;");
+    expect(css).toContain("--st-tab-type-line: 16px;");
     expect(css).toContain("font-weight: 500;");
-    expect(css).toContain("border-radius: var(--reference-tab-radius);");
-    expect(primitives).toContain("--reference-tab-radius: 9999px;");
-    expect(css).toContain("--reference-tab-text: var(--reference-tab-ink);");
-    expect(primitives).toContain("--reference-tab-ink: #ffffff;");
-    expect(css).toContain("color: var(--reference-tab-ink-hover);");
-    expect(primitives).toContain("--reference-tab-ink-hover: rgba(255, 255, 255, .8);");
+    expect(css).toContain("--st-tab-curve: 9999px;");
   });
 
-  it("keeps exact 200ms ease-out color/scale and 0.97 press without active backgrounds", () => {
-    expect(motion).toContain("--dur-reference-tabs: 200ms;");
-    expect(motion).toContain("--t-reference-tabs: var(--dur-reference-tabs) ease-out;");
-    expect(css).toContain("transition: color var(--t-reference-tabs), scale var(--t-reference-tabs);");
-    expect(css).toContain(":active:not(:disabled) { scale: var(--reference-tab-press-scale); }");
-    expect(primitives).toContain("--reference-tab-press-scale: .97;");
-    expect(css).not.toContain('.reference-tabs > [role="tab"][aria-selected="true"]');
+  it("keeps white text, 80% hover and exact 200ms press-scale animation", () => {
+    expect(css).toContain("--st-tab-color: white;");
+    expect(css).toContain("--st-tab-hover: color-mix(in srgb, white 80%, transparent);");
+    expect(css).toContain("--st-tab-time: 200ms;");
+    expect(css).toContain("--st-tab-easing: ease-out;");
+    expect(css).toContain("--st-tab-downscale: .97;");
+    expect(css).toContain("scale: var(--st-tab-downscale);");
+    expect(css).not.toContain("var(--fg)");
+    expect(css).not.toContain("var(--fs-scale)");
+    expect(css).not.toContain(".tabs.flow");
+    expect(css).not.toContain('.standalone-tabs > [role="tab"][aria-selected="true"]');
   });
 
-  it("uses one shared component under Skills search, never legacy pill markup", () => {
-    expect(component).toContain('cx("reference-tabs", cls)');
-    expect(component).toContain('role="tab" aria-selected=${item.value === value}');
-    expect(component).toContain('role="tablist"');
-    expect(skills).toContain('<${Tabs} class="skill-category-tabs"');
-    expect(skills).not.toContain('class="skill-pills"');
-    expect(appsCss).not.toContain("--reference-tab-text: var(--fg);");
-    expect(appsCss).toContain("mix-blend-mode: difference;");
-    expect(appsCss).not.toContain(".apps-krea-content .skill-pill");
+  it("connects Skills category filtering to the standalone tab without style overrides", () => {
+    expect(skills).toContain('import { StandaloneTabs } from "./standalone-tabs.js";');
+    expect(skills).toContain("<${StandaloneTabs} blend=${true}");
+    expect(skills).toContain('value=${category} onChange=${onCategory}');
+    expect(skills).not.toContain('<${Tabs}');
+    expect(apps).not.toContain(".skill-category-tabs");
+    expect(css).toContain("mix-blend-mode: difference;");
   });
 });
