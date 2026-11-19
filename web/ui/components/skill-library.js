@@ -66,6 +66,65 @@ export function SkillAvatar({ author, big }) {
   </span>`;
 }
 
+/**
+ * Every skill receives its own colorful editorial cover, independent of its
+ * author's GitHub avatar. Stable hash + curated palettes keep artwork varied
+ * without network requests, downloaded images, or persistent random state.
+ * Author photos are still used in author cards and hover profiles.
+ */
+const COVER_PALETTES = [
+  ["#4d7af6", "#95cdfa", "#c9d0fb", "#e5faff", "#3545c5"],
+  ["#5679d8", "#b1a5ef", "#f5b4d6", "#f5ecff", "#433ab1"],
+  ["#725fe6", "#ad7df4", "#ffd0e2", "#fff0f7", "#6e3fbc"],
+  ["#b57790", "#d29fad", "#ead1d8", "#ffe9d6", "#a34872"],
+  ["#4391a2", "#92cbac", "#deeacb", "#f7ffe9", "#176777"],
+  ["#43613a", "#8eac67", "#99ace2", "#f4ffe0", "#3f5e82"],
+  ["#4b71a4", "#3e8ada", "#c7d9f9", "#defaff", "#1e438e"],
+  ["#f2ac7e", "#f37d8a", "#db9ecf", "#fff4d7", "#a43e72"],
+  ["#75b0bf", "#8ddad5", "#d0f2d7", "#efffff", "#287c89"],
+  ["#6b65a8", "#aa96cd", "#f0cbbf", "#ffefd3", "#57457f"],
+  ["#c68c55", "#ecc28b", "#e7aec3", "#fff4cd", "#a46c64"],
+  ["#40578f", "#5789ae", "#a2cdbf", "#e3ffec", "#283d78"],
+];
+const COVER_FORMS = [
+  ["M-18 73 C5 14 42 -5 77 29 S117 85 116 106 L-18 106Z", "M-10 59 C28 22 48 58 111 -12"],
+  ["M-15 30 C26 9 57 40 110 -1 L110 105 C69 78 39 115 -15 81Z", "M-12 87 C34 42 78 42 119 5"],
+  ["M-10 11 C39 66 67 -15 111 51 L111 111 L-10 111Z", "M10 -12 C18 40 62 67 109 75"],
+  ["M-21 69 C12 61 20 -10 55 17 S71 100 120 27 L120 112 L-21 112Z", "M-5 31 Q54 -26 111 42"],
+  ["M-18 19 C19 -13 47 23 69 52 S94 90 119 58 L119 111 L-18 111Z", "M-8 101 C21 28 71 25 116 12"],
+  ["M-20 51 C25 89 49 -10 90 5 S112 72 119 107 L-20 107Z", "M-2 -15 C39 10 36 82 112 102"],
+];
+
+function coverSeed(key) {
+  let h = 2166136261;
+  for (const char of String(key || "")) {
+    h = Math.imul(h ^ char.codePointAt(0), 16777619);
+  }
+  return h >>> 0;
+}
+
+export function SkillCover({ skill, big = false }) {
+  const seed = coverSeed(skill.id);
+  const [a, b, c, glow, shadow] = COVER_PALETTES[seed % COVER_PALETTES.length];
+  const [form, stroke] = COVER_FORMS[(seed >>> 5) % COVER_FORMS.length];
+  const tilt = ((seed >>> 11) % 95) - 47;
+  const cx = 20 + (seed % 62);
+  const cy = 19 + ((seed >>> 7) % 62);
+  const r = 16 + ((seed >>> 17) % 26);
+  return html`<span class=${`skill-cover${big ? " big" : ""}`} role="img"
+    aria-label=${skillText(skill, "title") || skill.id}
+    style=${{ "--cover-a": a, "--cover-b": b, "--cover-c": c, "--cover-glow": glow, "--cover-shadow": shadow }}>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <ellipse cx=${cx} cy=${cy} rx=${r + 14} ry=${r} fill=${glow} opacity=".47" transform=${`rotate(${tilt} 50 50)`} />
+      <path d=${form} fill=${shadow} opacity=".28" transform=${`rotate(${tilt / 3} 50 50)`} />
+      <ellipse cx=${100 - cx} cy=${100 - cy} rx=${r / 1.7} ry=${r + 15} fill=${c} opacity=".6" transform=${`rotate(${-tilt} 50 50)`} />
+      <path d=${stroke} fill="none" stroke=${glow} stroke-width="15" stroke-linecap="round" opacity=".45" />
+      <path d=${stroke} fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity=".66" />
+      <circle cx=${77 - (seed % 27)} cy=${20 + ((seed >>> 9) % 28)} r="4" fill="#ffffff" opacity=".38" />
+    </svg>
+  </span>`;
+}
+
 function Marks({ s }) {
   return s.marks.slice(0, 2).map((m) => html`<span key=${m} class="skill-mark" title=${t(`skills.markTips.${m}`)} aria-label=${t("skills.markAria", { label: t(`skills.marks.${m}`), tip: t(`skills.markTips.${m}`) })} tabindex="0">${t(`skills.marks.${m}`)}</span>`);
 }
@@ -87,7 +146,7 @@ function Tags({ s, lib, onAuthor, hover, repo = false }) {
 const tryLine = (s) => t("skills.tryLine", { text: skillText(s, "try") });
 
 /**
- * The compact Krea-style list row keeps the original author avatar and detail action.
+ * Each list row shows the skill's colorful artwork; author interactions remain in the actions and detail.
  * Dotg author labels, marks, try line, GitHub and Copy remain accessible from the ··· popover.
  */
 function SkillRow({ s, lib, onOpen, hover, onActions, actionsOpen }) {
@@ -100,11 +159,7 @@ function SkillRow({ s, lib, onOpen, hover, onActions, actionsOpen }) {
     aria-label=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}
     onClick=${(e) => onOpen(s, e.currentTarget)}
     onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget && (e.preventDefault(), onOpen(s, e.currentTarget))}>
-    <button type="button" class="skill-row-avatar" aria-label=${t("skills.author.show", { name: authorName(a) })}
-      onClick=${stop((e) => hover.pin(a, e.currentTarget))}
-      onMouseEnter=${(e) => hover.enter(a, e.currentTarget)} onMouseLeave=${() => hover.leave()}>
-      <${SkillAvatar} author=${a} />
-    </button>
+    <span class="skill-row-avatar"><${SkillCover} skill=${s} /></span>
     <span class="skill-row-text">
       <span class="skill-row-title" title=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}>${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}</span>
       <span class="skill-row-sub" title=${skillText(s, "summary")}>${skillText(s, "summary")}</span>
@@ -287,7 +342,7 @@ function SkillDetail({ s, lib, manual, nonce, copied, onCopy, onAuthor, onClose 
         <button type="button" class="icon-btn skill-drawer-close" aria-label=${t("common.close")} title=${t("common.close")} onClick=${onClose}><${Icon} name="close" size="md" /></button>
       </div>
       <header class="skill-detail-head">
-        <${SkillAvatar} author=${a} />
+        <${SkillCover} skill=${s} big />
         <div class="skill-detail-names">
           <h2>${s.id}</h2>
           <p>${title}</p>
