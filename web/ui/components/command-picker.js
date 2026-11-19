@@ -22,6 +22,7 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
   const skills = useBotSkills(bot?.id);
   const [settings, setSettings] = useState(null);
   const [files, setFiles] = useState([]);
+  const [synapseRefs, setSynapseRefs] = useState([]);
   const [query, setQuery] = useState("");
   const [sel, setSel] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -39,6 +40,9 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
     api("/bots/" + encodeURIComponent(bot.id) + "/chat/resources")
       .then((d) => { if (alive) setFiles(d.files || []); })
       .catch(() => { if (alive) setFiles([]); });
+    api("/bots/" + encodeURIComponent(bot.id) + "/chat/synapse")
+      .then((d) => { if (alive) setSynapseRefs(d.references || []); })
+      .catch(() => { if (alive) setSynapseRefs([]); });
     return () => { alive = false; };
   }, [bot?.id]);
 
@@ -89,6 +93,14 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
   const rows = (group, entries) => ({ group, entries });
   const item = (key, title, description, icon, run, disabled = false, media) => ({ key, title, description, icon, run, disabled, media });
 
+  // Selected references carry stable Unit IDs through the existing Composer send flow.
+  const synapseRows = synapseRefs.map((ref) => item("synapse:" + ref.unitId, ref.label,
+    ref.owner + " · " + ref.kind, ref.kind === "bot" ? "bot" : ref.kind === "skill" ? "star" : "file",
+    () => {
+      onPick({ text: ref.label, start: ref.label.length, end: ref.label.length,
+        reference: { unitId: ref.unitId, label: ref.label } });
+      onClose();
+    }));
   const resourceRows = files.map((file) => {
     const preview = bot?.id && /\.(png|webp|jpe?g|gif)$/i.test(file.name) && node("img", {
       src: "/amb/api/bots/" + encodeURIComponent(bot.id) + "/chat/resource-image?path=" + encodeURIComponent(file.path),
@@ -121,6 +133,8 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
       item("add:library", "Asset library", "Add from your Dotg workspace", "photo",
         () => { listRef.current?.querySelector('[data-group="Files"]')?.scrollIntoView?.({ block: "nearest" }); }, !bot?.id || frontendOnly),
     ]),
+    rows("References", synapseRows.length ? synapseRows :
+      [item("synapse:empty", "No linked references", "Select an existing Dotg resource", "link", null, true)]),
     rows("Files", resourceRows.length ? resourceRows :
       [item("files:empty", "No workspace files", "Upload a file to add it here", "folder", null, true)]),
     rows("Drive", driveRows.length ? driveRows :

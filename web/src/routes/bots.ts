@@ -239,6 +239,12 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         await writeFile(path.join(actual, filename), Buffer.concat(chunks), { flag: "wx", mode: 0o600 });
         return send(res, 201, { name: original, path: `inbox/uploads/${filename}`, size: bytes });
       }
+      // Synapse: real, owner-validated @ identities for the existing Composer picker.
+      if (sub === "chat/synapse" && m === "GET") {
+        const q = url.searchParams.get("q") ?? "";
+        if (q.length > 128) throw new HttpError(400, "Reference query too long");
+        return send(res, 200, { references: app.synapseDotg.options(id, q) });
+      }
       // —— 谁能使用：主人、允许名单、使用请求 ——
       if (sub === "chat" && m === "GET") {
         const conv = app.store.getConversation(consoleConvId(id));
@@ -301,7 +307,8 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         const b = await readJson(req);
         const text = String(b.text ?? "").trim();
         if (!text) throw new HttpError(400, t("web.emptyText"));
-        const ev = webEvent(id, text);
+        if (b.references !== undefined && !Array.isArray(b.references)) throw new HttpError(400, "Invalid Synapse references");
+        const ev = webEvent(id, text, undefined, b.references);
         const intercepted = interceptWeb(ev);
         if (intercepted.handled) return send(res, 200, { reply: intercepted.ack ?? "", prompts: [] });
         const out = new CollectReply();
@@ -314,7 +321,8 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         const b = await readJson(req);
         const text = String(b.text ?? "").trim();
         if (!text) throw new HttpError(400, t("web.emptyText"));
-        const ev = webEvent(id, text);
+        if (b.references !== undefined && !Array.isArray(b.references)) throw new HttpError(400, "Invalid Synapse references");
+        const ev = webEvent(id, text, undefined, b.references);
         const out = new SseReply(res);
         try {
           const intercepted = interceptWeb(ev);

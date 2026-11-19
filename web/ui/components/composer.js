@@ -42,7 +42,7 @@ export const useConvModel = (key) => useStore(convModels)[key] || "";
  */
 export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeholder, label, generating = false, stopping = false, sent = false, steer = false, onSend, onStop,
   models, modelsError, reloadModels, defaultModel, account, onAccount, onBotUpdated, onOpenBotSettings, showPerm = true, guide = false, ctl, onNewConversation,
-  variant = "default", references = [], onAddReferences, onRemoveReference, referenceBusy = false,
+  variant = "default", references = [], onAddReferences, onRemoveReference, referenceBusy = false, onSelectReference,
   onShowOriginal, originalAvailable = false }) {
   const own = useRef(null);
   const ta = taRef || own;
@@ -153,6 +153,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     if (at < 0 || (at > 0 && !/\s/.test(draft[at - 1]))) return pickUsable(p);
     const next = draft.slice(0, at) + p.text + draft.slice(cursor);
     setText(next);
+    if (p.reference) onSelectReference?.(p.reference);
     setMenu(null);
     setSlashOff(true);
     requestAnimationFrame(() => autoGrow(el));

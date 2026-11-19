@@ -3,6 +3,7 @@ import http from "node:http";
 import crypto from "node:crypto";
 import type { App } from "../../src/app.js";
 import type { InboundEvent, OutboundOp, ReplySession } from "../../src/core/types.js";
+import type { SelectedReference } from "../../src/synapse/References.js";
 import { ApiError } from "../../src/account/client.js";
 import { OAuthError } from "../../src/account/oauth.js";
 import { LiveTurns, type LiveTurn } from "./live.js";
@@ -87,7 +88,7 @@ export class CollectReply implements ReplySession {
 }
 
 /** 网页控制台对话：每个机器人一个固定会话 <botId>:web:console */
-export function webEvent(botId: string, text: string, conversation: InboundEvent["conversation"] = { kind: "dm", id: "console" }): InboundEvent {
+export function webEvent(botId: string, text: string, conversation: InboundEvent["conversation"] = { kind: "dm", id: "console" }, references?: readonly SelectedReference[]): InboundEvent {
   return {
     id: crypto.randomUUID(),
     channel: "web",
@@ -95,6 +96,7 @@ export function webEvent(botId: string, text: string, conversation: InboundEvent
     conversation,
     sender: { id: "owner", name: "控制台" },
     parts: [{ type: "text", text }],
+    ...(references !== undefined ? { references } : {}),
     replyHandle: {},
     receivedAt: Date.now(),
   };
