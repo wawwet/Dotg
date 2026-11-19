@@ -117,6 +117,22 @@ describe("Studio What is a bot — source structure", () => {
     expect(definition).toContain("const [showFace, setShowFace] = useState(false)");
   });
 
+  it("animates the full DONE pill in three reveal stages, not just the SVG stroke", () => {
+    expect(definition).toContain('entered ? " ticked" : ""');
+    expect(css).toContain(".rest.ticked .done {");
+    expect(css).toContain("animation: studio-bot-done-pill 640ms");
+    expect(css).toContain("@keyframes studio-bot-done-pill {");
+    expect(css).toContain("translateY(.20em) scale(.72)");
+    expect(css).toContain(".rest.ticked .ring {");
+    expect(css).toContain("animation: studio-bot-done-check 420ms");
+    expect(css).toContain("@keyframes studio-bot-done-check {");
+    expect(css).toContain(".rest.ticked .ring svg path {");
+    expect(css).toContain("animation: studio-bot-definition-tick 430ms");
+    expect(css).toContain("660ms both");
+    expect(css).toContain(".rest .done { opacity: 1; transform: none; filter: none; }");
+    expect(css).toContain(".rest .ring svg path { stroke-dashoffset: 0; }");
+  });
+
   it("isolates styles and does not create a second Composer or backend", () => {
     expect(css).toContain("@layer app {");
     expect(css).toContain(".studio-bot-definition .definition");
