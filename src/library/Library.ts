@@ -418,7 +418,7 @@ export class Library {
     else if (query.folderId !== undefined) { where.push("folder_id = ?"); args.push(query.folderId); }
     if (query.query?.trim()) {
       where.push("name LIKE ? ESCAPE '\\'");
-      args.push("%" + query.query.trim().slice(0, 100).replace(/[\\%_]/g, "\\      args.push("%" + query.query.trim().slice(0, 100).replace(/[\\\\%_]/g, "\\\\  setFavorite(id: string, favorite: boolean): LibraryItem | undefined {") + "%");") + "%");
+      args.push("%" + query.query.trim().slice(0, 100).replace(/[\\%_]/g, "\\$&") + "%");
     }
     const filter = where.length ? " WHERE " + where.join(" AND ") : "";
     const total = (this.store.db.prepare(base + " SELECT COUNT(*) AS n FROM assets" + filter)
