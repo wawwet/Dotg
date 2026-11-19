@@ -239,7 +239,7 @@ export function SideRail(props) {
   return html`<div class="side-rail anim-fade-in"><${SideActions} collapsed ...${props} /></div>`;
 }
 
-export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenApps }) {
+export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenApps, onOpenSynapse }) {
   const lang = useLang();
   const seen = useStore(catalogSeen);
   const removedNow = useStore(locallyRemoved);
@@ -526,6 +526,11 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
               <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
                 class=${`side-reference-link${view === "apps" && !location.hash.includes("/custom") ? " active" : ""}`}
                 onClick=${onOpenApps}><${ReferenceSidebarIcon} kind="integrations" /><span>Skills & Integrations</span></button>
+            </li>
+            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
+              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
+                class=${`side-reference-link${view === "synapse" ? " active" : ""}`} aria-current=${view === "synapse" ? "page" : undefined}
+                onClick=${onOpenSynapse}><${ReferenceSidebarIcon} kind="apps" /><span>Synapse</span></button>
             </li>
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
               <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
