@@ -9,8 +9,8 @@ import { createUnit, changeFacet, type Unit } from "../meta/Unit.js";
 import { assertToken } from "../meta/Contract.js";
 import { ASSET_FACET, assetData, assetFacet, assetOf, type Asset, type AssetInput, type AssetPatch } from "./Asset.js";
 
-/** A catalog of actual files, using the existing Meta Store's SQLite connection.
- * There is no second database, blob store, or in-memory resource authority. */
+/** One Library catalog of real files and Meta-backed assets.
+ * The canonical Meta Graph and SQLite Store remain the sole resource authority. */
 export type LibraryKind = "image" | "video" | "audio" | "document" | "other";
 export interface LibraryItem {
   folderId: string | null;
