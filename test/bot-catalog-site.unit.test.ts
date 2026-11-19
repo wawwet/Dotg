@@ -17,8 +17,10 @@ describe.each(ids)("Bot %s", (id) => {
     expect(Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, "bots", id, `ui/locales/${lang}.json`), "utf8"))).sort()).toEqual(en);
     expect(fs.existsSync(path.join(ROOT, "bots", id, `sample.${lang}.json`))).toBe(true);
   });
-  it("官网有它的静态头像", () => {
-    expect(fs.existsSync(path.join(ROOT, "site/public/bot-stills", `${manifest(id).avatar}.webp`))).toBe(true);
+  it("官网可以渲染它的专属 SVG 头像", () => {
+    const avatar = manifest(id).avatar;
+    expect(avatar).toMatch(/^soft-/);
+    expect(fs.readFileSync(path.join(ROOT, "site/src/lib/bots.ts"), "utf8")).toContain(`"${avatar}"`);
   });
 });
 

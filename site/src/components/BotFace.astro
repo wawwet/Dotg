@@ -1,50 +1,32 @@
 ---
-// 毛绒机器人头像：结构与 App 的 BotAvatar（ui/components/avatar.js）一致，样式在 styles/bots.css。
-// 看指针、戳一戳由 lib/eyes.ts 驱动；无 JS 时是静态的第一帧。
+// Site presentation of the same 25 SVG bodies and face interactions used by Dotg.
 import "../styles/bots.css";
-import { BOT_CHARS, SPRITE_TIERS, type CharKey } from "../lib/bots";
-// 其余 data-* 原样挂到根元素上（循环示意的时间线用 data-states / data-shots / data-say-at，见 scripts/tour.ts）
-interface Props { char: CharKey; size?: number; lively?: boolean; pokeable?: boolean; state?: "idle" | "listening" | "working"; class?: string; seed?: number; [data: `data-${string}`]: string }
+import { BOT_CHARS } from "../lib/bots";
+interface Props { char: keyof typeof BOT_CHARS; size?: number; lively?: boolean; pokeable?: boolean; state?: "idle" | "listening" | "working"; class?: string; seed?: number; [data: `data-${string}`]: string }
 const { char, size = 48, lively = false, pokeable = false, state = "idle", class: cls, seed, ...rest } = Astro.props;
 const c = BOT_CHARS[char];
-const p = (pt: [number, number]) => `${pt[0]}% ${pt[1]}%`;
-// 精灵图分档：<角色>.webp 每格 448，另有 @224 / @112 / @56 的小档（和 App 的 SPRITE_TIERS、../scripts/build-bot-avatars.py 的 TIERS 一致）。
-// 构建时不知道设备像素比，按 2 倍屏挑最小的够用的一档：拿 448 的图实时缩到 20–40px，绒毛边缘会出锯齿
-const tier = SPRITE_TIERS.find((t) => t >= size * 2);
-const file = `/bots/${char}${tier ? `@${tier}` : ""}`;
+type FaceOptions = { viewBox?: string; eyes?: readonly (readonly [number, number])[]; eyeRadius?: number; eyeStretch?: number; eyeColor?: string };
+const variant = c as typeof c & FaceOptions;
 const style = [
-  `--s:${size}px`,
-  `--bf-sprite:url("${file}.webp")`,
-  `--bf-sprite-avif:url("${file}.avif")`, // 支持 AVIF 的浏览器用它（styles/bots.css 的 image-set）
-  `--o-el:${p(c.earL)}`, `--o-er:${p(c.earR)}`, `--o-top:${p(c.top)}`,
-  `--tip-x:${c.tip[0]}%`, `--tip-y:${c.tip[1]}%`,
+  `--s:${size}px`, `--bf-eye:${variant.eyeColor ?? "#231a2e"}`, `--bf-glow:${c.color}`, `--tip-x:50%`, `--tip-y:16%`,
   `--bf-seed:${(seed ?? (char.charCodeAt(0) * 37 + char.length * 101) % 1000 / 1000).toFixed(3)}`,
 ].join(";");
-// 只有哒哒、晶晶有发光层（styles/bots.css），别的角色不输出空节点
-const glow = char === "red" || char === "purple";
-const parts = ["ear-l", "ear-r", "top"];
+const eyes = variant.eyes ?? [[39, c.eyeY], [61, c.eyeY]];
 ---
-<div class:list={["bot-face", { lively, pokeable, sm: size < 36 }, cls]} style={style} data-char={char} data-state={state} data-eyes="open" aria-hidden="true" {...rest}>
+<div class:list={["bot-face", "svg-character", { lively, pokeable, sm: size < 36 }, cls]} style={style} data-char={char} data-state={state} data-eyes="open" aria-hidden="true" {...rest}>
   {lively && <i class="bf-shadow"></i>}
   <i class="bf-aura"></i>
-  <div class="bf-body">
-    <div class="bf-shot">
-      <div class="bf-look">
-        {parts.map((k) => <i class={`bf-part bf-${k}`}><i class="bf-pin"><b class="bf-img"></b>{glow && <b class="bf-glow"></b>}</i></i>)}
-        <i class="bf-part bf-head"><b class="bf-img"></b>{glow && <b class="bf-glow"></b>}</i>
-        {c.lens && c.lens.slice(0, 2).map((l) => <i class="bf-lens" style={`left:${(l as number[])[0]}%;top:${(l as number[])[1]}%;--lens:${c.lens![2] * 2}%`}></i>)}
-        {c.eyes.map((e) => <i class="bf-blush" style={`left:${(e[0] + (e[0] < 50 ? -5.6 : 5.6)).toFixed(2)}%;top:${(e[1] + 6.2).toFixed(2)}%`}></i>)}
-        <svg class="bf-eyes" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-          <g class="bf-gaze"><g class="bf-glance">
-            {c.eyes.map((e, i) => (
-              <g transform={`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}>
-                {/* 其余表情由 lib/eyes.ts 补上，原因见 lib/eye-shapes.ts */}
-                <g class="bf-lid"><circle class="e e-open" r={c.r} /></g>
-              </g>
-            ))}
-          </g></g>
-        </svg>
-      </div>
-    </div>
-  </div>
+  <div class="bf-body"><div class="bf-shot"><div class="bf-look">
+    <svg class="bf-figure" viewBox={variant.viewBox ?? "0 0 100 100"} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d={c.path} fill={c.color}/>
+    </svg>
+    {eyes.map((e, i) => <i class="bf-blush" style={`left:${e[0] + (e[0] < 50 ? -5.6 : 5.6)}%;top:${e[1] + 6.2}%`}></i>)}
+    <svg class="bf-eyes" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <g class="bf-gaze"><g class="bf-glance">
+        {eyes.map((e, i) => <g transform={`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}>
+          <g class="bf-lid" transform={`scale(1 ${variant.eyeStretch ?? 1.55})`}><circle class="e e-open" r={variant.eyeRadius ?? 5.5} /></g>
+        </g>)}
+      </g></g>
+    </svg>
+  </div></div></div>
 </div>

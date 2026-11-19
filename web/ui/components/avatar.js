@@ -1,130 +1,34 @@
-// 机器人头像：内置毛绒角色（6 个基础角色 + 12 个领域专家 + 4 个目录 Bot 专属形象，蓝色的"天天"是默认头像），每个机器人配一个，只决定长相，和它做什么无关；会看指针、眨眼，并对平台里发生的事做出反应。
-// 图层由 scripts/build-bot-avatars.py 从 anymodelbot_design/logo avator/ 生成（ui/design/bots/<key>.webp，另有小档 <key>@<边长>.webp）；
-// 下面的几何是相对头像方框的百分比，和脚本输出的是同一套数，换图后要一起更新。
+// Dotg organic SVG faces use the existing reaction, gaze and motion engine.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { html } from "./ui.js";
 import { ms, reducedMotion } from "../design/motion.js";
 import { t } from "../lib/i18n.js";
-
-/**
- * 角色。eyes：两眼中心；r：眼睛半径；earL / earR / top：耳朵与头顶配件的转轴；tip：配件的中心（特效从这里发出）；
- * lens：护目镜镜片（只有飞飞有）。
- * 名字 name、一句介绍 about 在词典 avatar.chars.<key> 里，用 charText(key) 取；BOT_CHARS[key].name / .about 也能读（getter，读的时候按当前语言翻译）。
- * 基础角色没有定位：机器人做什么由人设决定，不要在这里给基础角色写岗位，也不要让模板绑定角色。
- */
-export const BOT_CHARS = {
-  blue: {
-    eyes: [[38.81, 62.99], [60.82, 62.99]], r: 3.41, earL: [18.14, 62.21], earR: [81.94, 62.21], top: [49.96, 31.78], tip: [49.8, 21.2],
-  },
-  yellow: {
-    eyes: [[38.34, 63.5], [61.4, 63.48]], r: 3.57, earL: [17.91, 62.13], earR: [82.25, 62.13], top: [50.04, 31.32], tip: [50, 19.7],
-  },
-  green: {
-    eyes: [[38.8, 63.07], [61.09, 63.08]], r: 3.49, earL: [17.91, 62.71], earR: [82.02, 62.71], top: [50, 31.32], tip: [50.2, 21.2],
-  },
-  red: {
-    eyes: [[37.53, 59.46], [62.24, 59.45]], r: 3.88, earL: [19.53, 58.06], earR: [80.47, 58.06], top: [50.04, 28.37], tip: [50, 15],
-  },
-  purple: {
-    eyes: [[38.86, 63.04], [60.96, 63.04]], r: 3.49, earL: [18.14, 62.91], earR: [81.94, 62.91], top: [49.84, 32.87], tip: [50, 22],
-  },
-  orange: {
-    eyes: [[38.18, 61.84], [61.83, 61.84]], r: 3.57, earL: [15.66, 61.47], earR: [84.34, 61.47], top: [50.12, 27.44], tip: [50, 17],
-    lens: [[35.27, 40.85], [64.81, 40.85], 6.4],
-  },
-};
-/** 基础角色：没选过头像的机器人只在这六个里挑（charOf），官网也只用这六个。site/scripts/sync-from-app.ts 比对的是上面这一段的几何，专家不要写进去 */
-export const BASE_KEYS = Object.keys(BOT_CHARS);
-/**
- * 12 个领域专家：用户 2026-11-03 要的，形象带领域（avatar.chars.<key>.field），在选择器里单独一组。
- * 选了也只换长相，人设、模型和能力不变；模板同样不绑定它们。字段同上，原图在 anymodelbot_design/logo avator/专家/。
- */
-export const EXPERT_CHARS = {
-  law: {
-    eyes: [[38.8, 62.95], [60.87, 62.95]], r: 3.41, earL: [18.45, 62.21], earR: [81.4, 62.21], top: [49.73, 31.94], tip: [49.7, 21.5],
-  },
-  health: {
-    eyes: [[38.9, 61.56], [61.02, 61.56]], r: 3.41, earL: [17.6, 60.5], earR: [82.25, 60.5], top: [50.0, 30.0], tip: [50.0, 21.2],
-  },
-  finance: {
-    eyes: [[38.69, 62.89], [60.88, 62.89]], r: 3.41, earL: [18.06, 61.63], earR: [81.32, 61.63], top: [49.42, 30.78], tip: [49.5, 20.9],
-  },
-  code: {
-    eyes: [[38.85, 62.92], [60.85, 62.93]], r: 3.41, earL: [18.45, 62.02], earR: [81.24, 62.02], top: [49.88, 31.32], tip: [49.9, 21.9],
-  },
-  design: {
-    eyes: [[38.81, 62.86], [60.95, 62.88]], r: 3.49, earL: [18.22, 61.86], earR: [81.32, 61.86], top: [49.92, 31.55], tip: [50.8, 21.6],
-  },
-  writing: {
-    eyes: [[38.98, 62.96], [61.17, 62.97]], r: 3.49, earL: [18.99, 62.4], earR: [81.09, 62.4], top: [50.08, 33.02], tip: [50.1, 21.9],
-  },
-  education: {
-    eyes: [[38.74, 60.26], [61.16, 60.25]], r: 3.41, earL: [18.06, 59.77], earR: [81.47, 59.77], top: [50.16, 29.15], tip: [49.8, 20.7],
-  },
-  science: {
-    eyes: [[38.69, 63.0], [60.77, 62.99]], r: 3.41, earL: [18.45, 62.25], earR: [81.4, 62.25], top: [49.81, 31.71], tip: [49.9, 21.4],
-  },
-  data: {
-    eyes: [[38.65, 62.99], [60.68, 63.0]], r: 3.41, earL: [18.29, 62.36], earR: [81.32, 62.36], top: [48.99, 31.94], tip: [49.7, 21.9],
-  },
-  marketing: {
-    eyes: [[38.79, 62.99], [60.82, 62.99]], r: 3.57, earL: [18.45, 62.25], earR: [81.47, 62.25], top: [49.69, 31.71], tip: [52.8, 21.6],
-  },
-  cooking: {
-    eyes: [[38.67, 62.52], [61.35, 62.52]], r: 3.57, earL: [18.37, 61.71], earR: [81.63, 61.71], top: [50.12, 33.1], tip: [50.0, 22.2],
-  },
-  translate: {
-    eyes: [[38.79, 63.55], [60.92, 63.55]], r: 3.41, earL: [18.6, 62.95], earR: [81.32, 62.95], top: [49.26, 32.33], tip: [50.0, 21.6],
-  },
-};
-export const EXPERT_KEYS = Object.keys(EXPERT_CHARS);
-/**
- * 4 个目录 Bot 的专属形象：用户 2026-11-09 要的，比专家更大胆、更精细（双材质、耳朵和额头也有设计）。
- * 一个形象只属于一个目录 Bot（owner 是目录 id，和服务端 CATALOG_AVATARS 一致）：选择器只在这个 Bot 自己的设置里列出，
- * 别的 Bot 不能选，目录里两个 Bot 也不能撞头像。字段同上，原图在 anymodelbot_design/logo avator/目录/。
- */
+import { SOFT_SHAPES, SOFT_CHARS, SOFT_KEYS } from "./bot-shapes.js";
+export { SOFT_KEYS };
+export const BOT_CHARS = Object.fromEntries(Object.entries(SOFT_CHARS).map(([key, c]) => [key, { ...c }]));
+export const BASE_KEYS = SOFT_KEYS.slice(0, 6);
 export const CATALOG_CHARS = {
-  slides: {
-    owner: "ppt-master",
-    eyes: [[38.82, 62.94], [60.89, 62.95]], r: 3.49, earL: [18.53, 62.33], earR: [81.47, 62.33], top: [49.15, 32.4], tip: [49.4, 21.6],
-  },
-  film: {
-    owner: "printfilm",
-    eyes: [[38.81, 62.94], [60.89, 62.95]], r: 3.49, earL: [18.53, 61.94], earR: [81.47, 61.94], top: [49.5, 32.71], tip: [50.1, 23.3],
-  },
-  dossier: {
-    owner: "company-research",
-    eyes: [[38.82, 62.93], [60.89, 62.96]], r: 3.49, earL: [18.53, 62.25], earR: [81.63, 62.25], top: [49.3, 32.56], tip: [52.2, 24.6],
-  },
-  ticker: {
-    owner: "us-stock-research",
-    eyes: [[38.81, 62.94], [60.89, 62.95]], r: 3.41, earL: [18.76, 62.21], earR: [81.24, 62.21], top: [49.22, 32.79], tip: [51.4, 24.1],
-  },
+  "soft-petal": { ...BOT_CHARS["soft-petal"], owner: "ppt-master" },
+  "soft-nova": { ...BOT_CHARS["soft-nova"], owner: "printfilm" },
+  "soft-mallow": { ...BOT_CHARS["soft-mallow"], owner: "company-research" },
+  "soft-bubble": { ...BOT_CHARS["soft-bubble"], owner: "us-stock-research" },
 };
 export const CATALOG_KEYS = Object.keys(CATALOG_CHARS);
-Object.assign(BOT_CHARS, EXPERT_CHARS, CATALOG_CHARS);
-export const CHAR_KEYS = Object.keys(BOT_CHARS);
-export const MAIN_CHAR = "blue";
-/** 目录 Bot 的专属形象（不是目录 Bot、或者目录里没给它专属形象时为空） */
+export const EXPERT_KEYS = SOFT_KEYS.filter((k) => !BASE_KEYS.includes(k) && !CATALOG_KEYS.includes(k));
+export const EXPERT_CHARS = Object.fromEntries(EXPERT_KEYS.map((k) => [k, BOT_CHARS[k]]));
+export const CHAR_KEYS = [...BASE_KEYS, ...EXPERT_KEYS, ...CATALOG_KEYS];
+export const MAIN_CHAR = BASE_KEYS[0];
+const LEGACY = {"blue":"soft-mochi","yellow":"soft-pebble","green":"soft-pudding","red":"soft-bean","purple":"soft-puff","orange":"soft-bloom","law":"soft-jelly","health":"soft-bun","finance":"soft-dew","code":"soft-cloud","design":"soft-bloop","writing":"soft-cushion","education":"soft-flora","science":"soft-orbit","data":"soft-squish","marketing":"soft-dream","cooking":"soft-dumpling","translate":"soft-wobble","slides":"soft-petal","film":"soft-nova","dossier":"soft-mallow","ticker":"soft-bubble"};
 export const ownCharOf = (bot) => {
   const id = bot && bot.app && bot.app.catalogId;
   return (id && CATALOG_KEYS.find((k) => CATALOG_CHARS[k].owner === id)) || "";
 };
-
-/**
- * 精灵图分档（每格边长）：<key>.webp 是 448，另有这几档小的 <key>@<边长>.webp，都是脚本从原图直接缩出来的（和脚本的 TIERS 一致）。
- * 按显示尺寸 × 设备像素比挑最小的够用的一档，浏览器最多再缩一倍：拿 448 的图实时缩到 20–40px，绒毛边缘会出锯齿，动起来还会闪。
- */
-export const SPRITE_TIERS = [56, 112, 224];
-export function spriteUrl(key, px) {
-  const tier = SPRITE_TIERS.find((c) => c >= px);
-  return `/amb/static/design/bots/${key}${tier ? "@" + tier : ""}.webp`;
-}
-
-/** 角色的名字、介绍和领域（按当前语言）；基础角色没有领域，专属形象的领域就是它主人做的事 */
-export const charText = (key) => ({ name: t(`avatar.chars.${key}.name`), about: t(`avatar.chars.${key}.about`), field: EXPERT_CHARS[key] || CATALOG_CHARS[key] ? t(`avatar.chars.${key}.field`) : "" });
-for (const k of CHAR_KEYS)
-  for (const f of ["name", "about"]) Object.defineProperty(BOT_CHARS[k], f, { get: () => t(`avatar.chars.${k}.${f}`), enumerable: true });
+export const charText = (key) => {
+  const s = SOFT_SHAPES[key];
+  return s ? { name: s.name, about: s.about, field: "" } : { name: "", about: "", field: "" };
+};
+for (const k of CHAR_KEYS) for (const field of ["name", "about"])
+  Object.defineProperty(BOT_CHARS[k], field, { get: () => SOFT_SHAPES[k][field], enumerable: true });
 
 function hash(s) {
   let h = 2166136261;
@@ -137,7 +41,7 @@ function hash(s) {
 /** 机器人用哪个角色：设置里选过的 > 默认机器人用默认头像 > 由 id 稳定地在基础角色里挑一个（不能用全部角色：加了角色，老机器人的头像就变了） */
 export function charOf(bot) {
   const a = bot && bot.settings && bot.settings.avatar;
-  if (a && BOT_CHARS[a]) return a;
+  if (a && BOT_CHARS[LEGACY[a] || a]) return LEGACY[a] || a;
   if (!bot || bot.id === "default") return MAIN_CHAR;
   return BASE_KEYS[hash(String(bot.id || bot.name || "?")) % BASE_KEYS.length];
 }
@@ -212,12 +116,12 @@ const Twinkles = () => html`<span class="fx fx-twinkle"><i></i><i></i><i></i></s
 function Fx({ char, state, shot }) {
   const busy = BUSY.has(state);
   return html`
-    ${busy && (char === "yellow" || char === "purple") && html`<${Twinkles} />`}
+    ${busy && (char === "soft-pebble" || char === "soft-puff") && html`<${Twinkles} />`}
     ${state === "thinking" && !shot && html`<span class="fx fx-think"><i></i><i></i><i></i></span>`}
     ${state === "waiting" && !shot && html`<span class="fx fx-bang">!</span>`}
     ${state === "sleep" && !shot && html`<span class="fx fx-zzz"><i>z</i><i>z</i><i>z</i></span>`}
     ${(shot === "done" || shot === "hello" || shot === "love") && html`<span class="fx fx-burst">${BURST.map((a, i) => html`<i style=${{ "--a": a + "deg", "--i": i }}></i>`)}</span>`}
-    ${shot === "done" && char === "green" && html`<span class="fx fx-leaf"></span>`}
+    ${shot === "done" && char === "soft-pudding" && html`<span class="fx fx-leaf"></span>`}
     ${shot === "love" && html`<span class="fx fx-hearts"><i></i><i></i><i></i></span>`}
     ${shot === "dizzy" && html`<span class="fx fx-orbit"><i></i><i></i><i></i></span>`}`;
 }
@@ -233,8 +137,10 @@ function Fx({ char, state, shot }) {
  *   neutral           还没有身份的灰色版（新建页占位）
  */
 export function BotAvatar({ bot, id, name, char, size = 34, state = "idle", working = false, cue, greet = false, lively = false, pokeable = false, neutral = false }) {
-  const key = BOT_CHARS[char] ? char : neutral ? MAIN_CHAR : charOf(bot || (id || name ? { id, name } : null));
+  const selected = LEGACY[char] || char;
+  const key = BOT_CHARS[selected] ? selected : neutral ? MAIN_CHAR : charOf(bot || (id || name ? { id, name } : null));
   const c = BOT_CHARS[key];
+  const shape = SOFT_SHAPES[key];
   const st = working && state === "idle" ? "working" : state;
   const [shot, setShot] = useState(greet ? "hello" : "");
   const [n, setN] = useState(0);
@@ -274,19 +180,12 @@ export function BotAvatar({ bot, id, name, char, size = 34, state = "idle", work
   };
 
   const eyes = (shot && SHOT_EYES[shot]) || STATE_EYES[st] || "open";
-  const p = (pt) => `${pt[0]}% ${pt[1]}%`;
   const style = {
-    "--s": size + "px",
-    "--bf-sprite": `url("${spriteUrl(key, size * (window.devicePixelRatio || 1))}")`,
-    "--o-el": p(c.earL),
-    "--o-er": p(c.earR),
-    "--o-top": p(c.top),
-    "--tip-x": c.tip[0] + "%",
-    "--tip-y": c.tip[1] + "%",
+    "--s": size + "px", "--bf-eye": shape.eyeColor || "#231a2e", "--bf-glow": shape.color,
+    "--tip-x": "50%", "--tip-y": "16%",
     "--bf-seed": ((hash(String((bot && bot.id) || id || key)) % 1000) / 1000).toFixed(3),
   };
-  const cls = `bot-face${lively ? " lively" : ""}${pokeable ? " pokeable" : ""}${neutral ? " neutral" : ""}${size < FX_MIN ? " sm" : ""}`;
-  const part = (k) => html`<i class=${`bf-part bf-${k}`}><i class="bf-pin"><b class="bf-img"></b><b class="bf-glow"></b></i></i>`;
+  const cls = `bot-face svg-character${lively ? " lively" : ""}${pokeable ? " pokeable" : ""}${neutral ? " neutral" : ""}${size < FX_MIN ? " sm" : ""}`;
   return html`<div class=${cls} style=${style} data-char=${key} data-state=${st} data-shot=${shot || undefined} data-eyes=${eyes}
       aria-hidden="true" onClick=${pokeable ? poke : undefined}>
     ${lively && html`<i class="bf-shadow"></i>`}
@@ -294,16 +193,15 @@ export function BotAvatar({ bot, id, name, char, size = 34, state = "idle", work
     <div class="bf-body">
       <div class="bf-shot" key=${n}>
         <div class="bf-look">
-          ${part("ear-l")}${part("ear-r")}${part("top")}
-          <i class="bf-part bf-head"><b class="bf-img"></b><b class="bf-glow"></b></i>
+          <svg class="bf-figure" viewBox=${shape.viewBox || "0 0 100 100"} xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d=${shape.path} fill=${shape.color} /></svg>
           ${c.lens && c.lens.slice(0, 2).map((l) => html`<i class="bf-lens" style=${{ left: l[0] + "%", top: l[1] + "%", "--lens": c.lens[2] * 2 + "%" }}></i>`)}
           ${c.eyes.map((e) => html`<i class="bf-blush" style=${{ left: (e[0] + (e[0] < 50 ? -5.6 : 5.6)).toFixed(2) + "%", top: (e[1] + 6.2).toFixed(2) + "%" }}></i>`)}
           <svg class="bf-eyes" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <g class="bf-gaze"><g class="bf-glance">
-              ${c.eyes.map((e, i) => html`<g transform=${`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}><g class="bf-lid">${eyeShapes(c.r)}</g></g>`)}
+              ${c.eyes.map((e, i) => html`<g transform=${`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}><g class="bf-lid" transform=${`scale(1 ${shape.eyeStretch || 1.55})`}>${eyeShapes(c.r)}</g></g>`)}
             </g></g>
           </svg>
-          ${size >= FX_MIN && key === "blue" && BUSY.has(st) && html`<span class="fx fx-rings"><i></i><i></i><i></i></span>`}
+          ${size >= FX_MIN && key === MAIN_CHAR && BUSY.has(st) && html`<span class="fx fx-rings"><i></i><i></i><i></i></span>`}
         </div>
         ${size >= FX_MIN && html`<${Fx} char=${key} state=${st} shot=${shot} />`}
       </div>
@@ -331,8 +229,9 @@ export function AvatarPicker({ value, fallback, own = "", onChange, size = 44, l
     <div class="avatar-group">${opt(own)}</div>
     <div class="t-label">${t("avatar.groups.base")}</div>`}
     <div class="avatar-group">${BASE_KEYS.map(opt)}</div>
-    <div class="t-label">${t("avatar.groups.expert")}</div>
+    <div class="t-label">More shapes</div>
     <div class="avatar-group">${EXPERT_KEYS.map(opt)}</div>
+
   </div>`;
 }
 

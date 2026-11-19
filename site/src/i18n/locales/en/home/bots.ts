@@ -1,7 +1,7 @@
 export default {
   "h2": "Give every bot a job.",
   "h2dim": "As many as you need.",
-  "lead": "The six plush characters are just looks. You choose the name, persona, and model. Poke one, and they'll respond.",
+  "lead": "The soft SVG characters are just looks. You choose the name, persona, and model. Poke one, and they'll respond.",
   "tabsLabel": "Choose a character",
   "cost": "≈ {amount} / mo",
   "badge": {
@@ -40,35 +40,35 @@ export default {
     }
   ],
   "looks": {
-    "blue": {
-      "name": "Ping",
+    "soft-mochi": {
+      "name": "Mochi",
       "alias": "",
-      "motto": "Its antenna is always on — it catches every message."
+      "motto": "A gentle, softly rounded friend."
     },
-    "yellow": {
-      "name": "Twinkle",
+    "soft-pebble": {
+      "name": "Pebble",
       "alias": "",
-      "motto": "A little star on top. It lights up when it smiles, and it blushes too."
+      "motto": "Smooth as a polished little stone."
     },
-    "green": {
-      "name": "Sprout",
+    "soft-pudding": {
+      "name": "Pudding",
       "alias": "",
-      "motto": "A little sprout on top that seems to grow a bit every day."
+      "motto": "A fluffy, wobbly little pudding."
     },
-    "red": {
-      "name": "Beat",
+    "soft-bean": {
+      "name": "Bean",
       "alias": "",
-      "motto": "Headset on, it can't help keeping the beat."
+      "motto": "Small, curious and wonderfully lopsided."
     },
-    "purple": {
-      "name": "Crystal",
+    "soft-puff": {
+      "name": "Puff",
       "alias": "",
-      "motto": "A crystal on top that lights up when it turns."
+      "motto": "A cloudlike puff with gentle curves."
     },
-    "orange": {
-      "name": "Pilot",
+    "soft-bloom": {
+      "name": "Bloom",
       "alias": "",
-      "motto": "Goggles on, ready to go."
+      "motto": "A softly blooming eight-petal companion."
     }
   },
   "personas": {

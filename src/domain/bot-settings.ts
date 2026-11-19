@@ -5,16 +5,42 @@ export type CuBackend = "cua" | "codex";
 export type CuApproval = "auto" | "ask-input";
 /** auto = 只在预计花费超过上限时问（视频算不出花费也问）；always = 每次生成前都问 */
 export type MediaConfirm = "auto" | "always";
-/** 头像选择器里人人可选的角色（ui/components/avatar.js 的 BOT_CHARS + EXPERT_CHARS）：6 个基础角色 + 12 个领域专家；blue 是默认头像 */
-export const PICKABLE_AVATARS = ["blue", "yellow", "green", "red", "purple", "orange", "law", "health", "finance", "code", "design", "writing", "education", "science", "data", "marketing", "cooking", "translate"] as const;
-/**
- * 目录 Bot 的专属形象（avatar.js 的 CATALOG_CHARS）：一个形象只属于一个目录 Bot，别的 Bot（包括别的目录 Bot）不能用，
- * 选择器也只在它自己的设置里列出。值是所属目录 Bot 的 id。用户 2026-11-09：两个 Bot 共用一个头像是最忌讳的。
- */
-export const CATALOG_AVATARS = { slides: "ppt-master", film: "printfilm", dossier: "company-research", ticker: "us-stock-research" } as const;
-/** 服务端认的全部头像：可选的 + 专属的 */
+/** The soft SVG characters are the only selectable bot appearances (excluding reserved catalog faces). */
+export const PICKABLE_AVATARS = ["soft-mochi", "soft-pebble", "soft-pudding", "soft-bean", "soft-puff", "soft-bloom", "soft-jelly", "soft-bun", "soft-dew", "soft-cloud", "soft-bloop", "soft-cushion", "soft-flora", "soft-orbit", "soft-squish", "soft-dream", "soft-dumpling", "soft-wobble", "soft-noodle", "soft-pearl", "soft-ibrim"] as const;
+/** Four signature SVG identities are reserved for their catalog bots. */
+export const CATALOG_AVATARS = {
+  "soft-petal": "ppt-master",
+  "soft-nova": "printfilm",
+  "soft-mallow": "company-research",
+  "soft-bubble": "us-stock-research"
+} as const;
 export const BOT_AVATARS = [...PICKABLE_AVATARS, ...(Object.keys(CATALOG_AVATARS) as (keyof typeof CATALOG_AVATARS)[])] as const;
 export type BotAvatarKey = (typeof BOT_AVATARS)[number];
+/** Read-only migration for persisted sprite avatar keys. No legacy key is pickable. */
+export const LEGACY_AVATARS: Readonly<Record<string, BotAvatarKey>> = {
+  "blue": "soft-mochi",
+  "yellow": "soft-pebble",
+  "green": "soft-pudding",
+  "red": "soft-bean",
+  "purple": "soft-puff",
+  "orange": "soft-bloom",
+  "law": "soft-jelly",
+  "health": "soft-bun",
+  "finance": "soft-dew",
+  "code": "soft-cloud",
+  "design": "soft-bloop",
+  "writing": "soft-cushion",
+  "education": "soft-flora",
+  "science": "soft-orbit",
+  "data": "soft-squish",
+  "marketing": "soft-dream",
+  "cooking": "soft-dumpling",
+  "translate": "soft-wobble",
+  "slides": "soft-petal",
+  "film": "soft-nova",
+  "dossier": "soft-mallow",
+  "ticker": "soft-bubble"
+};
 
 export interface BotSettings {
   /**
@@ -147,7 +173,7 @@ export function normalizeSettings(raw: unknown): BotSettings {
     // 以前每次都问；升级后默认只在花费高时问
     media: { confirm: md.confirm === "always" ? "always" : "auto" },
     utilityModel: typeof r.utilityModel === "string" ? r.utilityModel.trim().slice(0, 200) : "",
-    avatar: (BOT_AVATARS as readonly string[]).includes(r.avatar) ? r.avatar : "",
+    avatar: (BOT_AVATARS as readonly string[]).includes(r.avatar) ? r.avatar : LEGACY_AVATARS[r.avatar] ?? "",
     budget: {
       enabled: b(bg.enabled, DEFAULT_SETTINGS.budget.enabled),
       limitUsd: Number.isFinite(limit) && limit >= 0 && limit <= 100_000 ? Math.round(limit * 100) / 100 : DEFAULT_SETTINGS.budget.limitUsd,

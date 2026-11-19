@@ -70,7 +70,7 @@ const share = lang === "zh" && !largeCard ? { ogImage: { url: `${ORIGIN}/og/wech
 
     <div class="container">
       <section class="pt-sec" aria-labelledby="pt-steps-h">
-        <SectionHead n={1} label={p.kicker.path} id="pt-steps-h" title={p.steps.title} dim={p.steps.dim} host="blue" />
+        <SectionHead n={1} label={p.kicker.path} id="pt-steps-h" title={p.steps.title} dim={p.steps.dim} host="soft-mochi" />
         <ol class="pt-path" role="list">
           {p.steps.items.map((x, i) => (
             <li>
@@ -84,7 +84,7 @@ const share = lang === "zh" && !largeCard ? { ogImage: { url: `${ORIGIN}/og/wech
       </section>
 
       <section class="pt-sec" aria-labelledby="pt-who-h">
-        <SectionHead n={2} label={p.kicker.who} id="pt-who-h" title={p.who.title} dim={p.who.dim} host="yellow" />
+        <SectionHead n={2} label={p.kicker.who} id="pt-who-h" title={p.who.title} dim={p.who.dim} host="soft-pebble" />
         <ul class="pt-who" role="list">
           {p.who.items.map((x, i) => (
             <li class="card pt-who__card">
@@ -129,7 +129,7 @@ const share = lang === "zh" && !largeCard ? { ogImage: { url: `${ORIGIN}/og/wech
       </section>
 
       <section class="pt-sec" id="apply" aria-labelledby="pt-apply-h">
-        <SectionHead n={4} label={p.kicker.apply} id="pt-apply-h" title={a.title} dim={a.dim} host="purple" />
+        <SectionHead n={4} label={p.kicker.apply} id="pt-apply-h" title={a.title} dim={a.dim} host="soft-puff" />
         <div class="pt-apply">
           <div class="pt-apply__intro">
             <p class="lead">{a.lead}</p>

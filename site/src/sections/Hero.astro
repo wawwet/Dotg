@@ -52,14 +52,14 @@ const FLOW = 3000; // 一张卡从泳道左外侧走到右外侧
 // 整幕：a 天天 0–6s · b 飞飞 6–12s · c 芽芽 12–18s；"busy" 是机器人在干活（侧栏亮绿点、发送钮变停止、窗口里的头像进入工作状态）
 const steps = JSON.stringify([[0, "a"], [1100, "a busy"], [4800, "a"], [6000, "b"], [6900, "b busy"], [10600, "b"], [12000, "c"], [12900, "c busy"], [15200, "c"]]);
 const cast: { k: CharKey; step: "a" | "b" | "c"; model: string; busy: [number, number] }[] = [
-  { k: "blue", step: "a", model: personaModels.pair, busy: [1100, 4800] },
-  { k: "orange", step: "b", model: personaModels.expenses, busy: [6900, 10600] },
-  { k: "green", step: "c", model: personaModels.secretary, busy: [12900, 15200] },
+  { k: "soft-mochi", step: "a", model: personaModels.pair, busy: [1100, 4800] },
+  { k: "soft-bloom", step: "b", model: personaModels.expenses, busy: [6900, 10600] },
+  { k: "soft-pudding", step: "c", model: personaModels.secretary, busy: [12900, 15200] },
 ];
 const botStates = (b: [number, number]) => JSON.stringify([[0, "idle"], [b[0], "working"], [b[1], "idle"]]);
 // 侧栏：三位主演 + 两位路人；时间是示意
 const rows: { k: CharKey; p: PersonaKey; when: string }[] = [
-  { k: "blue", p: "pair", when: "21:08" }, { k: "orange", p: "expenses", when: "20:46" }, { k: "green", p: "secretary", when: "18:30" }, { k: "red", p: "german", when: "17:52" }, { k: "purple", p: "home", when: "09:15" },
+  { k: "soft-mochi", p: "pair", when: "21:08" }, { k: "soft-bloom", p: "expenses", when: "20:46" }, { k: "soft-pudding", p: "secretary", when: "18:30" }, { k: "soft-bean", p: "german", when: "17:52" }, { k: "soft-puff", p: "home", when: "09:15" },
 ];
 const cps = isZh ? 30 : 44; // 回复逐字打出的速度：英文字母多，快一点，两种语言差不多同时写完
 
@@ -124,7 +124,7 @@ const ic = (d: string, size = 16, cls = "aic") => `<svg class="${cls}" width="${
     </a>
     <h1 class="hero__h1" id="hero-h1" style={h1Style}>
       <span class="sr-only">{t.home.hero.h1a} {t.home.hero.h1pre}{t.home.hero.h1mark}{t.home.hero.h1b}</span>
-      <span class="hero__line hero__line--a" aria-hidden="true">{lineA.map((p) => ("space" in p ? p.space : <span class="hero__c" style={`--i:${p.i}`}>{p.w}</span>))}<BotFace char="blue" size={80} lively pokeable class="hero__bot" /></span>
+      <span class="hero__line hero__line--a" aria-hidden="true">{lineA.map((p) => ("space" in p ? p.space : <span class="hero__c" style={`--i:${p.i}`}>{p.w}</span>))}<BotFace char="soft-mochi" size={80} lively pokeable class="hero__bot" /></span>
       <span class="hero__line hero__line--b" aria-hidden="true">
         {lineB.pre.map((p) => ("space" in p ? p.space : <span class="hero__c" style={`--i:${p.i}`}>{p.w}</span>))}<em class="hero__em">{lineB.mark.map((p) => ("space" in p ? p.space : <span class="hero__c" style={`--i:${p.i};--j:${p.j}`}>{p.w}</span>))}</em>{lineB.post.map((p) => ("space" in p ? p.space : <span class="hero__c" style={`--i:${p.i}`}>{p.w}</span>))}
       </span>
@@ -241,7 +241,7 @@ const ic = (d: string, size = 16, cls = "aic") => `<svg class="${cls}" width="${
       <!-- 手机：第三幕的机器人在聊天软件里，和窗口同步 -->
       <div class="phone hstage__phone">
         <div class="phone__screen">
-          <div class="phone__head"><BotFace char="green" size={26} data-states={botStates([12900, 15200])} />{L.green.name} · {u.imFrom}</div>
+          <div class="phone__head"><BotFace char="soft-pudding" size={26} data-states={botStates([12900, 15200])} />{L["soft-pudding"].name} · {u.imFrom}</div>
           <div class="phone__log hs-log">
             <div class="hs-item hs-item--static"><div><span class="phone__day">{t.home.bots.phoneDay}</span></div></div>
             <div class="hs-item hs-item--static"><div><p class="msg msg--user">{s.phoneUser}</p></div></div>

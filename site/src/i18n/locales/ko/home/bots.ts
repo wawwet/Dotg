@@ -40,35 +40,35 @@ export default {
     }
   ],
   "looks": {
-    "blue": {
-      "name": "Ping",
+    "soft-mochi": {
+      "name": "Mochi",
       "alias": "",
-      "motto": "안테나는 늘 켜져 있어요. 메시지가 오면 바로 받아요."
+      "motto": "A gentle, softly rounded friend."
     },
-    "yellow": {
-      "name": "Twinkle",
+    "soft-pebble": {
+      "name": "Pebble",
       "alias": "",
-      "motto": "머리 위 작은 별이 웃을 때 빛나요. 볼도 발그레해지죠."
+      "motto": "Smooth as a polished little stone."
     },
-    "green": {
-      "name": "Sprout",
+    "soft-pudding": {
+      "name": "Pudding",
       "alias": "",
-      "motto": "머리 위 새싹이 매일 조금씩 자라는 것 같아요."
+      "motto": "A fluffy, wobbly little pudding."
     },
-    "red": {
-      "name": "Beat",
+    "soft-bean": {
+      "name": "Bean",
       "alias": "",
-      "motto": "헤드셋을 쓰면 저절로 박자를 타요."
+      "motto": "Small, curious and wonderfully lopsided."
     },
-    "purple": {
-      "name": "Crystal",
+    "soft-puff": {
+      "name": "Puff",
       "alias": "",
-      "motto": "머리 위 수정이 돌 때마다 빛나요."
+      "motto": "A cloudlike puff with gentle curves."
     },
-    "orange": {
-      "name": "Pilot",
+    "soft-bloom": {
+      "name": "Bloom",
       "alias": "",
-      "motto": "고글을 쓰면 언제든 출발 준비 끝."
+      "motto": "A softly blooming eight-petal companion."
     }
   },
   "personas": {

@@ -40,35 +40,35 @@ export default {
     }
   ],
   "looks": {
-    "blue": {
-      "name": "Ping",
+    "soft-mochi": {
+      "name": "Mochi",
       "alias": "",
-      "motto": "Su antena siempre está encendida: no se le escapa ningún mensaje."
+      "motto": "A gentle, softly rounded friend."
     },
-    "yellow": {
-      "name": "Twinkle",
+    "soft-pebble": {
+      "name": "Pebble",
       "alias": "",
-      "motto": "Una estrellita en la cabeza. Se ilumina cuando sonríe, y también se sonroja."
+      "motto": "Smooth as a polished little stone."
     },
-    "green": {
-      "name": "Sprout",
+    "soft-pudding": {
+      "name": "Pudding",
       "alias": "",
-      "motto": "Un brote en la cabeza que parece crecer un poco cada día."
+      "motto": "A fluffy, wobbly little pudding."
     },
-    "red": {
-      "name": "Beat",
+    "soft-bean": {
+      "name": "Bean",
       "alias": "",
-      "motto": "Con los auriculares puestos, no puede evitar seguir el ritmo."
+      "motto": "Small, curious and wonderfully lopsided."
     },
-    "purple": {
-      "name": "Crystal",
+    "soft-puff": {
+      "name": "Puff",
       "alias": "",
-      "motto": "Un cristal en la cabeza que se ilumina cuando gira."
+      "motto": "A cloudlike puff with gentle curves."
     },
-    "orange": {
-      "name": "Pilot",
+    "soft-bloom": {
+      "name": "Bloom",
       "alias": "",
-      "motto": "Con las gafas puestas, listo para salir."
+      "motto": "A softly blooming eight-petal companion."
     }
   },
   "personas": {

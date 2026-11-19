@@ -40,35 +40,35 @@ export default {
     }
   ],
   "looks": {
-    "blue": {
-      "name": "Ping",
+    "soft-mochi": {
+      "name": "Mochi",
       "alias": "",
-      "motto": "Anteni hep açık — her mesajı yakalar."
+      "motto": "A gentle, softly rounded friend."
     },
-    "yellow": {
-      "name": "Twinkle",
+    "soft-pebble": {
+      "name": "Pebble",
       "alias": "",
-      "motto": "Tepesinde küçük bir yıldız. Gülünce yanar, o da kızarır."
+      "motto": "Smooth as a polished little stone."
     },
-    "green": {
-      "name": "Sprout",
+    "soft-pudding": {
+      "name": "Pudding",
       "alias": "",
-      "motto": "Tepesinde her gün biraz daha büyür gibi duran küçük bir filiz."
+      "motto": "A fluffy, wobbly little pudding."
     },
-    "red": {
-      "name": "Beat",
+    "soft-bean": {
+      "name": "Bean",
       "alias": "",
-      "motto": "Kulaklık kulağında, ritmi tutmadan duramaz."
+      "motto": "Small, curious and wonderfully lopsided."
     },
-    "purple": {
-      "name": "Crystal",
+    "soft-puff": {
+      "name": "Puff",
       "alias": "",
-      "motto": "Tepesinde dönünce yanan bir kristal."
+      "motto": "A cloudlike puff with gentle curves."
     },
-    "orange": {
-      "name": "Pilot",
+    "soft-bloom": {
+      "name": "Bloom",
       "alias": "",
-      "motto": "Gözlük takılı, harekete hazır."
+      "motto": "A softly blooming eight-petal companion."
     }
   },
   "personas": {

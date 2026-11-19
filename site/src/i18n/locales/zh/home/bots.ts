@@ -40,35 +40,35 @@ export default {
     }
   ],
   "looks": {
-    "blue": {
-      "name": "天天",
-      "alias": "Ping",
-      "motto": "天线一直在线，消息一到就接住。"
+    "soft-mochi": {
+      "name": "Mochi",
+      "alias": "",
+      "motto": "A gentle, softly rounded friend."
     },
-    "yellow": {
-      "name": "闪闪",
-      "alias": "Twinkle",
-      "motto": "头顶一颗小星星，笑起来会发光，还会脸红。"
+    "soft-pebble": {
+      "name": "Pebble",
+      "alias": "",
+      "motto": "Smooth as a polished little stone."
     },
-    "green": {
-      "name": "芽芽",
-      "alias": "Sprout",
-      "motto": "头顶一株嫩芽，好像每天都在长高。"
+    "soft-pudding": {
+      "name": "Pudding",
+      "alias": "",
+      "motto": "A fluffy, wobbly little pudding."
     },
-    "red": {
-      "name": "哒哒",
-      "alias": "Beat",
-      "motto": "戴上耳机，就忍不住打起节拍。"
+    "soft-bean": {
+      "name": "Bean",
+      "alias": "",
+      "motto": "Small, curious and wonderfully lopsided."
     },
-    "purple": {
-      "name": "晶晶",
-      "alias": "Crystal",
-      "motto": "头顶一颗水晶，转动时会发光。"
+    "soft-puff": {
+      "name": "Puff",
+      "alias": "",
+      "motto": "A cloudlike puff with gentle curves."
     },
-    "orange": {
-      "name": "飞飞",
-      "alias": "Pilot",
-      "motto": "戴上护目镜，随时准备出发。"
+    "soft-bloom": {
+      "name": "Bloom",
+      "alias": "",
+      "motto": "A softly blooming eight-petal companion."
     }
   },
   "personas": {

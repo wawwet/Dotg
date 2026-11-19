@@ -339,8 +339,8 @@ const STATE_ROWS = [
     ["账户 · 打开", () => html`<button type="button" class="account on" style="width: 200px"><${UserAvatar} name="root" class="me" /><span class="who">root</span></button>`]] },
   { name: "更新入口", note: ".side-update · 账户旁的带底色图标按钮，下载完成后变为重启更新", ctx: "side", cells: basic((c) => html`<button type="button" class=${`icon-btn side-update ${c}`} aria-label="下载更新"><${Icon} name="down" size="md" /></button>`) },
   { name: "选角色", note: ".avatar-opt · 选中比悬停深一级、名字变实，不描边", cells: [
-    ...basic((c) => html`<button type="button" class=${`avatar-opt ${c}`}><${BotAvatar} char="green" size=${36} /><span class="avatar-name">${BOT_CHARS.green.name}</span></button>`),
-    ["选中", () => html`<button type="button" class="avatar-opt on" aria-checked="true" role="radio"><${BotAvatar} char="blue" size=${36} /><span class="avatar-name">${BOT_CHARS.blue.name}</span></button>`]] },
+    ...basic((c) => html`<button type="button" class=${`avatar-opt ${c}`}><${BotAvatar} char="soft-pudding" size=${36} /><span class="avatar-name">${BOT_CHARS["soft-pudding"].name}</span></button>`),
+    ["选中", () => html`<button type="button" class="avatar-opt on" aria-checked="true" role="radio"><${BotAvatar} char="soft-mochi" size=${36} /><span class="avatar-name">${BOT_CHARS["soft-mochi"].name}</span></button>`]] },
   { name: "发送按钮", note: ".send · 空的时候是中性灰钮，能发了才亮起品牌色；悬停时箭头上提", cells: [
     ["空", () => html`<button type="button" class="send" disabled aria-label="发送"><${Icon} name="up" size="md" strong /></button>`],
     ...basic((c) => html`<button type="button" class=${`send ${c}`} aria-label="发送"><${Icon} name="up" size="md" strong /></button>`),
@@ -420,7 +420,7 @@ function WinApp({ screen = "chat", open: initial = false }) {
         ${settings
           ? html`<button type="button" class="nav-item sel"><${Icon} name="sliders" size="md" /><span>常规</span></button>
             <button type="button" class="nav-item"><${Icon} name="palette" size="md" /><span>外观</span></button>`
-          : html`<div class="thread sel"><${BotAvatar} char="blue" size=${38} /><span class="body">
+          : html`<div class="thread sel"><${BotAvatar} char="soft-mochi" size=${38} /><span class="body">
               <span class="line"><span class="title">天天</span><span class="when num">09:26</span></span>
               <span class="line"><span class="snip">整理好了，截图按日期分进了 3 个文件夹</span></span></span></div>`}
       </nav>
@@ -432,7 +432,7 @@ function WinApp({ screen = "chat", open: initial = false }) {
               <div class="row"><div class="who"><div class="name">开机自启</div><div class="sub">登录系统后在后台启动</div></div><div class="ctl"><${Switch} label="开机自启" value=${true} onChange=${() => {}} /></div></div>
             </div></div></section>`
         : html`<section class="chat"><header class="chat-head">
-              <button type="button" class="head-bot" aria-pressed=${open} onClick=${toggle}><${BotAvatar} char="blue" size=${22} /><span class="name">天天</span></button>
+              <button type="button" class="head-bot" aria-pressed=${open} onClick=${toggle}><${BotAvatar} char="soft-mochi" size=${22} /><span class="name">天天</span></button>
               <span class="grow"></span>
               <${IconButton} icon="compose" iconSize="md" label="新对话" />
               <${IconButton} icon="panel" iconSize="md" label="信息面板" on=${open} aria-pressed=${open} onClick=${toggle} />
@@ -678,7 +678,7 @@ const { mounted, leaving } = usePresence(open);   /* design/motion.js：退场�
         <//>
       <//>
 
-      <${Section} id="avatars" title="头像" lead="6 个内置毛绒角色，蓝色的天天是默认头像。每个机器人配一个，只决定长相，和它做什么无关：新建页和机器人设置里可以选，没选过时由 id 决定，默认机器人是天天。持续状态跟着平台走（你在输入、思考、回复、工作、等批准、睡觉），完成、出错、新建时播一次性反应；指针靠近时会看过去，大头像可以戳。">
+      <${Section} id="avatars" title="头像" lead="24 个 SVG 角色，Mochi 是默认头像。每个机器人配一个，只决定长相，和它做什么无关：新建页和机器人设置里可以选，没选过时由 id 决定，默认机器人是天天。持续状态跟着平台走（你在输入、思考、回复、工作、等批准、睡觉），完成、出错、新建时播一次性反应；指针靠近时会看过去，大头像可以戳。">
         <${Demo} title="角色" note="96px · lively · 可以戳（连戳三下、六下试试）">${() => html`<${AvatarCastDemo} />`}<//>
         <${Demo} title="状态与反应" note="上面切持续状态，按钮播一次性反应；点右边的小头像换成主视图">${() => html`<${AvatarStateDemo} />`}<//>
         <${Demo} title="尺寸" note="22 顶栏 / 38 侧栏 / 56 / 96 空态；小于 36px 不画粒子。悬停 38px 那排，天线会弹一下">${() => html`<${AvatarSizeDemo} />`}<//>
