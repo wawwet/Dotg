@@ -519,8 +519,8 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
                 onClick=${onNewSession}><${ReferenceSidebarIcon} kind="new" /><span>New session</span></button>
             </li>
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
-              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class="side-reference-link"
-                disabled=${!onOpenFiles || (!frontendOnly && !(bots || []).length)} onClick=${onOpenFiles}><${ReferenceSidebarIcon} kind="files" /><span>Files</span></button>
+              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class=${`side-reference-link${view === "library" ? " active" : ""}`}
+                aria-current=${view === "library" ? "page" : undefined} disabled=${!onOpenFiles} onClick=${onOpenFiles}><${ReferenceSidebarIcon} kind="files" /><span>Files</span></button>
             </li>
             <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
               <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
