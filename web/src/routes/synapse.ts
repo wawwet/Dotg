@@ -1,10 +1,9 @@
 /** Synapse graph endpoints; Dotg's existing web token and JSON policy apply. */
-import { SynapseService } from "../../../src/synapse/Service.js";
-import { SynapseError } from "../../../src/synapse/Workflow.js";
+ import { SynapseError } from "../../../src/synapse/Workflow.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 
 export function synapseRoutes(ctx: WebContext): Route {
-  const service = new SynapseService(ctx.app.store, ctx.app.tasks);
+  const service = ctx.app.synapse;
   return async (req, res, url, seg, _p, method) => {
     if (seg[0] !== "synapse") return false;
     try {
