@@ -87,35 +87,57 @@ function Tags({ s, lib, onAuthor, hover, repo = false }) {
 const tryLine = (s) => t("skills.tryLine", { text: skillText(s, "try") });
 
 /**
- * 一个技能是一张卡片：头像和标题「{英文名}：{中文名}」、描述、触发方式（都单行，末尾省略），底部一行左边作者标签和标记、
- * 右边常显两个小胶囊「GitHub ↗」「复制安装指令」（太窄时换到下一行靠右）。点卡片或回车打开右侧详情；
- * 点胶囊、作者标签、头像只做各自的事。键盘 Tab 依次到卡片、头像、作者标签、标记、两个胶囊。
+ * The compact Krea-style list row keeps the original author avatar and detail action.
+ * Dotg author labels, marks, try line, GitHub and Copy remain accessible from the ··· popover.
  */
-function SkillRow({ s, lib, copied, onOpen, onCopy, onAuthor, hover }) {
+function SkillRow({ s, lib, onOpen, hover, onActions, actionsOpen }) {
   const a = lib.authors[s.author];
   const stop = (fn) => (e) => {
     e.stopPropagation();
     fn(e);
   };
-  return html`<div class="skill-row" tabindex="0" role="group" data-skill=${s.id} aria-label=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}
-    onClick=${(e) => onOpen(s, e.currentTarget)} onKeyDown=${(e) => e.key === "Enter" && e.target === e.currentTarget && (e.preventDefault(), onOpen(s, e.currentTarget))}>
+  return html`<div class="skill-row" tabindex="0" role="group" data-skill=${s.id}
+    aria-label=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}
+    onClick=${(e) => onOpen(s, e.currentTarget)}
+    onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget && (e.preventDefault(), onOpen(s, e.currentTarget))}>
     <button type="button" class="skill-row-avatar" aria-label=${t("skills.author.show", { name: authorName(a) })}
-      onClick=${stop((e) => hover.pin(a, e.currentTarget))} onMouseEnter=${(e) => hover.enter(a, e.currentTarget)} onMouseLeave=${() => hover.leave()}>
+      onClick=${stop((e) => hover.pin(a, e.currentTarget))}
+      onMouseEnter=${(e) => hover.enter(a, e.currentTarget)} onMouseLeave=${() => hover.leave()}>
       <${SkillAvatar} author=${a} />
     </button>
     <span class="skill-row-text">
       <span class="skill-row-title" title=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}>${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}</span>
       <span class="skill-row-sub" title=${skillText(s, "summary")}>${skillText(s, "summary")}</span>
-      <span class="skill-row-sub" title=${tryLine(s)}>${tryLine(s)}</span>
     </span>
-    <span class="skill-row-foot">
-      <${Tags} s=${s} lib=${lib} onAuthor=${onAuthor} hover=${hover} />
-      <span class="skill-row-actions">
-        <button type="button" class="btn sm skill-act" aria-label=${t("skills.openRepoLabel", { name: s.id })} onClick=${stop(() => openGithub(s.url))}>GitHub<${Icon} name="ext" size="xs" /></button>
-        <button type="button" class=${`btn sm skill-act${copied ? " done" : ""}`} aria-label=${t("skills.copyLabel", { name: s.id })} onClick=${stop(() => onCopy(s))}>${copied ? t("skills.copied") : t("skills.copy")}</button>
-      </span>
-    </span>
+    <button type="button" class="skill-row-more" aria-label=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") }) + " · Skill actions"}
+      aria-haspopup="dialog" aria-expanded=${actionsOpen} onClick=${stop((e) => onActions(s, e.currentTarget))}>
+      <${Icon} name="more" size="md" />
+    </button>
   </div>`;
+}
+
+/** Keeps Dotg's author, tags, how-to, GitHub and Copy available in the original list's actions. */
+function SkillActions({ s, lib, anchor, copied, onClose, onOpen, onCopy, onAuthor, hover }) {
+  const act = (fn) => () => { onClose(); fn(); };
+  return html`<${Popover} anchor=${anchor} trigger=${anchor} onClose=${onClose}
+    class="skill-row-action-pop" width=${300} label="Skill actions">
+    <div class="skill-row-action-body">
+      <p class="skill-row-action-try" title=${tryLine(s)}>${tryLine(s)}</p>
+      <${Tags} s=${s} lib=${lib} onAuthor=${(id) => { onClose(); onAuthor(id); }} hover=${hover} />
+      <div class="skill-row-action-buttons">
+        <button type="button" class="btn sm skill-act" onClick=${act(() => onOpen(s))}>
+          <${Icon} name="eye" size="xs" /> ${t("common.view")}
+        </button>
+        <button type="button" class="btn sm skill-act" aria-label=${t("skills.openRepoLabel", { name: s.id })} onClick=${act(() => openGithub(s.url))}>
+          GitHub <${Icon} name="ext" size="xs" />
+        </button>
+        <button type="button" class=${"btn sm skill-act" + (copied ? " done" : "")}
+          aria-label=${t("skills.copyLabel", { name: s.id })} onClick=${act(() => onCopy(s))}>
+          ${copied ? t("skills.copied") : t("skills.copy")}
+        </button>
+      </div>
+    </div>
+  <//>`;
 }
 
 /** 作者浮层：悬停 300ms 出现，点头像固定；移开或 Esc 关闭 */
@@ -184,6 +206,7 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
   const lang = useLang();
   const [detail, setDetail] = useState(null); // { id, manual }
   const [copied, setCopied] = useState("");
+  const [actions, setActions] = useState(null); // { id, anchor }
   const [pop, closePop, hover] = useAuthorHover();
   const copiedTimer = useRef(0);
   useEffect(() => () => clearTimeout(copiedTimer.current), []);
@@ -212,8 +235,9 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
   const countOf = (c) => searched.filter((s) => s.category === c).length;
   const authorObj = author ? lib.authors[author] : null;
   const current = detail && lib.skills.find((s) => s.id === detail.id);
-  const open = (s) => setDetail({ id: s.id, manual: false });
-  const row = (s) => html`<${SkillRow} key=${s.id} s=${s} lib=${lib} copied=${copied === s.id} onOpen=${open} onCopy=${copy} onAuthor=${onAuthor} hover=${hover} />`;
+  const open = (s) => { setActions(null); setDetail({ id: s.id, manual: false }); };
+  const row = (s) => html`<${SkillRow} key=${s.id} s=${s} lib=${lib} onOpen=${open} hover=${hover} actionsOpen=${actions?.id === s.id}
+    onActions=${(skill, anchor) => (closePop(), setActions((prev) => prev?.id === skill.id ? null : { id: skill.id, anchor }))} />`;
 
   return html`<div class="skill-panel" data-lang=${lang}>
     <div class="skill-pills" role="radiogroup" aria-label=${t("skills.categoryLabel")}>
@@ -236,6 +260,8 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
         : html`<${Section} title=${categoryName(category)} count=${shown.length}>${shown.map(row)}<//>`}
     <p class="skill-notice">${t("skills.notice.page")}</p>
     ${pop && html`<${AuthorPop} pop=${pop} lib=${lib} onClose=${closePop} onAuthor=${onAuthor} hover=${hover} />`}
+    ${actions && shown.some((s) => s.id === actions.id) && html`<${SkillActions} s=${lib.skills.find((s) => s.id === actions.id)} lib=${lib} anchor=${actions.anchor}
+      copied=${copied === actions.id} onClose=${() => setActions(null)} onOpen=${open} onCopy=${copy} onAuthor=${onAuthor} hover=${hover} />`}
     ${current && html`<${SkillDetail} key=${current.id} s=${current} lib=${lib} manual=${detail.manual} nonce=${detail.nonce} copied=${copied === current.id}
       onCopy=${(s) => copy(s, true)} onAuthor=${(id) => (setDetail(null), onAuthor(id))} onClose=${() => setDetail(null)} />`}
   </div>`;

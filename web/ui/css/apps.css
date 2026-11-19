@@ -671,3 +671,242 @@
     .apps-krea-field textarea.apps-krea-json-editor { font-size: 12px; }
   }
 }
+
+/* Krea skills catalog exterior: keep Dotg's category filters, author interactions,
+   metadata and GitHub/Copy commands intact; only reshape the list surface.
+   The existing SkillDetail drawer (web/ui/css/skills.css) is not changed. */
+@layer app {
+  .apps[data-screen="apps"] .apps-krea-content .skill-panel {
+    --skill-avatar: 42px;
+    --section-gap: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-pills {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-pill {
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 400;
+    transition: color 150ms, background 150ms;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-pill.on {
+    background: var(--pill);
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-pill:hover:not(.on) {
+    color: var(--fg);
+    background: var(--pill);
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-sec-head {
+    align-items: center;
+    min-height: 20px;
+    padding-right: 12px;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-sec-head .discover-part {
+    margin: 0;
+    padding: 0 12px;
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-sec-count {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--muted);
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    min-height: 62px;
+    min-width: 0;
+    padding: 10px 14px 10px 10px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+    transition: none;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 16px;
+    background: var(--pill);
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row:hover,
+  .apps[data-screen="apps"] .apps-krea-content .skill-row:focus-within {
+    background: transparent;
+    box-shadow: none;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row:hover::before,
+  .apps[data-screen="apps"] .apps-krea-content .skill-row:focus-within::before { opacity: 1; }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row:focus-visible {
+    outline: 2px solid var(--line-strong);
+    outline-offset: -2px;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-avatar {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: .5px solid color-mix(in srgb, var(--fg) 10%, transparent);
+    border-radius: 10px;
+    background: var(--pill);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+    overflow: hidden;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-avatar .skill-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 10px;
+    font-size: 18px;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-text {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    align-self: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-title {
+    display: block;
+    max-width: 100%;
+    color: var(--fg);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-sub {
+    display: block;
+    max-width: 100%;
+    color: color-mix(in srgb, var(--fg) 50%, transparent);
+    font-size: 14px;
+    line-height: 14px;
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-more {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--fg);
+    opacity: 0;
+    cursor: pointer;
+    transition: none;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-more:hover,
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-more:focus-visible {
+    background: color-mix(in srgb, var(--fg) 6%, transparent);
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row:hover .skill-row-more,
+  .apps[data-screen="apps"] .apps-krea-content .skill-row:focus-within .skill-row-more,
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-more[aria-expanded="true"] {
+    opacity: 1;
+  }
+  .apps[data-screen="apps"] .apps-krea-content .skill-row-more:focus-visible {
+    outline: 2px solid var(--line-strong);
+    outline-offset: 1px;
+  }
+  .pop.skill-row-action-pop {
+    width: min(300px, calc(100vw - 32px));
+    border-radius: 14px;
+    color: var(--fg);
+  }
+  .skill-row-action-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+    min-width: 0;
+  }
+  .skill-row-action-body .skill-row-action-try {
+    margin: 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .skill-row-action-body .skill-tags {
+    margin: 0;
+    gap: 6px;
+  }
+  .skill-row-action-buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .skill-row-action-buttons .btn.skill-act {
+    --skill-act-bg: var(--pill);
+    --skill-act-hover: var(--pill-hover);
+    --skill-act-press: var(--pill-press);
+    gap: 4px;
+    font-size: 13px;
+  }
+  @container skills (max-width: 511px) {
+    .apps[data-screen="apps"] .apps-krea-content .skill-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (hover: none) {
+    .apps[data-screen="apps"] .apps-krea-content .skill-row-more { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .apps[data-screen="apps"] .apps-krea-content .skill-pill { transition: none; }
+  }
+}
