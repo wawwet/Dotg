@@ -33,6 +33,7 @@ import { aboutMeRoutes } from "./routes/about-me.js";
 import { collabRoutes } from "./routes/collab.js";
 import { chatRoutes } from "./routes/chat.js";
 import { botsRoutes } from "./routes/bots.js";
+import { libraryRoutes } from "./routes/library.js";
 import { skillInstallsRoutes } from "./routes/skill-installs.js";
 import { mySkillsRoutes } from "./routes/my-skills.js";
 import { FilePreviews } from "./file-previews.js";
@@ -256,7 +257,7 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     publicGroup,
     groupMembers,
   };
-  const routes: Route[] = [systemRoutes(ctx), modelsRoutes(ctx), accountRoutes(ctx), feedbackRoutes(ctx), settingsRoutes(ctx), aboutMeRoutes(ctx), collabRoutes(ctx), computerRoutes(ctx), channelsRoutes(ctx), connectionsRoutes(ctx), appsRoutes(ctx), tasksRoutes(ctx), routinesRoutes(ctx), chatRoutes(ctx, filePreviews), botsRoutes(ctx, filePreviews), skillInstallsRoutes(ctx), mySkillsRoutes(ctx)];
+  const routes: Route[] = [systemRoutes(ctx), modelsRoutes(ctx), accountRoutes(ctx), feedbackRoutes(ctx), settingsRoutes(ctx), aboutMeRoutes(ctx), collabRoutes(ctx), computerRoutes(ctx), channelsRoutes(ctx), connectionsRoutes(ctx), appsRoutes(ctx), tasksRoutes(ctx), routinesRoutes(ctx), chatRoutes(ctx, filePreviews), libraryRoutes(ctx), botsRoutes(ctx, filePreviews), skillInstallsRoutes(ctx), mySkillsRoutes(ctx)];
 
   async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {
     const p = url.pathname.slice("/amb/api".length);
@@ -266,7 +267,8 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     const zipUpload = m === "POST" && seg[0] === "bots" && seg[2] === "skills" && (seg.length === 3 || (seg.length === 4 && seg[3] === "preview")) && /^application\/(zip|octet-stream)\s*(;|$)/i.test(String(req.headers["content-type"] || "").trim());
     // Browser Composer file picker: binary uploads require the same strict non-simple Content-Type as ZIP uploads.
     const composerUpload = m === "POST" && seg[0] === "bots" && seg.length === 4 && seg[2] === "chat" && seg[3] === "attachments" && /^application\/octet-stream\s*(;|$)/i.test(String(req.headers["content-type"] || "").trim());
-    if ((m === "POST" || m === "PUT" || m === "PATCH") && !zipUpload && !composerUpload && !/^application\/json\s*(;|$)/i.test(String(req.headers["content-type"] || "").trim())) {
+    const libraryUpload = m === "POST" && seg[0] === "library" && seg[1] === "upload" && seg.length === 2 && /^application\/octet-stream\s*(;|$)/i.test(String(req.headers["content-type"] || "").trim());
+    if ((m === "POST" || m === "PUT" || m === "PATCH") && !zipUpload && !composerUpload && !libraryUpload && !/^application\/json\s*(;|$)/i.test(String(req.headers["content-type"] || "").trim())) {
       throw new HttpError(415, t("web.needJson"));
     }
 
