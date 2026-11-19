@@ -18,8 +18,8 @@
     --st-track-radius: 22px;
     --st-track-surface: color-mix(in srgb, black 66%, transparent);
     --st-active-surface: white;
-    --st-active-text: #111111;
-    --st-active-text-hover: #333333;
+    --st-active-text: black;
+    --st-active-text-hover: color-mix(in srgb, black 80%, transparent);
     --st-track-stroke: color-mix(in srgb, white 12%, transparent);
     --st-active-stroke: color-mix(in srgb, white 32%, transparent);
     --st-shadow: color-mix(in srgb, black 12%, transparent);
