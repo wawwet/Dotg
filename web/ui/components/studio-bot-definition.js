@@ -1,10 +1,8 @@
-// Krea Bots "What is a bot?" definition: the supplied DOM structure/text.
-// The first face image and its geometry are exact to the supplied reference.
-// Other Krea face URLs were NOT included; existing Dotg avatars are used for
-// "show another bot" after the original face, without inventing Krea assets.
+// Krea Bots "What is a bot?" definition. Preserve the exact supplied text,
+// image asset and 39/68px geometry. Face begins as visible underlined text,
+// matching the mobile reference screenshot. Only one face URL was provided.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { html } from "./ui.js";
-import { spriteUrl } from "./avatar.js";
 
 export const DEFINITION_JOBS = [
   "directing the shoot",
@@ -18,17 +16,12 @@ export const DEFINITION_JOBS = [
   "shaping the brand",
 ];
 
-const FACES = [
-  { id: "krea-original", src: "https://s.krea.ai/bots-landing/silicone-44050.webp" },
-  ...["blue", "yellow", "green", "red", "purple", "orange"].map((id) => ({
-    id, src: spriteUrl(id, 112),
-  })),
-];
+const REFERENCE_FACE = "https://s.krea.ai/bots-landing/silicone-44050.webp";
 
 export function StudioBotDefinition() {
   // The supplied snapshot shows "animating the titles" as its current phrase.
   const [job, setJob] = useState(4);
-  const [face, setFace] = useState(0);
+  const [showFace, setShowFace] = useState(false);
   const [slotWidth, setSlotWidth] = useState(283.869);
   const slot = useRef(null);
   const definition = useRef(null);
@@ -71,7 +64,7 @@ export function StudioBotDefinition() {
     return () => window.removeEventListener("resize", measure);
   }, [job]);
 
-  const nextFace = () => setFace((index) => (index + 1) % FACES.length);
+  const nextFace = () => setShowFace((visible) => !visible);
 
   return html`<section id="studio-bot-definition" class="studio-bot-definition" aria-labelledby="studio-bot-definition-heading">
     <div class="rise mx-auto flex flex-col items-center gap-6 text-center"
@@ -80,17 +73,17 @@ export function StudioBotDefinition() {
       <h2 class="definition" id="studio-bot-definition-heading">
         <span class="lead">
           <span class="intro">A bot is an AI teammate with a
-            <button type="button" class="swap face" aria-label="Face: show another bot" onClick=${nextFace}>
+            <button type="button" class=${"swap face" + (showFace ? " showing-bot" : "")}
+              aria-label="Face: show another bot" aria-pressed=${showFace} onClick=${nextFace}>
               <span class="word">face</span>
               <span class="bot" aria-hidden="true">
                 <span aria-hidden="true" class="relative inline-block shrink-0 align-middle"
                   style=${{ width: "39px", height: "39px" }}>
                   <span class="ring-border absolute inset-[5%] rounded-full ring-1 transition-opacity duration-300"
                     style=${{ backgroundColor: "rgb(195, 169, 236)" }}></span>
-                  ${FACES.map((item, i) => html`<img key=${item.id} alt="" loading="lazy" decoding="async"
-                    src=${item.src} aria-hidden="true"
-                    class=${"pointer-events-none absolute max-w-none transition-opacity duration-300" + (face === i ? " on" : "")}
-                    style=${{ width: "68px", height: "68px", left: "-14px", top: "-14px" }} />`)}
+                  <img alt="" loading="lazy" decoding="async" src=${REFERENCE_FACE}
+                    aria-hidden="true" class="pointer-events-none absolute max-w-none transition-opacity duration-300"
+                    style=${{ width: "68px", height: "68px", left: "-14px", top: "-14px" }} />
                 </span>
               </span>
             </button>,<br class="wide" /> a job
