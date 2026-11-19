@@ -38,37 +38,36 @@ export default {
     },
   ],
   looks: {
-    blue: {
-      name: "Ping",
+    soft-mochi: {
+      name: "Mochi",
       alias: "",
-      motto: "Антенна всегда на связи — ловит каждое сообщение.",
+      motto: "A gentle, softly rounded friend.",
     },
-    yellow: {
-      name: "Twinkle",
+    soft-pebble: {
+      name: "Pebble",
       alias: "",
-      motto:
-        "На голове звёздочка: она светится, когда он улыбается. А ещё он умеет краснеть.",
+      motto: "Smooth as a polished little stone.",
     },
-    green: {
-      name: "Sprout",
+    soft-pudding: {
+      name: "Pudding",
       alias: "",
-      motto: "Росток на голове, кажется, подрастает каждый день.",
+      motto: "A fluffy, wobbly little pudding.",
     },
-    red: {
-      name: "Beat",
+    soft-bean: {
+      name: "Bean",
       alias: "",
-      motto: "В наушниках он не может не отбивать ритм.",
+      motto: "Small, curious and wonderfully lopsided.",
     },
-    purple: {
-      name: "Crystal",
+    soft-puff: {
+      name: "Puff",
       alias: "",
-      motto: "Кристалл на голове светится, когда вращается.",
+      motto: "A cloudlike puff with gentle curves.",
     },
-    orange: {
-      name: "Pilot",
+    soft-bloom: {
+      name: "Bloom",
       alias: "",
-      motto: "Очки надеты — готов в путь.",
-    },
+      motto: "A softly blooming eight-petal companion.",
+    }
   },
   personas: {
     pair: {
