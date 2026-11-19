@@ -135,6 +135,63 @@ describe("canonical Dotg Library", () => {
     expect(() => tools.search("one", { limit: 500 })).toThrow("limit");
   });
 
+  it("creates real virtual folders and retains file bytes and Synapse identity when moving", () => {
+    const { file, library } = setup();
+    const absolute = file("one", "media/scene.png", "real pixels");
+    const original = library.index("one", "media/scene.png")!;
+    const folder = library.createFolder("New folder");
+    expect(folder.name).toBe("New folder");
+    expect(folder.count).toBe(0);
+    expect(library.folders().map(f => f.id)).toContain(folder.id);
+    const moved = library.moveToFolder(original.id, folder.id);
+    expect(moved.id).toBe(original.id);
+    expect(moved.unitId).toBe(original.unitId);
+    expect(moved.folderId).toBe(folder.id);
+    expect(library.list({ folderId: folder.id }).items.map(f => f.id)).toEqual([original.id]);
+    expect(library.list({ folderId: null }).items).toHaveLength(0);
+    expect(library.folder(folder.id)?.count).toBe(1);
+    expect(fs.readFileSync(absolute, "utf8")).toBe("real pixels");
+    const renamed = library.renameFolder(folder.id, "memories");
+    expect(renamed.name).toBe("memories");
+    expect(library.folders({ name: "memo" }).map(f => f.id)).toEqual([folder.id]);
+    expect(library.favoriteFolder(folder.id, true).favorite).toBe(true);
+    expect(library.folders({ favorites: true }).map(f => f.id)).toEqual([folder.id]);
+    library.deleteFolder(folder.id);
+    expect(library.folder(folder.id)).toBeUndefined();
+    expect(library.get(original.id)?.unitId).toBe(original.unitId);
+    expect(library.list({ folderId: null }).items).toHaveLength(1);
+    expect(fs.existsSync(absolute)).toBe(true);
+  });
+
+  it("validates folder names and rejects invalid moves", () => {
+    const { file, library } = setup();
+    file("one", "media/file.png");
+    const item = library.index("one", "media/file.png")!;
+    const a = library.createFolder("New folder");
+    expect(() => library.createFolder("new folder")).toThrow("exists");
+    expect(() => library.createFolder("bad/name")).toThrow("Invalid");
+    expect(() => library.createFolder("bad\\nname")).toThrow("Invalid");
+    expect(() => library.renameFolder(a.id, "bad\\\\name")).toThrow("Invalid");
+    expect(() => library.moveToFolder(item.id, "f:00000000-0000-0000-0000-000000000000")).toThrow("not found");
+    expect(() => library.moveToFolder("a:invalid", a.id)).toThrow("unavailable");
+    expect(library.moveToFolder(item.id, a.id).folderId).toBe(a.id);
+    expect(library.moveToFolder(item.id, null).folderId).toBeNull();
+  });
+
+  it("persists folder membership in canonical SQLite across a restart", () => {
+    const { file, library, store, make } = setup(true);
+    file("one", "media/still.png", "bytes");
+    const item = library.index("one", "media/still.png")!;
+    const folder = library.createFolder("Archive");
+    library.moveToFolder(item.id, folder.id);
+    store.close();
+    const restarted = make();
+    expect(restarted.library.folder(folder.id)?.name).toBe("Archive");
+    expect(restarted.library.get(item.id)?.folderId).toBe(folder.id);
+    expect(restarted.library.list({ folderId: folder.id }).items[0]?.unitId).toBe(item.unitId);
+    restarted.store.close();
+  });
+
   it("can register a previously uploaded Unicode filename with an opaque reference", () => {
     const { file, library, store } = setup();
     file("one", "inbox/uploads/00000000-0000-4000-8000-000000000000-مشهد اختبار.png");
