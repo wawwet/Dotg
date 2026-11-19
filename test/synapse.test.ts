@@ -77,6 +77,26 @@ describe("Dotg Synapse DAG", () => {
     expect(saved.nodes[0].status).toBeUndefined(); // No duplicate task status/results in KV.
   });
 
+  it("continues unlocked descendants from Dotg's existing task-change callback", () => {
+    const { service, stages, started } = fakeHost();
+    const flow = service.create("bot-1", "Film");
+    service.save(flow.id, flow.revision, draft([
+      { from: "script", to: "scene" }, { from: "scene", to: "render" },
+    ]));
+    service.advance(flow.id);
+    expect(started).toHaveLength(1);
+    service.onTaskChanged("t_1"); // still queued: nothing new
+    expect(started).toHaveLength(1);
+    stages.set("t_1", "ready");
+    service.onTaskChanged("t_1");
+    expect(started).toHaveLength(2);
+    service.onTaskChanged("t_1"); // idempotent
+    expect(started).toHaveLength(2);
+    stages.set("t_2", "ready");
+    service.onTaskChanged("t_2");
+    expect(started).toHaveLength(3);
+  });
+
   it("rejects stale revisions and modifications to started task dependencies", () => {
     const { service } = fakeHost();
     let g = service.create("bot-1", "Production");
