@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { Store } from "../src/meta/Store.js";
+import { Meta } from "../src/meta/Meta.js";
+import { Synapse } from "../src/synapse/Synapse.js";
+import { DotgSynapse } from "../src/synapse/Integration.js";
+import { UserSkills } from "../src/skills/service.js";
+import { Library, kindOf } from "../src/library/Library.js";
+
+const done: Array<() => void> = [];
+afterEach(() => { for (const f of done.splice(0)) f(); });
+
+function setup(persistent = false) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dotg-library-"));
+  const db = persistent ? path.join(root, "anymodel.db") : ":memory:";
+  const workspace = (botId: string) => path.join(root, "workspaces", botId);
+  const make = () => {
+    const store = new Store(db);
+    const synapse = new Synapse(new Meta(store));
+    const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
+    const library = new Library(store, refs, workspace);
+    return { store, refs, library };
+  };
+  const initial = make();
+  initial.store.createBot({ id: "one", name: "One" });
+  initial.store.createBot({ id: "two", name: "Two" });
+  const file = (bot: string, relative: string, value = "data") => {
+    const filename = path.join(workspace(bot), relative);
+    fs.mkdirSync(path.dirname(filename), { recursive: true });
+    fs.writeFileSync(filename, value);
+    return filename;
+  };
+  done.push(() => { initial.store.close(); fs.rmSync(root, { recursive: true, force: true }); });
+  return { ...initial, root, db, workspace, file, make };
+}
+
+describe("canonical Dotg Library", () => {
+  it("recognizes media and document file types without inventing a blob store", () => {
+    expect(kindOf("picture.PNG")).toBe("image");
+    expect(kindOf("scene.mp4")).toBe("video");
+    expect(kindOf("song.mp3")).toBe("audio");
+    expect(kindOf("notes.pdf")).toBe("document");
+    expect(kindOf("unknown.bin")).toBe("other");
+  });
+
+  it("shows owned files across bots with persistent Synapse IDs", () => {
+    const { file, library, store } = setup();
+    file("one", "media/shot.png");
+    file("two", "media/clip.mp4");
+    file("one", "inbox/uploads/11111111-1111-4111-8111-111111111111-notes.pdf");
+    const page = library.list();
+    expect(page.items).toHaveLength(3);
+    expect(page.items.map(f => f.kind).sort()).toEqual(["document", "image", "video"]);
+    expect(page.items.every(f => !!store.graph.unit(f.unitId, { actorId: "bot:" + f.botId, scopes: ["bot:" + f.botId] }))).toBe(true);
+    expect(library.list({ botId: "one" }).items).toHaveLength(2);
+    expect(library.list({ kind: "video" }).items.map(x => x.botId)).toEqual(["two"]);
+    expect(library.list({ query: "notes" }).items).toHaveLength(1);
+    expect(store.db.prepare("SELECT name FROM sqlite_master WHERE name='library_files'").get()).toBeDefined();
+  });
+
+  it("does not duplicate files on indexing and keeps favorites after repeat scans", () => {
+    const { file, library, store } = setup();
+    const f = file("one", "media/shot.png", "pixels");
+    const first = library.index("one", "media/shot.png")!;
+    const second = library.index("one", "media/shot.png")!;
+    expect(first.id).toBe(second.id);
+    expect(first.unitId).toBe(second.unitId);
+    expect(store.db.prepare("SELECT COUNT(*) AS n FROM library_files").get()).toMatchObject({ n: 1 });
+    expect(library.setFavorite(first.id, true)?.favorite).toBe(true);
+    fs.writeFileSync(f, "more pixels");
+    expect(library.index("one", "media/shot.png")?.size).toBe(11);
+    expect(library.get(first.id)?.favorite).toBe(true);
+  });
+
+  it("rejects escape paths, symlinks, hardlinks and deleted files", () => {
+    const { file, library, root, workspace } = setup();
+    file("one", "media/real.png");
+    const original = library.index("one", "media/real.png")!;
+    expect(library.index("one", "../anymodel.db")).toBeUndefined();
+    expect(library.index("one", "media/../../anymodel.db")).toBeUndefined();
+    const secret = path.join(root, "secret.txt");
+    fs.writeFileSync(secret, "private");
+    fs.symlinkSync(secret, path.join(workspace("one"), "media", "link.txt"));
+    expect(library.index("one", "media/link.txt")).toBeUndefined();
+    fs.linkSync(path.join(workspace("one"), "media", "real.png"), path.join(workspace("one"), "media", "hard.png"));
+    expect(library.index("one", "media/hard.png")).toBeUndefined();
+    // A newly-added hard link revokes the formerly safe entry too.
+    expect(library.get(original.id)).toBeUndefined();
+    fs.unlinkSync(path.join(workspace("one"), "media", "hard.png"));
+    expect(library.get(original.id)).toBeDefined();
+    fs.unlinkSync(path.join(workspace("one"), "media", "real.png"));
+    expect(library.get(original.id)).toBeUndefined();
+    expect(library.list().items).toHaveLength(0);
+  });
+
+  it("uses the same SQLite database across restart, retaining identity and favorites", () => {
+    const { file, library, store, make } = setup(true);
+    file("one", "media/film.webm");
+    const first = library.index("one", "media/film.webm")!;
+    library.setFavorite(first.id, true);
+    store.close();
+    const restarted = make();
+    const saved = restarted.library.get(first.id);
+    expect(saved?.unitId).toBe(first.unitId);
+    expect(saved?.favorite).toBe(true);
+    expect(restarted.library.list().items).toHaveLength(1);
+    restarted.store.close();
+  });
+
+  it("can register a previously uploaded Unicode filename with an opaque reference", () => {
+    const { file, library, store } = setup();
+    file("one", "inbox/uploads/00000000-0000-4000-8000-000000000000-مشهد اختبار.png");
+    const page = library.list();
+    expect(page.items).toHaveLength(1);
+    expect(page.items[0].kind).toBe("image");
+    expect(page.items[0].unitId).toMatch(/^r:/);
+    expect(store.db.prepare("SELECT COUNT(*) AS n FROM meta_aliases").get()).toMatchObject({ n: 2 });
+  });
+});
