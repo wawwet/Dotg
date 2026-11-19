@@ -1,5 +1,5 @@
 /* Completely standalone Krea-reference tabs.
-   No var(--fg), no theme classes, no imported .tabs / Seg styles.
+   No theme colors, font-scaling, or imported Tabs / Seg styles.
    The source reference has transparent buttons and NO visible selected pill.
    Only .standalone-tabs and its own buttons are styled here. */
 @layer app {
