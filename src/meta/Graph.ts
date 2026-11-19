@@ -27,6 +27,8 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS meta_links_to ON meta_links(to_id, relation, from_id)",
   "CREATE TABLE IF NOT EXISTS meta_aliases (scope TEXT NOT NULL, alias TEXT NOT NULL COLLATE NOCASE, unit_id TEXT NOT NULL, PRIMARY KEY (scope, alias, unit_id))",
   "CREATE INDEX IF NOT EXISTS meta_alias_unit ON meta_aliases(unit_id)",
+  "CREATE TABLE IF NOT EXISTS meta_mentions (message_id INTEGER NOT NULL, unit_id TEXT NOT NULL, PRIMARY KEY(message_id, unit_id))",
+  "CREATE INDEX IF NOT EXISTS meta_mentions_unit ON meta_mentions(unit_id, message_id)",
 ].join(";") + ";";
 
 function unitOf(r: Row): Unit {
@@ -99,6 +101,7 @@ export class Graph {
     const r = this.db.prepare("DELETE FROM meta_units WHERE id = ? AND revision = ?").run(id, expectedRevision);
     if (!r.changes) throw new Error("Meta: concurrent Unit change");
     this.db.prepare("DELETE FROM meta_aliases WHERE unit_id = ?").run(id);
+    this.db.prepare("DELETE FROM meta_mentions WHERE unit_id = ?").run(id);
   }
 
   link(id: string, context: AccessContext): Link | undefined {
@@ -152,6 +155,23 @@ export class Graph {
     this.db.prepare("DELETE FROM meta_links WHERE id = ?").run(id);
   }
 
+
+  /** Durable, indexed message-to-resource references, written with the message transaction. */
+  attachMessageRefs(messageId: number, ids: readonly string[]): void {
+    if (!Number.isSafeInteger(messageId) || messageId <= 0 || ids.length > 16) throw new Error("Meta: invalid message reference list");
+    if (!this.db.prepare("SELECT 1 FROM messages WHERE id = ?").get(messageId)) throw new Error("Meta: missing message");
+    const insert = this.db.prepare("INSERT OR IGNORE INTO meta_mentions(message_id, unit_id) VALUES(?, ?)");
+    for (const id of ids) {
+      assertToken(id, "reference unit ID");
+      if (!this.db.prepare("SELECT 1 FROM meta_units WHERE id = ?").get(id)) throw new Error("Meta: missing reference Unit");
+      insert.run(messageId, id);
+    }
+  }
+
+  messageRefs(messageId: number): readonly string[] {
+    const rows = this.db.prepare("SELECT unit_id FROM meta_mentions WHERE message_id = ? ORDER BY unit_id").all(messageId) as Array<{ unit_id: string }>;
+    return Object.freeze(rows.map(x => x.unit_id));
+  }
 
   /** Scoped display labels may be ambiguous; Synapse must not guess. */
   bindAlias(scope: string, alias: string, id: string, context: AccessContext): void {

@@ -94,10 +94,11 @@ export class DotgSynapse {
   private file(id: string): { botId: string; location: string; kind: string } | undefined {
     const colon = id.indexOf(":");
     if (colon < 1) return undefined;
-    const botId = id.slice(0, colon), rel = id.slice(colon + 1);
-    const slash = rel.indexOf("/");
+    const botId = id.slice(0, colon), encoded = id.slice(colon + 1);
+    const slash = encoded.indexOf(":");
     if (!this.store.getBot(botId) || slash < 1) return undefined;
-    const dir = rel.slice(0, slash), name = rel.slice(slash + 1);
+    const dir = encoded.slice(0, slash), name = encoded.slice(slash + 1);
+    const rel = dir + "/" + name;
     if (!MEDIA_DIRS.includes(dir as typeof MEDIA_DIRS[number]) || !fileName.test(name)) return undefined;
     try {
       const root = fs.realpathSync(this.workspace(botId));
@@ -124,7 +125,10 @@ export class DotgSynapse {
   }
 
   trackSavedFile(botId: string, relativePath: string): void {
-    const ref: ResourceRef = { owner: "files", entityId: botId + ":" + relativePath, kind: this.file(botId + ":" + relativePath)?.kind ?? "file" };
+    const encoded = botId + ":" + relativePath.replace("/", ":");
+    const file = this.file(encoded);
+    if (!file) throw new Error("Synapse: saved file not accessible");
+    const ref: ResourceRef = { owner: "files", entityId: encoded, kind: file.kind };
     this.ensure(botId, ref, path.basename(relativePath));
   }
 
@@ -156,7 +160,7 @@ export class DotgSynapse {
       try { names = fs.readdirSync(path.join(this.workspace(botId), dir)).filter(n => fileName.test(n)).sort().reverse().slice(0, 30); }
       catch { /* no files */ }
       for (const name of names) {
-        const id = botId + ":" + dir + "/" + name;
+        const id = botId + ":" + dir + ":" + name;
         const file = this.file(id);
         if (file) add({ owner: "files", entityId: id, kind: file.kind }, name);
       }

@@ -3,6 +3,7 @@
  * 运行时只产出 OutboundOp，由渠道按自身能力（ChannelCapabilities）落地或降级。
  */
 import type { ActivityStep } from "../domain/activity.js";
+import type { SelectedReference } from "../synapse/References.js";
 import { t, type MessageKey } from "../i18n/index.js";
 
 /** 同一套接法的聊天平台（channels/messenger）：填 token 连上，单聊，流式靠改消息 */
@@ -49,6 +50,8 @@ export interface InboundEvent {
   sender: { id: string; name?: string };
   parts: Part[];
   mentions?: string[];
+  /** Explicitly chosen stable Synapse references, never inferred from labels. */
+  references?: readonly SelectedReference[];
   /** 回复所需的平台句柄：飞书 message_id / 微信 context_token 等 */
   replyHandle: Record<string, string>;
   /** 飞书：这条是回复（或话题里的消息）时，回复链的根消息和直接回复的那条（message_id） */
