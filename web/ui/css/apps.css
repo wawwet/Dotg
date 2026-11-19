@@ -706,9 +706,7 @@
     .apps[data-screen="apps"] .apps-krea-filter .skill-pill { transition: none; }
   }
 
-  /* Skills uses the shared fixed white reference tabs exactly. The text
-     blends against the actual page backdrop for contrast, without reading
-     --fg, --muted, theme state, or changing the transparent tab background. */
+  /* The category row only controls placement. StandaloneTabs owns its look. */
   .apps[data-screen="apps"] .apps-krea-content .skill-category-controls {
     display: flex;
     flex-direction: column;
@@ -718,13 +716,6 @@
   }
   .apps[data-screen="apps"] .apps-krea-content .skill-category-controls > .skill-author-chip {
     align-self: flex-start;
-  }
-  .apps[data-screen="apps"] .apps-krea-content .skill-category-tabs {
-    width: 100%;
-    min-width: 0;
-  }
-  .apps[data-screen="apps"] .apps-krea-content .skill-category-tabs > [role="tab"] {
-    mix-blend-mode: difference;
   }
   .apps[data-screen="apps"] .apps-krea-content .skill-category-results {
     display: flex;
