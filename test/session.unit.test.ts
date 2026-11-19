@@ -3,7 +3,7 @@ import { Store } from "../src/meta/Store.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { synapseActor } from "../src/synapse/Integration.js";
-import { Session } from "../src/Session.js";
+import { Session } from "../src/session.js";
 import { SESSION_FACET } from "../src/meta/Unit.js";
 
 function fixture() {
