@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { html, Icon } from "../components/ui.js";
 import { BotAvatar } from "../components/avatar.js";
 import { DiscoverHero } from "../components/discover-hero.js";
+import { StudioBotDefinition } from "../components/studio-bot-definition.js";
 import { templateFlow } from "../lib/template-flow.js";
 import { tr } from "../lib/catalog.js";
 import { t, useLang } from "../lib/i18n.js";
@@ -67,7 +68,8 @@ export function DiscoverScreen({ catalog, onOpen, onTemplates, bot, models, mode
   return html`<section class="discover" ref=${root} data-screen="discover">
     <${DiscoverHero} title=${t("botapp.discover.title")} subtitle=${t("botapp.discover.lead")} bot=${bot}
       models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel} onGenerate=${onGenerate}
-      onExplore=${() => library.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+      onExplore=${() => document.getElementById("studio-bot-definition")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+    <${StudioBotDefinition} />
     <div class="discover-catalog" ref=${library} id="discover-library">
       ${list.length >= SEARCH_MIN && html`<header class="discover-library-head">
         <label class="side-search discover-search"><${Icon} name="search" size="sm" />
