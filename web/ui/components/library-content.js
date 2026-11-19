@@ -1,7 +1,7 @@
 // Folder cards and thumbnail tiles, following the supplied Library DOM reference.
 // No demo records: every folder and file comes from the canonical Library API.
 import { h } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { Menu } from "./ui.js";
 import { libraryFileUrl } from "../lib/library.js";
 
@@ -51,78 +51,143 @@ export function FolderGrid({ folders = [], selected = [], onSelect, onOpen, onRe
   const [menu, setMenu] = useState(null);
   const [over, setOver] = useState(null);
   if (!folders.length) return null;
-  return h("div", { class: "lib-folders", role: "group", "aria-label": "Library folders" },
-    folders.map(folder => h("div", {
-      class: "lib-folder" + (selected.includes(folder.id) ? " selected" : "") + (over === folder.id ? " drop-target" : ""),
-      key: folder.id, "data-folder-id": folder.id,
-      onDragOver: e => {
-        if (!Array.from(e.dataTransfer?.types || []).includes("application/x-dotg-library-asset")) return;
-        e.preventDefault(); e.dataTransfer.dropEffect = "move";
-        setOver(folder.id);
+  return h("div", { class: "lib-folder-collection" },
+    h("div", { class: "lib-folders", role: "group", "aria-label": "Library folders" },
+      folders.map(folder => h("div", {
+        key: folder.id,
+        class: "lib-folder" + (selected.includes(folder.id) ? " selected" : "") +
+          (over === folder.id ? " drop-target" : ""),
+        "data-folder-id": folder.id, draggable: true,
+        onDragStart: e => {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("application/x-dotg-library-folder", folder.id);
+        },
+        onDragOver: e => {
+          if (!Array.from(e.dataTransfer?.types || []).includes("application/x-dotg-library-asset")) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          setOver(folder.id);
+        },
+        onDragLeave: e => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setOver(null);
+        },
+        onDrop: e => {
+          e.preventDefault();
+          setOver(null);
+          const assetId = e.dataTransfer.getData("application/x-dotg-library-asset");
+          if (/^a:[0-9a-f]{40}$/.test(assetId)) onDropAsset(folder, assetId);
+        },
       },
-      onDragLeave: e => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); },
-      onDrop: e => { e.preventDefault(); setOver(null);
-        const assetId = e.dataTransfer.getData("application/x-dotg-library-asset");
-        if (/^a:[0-9a-f]{40}$/.test(assetId)) onDropAsset(folder, assetId);
-      },
-    },
-      h("button", { type: "button", class: "lib-folder-open", onClick: () => onOpen(folder),
-        "aria-label": "Open " + folder.name },
-        h(FolderGlyph, { hue: folder.hue }),
-        h("span", { class: "lib-folder-name", title: folder.name }, folder.name)),
-      h("div", { class: "lib-folder-selection" },
-        h("input", { type: "checkbox", checked: selected.includes(folder.id),
-          "aria-label": "Select " + folder.name, onChange: () => onSelect(folder.id) })),
-      h("button", { type: "button", class: "lib-folder-more", "aria-label": "Folder actions",
-        "aria-haspopup": "menu", "aria-expanded": menu?.id === folder.id,
-        onClick: e => setMenu(curr => curr?.id === folder.id ? null :
-          { id: folder.id, anchor: e.currentTarget, folder }) }, h(Ellipsis)),
-    )),
+        h("button", { type: "button", class: "lib-folder-open",
+          "aria-label": "Open " + folder.name, onClick: () => onOpen(folder) },
+          h(FolderGlyph, { hue: folder.hue }),
+          h("span", { class: "lib-folder-title" },
+            h("span", { class: "lib-folder-name", title: folder.name }, folder.name),
+            h("span", { class: "lib-folder-detail" }))),
+        h("div", { class: "lib-folder-selection" },
+          h("input", { type: "checkbox",
+            "aria-label": "Select " + folder.name,
+            checked: selected.includes(folder.id),
+            onChange: () => onSelect(folder.id) })),
+        h("button", { type: "button", class: "lib-folder-more",
+          "aria-label": "Folder actions", "aria-haspopup": "menu",
+          "aria-expanded": menu?.id === folder.id,
+          onClick: e => setMenu(curr => curr?.id === folder.id ? null :
+            { id: folder.id, anchor: e.currentTarget, folder }) },
+          h(Ellipsis)),
+      ))),
     menu && h(Menu, { key: menu.id, label: "Folder actions", anchor: menu.anchor,
       items: [
         { label: menu.folder.favorite ? "Remove favorite" : "Add to favorites",
           onSelect: () => onFavorite(menu.folder) },
         { label: "Rename", onSelect: () => onRename(menu.folder) },
         { label: "Delete folder", danger: true, onSelect: () => onDelete(menu.folder) },
-      ], onClose: () => setMenu(null), width: 208,
-    })
+      ], onClose: () => setMenu(null), width: 208 }),
   );
 }
 
 function TileCover({ item }) {
-  if (item.kind === "image") return h("img", { class: "lib-tile-image", src: libraryFileUrl(item.id),
-    loading: "lazy", decoding: "async", alt: "", draggable: false });
-  if (item.kind === "video" || item.kind === "audio") return h("div", {
-    class: "lib-tile-media-icon" }, h("svg", { viewBox: "0 0 24 24", width: 44, height: 44, fill: "none", "aria-hidden": "true" },
-    item.kind === "video"
-      ? h("path", { d: "M8 5.5C8 4.7 8.9 4.2 9.6 4.7L19 10.2C20.3 10.9 20.3 13.1 19 13.8L9.6 19.3C8.9 19.8 8 19.3 8 18.5V5.5Z", stroke: "currentColor", "stroke-width": 1.5 })
-      : h("path", { d: "M9 17V5L20 3V15M9 17C9 19 7 21 5 21S2 20 2 18 4 15 9 17ZM20 15C20 17 18 19 16 19S13 18 13 16 15 13 20 15Z", stroke: "currentColor", "stroke-width": 1.5 })));
+  if (item.kind === "image") {
+    return h("div", { class: "lib-tile-image-frame" },
+      h("img", { class: "lib-tile-image", src: libraryFileUrl(item.id), alt: "",
+        draggable: false, loading: "lazy", decoding: "async" }));
+  }
+  if (item.kind === "video" || item.kind === "audio") {
+    return h("div", { class: "lib-tile-media-icon" },
+      h("svg", { width: 44, height: 44, viewBox: "0 0 24 24", fill: "none", "aria-hidden": "true" },
+        item.kind === "video"
+          ? h("path", { d: "M8 5.5C8 4.7 8.9 4.2 9.6 4.7L19 10.2C20.3 10.9 20.3 13.1 19 13.8L9.6 19.3C8.9 19.8 8 19.3 8 18.5V5.5Z",
+              stroke: "currentColor", "stroke-width": 1.5 })
+          : h("path", { d: "M9 17V5L20 3V15M9 17C9 19 7 21 5 21S2 20 2 18 4 15 9 17ZM20 15C20 17 18 19 16 19S13 18 13 16 15 13 20 15Z",
+              stroke: "currentColor", "stroke-width": 1.5 })));
+  }
   return h("div", { class: "lib-document-preview" },
     h("div", { class: "lib-document-sheet" },
       h(DocumentGlyph, { code: /\.(?:css|js|ts|tsx|jsx|json|html)$/i.test(item.name) })),
     h("div", { class: "lib-document-fade" }));
 }
 
+const TILE_WIDTH = 178;
+const TILE_STEP = 182;
+const FIRST_ROW_Y = 8;
+
+export function libraryTileLayout(containerWidth, itemCount) {
+  const columns = Math.max(1, Math.floor((containerWidth + 4) / TILE_STEP));
+  const rows = Math.ceil(itemCount / columns);
+  return {
+    columns,
+    height: itemCount ? FIRST_ROW_Y + (rows - 1) * TILE_STEP + TILE_WIDTH : 0,
+    position: index => ({
+      width: TILE_WIDTH + "px", height: TILE_WIDTH + "px",
+      transform: "translate(" + ((index % columns) * TILE_STEP) +
+        "px, " + (FIRST_ROW_Y + Math.floor(index / columns) * TILE_STEP) + "px)",
+    }),
+  };
+}
+
 export function AssetGrid({ items = [], onOpen, onFavorite }) {
-  return h("div", { class: "lib-grid", role: "group", "aria-label": "Library assets" },
-    items.map(item => h("div", {
-      key: item.id, class: "lib-card", "data-asset-id": item.id,
-      draggable: true,
-      onDragStart: e => {
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("application/x-dotg-library-asset", item.id);
+  const ref = useRef(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWidth(prev => {
+      const next = el.clientWidth;
+      return prev === next ? prev : next;
+    });
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  const layout = libraryTileLayout(width, items.length);
+  return h("div", { ref, class: "lib-asset-layout",
+    style: { height: layout.height + "px" }, role: "group", "aria-label": "Library assets" },
+    items.map((item, i) =>
+      h("div", {
+        key: item.id, class: "lib-tile", "data-asset-id": item.id,
+        draggable: true, style: layout.position(i),
+        onDragStart: e => {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("application/x-dotg-library-asset", item.id);
+        },
       },
-    },
-      h("button", { type: "button", class: "lib-card-open",
-        "aria-label": item.name, title: item.name, onClick: () => onOpen(item) },
-        h("div", { class: "lib-card-cover" },
-          h(TileCover, { item }),
-          h("div", { class: "lib-tile-hover-shade" }))),
-      h("button", { type: "button", class: "lib-favorite" + (item.favorite ? " on" : ""),
-        "aria-label": item.favorite ? "Remove favorite" : "Add to favorites",
-        "aria-pressed": !!item.favorite, title: item.favorite ? "Remove favorite" : "Add to favorites",
-        onClick: () => onFavorite(item) },
-        h(Heart, { active: item.favorite })),
-    ))
+        h("div", { class: "lib-tile-inner" },
+          h("button", { type: "button", class: "lib-card-open",
+            "aria-label": item.name, onClick: () => onOpen(item) },
+            h("div", { class: "lib-card-cover" },
+              h(TileCover, { item }),
+              h("div", { class: "lib-tile-hover-shade" }))),
+          h("button", { type: "button", class: "lib-favorite" + (item.favorite ? " on" : ""),
+            "aria-label": item.favorite ? "Remove from favorites" : "Add to favorites",
+            "aria-pressed": !!item.favorite,
+            onClick: () => onFavorite(item) }, h(Heart, { active: item.favorite }))),
+      ))
   );
 }
