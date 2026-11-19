@@ -5,8 +5,8 @@ export type CuBackend = "cua" | "codex";
 export type CuApproval = "auto" | "ask-input";
 /** auto = 只在预计花费超过上限时问（视频算不出花费也问）；always = 每次生成前都问 */
 export type MediaConfirm = "auto" | "always";
-/** The 24 organic SVG characters are the only selectable bot appearances. */
-export const PICKABLE_AVATARS = ["soft-mochi", "soft-pebble", "soft-pudding", "soft-bean", "soft-puff", "soft-bloom", "soft-jelly", "soft-bun", "soft-dew", "soft-cloud", "soft-bloop", "soft-cushion", "soft-flora", "soft-orbit", "soft-squish", "soft-dream", "soft-dumpling", "soft-wobble", "soft-noodle", "soft-pearl"] as const;
+/** The soft SVG characters are the only selectable bot appearances (excluding reserved catalog faces). */
+export const PICKABLE_AVATARS = ["soft-mochi", "soft-pebble", "soft-pudding", "soft-bean", "soft-puff", "soft-bloom", "soft-jelly", "soft-bun", "soft-dew", "soft-cloud", "soft-bloop", "soft-cushion", "soft-flora", "soft-orbit", "soft-squish", "soft-dream", "soft-dumpling", "soft-wobble", "soft-noodle", "soft-pearl", "soft-ibrim"] as const;
 /** Four signature SVG identities are reserved for their catalog bots. */
 export const CATALOG_AVATARS = {
   "soft-petal": "ppt-master",
