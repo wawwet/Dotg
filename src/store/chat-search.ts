@@ -1,2 +1,2 @@
 /** Compatibility path. */
-export * from "../Meta/ChatSearch.js";
+export * from "../meta/ChatSearch.js";

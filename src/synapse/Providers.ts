@@ -1,4 +1,4 @@
-import type { ResourceRef } from "../Meta/Resource.js";
+import type { ResourceRef } from "../meta/Resource.js";
 
 /** Each owner continues to own resource lookup and authorization. Never trust graph links as grants. */
 export interface ResourceProvider {

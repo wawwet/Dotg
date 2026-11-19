@@ -1,8 +1,8 @@
-import type { Meta } from "../Meta/Meta.js";
-import type { AccessContext } from "../Meta/Policy.js";
-import type { GraphDirection, GraphMatch } from "../Meta/Graph.js";
-import type { Unit } from "../Meta/Unit.js";
-import { resourceOf } from "../Meta/Resource.js";
+import type { Meta } from "../meta/Meta.js";
+import type { AccessContext } from "../meta/Policy.js";
+import type { GraphDirection, GraphMatch } from "../meta/Graph.js";
+import type { Unit } from "../meta/Unit.js";
+import { resourceOf } from "../meta/Resource.js";
 import type { Providers } from "./Providers.js";
 
 /** Bounded mixed-relation traversal. Traverse only nodes the source owner authorizes. */

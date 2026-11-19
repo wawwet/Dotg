@@ -1,6 +1,6 @@
-import type { GraphMatch } from "../Meta/Graph.js";
-import type { Unit } from "../Meta/Unit.js";
-import type { Link } from "../Meta/Link.js";
+import type { GraphMatch } from "../meta/Graph.js";
+import type { Unit } from "../meta/Unit.js";
+import type { Link } from "../meta/Link.js";
 
 export interface SynapseContext {
   readonly focus: Unit;

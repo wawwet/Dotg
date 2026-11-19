@@ -1,2 +1,2 @@
 /** Compatibility path. */
-export * from "../Meta/Lock.js";
+export * from "../meta/Lock.js";

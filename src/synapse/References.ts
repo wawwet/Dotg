@@ -1,6 +1,6 @@
-import type { AccessContext } from "../Meta/Policy.js";
-import type { Unit } from "../Meta/Unit.js";
-import { resourceOf, type ResourceRef } from "../Meta/Resource.js";
+import type { AccessContext } from "../meta/Policy.js";
+import type { Unit } from "../meta/Unit.js";
+import { resourceOf, type ResourceRef } from "../meta/Resource.js";
 
 export interface SelectedReference {
   readonly unitId: string;

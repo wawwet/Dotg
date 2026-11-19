@@ -1,8 +1,8 @@
-import type { Meta } from "../Meta/Meta.js";
-import type { AccessContext } from "../Meta/Policy.js";
-import type { Unit } from "../Meta/Unit.js";
-import type { GraphQuery } from "../Meta/Graph.js";
-import { createResourceUnit, resourceOf, type ResourceRef } from "../Meta/Resource.js";
+import type { Meta } from "../meta/Meta.js";
+import type { AccessContext } from "../meta/Policy.js";
+import type { Unit } from "../meta/Unit.js";
+import type { GraphQuery } from "../meta/Graph.js";
+import { createResourceUnit, resourceOf, type ResourceRef } from "../meta/Resource.js";
 import { contextFromMatches } from "./Context.js";
 import { Providers, type ResourceProvider } from "./Providers.js";
 import { resolvedReference, type SelectedReference } from "./References.js";

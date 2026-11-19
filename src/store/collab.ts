@@ -1,2 +1,2 @@
 /** Compatibility path. */
-export * from "../Meta/Collab.js";
+export * from "../meta/Collab.js";

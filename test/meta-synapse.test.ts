@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { Store } from "../src/store/db.js";
-import { Meta } from "../src/Meta/Meta.js";
-import { createUnit } from "../src/Meta/Unit.js";
-import { createLink } from "../src/Meta/Link.js";
-import { Synapse } from "../src/Synapse/Synapse.js";
-import type { AccessContext } from "../src/Meta/Policy.js";
+import { Meta } from "../src/meta/Meta.js";
+import { createUnit } from "../src/meta/Unit.js";
+import { createLink } from "../src/meta/Link.js";
+import { Synapse } from "../src/synapse/Synapse.js";
+import type { AccessContext } from "../src/meta/Policy.js";
 
 const actor: AccessContext = { actorId: "owner", scopes: ["bot:one", "project:one"] };
 const guest: AccessContext = { actorId: "guest", scopes: ["bot:one", "project:one"] };

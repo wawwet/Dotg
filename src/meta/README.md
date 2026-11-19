@@ -9,7 +9,7 @@
 
 ## Migration contract
 
-The existing `src/store/` implementation and `dataDir/anymodel.db` must remain compatible. We will move canonical storage code into `src/Meta/` without changing the SQLite file, existing data schema semantics, or external consumers. Compatibility re-exports may remain temporarily while callers are migrated; they are **not** an alternate store.
+The existing `src/store/` implementation and `dataDir/anymodel.db` must remain compatible. We will move canonical storage code into `src/meta/` without changing the SQLite file, existing data schema semantics, or external consumers. Compatibility re-exports may remain temporarily while callers are migrated; they are **not** an alternate store.
 
 The graph stores **references** to real entities (owner + native ID), not media bytes or duplicated bot/task/message/project records.
 

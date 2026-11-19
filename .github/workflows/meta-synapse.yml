@@ -5,8 +5,8 @@ on:
       - feat/meta-synapse-foundation
   pull_request:
     paths:
-      - 'src/Meta/**'
-      - 'src/Synapse/**'
+      - 'src/meta/**'
+      - 'src/synapse/**'
       - 'src/store/**'
       - 'test/meta-synapse.test.ts'
       - '.github/workflows/meta-synapse.yml'
