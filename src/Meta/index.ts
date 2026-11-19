@@ -13,3 +13,5 @@ export { assertAccess } from "./Policy.js";
 export type { AccessContext, MetaPolicy, AccessAction } from "./Policy.js";
 export { artifactRef } from "./ArtifactRef.js";
 export type { ArtifactRef } from "./ArtifactRef.js";
+export { createResourceUnit, resourceOf, RESOURCE_FACET } from "./Resource.js";
+export type { ResourceRef } from "./Resource.js";

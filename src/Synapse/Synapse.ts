@@ -34,6 +34,22 @@ export class Synapse {
     return resolvedReference(unit, selected.label);
   }
 
+
+  /** Bind a scoped alias to a selected Unit through its actual owner. */
+  alias(scope: string, label: string, unitId: string, actor: AccessContext): void {
+    const unit = this.meta.graph.unit(unitId, actor);
+    const ref = unit && resourceOf(unit);
+    if (!unit || !ref || !this.providers.writable(actor.actorId, ref)) throw new Error("Synapse: alias not authorized");
+    this.meta.graph.bindAlias(scope, label, unitId, actor);
+  }
+
+  /** A manually typed label must have exactly one currently authorized match. */
+  resolveAlias(scope: string, label: string, actor: AccessContext) {
+    const matches = this.meta.graph.aliasCandidates(scope, label, actor).filter(u => this.visible(actor, u));
+    if (matches.length !== 1) throw new Error(matches.length ? "Synapse: ambiguous reference" : "Synapse: unavailable reference");
+    return resolvedReference(matches[0], "@" + label);
+  }
+
   link(id: string, from: string, to: string, relation: string, actor: AccessContext): void {
     const a = this.meta.graph.unit(from, actor);
     const b = this.meta.graph.unit(to, actor);
