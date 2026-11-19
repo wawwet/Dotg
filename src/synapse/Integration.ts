@@ -153,13 +153,31 @@ export class DotgSynapse {
       token.test(bot.name) ? bot.name : botId);
   }
 
+  /** Register a real workspace file without copying its bytes or inventing its owner. */
+  registerFile(botId: string, relativePath: string): string {
+    const match = /^(media|inbox|inbox\/uploads)\/([^/\\]+)$/.exec(relativePath);
+    if (!match || match[2] === "." || match[2] === "..") throw new Error("Synapse: unsupported file location");
+    const native = botId + ":" + match[1].replace("/", ":") + ":" + match[2];
+    const legacy = match[1] !== "inbox/uploads" && token.test(native);
+    const entityId = legacy ? native : botId + ":f:" +
+      createHash("sha256").update(relativePath).digest("hex").slice(0, 40);
+    if (!legacy) {
+      const key = "synapse:file:" + entityId;
+      const previous = this.store.getKV(key);
+      if (previous && previous !== relativePath) throw new Error("Synapse: file identity collision");
+      if (!previous) this.store.setKV(key, relativePath);
+    }
+    const file = this.file(entityId);
+    if (!file || file.location !== relativePath) throw new Error("Synapse: missing or unsafe file");
+    const alias = token.test(match[2]) ? match[2] : "asset-" + entityId.slice(-12);
+    const id = this.ensure(botId, { owner: "files", entityId, kind: file.kind }, alias);
+    this.relate(botId, this.botUnit(botId), id, "has-file");
+    return id;
+  }
+
   trackSavedFile(botId: string, relativePath: string): void {
-    if (!/^media\/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(relativePath)) throw new Error("Synapse: invalid saved media location");
-    const encoded = botId + ":" + relativePath.replace("/", ":");
-    const file = this.file(encoded);
-    if (!file) throw new Error("Synapse: saved file not accessible");
-    const ref: ResourceRef = { owner: "files", entityId: encoded, kind: file.kind };
-    const fileUnit = this.ensure(botId, ref, path.basename(relativePath));
+    if (!relativePath.startsWith("media/")) throw new Error("Synapse: saved file outside media");
+    const fileUnit = this.registerFile(botId, relativePath);
     this.relate(botId, this.botUnit(botId), fileUnit, "created");
   }
 
