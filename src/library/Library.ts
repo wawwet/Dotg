@@ -25,6 +25,7 @@ export interface LibraryQuery {
   query?: string;
   limit?: number;
   offset?: number;
+  favorite?: boolean;
 }
 export interface LibraryPage { items: LibraryItem[]; total: number; hasMore: boolean }
 const LIMIT_PER_DIR = 1000;
@@ -126,6 +127,7 @@ export class Library {
     const args: Array<string | number> = [];
     if (query.botId) { where.push("bot_id = ?"); args.push(query.botId); }
     if (query.kind) { where.push("kind = ?"); args.push(query.kind); }
+    if (query.favorite) { where.push("favorite = 1"); }
     if (query.query?.trim()) {
       where.push("name LIKE ? ESCAPE '\\'");
       args.push("%" + query.query.trim().slice(0, 100).replace(/[\\%_]/g, "\\$&") + "%");

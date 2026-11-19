@@ -69,6 +69,7 @@ export function libraryRoutes(ctx: WebContext): Route {
         botId, kind: kind as LibraryKind | undefined, query,
         limit: nonnegative(url.searchParams.get("limit"), 48),
         offset: nonnegative(url.searchParams.get("offset"), 0),
+        favorite: url.searchParams.get("favorite") === "1",
       }));
     }
     // Stream directly into the existing bot workspace; no duplicate Library blob store.

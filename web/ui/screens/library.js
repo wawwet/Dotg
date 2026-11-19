@@ -81,6 +81,7 @@ export function LibraryScreen({ bots = [] }) {
       const query = new URLSearchParams({ limit: "48", offset: String(offset) });
       if (bot) query.set("bot", bot);
       if (kind) query.set("kind", kind);
+      if (favorites) query.set("favorite", "1");
       if (search.trim()) query.set("q", search.trim());
       api("/library?" + query.toString()).then(data => {
         if (!active) return;
@@ -92,7 +93,7 @@ export function LibraryScreen({ bots = [] }) {
         .finally(() => { if (active) setLoading(false); });
     }, search ? 220 : 0);
     return () => { active = false; clearTimeout(timer); };
-  }, [bot, kind, search, offset, reload]);
+  }, [bot, kind, search, favorites, offset, reload]);
 
   useEffect(() => {
     if (!picked) return;
@@ -123,7 +124,7 @@ export function LibraryScreen({ bots = [] }) {
     finally { setUploading(false); }
   };
   const filter = (setter, value) => { setter(value); setOffset(0); };
-  const shown = favorites ? items.filter(item => item.favorite) : items;
+  const shown = items;
   return h("section", { class: "library-page", "aria-label": "File library" },
     h("div", { class: "library-header" },
       h("div", null, h("h1", null, "Library"),
@@ -145,7 +146,7 @@ export function LibraryScreen({ bots = [] }) {
         onChange: e => filter(setBot, e.currentTarget.value) },
         h("option", { value: "" }, "All bots"), bots.map(b => h("option", { key: b.id, value: b.id }, b.name))),
       h("button", { type: "button", class: "btn lib-only-favorites" + (favorites ? " on" : ""),
-        "aria-pressed": favorites, onClick: () => setFavorites(v => !v) }, "★ Favorites")),
+        "aria-pressed": favorites, onClick: () => { setFavorites(v => !v); setOffset(0); } }, "★ Favorites")),
     h("div", { class: "library-filters", role: "group", "aria-label": "File type" },
       filters.map(([value, label]) => h("button", { type: "button", key: value,
         class: "lib-filter" + (kind === value ? " active" : ""), "aria-pressed": kind === value,
@@ -162,7 +163,7 @@ export function LibraryScreen({ bots = [] }) {
         h("span", null, frontendOnly ? "Connect the backend to browse." : "Upload a file or adjust the filters.")) :
       h("div", { class: "lib-grid" }, shown.map(item => h(Card, { key: item.id, item,
         botName: names[item.botId], onOpen: setPicked, onFavorite: favorite }))),
-    hasMore && !loading && !favorites ?
+    hasMore && !loading ?
       h("div", { class: "library-more" },
         h("button", { type: "button", class: "btn", onClick: () => setOffset(x => x + 48) }, "Load more")) : null,
     picked ? h(Preview, { item: picked, botName: names[picked.botId],

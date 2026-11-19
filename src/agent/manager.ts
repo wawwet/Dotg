@@ -1262,7 +1262,10 @@ export class AgentManager {
     const sessionId = String(b?.sessionId ?? "");
     const library = this.o.library;
     if (!library || !this.hosts.has(botId) || !sessionId) return { error: "Library is unavailable" };
-    const conversationId = this.resolveConversation(botId, sessionId);
+    const chat = this.o.store.conversationForSession(sessionId);
+    const task = chat ? undefined : this.taskOf(botId, sessionId);
+    const rule = chat || task ? undefined : this.ruleOf(botId, sessionId);
+    const conversationId = chat || task?.conversationId || rule?.conversationId;
     if (!conversationId || this.o.store.getConversation(conversationId)?.botId !== botId)
       return { error: "Library session is not authorized" };
     const args = (b?.args ?? {}) as Record<string, unknown>;
