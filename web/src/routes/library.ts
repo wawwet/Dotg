@@ -5,7 +5,7 @@ import path from "node:path";
 import { mkdir, open, realpath, unlink } from "node:fs/promises";
 import { fileHeaders, sendFile } from "../files.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
-import type { LibraryKind } from "../../../src/library/Library.js";
+import type { AssetInput, AssetPatch } from "../../../src/library/Asset.js";
 
 export const MAX_LIBRARY_UPLOAD_BYTES = 200 * 1024 * 1024;
 const mediaTypes: Record<string, string> = {
@@ -13,7 +13,6 @@ const mediaTypes: Record<string, string> = {
   ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".ogg": "audio/ogg",
   ".flac": "audio/flac", ".aac": "audio/aac",
 };
-const kinds = new Set<LibraryKind>(["image", "video", "audio", "document", "other"]);
 function nonnegative(value: string | null, fallback: number): number {
   if (value === null) return fallback;
   const n = Number(value);
@@ -62,11 +61,11 @@ export function libraryRoutes(ctx: WebContext): Route {
       const botId = url.searchParams.get("bot") ?? undefined;
       if (botId && !app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
       const kind = url.searchParams.get("kind") ?? undefined;
-      if (kind && !kinds.has(kind as LibraryKind)) throw new HttpError(400, "Invalid file kind");
+      if (kind && (kind.length > 128 || !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(kind))) throw new HttpError(400, "Invalid asset kind");
       const query = url.searchParams.get("q") ?? "";
       if (query.length > 100) throw new HttpError(400, "Search too long");
-      return send(res, 200, app.library.list({
-        botId, kind: kind as LibraryKind | undefined, query,
+      return send(res, 200, app.library.listAssets({
+        botId, kind, query,
         limit: nonnegative(url.searchParams.get("limit"), 48),
         offset: nonnegative(url.searchParams.get("offset"), 0),
         favorite: url.searchParams.get("favorite") === "1",
@@ -175,23 +174,52 @@ export function libraryRoutes(ctx: WebContext): Route {
       }
       return false;
     }
+    // Generic non-file assets (frames, scenes, 2D/3D, interactive content):
+    // both identity and metadata live in the canonical Meta graph.
+    if (seg[1] === "assets") {
+      const botId = url.searchParams.get("bot") ?? "";
+      if (seg.length === 2 && method === "POST") {
+        if (!app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
+        const body = await readJson(req);
+        if (Object.keys(body).some(key => !["name", "kind", "capabilities", "properties", "sourceUnitId"].includes(key)))
+          throw new HttpError(400, "Invalid asset fields");
+        try { return send(res, 201, { item: app.library.createAsset(botId, body as unknown as AssetInput) }); }
+        catch (error) { throw new HttpError(400, (error as Error).message); }
+      }
+      const assetId = decodeURIComponent(seg[2] ?? "");
+      if (seg.length === 3 && (method === "GET" || method === "PATCH")) {
+        const item = app.library.getAsset(assetId, botId || undefined);
+        if (!item) throw new HttpError(404, "Asset not found");
+        if (method === "GET") return send(res, 200, { item });
+        if (!botId || item.storage !== "meta") throw new HttpError(400, "Non-file asset required");
+        const body = await readJson(req);
+        if (Object.keys(body).some(key => !["name", "capabilities", "properties", "favorite", "folderId", "expectedRevision"].includes(key)) ||
+          !Number.isSafeInteger(body.expectedRevision)) throw new HttpError(400, "Invalid asset update");
+        const { expectedRevision, ...patch } = body;
+        try { return send(res, 200, { item: app.library.updateAsset(assetId, botId,
+          patch as AssetPatch, expectedRevision as number) }); }
+        catch (error) { throw new HttpError(/stale/.test((error as Error).message) ? 409 : 400, (error as Error).message); }
+      }
+      return false;
+    }
     const id = decodeURIComponent(seg[1] ?? "");
-    if (!/^a:[0-9a-f]{40}$/.test(id)) throw new HttpError(404, "File not found");
-    const item = app.library.get(id);
-    if (!item) throw new HttpError(404, "File not found");
+    if (!/^(?:a|r):[0-9a-f]{40}$/.test(id)) throw new HttpError(404, "Asset not found");
+    const item = app.library.getAsset(id);
+    if (!item) throw new HttpError(404, "Asset not found");
     if (seg.length === 3 && seg[2] === "folder" && method === "PUT") {
       const body = await readJson(req);
       if (body.folderId !== null && typeof body.folderId !== "string") throw new HttpError(400, "Invalid folder ID");
       if (body.folderId !== null && !app.library.folder(body.folderId))
         throw new HttpError(404, "Folder not found");
-      return send(res, 200, { item: app.library.moveToFolder(id, body.folderId) });
+      return send(res, 200, { item: app.library.moveAssetToFolder(id, body.folderId) });
     }
     if (seg.length === 3 && seg[2] === "favorite" && method === "PUT") {
       const body = await readJson(req);
       if (typeof body.favorite !== "boolean") throw new HttpError(400, "Expected boolean favorite");
-      return send(res, 200, { item: app.library.setFavorite(id, body.favorite) });
+      return send(res, 200, { item: app.library.setAssetFavorite(id, body.favorite) });
     }
     if (seg.length === 3 && seg[2] === "file" && (method === "GET" || method === "HEAD")) {
+      if (item.storage !== "file") throw new HttpError(404, "Asset has no file");
       const f = app.library.resolve(item.botId, item.path);
       if (!f) throw new HttpError(404, "File not found");
       const download = url.searchParams.get("download") === "1";

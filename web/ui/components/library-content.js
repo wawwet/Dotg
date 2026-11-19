@@ -75,7 +75,7 @@ export function FolderGrid({ folders = [], selected = [], onSelect, onOpen, onRe
           e.preventDefault();
           setOver(null);
           const assetId = e.dataTransfer.getData("application/x-dotg-library-asset");
-          if (/^a:[0-9a-f]{40}$/.test(assetId)) onDropAsset(folder, assetId);
+          if (/^(?:a|r):[0-9a-f]{40}$/.test(assetId)) onDropAsset(folder, assetId);
         },
       },
         h("button", { type: "button", class: "lib-folder-open",
@@ -107,6 +107,15 @@ export function FolderGrid({ folders = [], selected = [], onSelect, onOpen, onRe
 }
 
 function TileCover({ item }) {
+  // A virtual 2D/3D Frame is an asset, not a downloadable image or a fake preview.
+  if (item.storage === "meta") {
+    return h("div", { class: "lib-tile-media-icon", "aria-label": item.kind + " asset" },
+      h("svg", { width: 44, height: 44, viewBox: "0 0 24 24",
+        stroke: "currentColor", fill: "none", "stroke-width": 1.5, "aria-hidden": "true" },
+        h("rect", { x: 3, y: 4, width: 18, height: 16, rx: 2 }),
+        h("path", { d: "M7 9h10M7 13h10M7 17h6" })),
+      h("span", null, item.kind));
+  }
   if (item.kind === "image") {
     return h("div", { class: "lib-tile-image-frame" },
       h("img", { class: "lib-tile-image", src: libraryFileUrl(item.id), alt: "",

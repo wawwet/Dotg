@@ -38,8 +38,14 @@ const addMenuIcons = () => ({
 
 function displayName(name) { return name.replace(/^[0-9a-f]{8}-[0-9a-f-]{27}-/, ""); }
 function Preview({ item, botName, onClose, onFavorite }) {
-  const url = libraryFileUrl(item.id);
-  const content = item.kind === "image" ? h("img", { src: url, alt: item.name }) :
+  const url = item.storage === "meta" ? null : libraryFileUrl(item.id);
+  const content = item.storage === "meta"
+    ? h("div", { class: "lib-no-preview" },
+        h(Icon, { name: "file", size: "xl" }),
+        h("strong", null, item.kind),
+        h("span", null, item.capabilities?.join(" · ") || "No controls exposed"),
+        h("pre", null, JSON.stringify(item.properties || {}, null, 2)))
+    : item.kind === "image" ? h("img", { src: url, alt: item.name }) :
     item.kind === "video" ? h("video", { controls: true, playsInline: true, preload: "metadata", src: url }) :
     item.kind === "audio" ? h("audio", { controls: true, preload: "metadata", src: url }) :
     item.name.toLowerCase().endsWith(".pdf") ? h("iframe", { title: item.name, src: url }) :
@@ -51,7 +57,7 @@ function Preview({ item, botName, onClose, onFavorite }) {
       h("div", { class: "lib-modal-head" },
         h("div", { class: "lib-modal-title" },
           h("strong", { title: item.name }, displayName(item.name)),
-          h("span", null, (botName || item.botId) + " · " + fmtSize(item.size))),
+          h("span", null, (botName || item.botId) + " · " + (item.storage === "meta" ? item.kind : fmtSize(item.size)))),
         h("button", { type: "button", class: "icon-btn", "aria-label": "Close preview", onClick: onClose },
           h(Icon, { name: "close", size: "md" }))),
       h("div", { class: "lib-modal-media" }, content),
@@ -60,7 +66,7 @@ function Preview({ item, botName, onClose, onFavorite }) {
         h("div", null,
           h("button", { type: "button", class: "btn", "aria-pressed": item.favorite, onClick: () => onFavorite(item) },
             item.favorite ? "★ Saved" : "☆ Save"),
-          h("a", { class: "btn primary", href: libraryFileUrl(item.id, true), download: item.name },
+          item.storage !== "meta" && h("a", { class: "btn primary", href: libraryFileUrl(item.id, true), download: item.name },
             h(Icon, { name: "download", size: "sm" }), " Download")))));
 }
 

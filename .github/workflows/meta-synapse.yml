@@ -1,4 +1,4 @@
-name: Meta and Synapse checks
+name: Meta, Synapse and Library checks
 on:
   push:
     branches:
@@ -8,6 +8,13 @@ on:
       - 'src/meta/**'
       - 'src/synapse/**'
       - 'src/store/**'
+      - 'src/library/**'
+      - 'src/tools/media/**'
+      - 'web/src/routes/library.ts'
+      - 'web/ui/screens/library.js'
+      - 'web/ui/components/library-content.js'
+      - 'test/library.test.ts'
+      - 'test/library-assets.test.ts'
       - 'test/meta-synapse.test.ts'
       - 'test/synapse-integration.test.ts'
       - '.github/workflows/meta-synapse.yml'
@@ -22,4 +29,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts
+      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts

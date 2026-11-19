@@ -3,9 +3,14 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../meta/Store.js";
 import type { DotgSynapse } from "../synapse/Integration.js";
+import { resourceNodeId, synapseActor } from "../synapse/Integration.js";
+import { createResourceUnit, resourceOf } from "../meta/Resource.js";
+import { createUnit, changeFacet, type Unit } from "../meta/Unit.js";
+import { assertToken } from "../meta/Contract.js";
+import { ASSET_FACET, assetData, assetFacet, assetOf, type Asset, type AssetInput, type AssetPatch } from "./Asset.js";
 
-/** A catalog of actual files, using the existing Meta Store's SQLite connection.
- * There is no second database, blob store, or in-memory resource authority. */
+/** One Library catalog of real files and Meta-backed assets.
+ * The canonical Meta Graph and SQLite Store remain the sole resource authority. */
 export type LibraryKind = "image" | "video" | "audio" | "document" | "other";
 export interface LibraryItem {
   folderId: string | null;
@@ -22,7 +27,7 @@ export interface LibraryItem {
 }
 export interface LibraryQuery {
   botId?: string;
-  kind?: LibraryKind;
+  kind?: string;
   query?: string;
   limit?: number;
   offset?: number;
@@ -71,8 +76,10 @@ function folderOf(row: FolderRow): LibraryFolder {
   return { id: row.id, name: row.name, hue: row.hue, favorite: !!row.favorite,
     count: row.count, createdAt: row.created_at };
 }
-const FOLDER_SELECT = `SELECT f.*, (SELECT COUNT(*) FROM library_folder_items i
-  JOIN library_files a ON a.id = i.file_id WHERE i.folder_id = f.id) AS count FROM library_folders f`;
+const FOLDER_SELECT = `SELECT f.*, ((SELECT COUNT(*) FROM library_folder_items i
+  JOIN library_files a ON a.id = i.file_id WHERE i.folder_id = f.id)
+  + (SELECT COUNT(*) FROM meta_units u WHERE
+  json_extract(u.facets, '$."library-asset".data.folderId') = f.id)) AS count FROM library_folders f`;
 const FILE_SELECT = `SELECT a.*, (SELECT i.folder_id FROM library_folder_items i
   WHERE i.file_id = a.id) AS folder_id FROM library_files a`;
 const folderName = (name: string): string => {
@@ -89,7 +96,33 @@ export class Library {
     private readonly store: Store,
     private readonly synapse: DotgSynapse,
     private readonly workspace: (botId: string) => string,
-  ) { this.store.db.exec(createSchema); }
+  ) {
+    this.store.db.exec(createSchema);
+    // The provider reads canonical Meta Units. No Library resource database or duplicate identity.
+    this.synapse.synapse.registerProvider({
+      owner: "library",
+      exists: entityId => !!this.ownedAsset(entityId),
+      canRead: (actor, entityId) => this.ownerActor(actor, entityId),
+      canWrite: (actor, entityId) => this.ownerActor(actor, entityId),
+    });
+  }
+
+  private ownerActor(actor: string, entityId: string): boolean {
+    const split = entityId.lastIndexOf(":");
+    return split > 0 && actor === "bot:" + entityId.slice(0, split) &&
+      !!this.ownedAsset(entityId);
+  }
+
+  private ownedAsset(entityId: string): Unit | undefined {
+    const split = entityId.lastIndexOf(":");
+    if (split < 1 || !/^[0-9a-f-]{36}$/.test(entityId.slice(split + 1))) return;
+    const botId = entityId.slice(0, split);
+    if (!this.store.getBot(botId)) return;
+    const unit = this.store.graph.unit(resourceNodeId("library", entityId), synapseActor(botId));
+    const ref = unit && resourceOf(unit);
+    return ref?.owner === "library" && ref.entityId === entityId && assetOf(unit!) &&
+      unit!.scope === "bot:" + botId ? unit : undefined;
+  }
 
   /** Check real location, ownership, symlinks and hardlinks before every read. */
   resolve(botId: string, relative: string): { absolute: string; size: number; modifiedAt: number; createdAt: number } | undefined {
@@ -237,6 +270,21 @@ export class Library {
   deleteFolder(id: string): void {
     if (!this.folder(id)) throw new Error("Folder not found");
     this.store.transaction(() => {
+      const members = this.store.db.prepare(
+        "SELECT id, scope FROM meta_units WHERE json_extract(facets, '$.\"library-asset\".data.folderId') = ?"
+      ).all(id) as Array<{ id: string; scope: string }>;
+      for (const member of members) {
+        const botId = member.scope.slice(4);
+        if (!this.store.getBot(botId)) continue;
+        const actor = synapseActor(botId);
+        const unit = this.store.graph.unit(member.id, actor);
+        const data = unit && assetOf(unit);
+        if (!unit || !data) continue;
+        const updated = assetData(data, data.createdAt, Math.max(Date.now(), data.updatedAt),
+          data.favorite, null);
+        this.store.graph.updateUnit(changeFacet(unit, ASSET_FACET, assetFacet(updated)),
+          unit.revision, actor);
+      }
       this.store.db.prepare("DELETE FROM library_folder_items WHERE folder_id = ?").run(id);
       this.store.db.prepare("DELETE FROM library_folders WHERE id = ?").run(id);
     });
@@ -252,6 +300,150 @@ export class Library {
         .run(assetId, folderId);
     });
     return this.get(assetId)!;
+  }
+
+
+  /** Get a file or a non-file asset through its original owner, not through a shadow store. */
+  getAsset(id: string, botId?: string): Asset | undefined {
+    if (/^a:[0-9a-f]{40}$/.test(id)) {
+      const file = this.get(id);
+      if (!file || (botId && file.botId !== botId)) return;
+      return Object.freeze({ ...file, storage: "file" as const,
+        capabilities: Object.freeze([] as string[]), properties: Object.freeze({}) });
+    }
+    if (!/^r:[0-9a-f]{40}$/.test(id)) return;
+    const row = this.store.db.prepare("SELECT scope FROM meta_units WHERE id = ?").get(id) as { scope: string } | undefined;
+    if (!row?.scope.startsWith("bot:")) return;
+    const owner = row.scope.slice(4);
+    if ((botId && owner !== botId) || !this.store.getBot(owner)) return;
+    const actor = synapseActor(owner);
+    const unit = this.store.graph.unit(id, actor);
+    const data = unit && assetOf(unit);
+    const ref = unit && resourceOf(unit);
+    if (!unit || !data || !ref || !this.synapse.synapse.providers.readable(actor.actorId, ref)) return;
+    // Never return an unverified reference, even when the graph Link still exists.
+    const sources = this.store.graph.traverse(unit.id, actor,
+      { relation: "references", direction: "outgoing", maxDepth: 1, maxResults: 16 },
+      target => target.id === id || (!!resourceOf(target) &&
+        this.synapse.synapse.providers.readable(actor.actorId, resourceOf(target)!)));
+    return Object.freeze({
+      id, unitId: id, botId: owner, name: data.name, kind: data.kind, storage: "meta" as const,
+      path: "", size: 0, folderId: data.folderId, favorite: data.favorite,
+      createdAt: data.createdAt, modifiedAt: data.updatedAt,
+      revision: unit.revision, capabilities: data.capabilities, properties: data.properties,
+      ...(sources.length > 1 ? { sourceUnitId: sources[1].unit.id } : {}),
+    });
+  }
+
+  /** Create one generic asset Unit; 'frame', 'scene', '2d', '3d' are data, never subclasses. */
+  createAsset(botId: string, input: AssetInput): Asset {
+    if (!this.store.getBot(botId)) throw new Error("Library: unavailable bot");
+    const now = Date.now();
+    const data = assetData(input, now);
+    const actor = synapseActor(botId);
+    if (input.sourceUnitId !== undefined) {
+      assertToken(input.sourceUnitId, "source Unit ID");
+      // Resolve against the real provider, rather than trusting a graph ID.
+      this.synapse.synapse.resolve({ unitId: input.sourceUnitId, label: "source" }, actor);
+    }
+    const entityId = botId + ":" + randomUUID();
+    const id = resourceNodeId("library", entityId);
+    const ref = { owner: "library", entityId, kind: data.kind };
+    this.store.transaction(() => {
+      const resource = createResourceUnit(id, actor.scopes[0], ref);
+      this.store.graph.createUnit(createUnit(id, actor.scopes[0],
+        { ...resource.facets, [ASSET_FACET]: assetFacet(data) }), actor);
+      if (input.sourceUnitId) {
+        const linkId = "l:" + createHash("sha256")
+          .update(id).update("\0").update("references").update("\0")
+          .update(input.sourceUnitId).digest("hex").slice(0, 40);
+        this.synapse.synapse.link(linkId, id, input.sourceUnitId, "references", actor);
+      }
+    });
+    return this.getAsset(id, botId)!;
+  }
+
+  /** Optimistic revision guard, using Meta Graph.updateUnit for the only asset record. */
+  updateAsset(id: string, botId: string, patch: AssetPatch, expectedRevision: number): Asset {
+    const prior = this.getAsset(id, botId);
+    if (!prior || prior.storage !== "meta") throw new Error("Library: asset unavailable");
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== prior.revision)
+      throw new Error("Library: stale asset revision");
+    if (patch.folderId !== undefined && patch.folderId !== null && !this.folder(patch.folderId))
+      throw new Error("Folder not found");
+    const actor = synapseActor(botId);
+    const unit = this.store.graph.unit(id, actor)!;
+    const old = assetOf(unit)!;
+    const data = assetData({
+      name: patch.name ?? old.name, kind: old.kind,
+      capabilities: patch.capabilities ?? old.capabilities,
+      properties: patch.properties ?? old.properties,
+    }, old.createdAt, Math.max(Date.now(), old.updatedAt),
+      patch.favorite ?? old.favorite, patch.folderId === undefined ? old.folderId : patch.folderId);
+    this.store.transaction(() => {
+      this.store.graph.updateUnit(changeFacet(unit, ASSET_FACET, assetFacet(data)),
+        expectedRevision, actor);
+    });
+    return this.getAsset(id, botId)!;
+  }
+
+  /** One paginated Library read across files and virtual assets, with real owner verification. */
+  listAssets(query: LibraryQuery = {}): { items: Asset[]; total: number; hasMore: boolean } {
+    this.sync(query.botId);
+    const limit = Math.min(100, Math.max(1, Math.trunc(query.limit ?? 48)));
+    const offset = Math.max(0, Math.min(100000, Math.trunc(query.offset ?? 0)));
+    if (query.folderId !== undefined && query.folderId !== null &&
+      (!folderIdValid(query.folderId) || !this.folder(query.folderId)))
+      return { items: [], total: 0, hasMore: false };
+    const base = `WITH assets AS (
+      SELECT a.id, a.bot_id, a.name, a.kind, a.modified_at, a.favorite,
+        (SELECT i.folder_id FROM library_folder_items i WHERE i.file_id = a.id) AS folder_id
+      FROM library_files a
+      UNION ALL
+      SELECT u.id, substr(u.scope, 5),
+        json_extract(u.facets, '$."library-asset".data.name'),
+        json_extract(u.facets, '$."library-asset".data.kind'),
+        json_extract(u.facets, '$."library-asset".data.updatedAt'),
+        json_extract(u.facets, '$."library-asset".data.favorite'),
+        json_extract(u.facets, '$."library-asset".data.folderId')
+      FROM meta_units u
+      WHERE u.scope LIKE 'bot:%'
+        AND json_extract(u.facets, '$."library-asset".version') = 1
+    )`;
+    const where: string[] = [], args: Array<string | number> = [];
+    if (query.botId) { where.push("bot_id = ?"); args.push(query.botId); }
+    if (query.kind) { assertToken(query.kind, "asset kind"); where.push("kind = ?"); args.push(query.kind); }
+    if (query.favorite) where.push("favorite = 1");
+    if (query.folderId === null) where.push("folder_id IS NULL");
+    else if (query.folderId !== undefined) { where.push("folder_id = ?"); args.push(query.folderId); }
+    if (query.query?.trim()) {
+      where.push("name LIKE ? ESCAPE '\\'");
+      args.push("%" + query.query.trim().slice(0, 100).replace(/[\\%_]/g, "\\$&") + "%");
+    }
+    const filter = where.length ? " WHERE " + where.join(" AND ") : "";
+    const total = (this.store.db.prepare(base + " SELECT COUNT(*) AS n FROM assets" + filter)
+      .get(...args) as { n: number }).n;
+    const rows = this.store.db.prepare(base + " SELECT id, bot_id FROM assets" + filter +
+      " ORDER BY modified_at DESC, id DESC LIMIT ? OFFSET ?")
+      .all(...args, limit, offset) as Array<{ id: string; bot_id: string }>;
+    const items = rows.map(row => this.getAsset(row.id, row.bot_id))
+      .filter((x): x is Asset => !!x);
+    return { items, total, hasMore: offset + rows.length < total };
+  }
+
+  moveAssetToFolder(id: string, folderId: string | null, botId?: string): Asset {
+    const item = this.getAsset(id, botId);
+    if (!item) throw new Error("Library: asset unavailable");
+    if (folderId !== null && !this.folder(folderId)) throw new Error("Folder not found");
+    if (item.storage === "file") return this.getAsset(this.moveToFolder(id, folderId).id, botId)!;
+    return this.updateAsset(id, item.botId, { folderId }, item.revision!);
+  }
+
+  setAssetFavorite(id: string, favorite: boolean, botId?: string): Asset {
+    const item = this.getAsset(id, botId);
+    if (!item) throw new Error("Library: asset unavailable");
+    if (item.storage === "file") return this.getAsset(this.setFavorite(id, favorite)!.id, botId)!;
+    return this.updateAsset(id, item.botId, { favorite }, item.revision!);
   }
 
   setFavorite(id: string, favorite: boolean): LibraryItem | undefined {
