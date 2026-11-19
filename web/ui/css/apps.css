@@ -910,3 +910,71 @@
     .apps[data-screen="apps"] .apps-krea-content .skill-pill { transition: none; }
   }
 }
+
+
+/* New skill dropdown: same 32px trigger and compact 12px glass menu as the
+   supplied reference. Scoped here so all other Dotg menus stay unchanged. */
+@layer app {
+  .apps-krea-skill-create-wrap { display: flex; min-width: 0; }
+  .apps[data-screen="apps"] .btn.primary.apps-krea-new-skill { gap: 6px; white-space: nowrap; }
+  .apps[data-screen="apps"] .apps-krea-new-skill > .ic { flex: none; }
+  .apps[data-screen="apps"] .apps-krea-new-skill[aria-expanded="true"] {
+    background: var(--primary-hover);
+  }
+  .pop.menu-pop.apps-krea-new-skill-menu {
+    --pop-r: 12px;
+    --pop-pad: 6px;
+    --item-px: 8px;
+    box-sizing: border-box;
+    min-width: 180px;
+    border: .5px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-solid);
+    box-shadow: var(--shadow-menu);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+    animation: apps-krea-new-skill-in 150ms ease-out both;
+  }
+  @supports (background: color-mix(in srgb, white 90%, transparent)) {
+    .pop.menu-pop.apps-krea-new-skill-menu {
+      background: color-mix(in srgb, var(--surface-solid) 90%, transparent);
+    }
+  }
+  .pop.menu-pop.apps-krea-new-skill-menu li:not(.group):not(.sep) {
+    min-height: 28px;
+    box-sizing: border-box;
+    padding: 4px 8px;
+    gap: 8px;
+    border-radius: 4px;
+    color: var(--fg);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    cursor: pointer;
+  }
+  .pop.menu-pop.apps-krea-new-skill-menu li + li { margin-top: 2px; }
+  .pop.menu-pop.apps-krea-new-skill-menu li .v { line-height: 20px; white-space: nowrap; }
+  .pop.menu-pop.apps-krea-new-skill-menu li .lead {
+    width: 16px; height: 16px;
+    border: 0; border-radius: 0;
+    background: none; color: var(--muted);
+    margin: 0;
+  }
+  .pop.menu-pop.apps-krea-new-skill-menu li .lead .ic { width: 16px; height: 16px; }
+  .pop.menu-pop.apps-krea-new-skill-menu li.sel,
+  .pop.menu-pop.apps-krea-new-skill-menu li:hover { background: var(--sel); }
+  .pop.menu-pop.apps-krea-new-skill-menu li.sel .lead,
+  .pop.menu-pop.apps-krea-new-skill-menu li:hover .lead { color: var(--fg); background: none; }
+  .pop.menu-pop.apps-krea-new-skill-menu li .check { display: none; }
+  @keyframes apps-krea-new-skill-in {
+    from { opacity: 0; transform: translateY(-5px) scale(.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @media (max-width: 560px) {
+    .apps-krea-skill-create-wrap { width: 100%; }
+    .apps[data-screen="apps"] .btn.primary.apps-krea-new-skill { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pop.menu-pop.apps-krea-new-skill-menu { animation: none; }
+  }
+}
