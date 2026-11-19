@@ -53,7 +53,11 @@ describe("standalone glass tabs", () => {
     expect(css).toContain("-webkit-backdrop-filter: blur(20px) saturate(150%);");
     expect(css).toContain("backdrop-filter: blur(20px) saturate(150%);");
     expect(css).toContain(".standalone-tabs__active {");
-    expect(css).toContain("--st-active-surface: color-mix(in srgb, white 28%, transparent);");
+    expect(css).toContain("--st-active-surface: white;");
+    expect(css).toContain("--st-active-text: black;");
+    expect(css).toContain("color: var(--st-active-text);");
+    expect(css).toContain('[role="tab"][aria-selected="true"]:hover:not(:disabled)');
+    expect(css).toContain('hover:not([aria-selected="true"]):not(:disabled)');
     expect(css).toContain("background: var(--st-active-surface);");
     expect(css).toContain("backdrop-filter: blur(12px);");
     expect(css).toContain("transition: transform var(--st-tab-time)");
