@@ -14,6 +14,7 @@
     --st-tab-time: 200ms;
     --st-tab-easing: ease-out;
     --st-tab-downscale: .97;
+    --st-active-lift: 12px; /* selected pill rises above the rail, still overlapping it */
     --st-track-padding: 4px;
     --st-track-radius: 22px;
     --st-track-surface: color-mix(in srgb, black 66%, transparent);
@@ -26,6 +27,7 @@
 
     position: relative;
     isolation: isolate;
+    overflow: visible;
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
@@ -52,6 +54,7 @@
     top: 0;
     left: 0;
     pointer-events: none;
+    translate: 0 calc(-1 * var(--st-active-lift));
     border-radius: var(--st-tab-curve);
     background: var(--st-active-surface);
     box-shadow: inset 0 0 0 1px var(--st-active-stroke), /* 描边：selected glass pill perimeter */
@@ -88,7 +91,8 @@
     color: var(--st-tab-color);
     cursor: pointer;
     transition: color var(--st-tab-time) var(--st-tab-easing),
-                scale var(--st-tab-time) var(--st-tab-easing);
+                scale var(--st-tab-time) var(--st-tab-easing),
+                translate var(--st-tab-time) var(--st-tab-easing);
   }
   /* Visible selected state even before the measured moving pill is ready. */
   .standalone-tabs[data-active-ready="false"] > [role="tab"][aria-selected="true"] {
@@ -100,6 +104,7 @@
   }
   .standalone-tabs > [role="tab"][aria-selected="true"] {
     color: var(--st-active-text);
+    translate: 0 calc(-1 * var(--st-active-lift));
   }
   .standalone-tabs > [role="tab"][aria-selected="true"]:hover:not(:disabled) {
     color: var(--st-active-text-hover);
