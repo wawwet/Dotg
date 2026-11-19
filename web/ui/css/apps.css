@@ -172,6 +172,13 @@
     --btn-px: 12px;
     --btn-r: 10px;
     --btn-fs: 14px;
+    --btn-bg: #ffffff;
+    --btn-bg-hover: #f5f5f5;
+    --btn-bg-press: #ebebeb;
+    --btn-fg: #171717;
+    --btn-fg-hover: #171717;
+    border: 1px solid color-mix(in srgb, var(--fg) 11%, transparent);
+    border-radius: 10px;
     flex: none;
     gap: 6px;
     padding-left: 12px;
