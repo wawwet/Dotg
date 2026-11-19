@@ -1,7 +1,8 @@
 // 「应用与技能」页的「技能」标签（screens/apps.js 里切换）：分类胶囊 → 按分类分节的两列列表 → 第三方声明；
 // 点一行开右侧半屏的详情，悬停头像或作者标签出作者浮层。文案在 ui/locales/<语言>/skills.js，清单见 lib/skill-library.js。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Button, Icon, Popover, Sheet, Spinner, Tabs } from "./ui.js";
+import { html, Button, Icon, Popover, Sheet, Spinner } from "./ui.js";
+import { StandaloneTabs } from "./standalone-tabs.js";
 import { toast } from "../lib/store.js";
 import { t, useLang } from "../lib/i18n.js";
 import {
@@ -296,7 +297,7 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
     <div class="skill-category-controls">
       ${authorObj && html`<span class="skill-author-chip">${t("skills.authorFilter", { name: authorName(authorObj) })}
         <button type="button" class="icon-btn xs" aria-label=${t("skills.clearAuthor")} title=${t("skills.clearAuthor")} onClick=${() => onAuthor("")}><${Icon} name="close" size="xs" /></button></span>`}
-      <${Tabs} class="skill-category-tabs" label=${t("skills.categoryLabel")}
+      <${StandaloneTabs} blend=${true} label=${t("skills.categoryLabel")}
         panelId="skill-category-results" value=${category} onChange=${onCategory}
         items=${[{ value: "all", label: t("skills.allCategories") }, ...lib.categories.map((value) => ({ value, label: categoryName(value) }))]} />
     </div>
