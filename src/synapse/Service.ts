@@ -79,6 +79,19 @@ export class SynapseService {
   /** Removing a graph never cancels or deletes Dotg tasks. */
   remove(id: string): void { this.load(id); this.store.deleteKV(key(id)); }
 
+  /**
+   * Called by Dotg's existing TaskService onChange hook. Once the user has
+   * explicitly started a flow, completing a prerequisite unlocks its children.
+   * This adds NO timer or parallel scheduler and never launches an untouched flow.
+   */
+  onTaskChanged(taskId: string): void {
+    if (!taskId || this.tasks.get(taskId)?.stage.key !== "ready") return;
+    for (const [entry, raw] of this.store.listKV(prefix)) {
+      const graph = JSON.parse(raw) as WorkflowGraph;
+      if (graph.nodes.some(n => n.taskId === taskId)) this.advance(graph.id);
+    }
+  }
+
   private state(n: WorkflowNode): { status: NodeState; latest?: string; task?: NodeView["task"] } {
     if (!n.taskId) return { status: "waiting" };
     const task = this.tasks.get(n.taskId);
