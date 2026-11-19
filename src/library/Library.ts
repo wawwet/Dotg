@@ -84,6 +84,11 @@ export class Library {
     const id = "a:" + createHash("sha256").update(botId).update("\0").update(relative).digest("hex").slice(0, 40);
     const name = path.basename(relative);
     const kind = kindOf(name);
+    const prior = this.store.db.prepare("SELECT * FROM library_files WHERE id = ?").get(id) as Row | undefined;
+    if (prior && prior.bytes === file.size && prior.modified_at === file.modifiedAt &&
+        prior.name === name && prior.kind === kind &&
+        this.store.graph.unit(prior.unit_id, { actorId: "bot:" + botId, scopes: ["bot:" + botId] }))
+      return itemOf(prior);
     return this.store.transaction(() => {
       const unitId = this.synapse.registerFile(botId, relative);
       this.store.db.prepare(

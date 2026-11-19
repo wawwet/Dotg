@@ -8,6 +8,7 @@ import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Library, kindOf } from "../src/library/Library.js";
+import { LibraryTools } from "../src/tools/library/index.js";
 
 const done: Array<() => void> = [];
 afterEach(() => { for (const f of done.splice(0)) f(); });
@@ -107,6 +108,31 @@ describe("canonical Dotg Library", () => {
     expect(saved?.favorite).toBe(true);
     expect(restarted.library.list().items).toHaveLength(1);
     restarted.store.close();
+  });
+
+  it("paginates favorite items without returning other categories", () => {
+    const { file, library } = setup();
+    file("one", "media/a.png");
+    file("one", "media/b.mp4");
+    file("one", "media/c.png");
+    const a = library.list({ kind: "image" });
+    expect(a.items).toHaveLength(2);
+    library.setFavorite(a.items[0].id, true);
+    expect(library.list({ favorite: true }).items.map(x => x.id)).toEqual([a.items[0].id]);
+    expect(library.list({ botId: "two", favorite: true }).items).toHaveLength(0);
+  });
+
+  it("does not reveal another bot's files through agent Library tools", () => {
+    const { file, library } = setup();
+    file("one", "media/one.png");
+    file("two", "media/two.mp4");
+    const tools = new LibraryTools(library);
+    const one = tools.search("one");
+    expect(one).toHaveLength(1);
+    expect(one[0].path).toBe("workspace:media/one.png");
+    expect(tools.asset("two", one[0].id)).toBeUndefined();
+    expect(tools.search("two").map(x => x.name)).toEqual(["two.mp4"]);
+    expect(() => tools.search("one", { limit: 500 })).toThrow("limit");
   });
 
   it("can register a previously uploaded Unicode filename with an opaque reference", () => {
