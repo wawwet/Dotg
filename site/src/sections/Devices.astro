@@ -23,7 +23,7 @@ const t = dict(lang);
 const d = t.home.devices;
 const it = d.items;
 const th = d.thread;
-const blue = t.home.bots.looks.blue;
+const blue = t.home.bots.looks["soft-mochi"];
 const chats = CHANNELS[lang];
 // 入口行的小字只列已经能用的渠道；标着 soon 的（还没上线）只在接入指南里出现
 const chatNames = chats.filter((c) => !c.soon).map((c) => c.title).join(" · ");
@@ -31,7 +31,7 @@ const chatNames = chats.filter((c) => !c.soon).map((c) => c.title).join(" · ");
 const liveChat = chats.find((c) => !c.soon) ?? chats[0];
 // 合成图里 App 窗口的数据：侧栏三行（时间是示意）、搜索与输入框的占位（借用 Hero 舞台的文案）、输入框里的模型
 const st = t.home.hero.stage;
-const rows = [{ k: "blue", when: "17:02" }, { k: "orange", when: "16:40" }, { k: "green", when: "09:15" }] as const;
+const rows = [{ k: "soft-mochi", when: "17:02" }, { k: "soft-bloom", when: "16:40" }, { k: "soft-pudding", when: "09:15" }] as const;
 const MODEL = "claude-sonnet-5-5";
 // 接入指南的标签：Docker、浏览器、各聊天渠道
 type Guide = { id: string; kind: "docker" | "browser" | "chat"; icon: "server" | "browser" | ChannelIcon; title: string; soon?: string };
@@ -76,10 +76,10 @@ for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) {
             <span class="rs__url"><Icon name="lock" size={10} /><span>127.0.0.1<span class="rs__port">:3600</span></span></span>
           </div>
           <div class="rs__page">
-            <span class="rs__rail">{(["blue", "orange", "green"] as const).map((k, i) => <span class:list={["rs__dot", { "is-on": i === 0 }]}><BotFace char={k} size={20} /></span>)}</span>
+            <span class="rs__rail">{(["soft-mochi", "soft-bloom", "soft-pudding"] as const).map((k, i) => <span class:list={["rs__dot", { "is-on": i === 0 }]}><BotFace char={k} size={20} /></span>)}</span>
             <div class="rs__thread">
               <p class="rs__msg rs__msg--me">{th.user}</p>
-              <div class="rs__reply"><BotFace char="blue" size={22} /><p class="rs__msg">{th.bot}</p></div>
+              <div class="rs__reply"><BotFace char="soft-mochi" size={22} /><p class="rs__msg">{th.bot}</p></div>
               <p class="rs__memo"><Icon name="layers" size={11} />{th.memoLabel} · {th.memo}</p>
             </div>
           </div>
@@ -99,10 +99,10 @@ for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) {
               ))}
             </div>
             <div class="rs__main">
-              <div class="rs__head"><BotFace char="blue" size={22} /><b>{blue.name}</b><span class="rs__grow"></span><span class="rs__ib"><Icon name="layers" size={13} /></span></div>
+              <div class="rs__head"><BotFace char="soft-mochi" size={22} /><b>{blue.name}</b><span class="rs__grow"></span><span class="rs__ib"><Icon name="layers" size={13} /></span></div>
               <div class="rs__thread">
                 <p class="rs__msg rs__msg--me">{th.user}</p>
-                <div class="rs__reply"><BotFace char="blue" size={26} /><p class="rs__msg">{th.bot}</p></div>
+                <div class="rs__reply"><BotFace char="soft-mochi" size={26} /><p class="rs__msg">{th.bot}</p></div>
                 <p class="rs__memo"><Icon name="layers" size={11} />{th.memoLabel} · {th.memo}</p>
               </div>
               <div class="rs__composer">
@@ -116,7 +116,7 @@ for (let y = 0; y < 29; y++) for (let x = 0; x < 29; x++) {
         <!-- 手机（右前）：聊天软件里的同一段对话 -->
         <div class="rs rs--phone">
           <div class="rs__status"><b>9:41</b><span class="rs__sig"><i></i><i></i><i></i><i></i></span><span class="rs__bat"><i></i></span></div>
-          <div class="rs__phone-head"><Icon name="chevron" size={14} class="rs__back" /><BotFace char="blue" size={26} /><span><b>{blue.name}</b><small>{liveChat?.title}</small></span></div>
+          <div class="rs__phone-head"><Icon name="chevron" size={14} class="rs__back" /><BotFace char="soft-mochi" size={26} /><span><b>{blue.name}</b><small>{liveChat?.title}</small></span></div>
           <div class="rs__thread">
             <span class="rs__day">{t.home.bots.phoneDay}</span>
             <p class="rs__msg rs__msg--me">{th.user}</p>
