@@ -70,6 +70,7 @@ export function libraryRoutes(ctx: WebContext): Route {
         limit: nonnegative(url.searchParams.get("limit"), 48),
         offset: nonnegative(url.searchParams.get("offset"), 0),
         favorite: url.searchParams.get("favorite") === "1",
+        ...(url.searchParams.has("folder") ? { folderId: url.searchParams.get("folder") || null } : {}),
       }));
     }
     // Stream directly into the existing bot workspace; no duplicate Library blob store.
@@ -105,10 +106,52 @@ export function libraryRoutes(ctx: WebContext): Route {
       if (!item) throw new HttpError(500, "File saved but could not be indexed");
       return send(res, 201, { item });
     }
+    // Real virtual folders live in Library's same SQLite Store; source files remain untouched.
+    if (seg[1] === "folders") {
+      if (seg.length === 2 && method === "GET") {
+        const query = url.searchParams.get("q") ?? "";
+        if (query.length > 100) throw new HttpError(400, "Search too long");
+        return send(res, 200, { folders: app.library.folders({
+          name: query, favorites: url.searchParams.get("favorite") === "1",
+        }) });
+      }
+      if (seg.length === 2 && method === "POST") {
+        const body = await readJson(req);
+        if (typeof body.name !== "string") throw new HttpError(400, "Folder name required");
+        try { return send(res, 201, { folder: app.library.createFolder(body.name) }); }
+        catch (e) { throw new HttpError(/exists/.test((e as Error).message) ? 409 : 400, (e as Error).message); }
+      }
+      const folderId = seg[2] ?? "";
+      if (seg.length === 3 && method === "PATCH") {
+        const body = await readJson(req);
+        if (typeof body.name !== "string") throw new HttpError(400, "Folder name required");
+        try { return send(res, 200, { folder: app.library.renameFolder(folderId, body.name) }); }
+        catch (e) { throw new HttpError(/exists/.test((e as Error).message) ? 409 : 400, (e as Error).message); }
+      }
+      if (seg.length === 3 && method === "DELETE") {
+        if (!app.library.folder(folderId)) throw new HttpError(404, "Folder not found");
+        app.library.deleteFolder(folderId);
+        return send(res, 200, { ok: true });
+      }
+      if (seg.length === 4 && seg[3] === "favorite" && method === "PUT") {
+        if (!app.library.folder(folderId)) throw new HttpError(404, "Folder not found");
+        const body = await readJson(req);
+        if (typeof body.favorite !== "boolean") throw new HttpError(400, "Expected boolean favorite");
+        return send(res, 200, { folder: app.library.favoriteFolder(folderId, body.favorite) });
+      }
+      return false;
+    }
     const id = decodeURIComponent(seg[1] ?? "");
     if (!/^a:[0-9a-f]{40}$/.test(id)) throw new HttpError(404, "File not found");
     const item = app.library.get(id);
     if (!item) throw new HttpError(404, "File not found");
+    if (seg.length === 3 && seg[2] === "folder" && method === "PUT") {
+      const body = await readJson(req);
+      if (body.folderId !== null && typeof body.folderId !== "string") throw new HttpError(400, "Invalid folder ID");
+      if (body.folderId !== null && !app.library.folder(body.folderId))
+        throw new HttpError(404, "Folder not found");
+      return send(res, 200, { item: app.library.moveToFolder(id, body.folderId) });
+    }
     if (seg.length === 3 && seg[2] === "favorite" && method === "PUT") {
       const body = await readJson(req);
       if (typeof body.favorite !== "boolean") throw new HttpError(400, "Expected boolean favorite");
