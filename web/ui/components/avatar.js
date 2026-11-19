@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { html } from "./ui.js";
 import { ms, reducedMotion } from "../design/motion.js";
+import { t } from "../lib/i18n.js";
 import { SOFT_SHAPES, SOFT_CHARS, SOFT_KEYS } from "./bot-shapes.js";
 export { SOFT_KEYS };
 export const BOT_CHARS = Object.fromEntries(Object.entries(SOFT_CHARS).map(([key, c]) => [key, { ...c }]));
