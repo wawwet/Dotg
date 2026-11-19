@@ -124,18 +124,37 @@ export class DotgSynapse {
     return id;
   }
 
+  /** Only owner-confirmed facts become graph edges. A selected label alone never creates one. */
+  private relate(botId: string, from: string, to: string, relation: string): void {
+    const id = "l:" + createHash("sha256").update(from).update("\0").update(relation)
+      .update("\0").update(to).digest("hex").slice(0, 40);
+    const actor = synapseActor(botId);
+    if (!this.synapse.meta.graph.link(id, actor)) this.synapse.link(id, from, to, relation, actor);
+  }
+
+  private botUnit(botId: string): string {
+    const bot = this.store.getBot(botId);
+    if (!bot) throw new Error("Synapse: unavailable bot");
+    return this.ensure(botId, { owner: "agents", entityId: botId, kind: "bot" },
+      token.test(bot.name) ? bot.name : botId);
+  }
+
   trackSavedFile(botId: string, relativePath: string): void {
     if (!/^media\/[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(relativePath)) throw new Error("Synapse: invalid saved media location");
     const encoded = botId + ":" + relativePath.replace("/", ":");
     const file = this.file(encoded);
     if (!file) throw new Error("Synapse: saved file not accessible");
     const ref: ResourceRef = { owner: "files", entityId: encoded, kind: file.kind };
-    this.ensure(botId, ref, path.basename(relativePath));
+    const fileUnit = this.ensure(botId, ref, path.basename(relativePath));
+    this.relate(botId, this.botUnit(botId), fileUnit, "created");
   }
 
   trackTask(taskId: string): void {
     const task = this.store.getTask(taskId);
-    if (task) this.ensure(task.botId, { owner: "tasks", entityId: task.id, kind: "task" }, task.id);
+    if (task) {
+      const unit = this.ensure(task.botId, { owner: "tasks", entityId: task.id, kind: "task" }, task.id);
+      this.relate(task.botId, this.botUnit(task.botId), unit, "has-task");
+    }
   }
 
   /** Bounded discovery of real resources for the existing chat reference picker. */
@@ -144,18 +163,17 @@ export class DotgSynapse {
     if (!bot) return [];
     const actor = synapseActor(botId);
     const items: ReferenceOption[] = [];
-    const add = (ref: ResourceRef, label: string) => {
-      if (items.length >= 100) return;
-      const unitId = this.ensure(botId, ref, label);
-      items.push({ unitId, label: "@" + label, owner: ref.owner, kind: ref.kind });
-    };
-    add({ owner: "agents", entityId: bot.id, kind: "bot" }, token.test(bot.name) ? bot.name : bot.id);
+    const actorUnit = this.botUnit(bot.id);
+    items.push({ unitId: actorUnit, label: "@" + (token.test(bot.name) ? bot.name : bot.id), owner: "agents", kind: "bot" });
     const skills = new Set([
       ...(bot.app?.skills ?? []),
       ...this.userSkills.list(botId).filter(s => s.enabled).map(s => s.name),
     ]);
-    for (const name of [...skills].sort().slice(0, 40)) if (token.test(name))
-      add({ owner: "skills", entityId: botId + ":" + name, kind: "skill" }, name);
+    for (const name of [...skills].sort().slice(0, 40)) if (token.test(name)) {
+      const unit = this.ensure(botId, { owner: "skills", entityId: botId + ":" + name, kind: "skill" }, name);
+      this.relate(botId, actorUnit, unit, "has-skill");
+      items.push({ unitId: unit, label: "@" + name, owner: "skills", kind: "skill" });
+    }
     for (const dir of MEDIA_DIRS) {
       let names: string[] = [];
       try { names = fs.readdirSync(path.join(this.workspace(botId), dir)).filter(n => fileName.test(n)).sort().reverse().slice(0, 30); }
@@ -163,11 +181,19 @@ export class DotgSynapse {
       for (const name of names) {
         const id = botId + ":" + dir + ":" + name;
         const file = this.file(id);
-        if (file && token.test(id)) add({ owner: "files", entityId: id, kind: file.kind }, name);
+        if (file && token.test(id)) {
+          const unit = this.ensure(botId, { owner: "files", entityId: id, kind: file.kind }, name);
+          this.relate(botId, actorUnit, unit, "has-file");
+          items.push({ unitId: unit, label: "@" + name, owner: "files", kind: file.kind });
+        }
       }
     }
     const taskRows = this.store.db.prepare("SELECT id FROM tasks WHERE bot_id = ? ORDER BY created_at DESC LIMIT 16").all(botId) as Array<{ id: string }>;
-    for (const { id } of taskRows) add({ owner: "tasks", entityId: id, kind: "task" }, id);
+    for (const { id } of taskRows) {
+      const unit = this.ensure(botId, { owner: "tasks", entityId: id, kind: "task" }, id);
+      this.relate(botId, actorUnit, unit, "has-task");
+      items.push({ unitId: unit, label: "@" + id, owner: "tasks", kind: "task" });
+    }
     const normalized = query.toLowerCase().replace(/^@/, "");
     return Object.freeze(items.filter(x => !normalized || x.label.toLowerCase().includes(normalized)).slice(0, 60));
   }
