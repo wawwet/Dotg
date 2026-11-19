@@ -144,7 +144,7 @@ export function SynapsePage({ bots = [] }) {
              style=${{ ...field, maxWidth: 270 }} />
           <button style=${button} onClick=${addNode} disabled=${busy}>+ Step</button>
           <button style=${button} onClick=${save} disabled=${busy || !dirty}>Save graph</button>
-          <button style=${{ ...button, background: "rgba(230,230,230,.85)", color: "#111" }} onClick=${advance} disabled=${busy}>Start ready steps</button>
+          <button style=${{ ...button, background: "rgba(230,230,230,.85)", color: "#111" }} onClick=${advance} disabled=${busy}>Start / continue</button>
           <button style=${button} onClick=${() => { if (dirty && !window.confirm("Discard unsaved changes?")) return; void reload(flow.id).catch(e => setError(e.message)); }} disabled=${busy}>Refresh states</button>
           <button style=${{ ...button, color: "#ff9494" }} onClick=${remove} disabled=${busy}>Delete graph</button>
           <span style=${label}>Revision ${flow.revision}${dirty ? " · Unsaved" : ""}</span>
