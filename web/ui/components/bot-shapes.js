@@ -1,4 +1,4 @@
-/** Organic SVG bot family. Paths are in a shared 0–100 coordinate system.
+/** Organic SVG bot family. Paths normally use 0–100 coordinates; viewBox preserves ibrim's exact original proportions.
  * Rendering/animation stays in BotAvatar; this file only describes appearances.
  * The soft-* IDs are stable saved avatar keys, independent of bot abilities.
  */
