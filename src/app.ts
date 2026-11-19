@@ -1272,7 +1272,7 @@ export class App {
       feishuAppId: process.env.FEISHU_APP_ID ?? "",
       feishuAppSecret: process.env.FEISHU_APP_SECRET ?? "",
       weixinEnabled: true,
-      settings: normalizeSettings({ avatar: "blue" }),
+      settings: normalizeSettings({ avatar: "soft-mochi" }),
     });
     log.info(`created default bot ${bot.id}`, { feishuAppId: bot.feishuAppId || "(未配置)" });
   }
