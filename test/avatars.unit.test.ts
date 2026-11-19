@@ -12,11 +12,11 @@ const avatarSource = read("web/ui/components/avatar.js");
 const style = read("web/ui/design/components/avatar.css");
 
 describe("Dotg SVG avatars", () => {
-  it("offers only 24 smooth SVG bodies, including 4 exclusive catalog identities", () => {
-    expect(SOFT_KEYS).toHaveLength(24);
+  it("offers 25 SVG characters, including 4 exclusive catalog identities", () => {
+    expect(SOFT_KEYS).toHaveLength(25);
     expect(new Set(SOFT_KEYS).size).toBe(24);
     expect(Object.keys(SOFT_CHARS)).toEqual(SOFT_KEYS);
-    expect([...PICKABLE_AVATARS]).toHaveLength(20);
+    expect([...PICKABLE_AVATARS]).toHaveLength(21);
     expect(Object.keys(CATALOG_AVATARS)).toHaveLength(4);
     expect([...BOT_AVATARS].sort()).toEqual([...SOFT_KEYS].sort());
     expect(PICKABLE_AVATARS).not.toContain("blue");
@@ -27,10 +27,27 @@ describe("Dotg SVG avatars", () => {
       expect(c.color).toMatch(/^#[0-9a-f]{6}$/i);
       expect(c.name.length).toBeGreaterThan(0);
       expect(c.about.length).toBeGreaterThan(0);
-      expect(SOFT_CHARS[key].eyes).toEqual([[39,c.eyeY],[61,c.eyeY]]);
+      expect(SOFT_CHARS[key].eyes).toEqual(c.eyes ?? [[39,c.eyeY],[61,c.eyeY]]);
       expect(normalizeSettings({avatar:key}).avatar).toBe(key);
     }
   });
+  it("keeps ibrim's source SVG silhouette, transparent body and custom eye geometry", () => {
+    const ghost = SOFT_SHAPES["soft-ibrim"];
+    expect(PICKABLE_AVATARS).toContain("soft-ibrim");
+    expect(ghost.name).toBe("ibrim");
+    expect(ghost.color).toBe("#FFFFFF");
+    expect(ghost.eyeColor).toBe("#050505");
+    expect(ghost.viewBox).toBe("24 17 106 119");
+    expect(ghost.eyes).toEqual([[54.11765,37.89916],[68.99160,37.89916]]);
+    expect(ghost.eyeRadius).toBe(4.12);
+    expect(ghost.eyeStretch).toBe(1.63);
+    expect(ghost.path).toMatch(/^M93\.50,27\.20 C91\.27,26\.40/);
+    expect(SOFT_CHARS["soft-ibrim"].eyes).toEqual(ghost.eyes);
+    expect(avatarSource).toContain('viewBox=${shape.viewBox || "0 0 100 100"}');
+    expect(avatarSource).toContain('"--bf-eye": shape.eyeColor || "#231a2e"');
+    expect(avatarSource).toContain('shape.eyeStretch || 1.55');
+  });
+
   it("migrates saved sprite keys without exposing them as options", () => {
     expect(Object.keys(LEGACY_AVATARS)).toHaveLength(22);
     for (const [oldKey,newKey] of Object.entries(LEGACY_AVATARS)) {
