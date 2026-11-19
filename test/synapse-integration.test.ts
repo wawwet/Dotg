@@ -109,6 +109,21 @@ describe("Dotg Synapse integration over canonical Meta Store", () => {
     expect(updated.map(r => r.relation)).toEqual(["created", "has-file"]);
   });
 
+  it("resolves manually typed @ aliases deterministically, rejecting unknown or ambiguous names", () => {
+    const { dotg, workspace, event } = fixture();
+    const manual = dotg.prepare(event(undefined, "Use @ibrim with @sample-video.mp4"));
+    expect(manual.references.map(x => x.kind)).toEqual(["bot", "video"]);
+    expect(() => dotg.prepare(event(undefined, "Use @unknown-resource"))).toThrow("unavailable");
+    const inbox = path.join(workspace("ibrim"), "inbox");
+    fs.mkdirSync(inbox, { recursive: true });
+    fs.writeFileSync(path.join(inbox, "sample-video.mp4"), "independent-media");
+    expect(() => dotg.prepare(event(undefined, "Use @sample-video.mp4"))).toThrow("ambiguous");
+    // Explicit picker Unit identity remains unambiguous.
+    const selected = dotg.options("ibrim").find(x => x.location === "media/sample-video.mp4")!;
+    expect(dotg.prepare(event([{ unitId: selected.unitId, label: selected.label }],
+      "Use @sample-video.mp4")).references[0].location).toBe("workspace:media/sample-video.mp4");
+  });
+
   it("does not invent projects or skills that are not installed", () => {
     const { dotg, event } = fixture();
     const items = dotg.options("ibrim");
