@@ -149,8 +149,7 @@ const tryLine = (s) => t("skills.tryLine", { text: skillText(s, "try") });
  * Each list row shows the skill's colorful artwork; author interactions remain in the actions and detail.
  * Dotg author labels, marks, try line, GitHub and Copy remain accessible from the ··· popover.
  */
-function SkillRow({ s, lib, onOpen, hover, onActions, actionsOpen }) {
-  const a = lib.authors[s.author];
+function SkillRow({ s, onOpen, onActions, actionsOpen }) {
   const stop = (fn) => (e) => {
     e.stopPropagation();
     fn(e);
@@ -291,7 +290,7 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
   const authorObj = author ? lib.authors[author] : null;
   const current = detail && lib.skills.find((s) => s.id === detail.id);
   const open = (s) => { setActions(null); setDetail({ id: s.id, manual: false }); };
-  const row = (s) => html`<${SkillRow} key=${s.id} s=${s} lib=${lib} onOpen=${open} hover=${hover} actionsOpen=${actions?.id === s.id}
+  const row = (s) => html`<${SkillRow} key=${s.id} s=${s} onOpen=${open} actionsOpen=${actions?.id === s.id}
     onActions=${(skill, anchor) => (closePop(), setActions((prev) => prev?.id === skill.id ? null : { id: skill.id, anchor }))} />`;
 
   return html`<div class="skill-panel" data-lang=${lang}>
