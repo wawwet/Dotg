@@ -722,6 +722,9 @@
     align-self: flex-start;
   }
   .apps[data-screen="apps"] .apps-krea-content .skill-category-tabs {
+    /* Reference uses white text over dark artwork. Skills is a page surface:
+       use its actual foreground in light mode, white in dark mode. */
+    --reference-tab-text: var(--fg);
     width: 100%;
     min-width: 0;
   }
