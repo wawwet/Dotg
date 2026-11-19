@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 import { BOT_AVATARS, CATALOG_AVATARS, PICKABLE_AVATARS, normalizeSettings } from "../src/agent/settings.js";
 // @ts-expect-error Browser i18n is an unbundled JS module.
 import * as ui from "../web/ui/lib/i18n.js";
+// @ts-expect-error Browser SVG data module has no TypeScript declaration.
+import { SOFT_KEYS, SOFT_SHAPES, SOFT_CHARS } from "../web/ui/components/bot-shapes.js";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 const src = read("web/ui/components/avatar.js");
@@ -30,15 +32,39 @@ const numsOf = (s: string, re: RegExp) => {
 const tiers = numsOf(src, /export const SPRITE_TIERS = \[([\d, ]+)\];/);
 
 describe("头像角色", () => {
-  it("基础 6 个，专家 12 个，目录专属 4 个，服务端认的和界面一样", () => {
+  it("原有 22 个角色加 24 个 SVG 角色，前后端一致", () => {
     expect(base).toEqual(["blue", "yellow", "green", "red", "purple", "orange"]);
     expect(experts).toHaveLength(12);
     expect(catalog).toHaveLength(4);
-    expect([...PICKABLE_AVATARS]).toEqual([...base, ...experts]);
-    expect([...BOT_AVATARS]).toEqual([...base, ...experts, ...catalog]);
-    for (const k of [...experts, ...catalog]) expect(normalizeSettings({ avatar: k }).avatar).toBe(k);
+    expect([...PICKABLE_AVATARS]).toEqual([...base, ...experts, ...SOFT_KEYS]);
+    expect([...BOT_AVATARS]).toEqual([...base, ...experts, ...SOFT_KEYS, ...catalog]);
+    for (const k of [...experts, ...catalog, ...SOFT_KEYS]) expect(normalizeSettings({ avatar: k }).avatar).toBe(k);
     const owners = Object.fromEntries([...block("CATALOG_CHARS").matchAll(/^ {2}(\w+): \{\n {4}owner: "([\w-]+)",$/gm)].map((m) => [m[1], m[2]]));
     expect(owners).toEqual(CATALOG_AVATARS);
+  });
+
+  it("24 SVG shapes share live expressions, gaze, states and the existing avatar picker", () => {
+    expect(SOFT_KEYS).toHaveLength(24);
+    expect(new Set(SOFT_KEYS).size).toBe(24);
+    expect(Object.keys(SOFT_CHARS)).toEqual(SOFT_KEYS);
+    for (const key of SOFT_KEYS) {
+      const shape = SOFT_SHAPES[key];
+      const face = SOFT_CHARS[key];
+      expect(key).toMatch(/^soft-[a-z]+$/);
+      expect(shape.path).toMatch(/^M[0-9]/);
+      expect(shape.path).toContain("C");
+      expect(shape.color).toMatch(/^#[0-9A-Fa-f]{6}$/);
+      expect(shape.name).toBeTruthy();
+      expect(shape.about).toBeTruthy();
+      expect(face.eyes).toEqual([[39, shape.eyeY], [61, shape.eyeY]]);
+    }
+    expect(src).toContain('Object.assign(BOT_CHARS, EXPERT_CHARS, CATALOG_CHARS, SOFT_CHARS)');
+    expect(src).toContain('SOFT_KEYS.map(opt)');
+    expect(src).toContain('class="bf-figure"');
+    expect(src).toContain('class="bf-lid" transform=');
+    expect(src).toContain('const eyes = (shot && SHOT_EYES[shot]) || STATE_EYES[st] || "open"');
+    expect(src).toContain('watchPointer()');
+    expect(read("web/ui/design/components/avatar.css")).toContain(".bot-face.svg-character .bf-figure");
   });
 
   it("专属形象只给它的主人用，目录里没有两个 Bot 撞头像", () => {
