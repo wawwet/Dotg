@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { html } from "./ui.js";
 import { ms, reducedMotion } from "../design/motion.js";
 import { t } from "../lib/i18n.js";
+import { SOFT_SHAPES, SOFT_CHARS, SOFT_KEYS } from "./bot-shapes.js";
+export { SOFT_KEYS };
 
 /**
  * 角色。eyes：两眼中心；r：眼睛半径；earL / earR / top：耳朵与头顶配件的转轴；tip：配件的中心（特效从这里发出）；
@@ -102,7 +104,7 @@ export const CATALOG_CHARS = {
   },
 };
 export const CATALOG_KEYS = Object.keys(CATALOG_CHARS);
-Object.assign(BOT_CHARS, EXPERT_CHARS, CATALOG_CHARS);
+Object.assign(BOT_CHARS, EXPERT_CHARS, CATALOG_CHARS, SOFT_CHARS);
 export const CHAR_KEYS = Object.keys(BOT_CHARS);
 export const MAIN_CHAR = "blue";
 /** 目录 Bot 的专属形象（不是目录 Bot、或者目录里没给它专属形象时为空） */
@@ -122,9 +124,11 @@ export function spriteUrl(key, px) {
 }
 
 /** 角色的名字、介绍和领域（按当前语言）；基础角色没有领域，专属形象的领域就是它主人做的事 */
-export const charText = (key) => ({ name: t(`avatar.chars.${key}.name`), about: t(`avatar.chars.${key}.about`), field: EXPERT_CHARS[key] || CATALOG_CHARS[key] ? t(`avatar.chars.${key}.field`) : "" });
+export const charText = (key) => SOFT_SHAPES[key]
+  ? { name: SOFT_SHAPES[key].name, about: SOFT_SHAPES[key].about, field: "" }
+  : ({ name: t(`avatar.chars.${key}.name`), about: t(`avatar.chars.${key}.about`), field: EXPERT_CHARS[key] || CATALOG_CHARS[key] ? t(`avatar.chars.${key}.field`) : "" });
 for (const k of CHAR_KEYS)
-  for (const f of ["name", "about"]) Object.defineProperty(BOT_CHARS[k], f, { get: () => t(`avatar.chars.${k}.${f}`), enumerable: true });
+  for (const f of ["name", "about"]) Object.defineProperty(BOT_CHARS[k], f, { get: () => SOFT_SHAPES[k] ? SOFT_SHAPES[k][f] : t(`avatar.chars.${k}.${f}`), enumerable: true });
 
 function hash(s) {
   let h = 2166136261;
@@ -235,6 +239,7 @@ function Fx({ char, state, shot }) {
 export function BotAvatar({ bot, id, name, char, size = 34, state = "idle", working = false, cue, greet = false, lively = false, pokeable = false, neutral = false }) {
   const key = BOT_CHARS[char] ? char : neutral ? MAIN_CHAR : charOf(bot || (id || name ? { id, name } : null));
   const c = BOT_CHARS[key];
+  const shape = SOFT_SHAPES[key];
   const st = working && state === "idle" ? "working" : state;
   const [shot, setShot] = useState(greet ? "hello" : "");
   const [n, setN] = useState(0);
@@ -277,15 +282,16 @@ export function BotAvatar({ bot, id, name, char, size = 34, state = "idle", work
   const p = (pt) => `${pt[0]}% ${pt[1]}%`;
   const style = {
     "--s": size + "px",
-    "--bf-sprite": `url("${spriteUrl(key, size * (window.devicePixelRatio || 1))}")`,
-    "--o-el": p(c.earL),
-    "--o-er": p(c.earR),
-    "--o-top": p(c.top),
-    "--tip-x": c.tip[0] + "%",
-    "--tip-y": c.tip[1] + "%",
+    ...(shape
+      ? { "--bf-eye": "#231a2e", "--bf-glow": shape.color }
+      : {
+          "--bf-sprite": `url("${spriteUrl(key, size * (window.devicePixelRatio || 1))}")`,
+          "--o-el": p(c.earL), "--o-er": p(c.earR), "--o-top": p(c.top),
+          "--tip-x": c.tip[0] + "%", "--tip-y": c.tip[1] + "%",
+        }),
     "--bf-seed": ((hash(String((bot && bot.id) || id || key)) % 1000) / 1000).toFixed(3),
   };
-  const cls = `bot-face${lively ? " lively" : ""}${pokeable ? " pokeable" : ""}${neutral ? " neutral" : ""}${size < FX_MIN ? " sm" : ""}`;
+  const cls = `bot-face${lively ? " lively" : ""}${pokeable ? " pokeable" : ""}${neutral ? " neutral" : ""}${shape ? " svg-character" : ""}${size < FX_MIN ? " sm" : ""}`;
   const part = (k) => html`<i class=${`bf-part bf-${k}`}><i class="bf-pin"><b class="bf-img"></b><b class="bf-glow"></b></i></i>`;
   return html`<div class=${cls} style=${style} data-char=${key} data-state=${st} data-shot=${shot || undefined} data-eyes=${eyes}
       aria-hidden="true" onClick=${pokeable ? poke : undefined}>
@@ -294,13 +300,15 @@ export function BotAvatar({ bot, id, name, char, size = 34, state = "idle", work
     <div class="bf-body">
       <div class="bf-shot" key=${n}>
         <div class="bf-look">
-          ${part("ear-l")}${part("ear-r")}${part("top")}
-          <i class="bf-part bf-head"><b class="bf-img"></b><b class="bf-glow"></b></i>
+          ${shape ? html`<svg class="bf-figure" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d=${shape.path} fill=${shape.color} />
+          </svg>` : html`${part("ear-l")}${part("ear-r")}${part("top")}
+            <i class="bf-part bf-head"><b class="bf-img"></b><b class="bf-glow"></b></i>`}
           ${c.lens && c.lens.slice(0, 2).map((l) => html`<i class="bf-lens" style=${{ left: l[0] + "%", top: l[1] + "%", "--lens": c.lens[2] * 2 + "%" }}></i>`)}
           ${c.eyes.map((e) => html`<i class="bf-blush" style=${{ left: (e[0] + (e[0] < 50 ? -5.6 : 5.6)).toFixed(2) + "%", top: (e[1] + 6.2).toFixed(2) + "%" }}></i>`)}
           <svg class="bf-eyes" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
             <g class="bf-gaze"><g class="bf-glance">
-              ${c.eyes.map((e, i) => html`<g transform=${`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}><g class="bf-lid">${eyeShapes(c.r)}</g></g>`)}
+              ${c.eyes.map((e, i) => html`<g transform=${`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}><g class="bf-lid" transform=${shape ? "scale(1 1.55)" : undefined}>${eyeShapes(c.r)}</g></g>`)}
             </g></g>
           </svg>
           ${size >= FX_MIN && key === "blue" && BUSY.has(st) && html`<span class="fx fx-rings"><i></i><i></i><i></i></span>`}
@@ -333,6 +341,8 @@ export function AvatarPicker({ value, fallback, own = "", onChange, size = 44, l
     <div class="avatar-group">${BASE_KEYS.map(opt)}</div>
     <div class="t-label">${t("avatar.groups.expert")}</div>
     <div class="avatar-group">${EXPERT_KEYS.map(opt)}</div>
+    <div class="t-label">Soft SVG</div>
+    <div class="avatar-group">${SOFT_KEYS.map(opt)}</div>
   </div>`;
 }
 
