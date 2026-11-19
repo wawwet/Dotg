@@ -1,7 +1,7 @@
 // A functional Library page. The presentation is intentionally replaceable when a design is supplied.
 import { h } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Icon, Spinner } from "../components/ui.js";
+import { Button, Icon, Menu, Spinner } from "../components/ui.js";
 import { api } from "../lib/api.js";
 import { frontendOnly } from "../lib/runtime.js";
 import { fmtSize } from "../lib/format.js";
@@ -55,8 +55,13 @@ export function LibraryScreen({ bots = [] }) {
   const [folders, setFolders] = useState([]);
   const [currentFolder, setCurrentFolder] = useState(null);
   const [selectedFolders, setSelectedFolders] = useState([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   const input = useRef(null);
+  const searchInput = useRef(null);
+  const searchShell = useRef(null);
+  const addButton = useRef(null);
   const names = Object.fromEntries(bots.map(b => [b.id, b.name]));
   const targetBot = (uploadBot && bots.some(b => b.id === uploadBot) ? uploadBot :
     bot && bots.some(b => b.id === bot) ? bot : bots[0]?.id) || "";
@@ -185,7 +190,67 @@ export function LibraryScreen({ bots = [] }) {
     prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
 
   const shown = items;
+  const openSearch = () => {
+    setSearchOpen(true);
+    requestAnimationFrame(() => searchInput.current?.focus());
+  };
+  const closeSearch = () => {
+    setSearchOpen(false);
+    if (search) { setSearch(""); setOffset(0); }
+  };
   return h("section", { class: "library-page", "aria-label": "File library" },
+    h("div", { class: "lib-shell-header shell-header-row" },
+      h("nav", { "data-slot": "breadcrumb", class: "lib-shell-breadcrumb", "aria-label": "breadcrumb" },
+        h("ol", { "data-slot": "breadcrumb-list", class: "lib-shell-breadcrumb-list" },
+          h("li", { "data-slot": "breadcrumb-item", class: "lib-shell-breadcrumb-item" },
+            currentFolder
+              ? h("button", { type: "button", class: "lib-shell-breadcrumb-link", onClick: root }, "Files")
+              : h("span", { "data-slot": "breadcrumb-page", role: "link",
+                  "aria-disabled": "true", "aria-current": "page",
+                  class: "lib-shell-breadcrumb-page" }, "Files")),
+          currentFolder
+            ? [
+              h("li", { class: "lib-shell-breadcrumb-separator", "aria-hidden": "true" }, "/"),
+              h("li", { "data-slot": "breadcrumb-item", class: "lib-shell-breadcrumb-item" },
+                h("span", { "data-slot": "breadcrumb-page", class: "lib-shell-breadcrumb-page",
+                  role: "link", "aria-disabled": "true", "aria-current": "page" }, currentFolder.name)),
+            ]
+            : null)),
+      h("div", { ref: searchShell,
+        class: "lib-shell-search" + (searchOpen ? " is-open" : ""),
+        role: "search",
+        onFocusOut: e => {
+          if (searchOpen && !e.currentTarget.contains(e.relatedTarget) && !search.trim())
+            setSearchOpen(false);
+        },
+      },
+        h(Icon, { name: "search", size: "md", class: "lib-shell-search-icon" }),
+        h("input", { ref: searchInput, type: "search",
+          "data-slot": "input", class: "lib-shell-search-input",
+          placeholder: "Search in Agent context", "aria-label": "Search assets",
+          value: search, tabIndex: searchOpen ? 0 : -1,
+          onInput: e => filter(setSearch, e.currentTarget.value),
+          onKeyDown: e => { if (e.key === "Escape") { e.preventDefault(); closeSearch(); } },
+        }),
+        !searchOpen && h("button", { type: "button", "data-slot": "button",
+          class: "lib-shell-search-trigger", "aria-label": "Search assets",
+          "aria-expanded": false, onClick: openSearch })),
+      h(Button, { ref: addButton, variant: "primary", icon: "plus",
+        class: "lib-shell-add", "data-slot": "dropdown-menu-trigger",
+        "aria-haspopup": "menu", "aria-expanded": addOpen,
+        "data-state": addOpen ? "open" : "closed",
+        onClick: () => setAddOpen(value => !value) }, "Add"),
+      h("input", { type: "file", ref: input, multiple: true, hidden: true, onChange: upload }),
+      addOpen && h(Menu, { anchor: addButton.current,
+        label: "Add", width: 208, align: "right",
+        onClose: () => setAddOpen(false),
+        items: [
+          { label: "New folder", disabled: frontendOnly,
+            onSelect: createFolder },
+          { label: "Upload files", disabled: frontendOnly || !targetBot || uploading,
+            onSelect: () => input.current?.click() },
+        ] }),
+    ),
     h(LibraryFilterBar, {
       favorites, onFavorites: () => { setFavorites(v => !v); setOffset(0); },
       bot, onBot: value => filter(setBot, value), bots,
@@ -202,11 +267,6 @@ export function LibraryScreen({ bots = [] }) {
         }
       },
     },
-      currentFolder ? h("div", { class: "lib-breadcrumb" },
-        h("button", { type: "button", onClick: root }, "All files"),
-        h("span", { "aria-hidden": "true" }, "/"),
-        h("span", { class: "lib-breadcrumb-current" }, currentFolder.name)
-      ) : null,
       !currentFolder && !kind ? h(FolderGrid, {
         folders, selected: selectedFolders, onSelect: selectFolder,
         onOpen: openFolder, onRename: renameFolder, onDelete: deleteFolder,
