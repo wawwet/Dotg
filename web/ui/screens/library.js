@@ -17,7 +17,7 @@ const addMenuIcon = (...paths) => h("svg", {
   d, stroke: "currentColor", "stroke-width": 1.5,
   "stroke-linecap": "round", ...(joins ? { "stroke-linejoin": "round" } : {}),
 })));
-const ADD_MENU_ICONS = {
+const addMenuIcons = () => ({
   files: addMenuIcon(
     ["M2.99994 17C2.99994 17.93 2.99994 18.395 3.10216 18.7765C3.37956 19.8117 4.18821 20.6204 5.22348 20.8978C5.60498 21 6.06997 21 6.99994 21L16.9999 21C17.9299 21 18.3949 21 18.7764 20.8978C19.8117 20.6204 20.6203 19.8117 20.8977 18.7765C20.9999 18.395 20.9999 17.93 20.9999 17"],
     ["M16.5 7.49993C16.5 7.49993 13.1858 2.99997 12 2.99996C10.8141 2.99995 7.50002 7.49996 7.50002 7.49996M12 3.99996V16"]
@@ -34,7 +34,7 @@ const ADD_MENU_ICONS = {
     ["M4 12.0005L4 14.5446C4 17.7896 4 19.4122 4.88607 20.5111C5.06508 20.7331 5.26731 20.9354 5.48933 21.1144C6.58831 22.0005 8.21082 22.0005 11.4558 22.0005C12.1614 22.0005 12.5141 22.0005 12.8372 21.8865C12.9044 21.8627 12.9702 21.8355 13.0345 21.8047C13.3436 21.6569 13.593 21.4075 14.0919 20.9086L18.8284 16.172C19.4065 15.594 19.6955 15.3049 19.8478 14.9374C20 14.5699 20 14.1611 20 13.3436V10.0005C20 6.22922 20 4.34361 18.8284 3.17203C17.7693 2.11287 16.1265 2.01125 13.0345 2.0015M13 21.5005V21.0005C13 18.172 13 16.7578 13.8787 15.8791C14.7574 15.0005 16.1716 15.0005 19 15.0005H19.5"],
     ["M12 5.99954H4M8 1.99954V9.99954"]
   ),
-};
+});
 
 function displayName(name) { return name.replace(/^[0-9a-f]{8}-[0-9a-f-]{27}-/, ""); }
 function Preview({ item, botName, onClose, onFavorite }) {
@@ -262,6 +262,8 @@ export function LibraryScreen({ bots = [] }) {
     prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
 
   const shown = items;
+  // Fresh VNodes for each render; the shared Menu can reopen without stale icon nodes.
+  const menuIcons = addMenuIcons();
   const openSearch = () => {
     setSearchOpen(true);
     requestAnimationFrame(() => searchInput.current?.focus());
@@ -332,16 +334,16 @@ export function LibraryScreen({ bots = [] }) {
         selectFirst: false,
         onClose: () => setAddOpen(false),
         items: [
-          { label: "Upload files", icon: ADD_MENU_ICONS.files,
+          { label: "Upload files", icon: menuIcons.files,
             disabled: frontendOnly || !targetBot || uploading,
             onSelect: () => input.current?.click() },
-          { label: "Upload folder", icon: ADD_MENU_ICONS.folder,
+          { label: "Upload folder", icon: menuIcons.folder,
             disabled: frontendOnly || !targetBot || uploading,
             onSelect: () => folderInput.current?.click() },
           { sep: true },
-          { label: "New folder", icon: ADD_MENU_ICONS.newFolder,
+          { label: "New folder", icon: menuIcons.newFolder,
             disabled: frontendOnly, onSelect: createFolder },
-          { label: "New text file", icon: ADD_MENU_ICONS.text,
+          { label: "New text file", icon: menuIcons.text,
             disabled: frontendOnly || !targetBot, onSelect: createTextFile },
         ],
       }),
