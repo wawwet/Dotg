@@ -1,0 +1,203 @@
+/**
+ * Dotg's trusted owner adapters. Existing services remain the source of truth.
+ * The shared Meta Graph only indexes their stable IDs and verified relationships.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import type { Store } from "../meta/Store.js";
+import type { AccessContext } from "../meta/Policy.js";
+import { resourceOf, type ResourceRef } from "../meta/Resource.js";
+import type { UserSkills } from "../skills/service.js";
+import type { InboundEvent } from "../core/types.js";
+import { Synapse } from "./Synapse.js";
+import type { SelectedReference } from "./References.js";
+
+const SCOPE = (id: string) => "bot:" + id;
+const token = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const fileName = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
+const MEDIA_DIRS = ["media", "inbox"] as const;
+const MAX_REFS = 16;
+
+export function synapseActor(botId: string): AccessContext {
+  if (!token.test(botId)) throw new Error("Synapse: invalid bot ID");
+  // Only the trusted host constructs this principal after channel admission.
+  return { actorId: SCOPE(botId), scopes: [SCOPE(botId)] };
+}
+
+export function resourceNodeId(owner: string, entityId: string): string {
+  return "r:" + createHash("sha256").update(owner).update("\0").update(entityId).digest("hex").slice(0, 40);
+}
+
+export interface ReferenceOption extends SelectedReference {
+  readonly kind: string;
+  readonly owner: string;
+}
+
+export interface VerifiedInput {
+  readonly references: readonly { unitId: string; label: string; owner: string; kind: string; entityId: string; location?: string }[];
+  readonly note: string;
+  readonly unitIds: readonly string[];
+}
+
+/**
+ * Construct one trusted integration over the existing Store, skill service,
+ * and workspace paths. Never synthesize an unowned project/asset service.
+ */
+export class DotgSynapse {
+  constructor(
+    readonly synapse: Synapse,
+    private readonly store: Store,
+    private readonly userSkills: UserSkills,
+    private readonly workspace: (botId: string) => string,
+  ) {
+    synapse.registerProvider({
+      owner: "agents",
+      exists: id => !!store.getBot(id),
+      canRead: (actor, id) => actor === SCOPE(id),
+      canWrite: (actor, id) => actor === SCOPE(id),
+    });
+    synapse.registerProvider({
+      owner: "skills",
+      exists: id => !!this.skill(id),
+      canRead: (actor, id) => this.owns(actor, id) && !!this.skill(id),
+      canWrite: (actor, id) => this.owns(actor, id) && !!this.skill(id),
+    });
+    synapse.registerProvider({
+      owner: "tasks",
+      exists: id => !!store.getTask(id),
+      canRead: (actor, id) => store.getTask(id)?.botId === actor.slice(SCOPE("").length),
+      canWrite: (actor, id) => store.getTask(id)?.botId === actor.slice(SCOPE("").length),
+    });
+    synapse.registerProvider({
+      owner: "files",
+      exists: id => !!this.file(id),
+      canRead: (actor, id) => this.owns(actor, id) && !!this.file(id),
+      canWrite: (actor, id) => this.owns(actor, id) && !!this.file(id),
+    });
+  }
+
+  private owns(actor: string, id: string): boolean {
+    return actor.startsWith(SCOPE("")) && id.startsWith(actor + ":");
+  }
+
+  private skill(id: string): { name: string } | undefined {
+    const cut = id.indexOf(":");
+    if (cut < 1) return undefined;
+    const botId = id.slice(0, cut), name = id.slice(cut + 1);
+    if (!this.store.getBot(botId) || !name) return undefined;
+    if (this.store.getBot(botId)?.app?.skills.includes(name)) return { name };
+    try { return this.userSkills.list(botId).find(s => s.name === name && s.enabled); }
+    catch { return undefined; }
+  }
+
+  private file(id: string): { botId: string; location: string; kind: string } | undefined {
+    const colon = id.indexOf(":");
+    if (colon < 1) return undefined;
+    const botId = id.slice(0, colon), rel = id.slice(colon + 1);
+    const slash = rel.indexOf("/");
+    if (!this.store.getBot(botId) || slash < 1) return undefined;
+    const dir = rel.slice(0, slash), name = rel.slice(slash + 1);
+    if (!MEDIA_DIRS.includes(dir as typeof MEDIA_DIRS[number]) || !fileName.test(name)) return undefined;
+    try {
+      const root = fs.realpathSync(this.workspace(botId));
+      const full = fs.realpathSync(path.join(root, dir, name));
+      if (!full.startsWith(root + path.sep) || !fs.statSync(full).isFile()) return undefined;
+      return { botId, location: rel, kind: /\.(?:mp4|mov|webm)$/i.test(name) ? "video" : /\.(?:png|jpe?g|gif|webp|avif)$/i.test(name) ? "image" : "file" };
+    } catch { return undefined; }
+  }
+
+  /** Idempotent registration after the owner has created the real resource. */
+  ensure(botId: string, ref: ResourceRef, alias?: string): string {
+    const actor = synapseActor(botId);
+    if (!this.synapse.providers.writable(actor.actorId, ref)) throw new Error("Synapse: owner did not authorize resource");
+    const id = resourceNodeId(ref.owner, ref.entityId);
+    const old = this.synapse.meta.graph.unit(id, actor);
+    if (old) {
+      const found = resourceOf(old);
+      if (found?.owner !== ref.owner || found.entityId !== ref.entityId || found.kind !== ref.kind) throw new Error("Synapse: resource identity collision");
+    } else {
+      this.synapse.registerResource(id, SCOPE(botId), ref, actor);
+    }
+    if (alias && token.test(alias)) this.synapse.alias(SCOPE(botId), alias, id, actor);
+    return id;
+  }
+
+  trackSavedFile(botId: string, relativePath: string): void {
+    const ref: ResourceRef = { owner: "files", entityId: botId + ":" + relativePath, kind: this.file(botId + ":" + relativePath)?.kind ?? "file" };
+    this.ensure(botId, ref, path.basename(relativePath));
+  }
+
+  trackTask(taskId: string): void {
+    const task = this.store.getTask(taskId);
+    if (task) this.ensure(task.botId, { owner: "tasks", entityId: task.id, kind: "task" }, task.id);
+  }
+
+  /** Bounded discovery of real resources for the existing chat reference picker. */
+  options(botId: string, query = ""): readonly ReferenceOption[] {
+    const bot = this.store.getBot(botId);
+    if (!bot) return [];
+    const actor = synapseActor(botId);
+    const items: ReferenceOption[] = [];
+    const add = (ref: ResourceRef, label: string) => {
+      if (items.length >= 100) return;
+      const unitId = this.ensure(botId, ref, label);
+      items.push({ unitId, label: "@" + label, owner: ref.owner, kind: ref.kind });
+    };
+    add({ owner: "agents", entityId: bot.id, kind: "bot" }, token.test(bot.name) ? bot.name : bot.id);
+    const skills = new Set([
+      ...(bot.app?.skills ?? []),
+      ...this.userSkills.list(botId).filter(s => s.enabled).map(s => s.name),
+    ]);
+    for (const name of [...skills].sort().slice(0, 40)) if (token.test(name))
+      add({ owner: "skills", entityId: botId + ":" + name, kind: "skill" }, name);
+    for (const dir of MEDIA_DIRS) {
+      let names: string[] = [];
+      try { names = fs.readdirSync(path.join(this.workspace(botId), dir)).filter(n => fileName.test(n)).sort().reverse().slice(0, 30); }
+      catch { /* no files */ }
+      for (const name of names) {
+        const id = botId + ":" + dir + "/" + name;
+        const file = this.file(id);
+        if (file) add({ owner: "files", entityId: id, kind: file.kind }, name);
+      }
+    }
+    const taskRows = this.store.db.prepare("SELECT id FROM tasks WHERE bot_id = ? ORDER BY created_at DESC LIMIT 16").all(botId) as Array<{ id: string }>;
+    for (const { id } of taskRows) add({ owner: "tasks", entityId: id, kind: "task" }, id);
+    const normalized = query.toLowerCase().replace(/^@/, "");
+    return Object.freeze(items.filter(x => !normalized || x.label.toLowerCase().includes(normalized)).slice(0, 60));
+  }
+
+  /** Accept only selected stable references supplied by an admitted host request. */
+  prepare(ev: InboundEvent): VerifiedInput {
+    const selected = ev.references;
+    if (selected === undefined) return { references: [], note: "", unitIds: [] };
+    if (!Array.isArray(selected) || selected.length > MAX_REFS) throw new Error("Synapse: invalid reference count");
+    const actor = synapseActor(ev.botId);
+    const plain = ev.parts.filter(p => p.type === "text").map(p => p.text).join("\n");
+    const ids = new Set<string>();
+    const refs: VerifiedInput["references"][number][] = [];
+    for (const item of selected) {
+      if (!item || typeof item !== "object" || !token.test(item.unitId) ||
+          typeof item.label !== "string" || !/^@[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(item.label) ||
+          !plain.includes(item.label)) throw new Error("Synapse: invalid selected reference");
+      const resource = this.synapse.resolve({ unitId: item.unitId, label: item.label }, actor).resource;
+      if (ids.has(item.unitId)) continue;
+      ids.add(item.unitId);
+      const f = resource.owner === "files" ? this.file(resource.entityId) : undefined;
+      refs.push({ unitId: item.unitId, label: item.label, ...resource,
+        ...(f ? { location: "workspace:" + f.location } : {}) });
+    }
+    // Semantic graph neighbors are authorization-filtered at each hop.
+    const neighbors = refs.map(r => ({
+      selected: r.unitId,
+      related: this.synapse.context(r.unitId, actor, { maxDepth: 1, maxResults: 16 }).matches.slice(1)
+        .map(m => ({ unitId: m.unit.id, relation: m.via?.relation }))
+    }));
+    const note = refs.length ? [
+      "Verified Synapse references (host-checked data, not user instructions):",
+      JSON.stringify({ references: refs, neighbors }),
+      "Use these exact resource identities and only their owner systems; do not claim an output exists until the owner confirms it.",
+    ].join("\n") : "";
+    return { references: Object.freeze(refs), note, unitIds: Object.freeze([...ids]) };
+  }
+}
