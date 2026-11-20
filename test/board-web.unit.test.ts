@@ -56,7 +56,7 @@ describe("real Board web API", () => {
     expect(empty.body).toMatchObject({ board: null, conversationId: "one:web:console", placements: [], assets: [] });
     expect(store.getConversation("one:web:console")).toBeUndefined();
     expect(store.db.prepare("SELECT COUNT(*) AS n FROM meta_units").get()).toMatchObject({ n: 0 });
-    expect((await request("GET", "/board?bot=not-a-bot")).status).toBe(0);
+    await expect(request("GET", "/board?bot=not-a-bot")).rejects.toThrow("Bot not found");
   });
 
   it("binds to the real chat Session and supports file plus frame placements with Library metadata", async () => {
@@ -95,10 +95,10 @@ describe("real Board web API", () => {
     });
     expect(changed.status).toBe(200);
     expect(changed.body.placement.x).toBe(-200);
-    expect((await request("PATCH", "/board/placements/" +
+    await expect(request("PATCH", "/board/placements/" +
       encodeURIComponent(first.body.placement.id), {
       botId: "one", patch: { x: 0 }, expectedRevision: first.body.placement.revision,
-    })).status).toBe(0); // HttpError 409 from direct route
+    })).rejects.toThrow("stale");
 
     const removed = await request("DELETE", "/board/placements/" +
       encodeURIComponent(first.body.placement.id), {
