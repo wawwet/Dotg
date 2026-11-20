@@ -79,6 +79,8 @@ describe("Meta-backed infinite board", () => {
     expect(a.resourceUnitId).toBe(source.unitId);
     expect(b.resourceUnitId).toBe(source.unitId);
     expect(board.list("one", conversation.id).map(item => item.id)).toEqual([b.id, a.id]);
+    expect(board.list("one", conversation.id, 1, 0).map(item => item.id)).toEqual([b.id]);
+    expect(board.list("one", conversation.id, 1, 1).map(item => item.id)).toEqual([a.id]);
     const changed = board.update("one", conversation.id, a.id, { x: -10, width: 900 }, a.revision);
     expect(changed).toMatchObject({ x: -10, width: 900, height: 450, zIndex: 3, revision: a.revision + 1 });
     expect(() => board.update("one", conversation.id, a.id, { x: 0 }, a.revision)).toThrow("stale");
@@ -87,6 +89,23 @@ describe("Meta-backed infinite board", () => {
     expect(board.list("one", conversation.id).map(item => item.id)).toEqual([a.id]);
     expect(library.get(source.id)?.unitId).toBe(source.unitId);
     expect(store.graph.unit(b.id, synapseActor("one"))).toBeUndefined();
+  });
+
+  it("keeps work scopes isolated across a real manual new-session boundary", () => {
+    const { board, library, conversation, store } = fixture();
+    const frame = library.createAsset("one", { name: "2D scene", kind: "frame",
+      properties: { renderer: "svg" } });
+    const initial = board.ensure("one", conversation.id);
+    const placement = board.add("one", conversation.id, frame.id, place);
+    store.setAgentSession(conversation.id, "one", "old-runtime");
+    store.archiveSegment(conversation.id, "old-runtime", "manual", "new conversation", 100);
+    store.clearAgentSession(conversation.id);
+    const next = board.ensure("one", conversation.id);
+    expect(next.id).not.toBe(initial.id);
+    expect(board.current("one", conversation.id)?.id).toBe(next.id);
+    expect(board.list("one", conversation.id)).toEqual([]);
+    // Old work remains durable without being silently copied into the new session.
+    expect(store.graph.unit(placement.id, synapseActor("one"))).toBeDefined();
   });
 
   it("accepts a 2D/3D frame via the identical Library asset and Synapse reference", () => {
