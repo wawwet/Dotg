@@ -76,9 +76,9 @@ function setup() {
 }
 
 describe("Frames capability contract over canonical Board/Library/Meta/Synapse", () => {
-  it("discovers only declared 2D tools without loading a renderer, then activates on demand", async () => {
+  it("auto-discovers compatible 2D tools with an empty asset capability list, then activates lazily", async () => {
     const { frames, place, metrics } = setup();
-    const { scope } = place("2d", ["draw.stroke"]);
+    const { scope } = place("2d", []);
     const initial = frames.describe(scope);
     expect(initial.contentKind).toBe("2d");
     expect(initial.tools).toMatchObject([{ id: "draw.brush", status: "available",
@@ -100,7 +100,7 @@ describe("Frames capability contract over canonical Board/Library/Meta/Synapse",
 
   it("makes runtime support and explicit authorization separate from the asset's declaration", async () => {
     const { frames, place, switches, metrics } = setup();
-    const { scope } = place("3d", ["3d.camera.orbit"]);
+    const { scope } = place("3d", []);
     switches.three = false;
     expect(frames.describe(scope).tools).toMatchObject([{ id: "scene.orbit", status: "unavailable" }]);
     expect(() => frames.resolve({ ...scope, capability: "3d.camera.orbit" })).toThrow("unavailable");
@@ -154,7 +154,7 @@ describe("Frames capability contract over canonical Board/Library/Meta/Synapse",
     await frames.release(scope);
   });
 
-  it("rejects ambiguous capability resolution, duplicate IDs and undeclared tools", () => {
+  it("rejects ambiguous capability resolution, duplicate IDs and tools absent from their owner", () => {
     const { frames, place, setTools } = setup();
     const { scope } = place("2d", ["draw.stroke"]);
     setTools([brush, { ...brush, id: "draw.pen" }]);
@@ -164,9 +164,24 @@ describe("Frames capability contract over canonical Board/Library/Meta/Synapse",
     setTools([brush, brush]);
     expect(() => frames.describe(scope)).toThrow("ambiguous tool ID");
     setTools([brush]);
-    const { scope: empty } = place("2d", []);
-    expect(frames.describe(empty).tools).toEqual([]);
-    expect(() => frames.resolve({ ...empty, capability: "draw.stroke" })).toThrow("unavailable");
+    const { scope: noManualList } = place("2d", []);
+    expect(frames.describe(noManualList).tools).toMatchObject([{ id: "draw.brush" }]);
+    setTools([]);
+    expect(frames.describe(noManualList).tools).toEqual([]);
+    expect(() => frames.resolve({ ...noManualList, capability: "draw.stroke" })).toThrow("unavailable");
+  });
+
+  it("does not treat old asset capability hints as a tool allowlist", () => {
+    const { frames, place } = setup();
+    const { scope } = place("2d", ["2d.preview"]);
+    // The asset has an unrelated hint; the tool owner controls discoverability.
+    expect(frames.describe(scope).tools).toMatchObject([
+      { id: "draw.brush", capabilities: ["draw.stroke"], status: "available" },
+    ]);
+    expect(frames.resolve({ ...scope, capability: "draw.stroke" }).tool.id)
+      .toBe("draw.brush");
+    expect(() => frames.resolve({ ...scope, capability: "3d.camera.orbit" }))
+      .toThrow("unavailable");
   });
 
   it("recovers file-backed assets by Unit without a shadow catalog or pagination", () => {
@@ -178,9 +193,15 @@ describe("Frames capability contract over canonical Board/Library/Meta/Synapse",
     const placement = board.add("one", "one:web:console", image.id,
       { x: 10, y: 20, width: 120, height: 100, zIndex: 0 });
     expect(library.assetForUnit("one", image.unitId)?.id).toBe(image.id);
-    expect(frames.describe({
-      botId: "one", conversationId: "one:web:console", placementId: placement.id,
-    })).toMatchObject({ contentKind: "image", assetUnitId: image.unitId, tools: [] });
+    const scope = { botId: "one", conversationId: "one:web:console", placementId: placement.id };
+    // A real Library file has no manually registered capabilities, yet the
+    // owner-advertised brush can still be discovered (no runtime is mounted).
+    expect(library.assetForUnit("one", image.unitId)?.capabilities).toEqual([]);
+    expect(frames.describe(scope)).toMatchObject({
+      contentKind: "image", assetUnitId: image.unitId,
+      tools: [{ id: "draw.brush", status: "available", capabilities: ["draw.stroke"] }],
+    });
+    expect(frames.resolve({ ...scope, capability: "draw.stroke" }).tool.id).toBe("draw.brush");
     expect(library.assetForUnit("two", image.unitId)).toBeUndefined();
   });
 });
