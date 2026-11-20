@@ -324,7 +324,7 @@ export function boardFormationOwner(board: Board): FormationOwner {
       throw new Error("Board: Formation target differs from owning board");
     const placement = board.get(botId, conversationId, placementId);
     if (!placement) throw new Error("Board: unavailable Formation placement");
-    const patch = input.patch as PlacementPatch;
+    const patch = input.patch as unknown as PlacementPatch;
     if (!Object.keys(patch).length ||
         Object.keys(patch).some(key =>
           !["x", "y", "width", "height", "zIndex"].includes(key)))
