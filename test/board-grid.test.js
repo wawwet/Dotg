@@ -12,7 +12,7 @@ describe("adaptive infinite board grid", () => {
       expect(screenStep).toBeLessThan(56 + 1e-8);
       expect(screenStep).toBeCloseTo(worldStep * zoom);
       expect(fineStep).toBeCloseTo(screenStep / 2);
-      expect(coarseOpacity + fineOpacity).toBeCloseTo(0.12);
+      expect(coarseOpacity + fineOpacity).toBeCloseTo(0.46);
     }
     // The old grid used 24 * zoom = 1.2 screen pixels at minimum zoom.
     expect(gridLevels(0.05).screenStep).toBeGreaterThanOrEqual(28);
@@ -43,12 +43,24 @@ describe("adaptive infinite board grid", () => {
     const out = gridStyle({ zoom: 0.05, offsetX: 175, offsetY: -32 });
     expect(one.backgroundPosition).toBe("175px -32px, 175px -32px");
     expect(out.backgroundPosition).toBe(one.backgroundPosition);
-    expect(one.backgroundImage).toContain("circle at .75px .75px");
+    expect(one.backgroundImage).toContain("circle at 1.5px 1.5px");
     expect(one.backgroundSize.split(", ")).toHaveLength(2);
     expect(out.backgroundSize.split(", ")).toHaveLength(2);
-    expect(one.backgroundImage).toContain("var(--board-grid-dot");
+    expect(one.backgroundImage).toContain("rgba(166, 166, 166,");
     expect(gridStyle({ zoom: 2, offsetX: 205, offsetY: -62 }).backgroundPosition)
       .toBe("205px -62px, 205px -62px");
+  });
+
+  it("renders perceptible dots at first load and after zooming out", () => {
+    for (const zoom of [0.05, 0.125, 0.5, 1, 4, 16]) {
+      const visual = gridStyle({ zoom, offsetX: 30, offsetY: 60 });
+      expect(visual.backgroundImage).toContain("rgba(166, 166, 166,");
+      expect(visual.backgroundImage).toContain("1.15px");
+      expect(visual.backgroundImage).not.toContain("color-mix");
+      expect(visual.backgroundSize).toContain("px");
+      const { coarseOpacity, fineOpacity } = gridLevels(zoom);
+      expect(Math.max(coarseOpacity, fineOpacity)).toBeGreaterThanOrEqual(0.23);
+    }
   });
 
   it("rejects nonsensical zoom/offset inputs without throwing for real viewport bounds", () => {
@@ -63,11 +75,13 @@ describe("adaptive infinite board grid", () => {
     const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
     const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
     expect(screen).toContain("showGrid ? gridStyle(view) : undefined");
+    expect(screen).toContain("const [showGrid, setShowGrid] = useState(true)");
     expect(screen).toContain('showGrid ? " has-grid" : ""');
     expect(screen).not.toContain("view.zoom * 24");
     expect(css).toContain(".board-stage.has-grid");
     expect(css).toContain("background-color: #111111");
-    expect(css).toContain("--board-grid-dot: #a0a0a0");
+    expect(css).toContain("rgba(166, 166, 166, .46)");
+    expect(css).toContain("background-size: 32px 32px");
     expect(css).not.toContain('[style*="background-size"]');
   });
 });
