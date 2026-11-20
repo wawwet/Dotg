@@ -65,8 +65,9 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize, botId, c
   );
 }
 
-export function BoardScreen({ bots = [], initialBotId = "" }) {
+export function BoardScreen({ bots = [], initialBotId = "", initialConversationId = "" }) {
   const botId = bots.find(b => b.id === initialBotId)?.id || bots[0]?.id || "";
+  const conversationQuery = initialConversationId ? "&conversation=" + encodeURIComponent(initialConversationId) : "";
   const [scope, setScope] = useState(null);
   const [placements, setPlacements] = useState([]);
   const [assets, setAssets] = useState([]);
@@ -147,7 +148,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     setLoading(true);
     const qs = encodeURIComponent(botId);
     Promise.all([
-      api("/board?bot=" + qs + "&limit=199"),
+      api("/board?bot=" + qs + conversationQuery + "&limit=199"),
       api("/library?bot=" + qs + "&limit=100"),
     ]).then(([board, library]) => {
       if (!valid) return;
@@ -162,11 +163,11 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     }).catch(e => { if (valid) setError(e.message); })
       .finally(() => { if (valid) setLoading(false); });
     return () => { valid = false; };
-  }, [botId]);
+  }, [botId, initialConversationId]);
 
   const refresh = async () => {
     if (!botId || frontendOnly) return;
-    const data = await api("/board?bot=" + encodeURIComponent(botId) + "&limit=199");
+    const data = await api("/board?bot=" + encodeURIComponent(botId) + conversationQuery + "&limit=199");
     scopeLive.current = data;
     setScope(data);
     changeItems(data.placements || []);
@@ -184,7 +185,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     setLoading(true);
     try {
       const data = await api("/board?bot=" + encodeURIComponent(botId) +
-        "&limit=199&offset=" + nextOffset);
+        conversationQuery + "&limit=199&offset=" + nextOffset);
       const seen = new Set(itemsLive.current.map(item => item.id));
       changeItems([...itemsLive.current, ...(data.placements || []).filter(item => !seen.has(item.id))]);
       const known = new Map(assets.map(item => [item.unitId, item]));
