@@ -184,7 +184,9 @@ export class DotgSynapse {
     const file = this.file(entityId);
     if (!file || file.location !== relativePath) throw new Error("Synapse: missing or unsafe file");
     const name = match ? match[2] : path.basename(relativePath);
-    const alias = token.test(name) ? name : "asset-" + entityId.slice(-12);
+    // Multiple projects have STATE.md/scene.html. Never give them a shared ambiguous alias.
+    const alias = codraw ? "asset-" + entityId.slice(-12) :
+      (token.test(name) ? name : "asset-" + entityId.slice(-12));
     const id = this.ensure(botId, { owner: "files", entityId, kind: file.kind }, alias);
     this.relate(botId, this.botUnit(botId), id, "has-file");
     return id;
