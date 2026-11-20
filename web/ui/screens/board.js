@@ -1,0 +1,659 @@
+// Browser presentation only. Real placements, revisions and asset permissions
+// are handled by src/workspace/board and the existing Library/Meta/Synapse.
+import { h } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { Icon } from "../components/ui.js";
+import { api } from "../lib/api.js";
+import { libraryFileUrl } from "../lib/library.js";
+import { beginPinch, movePinch, zoomBy, screenToWorld as boardScreenToWorld, worldToScreen } from "../lib/board-viewport.js";
+import { beginBoardGesture, advanceBoardGesture, cancelBoardGesture, marqueeSelect, select } from "../lib/board-interaction.js";
+import { gridStyle, gridLevels } from "../lib/board-grid.js";
+import { frontendOnly } from "../lib/runtime.js";
+
+const number = (value) => Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
+const screenToWorld = (view, x, y) => boardScreenToWorld(view, { x, y });
+
+function assetKind(item) {
+  if (!item) return "Asset";
+  if (item.kind === "frame") {
+    const renderer = item.properties?.renderer;
+    return typeof renderer === "string" ? renderer + " frame" : "Frame";
+  }
+  return item.kind || "Asset";
+}
+
+function AssetContent({ asset }) {
+  if (!asset) return h("div", { class: "board-content-placeholder" },
+    h(Icon, { name: "file", size: "xl" }), h("span", null, "Asset unavailable"));
+  if (asset.storage === "file" && asset.kind === "image")
+    return h("img", { class: "board-real-image", src: libraryFileUrl(asset.id),
+      alt: asset.name, draggable: false, loading: "lazy" });
+  if (asset.storage === "file" && asset.kind === "video")
+    return h("video", { class: "board-real-video", src: libraryFileUrl(asset.id),
+      controls: true, playsInline: true, preload: "metadata" });
+  if (asset.storage === "file" && asset.kind === "audio")
+    return h("div", { class: "board-content-placeholder" },
+      h("audio", { src: libraryFileUrl(asset.id), controls: true, preload: "metadata" }));
+  return h("div", { class: "board-content-placeholder" },
+    h(Icon, { name: "file", size: "xl" }),
+    h("span", { class: "board-content-kind" }, assetKind(asset)),
+    h("small", null, asset.storage === "meta"
+      ? "Runtime preview requires a connected frame host" : "Stored in Library"));
+}
+
+function BoardNode({ item, asset, selected, onSelect, onDrag, onResize }) {
+  return h("div", {
+    key: item.id, class: "board-node" + (selected ? " is-selected" : ""),
+    "data-placement-id": item.id,
+    style: { left: item.x + "px", top: item.y + "px",
+      width: item.width + "px", height: item.height + "px", zIndex: item.zIndex },
+    onClick: (event) => { event.stopPropagation(); onSelect(item.id, event); },
+  },
+    h("div", { class: "board-node-header", onPointerDown: (event) => onDrag(event, item) },
+      h("span", { class: "board-node-symbol" }, h(Icon, { name: "file", size: "sm" })),
+      h("span", { class: "board-node-name", title: asset?.name || item.resourceUnitId },
+        asset?.name || "Unavailable asset"),
+      h("span", { class: "board-node-type" }, assetKind(asset))),
+    h("div", { class: "board-node-content" }, h(AssetContent, { asset })),
+    selected && h("button", {
+      type: "button", class: "board-resize-handle", title: "Resize frame",
+      "aria-label": "Resize frame", onPointerDown: (event) => onResize(event, item),
+    })
+  );
+}
+
+export function BoardScreen({ bots = [], initialBotId = "" }) {
+  const botId = bots.find(b => b.id === initialBotId)?.id || bots[0]?.id || "";
+  const [scope, setScope] = useState(null);
+  const [placements, setPlacements] = useState([]);
+  const [assets, setAssets] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [snapEnabled, setSnapEnabled] = useState(true);
+  const [marquee, setMarquee] = useState(null);
+  const [guides, setGuides] = useState([]);
+  const selection = selected[0] || "";
+  const setSelection = (id) => setSelected(id ? [id] : []);
+  const [showAssets, setShowAssets] = useState(true);
+  // Board grid is visible on first load; the Grid button still toggles it.
+  const [showGrid, setShowGrid] = useState(true);
+  const [assetQuery, setAssetQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState(0);
+  const [view, setView] = useState({ offsetX: 150, offsetY: 100, zoom: 1 });
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const stage = useRef(null);
+  const pointer = useRef(null);
+  const activeTouches = useRef(new Map());
+  const pinch = useRef(null);
+  const viewLive = useRef(view);
+  const itemsLive = useRef(placements);
+  const scopeLive = useRef(scope);
+  const busyLive = useRef(busy);
+  const renderFrame = useRef(0);
+  const queuedPointer = useRef(null);
+
+  const changeView = (next) => {
+    viewLive.current = next;
+    setView(next);
+  };
+  const changeItems = (next) => {
+    itemsLive.current = next;
+    setPlacements(next);
+  };
+
+  useEffect(() => { scopeLive.current = scope; }, [scope]);
+  useEffect(() => { busyLive.current = busy; }, [busy]);
+
+  useEffect(() => {
+    const node = stage.current;
+    if (!node) return;
+    const measure = () => {
+      const r = node.getBoundingClientRect();
+      setSize(old => old.width === r.width && old.height === r.height
+        ? old : { width: r.width, height: r.height });
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(node);
+    window.addEventListener("resize", measure);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", measure); };
+  }, []);
+
+  useEffect(() => {
+    changeItems([]);
+    pointer.current = null;
+    activeTouches.current.clear();
+    if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+    renderFrame.current = 0;
+    queuedPointer.current = null;
+    setMarquee(null);
+    setGuides([]);
+    pinch.current = null;
+    scopeLive.current = null;
+    setScope(null);
+    setAssets([]);
+    setHasMore(false);
+    setNextOffset(0);
+    setSelection("");
+    setError("");
+    if (frontendOnly || !botId) return;
+    let valid = true;
+    setLoading(true);
+    const qs = encodeURIComponent(botId);
+    Promise.all([
+      api("/board?bot=" + qs + "&limit=199"),
+      api("/library?bot=" + qs + "&limit=100"),
+    ]).then(([board, library]) => {
+      if (!valid) return;
+      scopeLive.current = board;
+      setScope(board);
+      changeItems(board.placements || []);
+      setHasMore(!!board.hasMore);
+      setNextOffset(199);
+      const known = new Map((library.items || []).map(asset => [asset.unitId, asset]));
+      for (const asset of board.assets || []) known.set(asset.unitId, asset);
+      setAssets([...known.values()]);
+    }).catch(e => { if (valid) setError(e.message); })
+      .finally(() => { if (valid) setLoading(false); });
+    return () => { valid = false; };
+  }, [botId]);
+
+  const refresh = async () => {
+    if (!botId || frontendOnly) return;
+    const data = await api("/board?bot=" + encodeURIComponent(botId) + "&limit=199");
+    scopeLive.current = data;
+    setScope(data);
+    changeItems(data.placements || []);
+    setHasMore(!!data.hasMore);
+    setNextOffset(199);
+    if (data.assets?.length) setAssets(old => {
+      const known = new Map(old.map(asset => [asset.unitId, asset]));
+      for (const asset of data.assets) known.set(asset.unitId, asset);
+      return [...known.values()];
+    });
+  };
+
+  const loadMore = async () => {
+    if (!botId || frontendOnly || loading || busy || !hasMore) return;
+    setLoading(true);
+    try {
+      const data = await api("/board?bot=" + encodeURIComponent(botId) +
+        "&limit=199&offset=" + nextOffset);
+      const seen = new Set(itemsLive.current.map(item => item.id));
+      changeItems([...itemsLive.current, ...(data.placements || []).filter(item => !seen.has(item.id))]);
+      const known = new Map(assets.map(item => [item.unitId, item]));
+      for (const asset of data.assets || []) known.set(asset.unitId, asset);
+      setAssets([...known.values()]);
+      setHasMore(!!data.hasMore);
+      setNextOffset(nextOffset + 199);
+      setError("");
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
+  };
+
+  const zoom = (factor, clientX, clientY) => {
+    const el = stage.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = clientX - rect.left, y = clientY - rect.top;
+    changeView(zoomBy(viewLive.current, factor, { x, y }));
+  };
+  const zoomButton = (factor) => {
+    const rect = stage.current?.getBoundingClientRect();
+    if (rect) zoom(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  };
+  const onWheel = (event) => {
+    event.preventDefault();
+    zoom(Math.exp(-event.deltaY * 0.001), event.clientX, event.clientY);
+  };
+
+  const stagePoint = (sample) => {
+    const bounds = stage.current?.getBoundingClientRect();
+    return { x: sample.clientX - (bounds?.left || 0),
+      y: sample.clientY - (bounds?.top || 0) };
+  };
+
+  const cancelPreview = (entry) => {
+    if (!entry) return;
+    const restored = cancelBoardGesture(entry.gesture);
+    if (entry.gesture.action.kind === "pan") changeView(restored.viewport);
+    if (restored.rects.length) {
+      const original = new Map(restored.rects.map(item => [item.id, item]));
+      changeItems(itemsLive.current.map(item => original.has(item.id)
+        ? { ...item, ...original.get(item.id) } : item));
+    }
+    setGuides([]);
+    setMarquee(null);
+  };
+
+  // The stage captures every touch pointer, including touches on Frame nodes.
+  // Two fingers take precedence; a pending or active one-pointer edit is canceled
+  // without committing any partial geometry to Meta.
+  const beginTrackedPinch = () => {
+    const entries = [...activeTouches.current.entries()].slice(0, 2);
+    if (entries.length < 2 || !stage.current) return;
+    pinch.current = { ids: entries.map(([id]) => id),
+      gesture: beginPinch(viewLive.current, entries[0][1], entries[1][1],
+        stage.current.getBoundingClientRect()) };
+  };
+  const onTouchDownCapture = (event) => {
+    if (event.pointerType !== "touch" ||
+        event.target.closest?.(".board-stage-controls")) return;
+    activeTouches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (activeTouches.current.size === 1) {
+      const id = event.target.closest?.("[data-placement-id]")?.getAttribute("data-placement-id");
+      if (id && !selected.includes(id)) setSelection(id);
+    }
+    try { stage.current?.setPointerCapture?.(event.pointerId); }
+    catch { /* capture is best effort */ }
+    if (activeTouches.current.size === 2) {
+      if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+      renderFrame.current = 0;
+      queuedPointer.current = null;
+      if (pointer.current?.gesture.action.kind === "pan") {
+        // Preserve the current one-finger pan when switching to two fingers.
+        setGuides([]);
+        setMarquee(null);
+      } else cancelPreview(pointer.current);
+      pointer.current = null;
+      beginTrackedPinch();
+    }
+  };
+  const finishTrackedTouch = (event, canceled = false) => {
+    if (event.pointerType !== "touch" || !activeTouches.current.has(event.pointerId))
+      return false;
+    if (!canceled) activeTouches.current.set(event.pointerId,
+      { x: event.clientX, y: event.clientY });
+    const wasPinching = !!pinch.current;
+    if (wasPinching && !canceled && stage.current) {
+      const [firstId, secondId] = pinch.current.ids;
+      const first = activeTouches.current.get(firstId);
+      const second = activeTouches.current.get(secondId);
+      if (first && second && (firstId === event.pointerId || secondId === event.pointerId))
+        changeView(movePinch(pinch.current.gesture, first, second,
+          stage.current.getBoundingClientRect()));
+    }
+    activeTouches.current.delete(event.pointerId);
+    if (stage.current?.hasPointerCapture?.(event.pointerId))
+      stage.current.releasePointerCapture(event.pointerId);
+    if (!wasPinching) return false;
+
+    pinch.current = null;
+    const remaining = [...activeTouches.current.entries()];
+    if (remaining.length >= 2) beginTrackedPinch();
+    else if (remaining.length === 1) {
+      // Rebase one-finger pan on the exact view reached by the pinch.
+      const [pointerId, position] = remaining[0];
+      pointer.current = { pointerId,
+        gesture: beginBoardGesture({ kind: "pan" },
+          stagePoint({ clientX: position.x, clientY: position.y }), viewLive.current) };
+    } else pointer.current = null;
+    return true;
+  };
+
+  const start = (event, kind, item) => {
+    if (pinch.current || busyLive.current ||
+        (event.pointerType === "touch" && activeTouches.current.size >= 2) ||
+        (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1)) return;
+    if ((event.shiftKey || event.ctrlKey || event.metaKey) && kind === "move") return; // modifier-click selects
+    event.stopPropagation();
+    event.preventDefault();
+    const action = kind === "move" || kind === "resize"
+      ? { kind, placementId: item.id, ...(kind === "resize" ? { handle: "se" } : {}) }
+      : { kind };
+    const ids = !item ? [] :
+      kind === "move" && selected.includes(item.id) ? selected : [item.id];
+    if (item && !selected.includes(item.id)) setSelected([item.id]);
+    const originals = kind === "move"
+      ? itemsLive.current.filter(placed => ids.includes(placed.id))
+      : item ? [item] : [];
+    pointer.current = {
+      pointerId: event.pointerId,
+      gesture: beginBoardGesture(action, stagePoint(event), viewLive.current,
+        originals, snapEnabled ? "both" : "off",
+        gridLevels(viewLive.current.zoom).worldStep),
+      additive: !!event.shiftKey,
+    };
+    try { stage.current?.setPointerCapture?.(event.pointerId); }
+    catch { /* mouse capture may be unavailable */ }
+  };
+  const onStageDown = (event) => {
+    if (pinch.current || (event.pointerType === "touch" && activeTouches.current.size >= 2)) return;
+    if (event.target.closest?.(".board-node, .board-stage-controls")) return;
+    if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
+    start(event, event.shiftKey ? "marquee" : "pan");
+  };
+
+  const preview = (entry, sample) => {
+    const result = advanceBoardGesture(entry.gesture, stagePoint(sample), itemsLive.current);
+    entry.gesture = result.gesture;
+    if (result.phase !== "active") return result;
+    if (result.viewport) changeView(result.viewport);
+    if (result.marquee) setMarquee(result.marquee);
+    if (result.rects.length) {
+      const updated = new Map(result.rects.map(item => [item.id, item]));
+      changeItems(itemsLive.current.map(item => updated.has(item.id)
+        ? { ...item, ...updated.get(item.id) } : item));
+    }
+    setGuides(result.guides);
+    return result;
+  };
+
+  const onPointerMove = (event) => {
+    if (event.pointerType === "touch" && activeTouches.current.has(event.pointerId)) {
+      activeTouches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch.current) {
+        const [firstId, secondId] = pinch.current.ids;
+        const first = activeTouches.current.get(firstId);
+        const second = activeTouches.current.get(secondId);
+        if (first && second && stage.current)
+          changeView(movePinch(pinch.current.gesture, first, second,
+            stage.current.getBoundingClientRect()));
+        return;
+      }
+    }
+    const entry = pointer.current;
+    if (!entry || entry.pointerId !== event.pointerId) return;
+    queuedPointer.current = { pointerId: event.pointerId,
+      clientX: event.clientX, clientY: event.clientY };
+    if (!renderFrame.current) renderFrame.current = requestAnimationFrame(() => {
+      renderFrame.current = 0;
+      const sample = queuedPointer.current;
+      queuedPointer.current = null;
+      if (sample && pointer.current?.pointerId === sample.pointerId)
+        preview(pointer.current, sample);
+    });
+  };
+
+  const onPointerUp = async (event) => {
+    if (finishTrackedTouch(event)) return;
+    const entry = pointer.current;
+    if (!entry || entry.pointerId !== event.pointerId) return;
+    if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+    renderFrame.current = 0;
+    queuedPointer.current = null;
+    const result = preview(entry, event);
+    pointer.current = null;
+    if (stage.current?.hasPointerCapture?.(event.pointerId))
+      stage.current.releasePointerCapture(event.pointerId);
+    setGuides([]);
+    setMarquee(null);
+    if (result.phase === "pending") {
+      if (entry.gesture.action.kind === "pan") setSelected([]);
+      return;
+    }
+    if (entry.gesture.action.kind === "marquee") {
+      const hits = result.marquee ? marqueeSelect(itemsLive.current, result.marquee) : [];
+      setSelected(old => entry.additive
+        ? [...new Set([...old, ...hits])] : [...hits]);
+      return;
+    }
+    if (!result.rects.length) return; // pan has nothing to save
+    const original = new Map(entry.gesture.origins.map(item => [item.id, item]));
+    const edits = result.rects.flatMap(rect => {
+      const initial = original.get(rect.id);
+      const item = itemsLive.current.find(value => value.id === rect.id);
+      if (!initial || !item ||
+          (initial.x === rect.x && initial.y === rect.y &&
+           initial.width === rect.width && initial.height === rect.height)) return [];
+      return [{ id: rect.id, patch: { x: rect.x, y: rect.y,
+        width: rect.width, height: rect.height }, expectedRevision: item.revision }];
+    });
+    if (!edits.length || !scopeLive.current?.conversationId) return;
+    busyLive.current = true;
+    setBusy(true);
+    try {
+      const { placements: committed } = await api("/board/placements", {
+        method: "PATCH", body: { botId, conversationId: scopeLive.current.conversationId, edits },
+      });
+      const applied = new Map(committed.map(item => [item.id, item]));
+      changeItems(itemsLive.current.map(item => applied.has(item.id) ? applied.get(item.id) : item));
+      setError("");
+    } catch (error) {
+      setError(error.message);
+      await refresh().catch(() => cancelPreview(entry));
+    } finally {
+      busyLive.current = false;
+      setBusy(false);
+    }
+  };
+
+  const onPointerCancel = (event) => {
+    if (finishTrackedTouch(event, true)) return;
+    const entry = pointer.current;
+    if (!entry || entry.pointerId !== event.pointerId) return;
+    pointer.current = null;
+    if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+    renderFrame.current = 0;
+    queuedPointer.current = null;
+    cancelPreview(entry);
+  };
+
+  const addAsset = async (asset) => {
+    if (frontendOnly || !botId || busyLive.current) return;
+    busyLive.current = true; setBusy(true); setError("");
+    try {
+      let current = scopeLive.current;
+      if (!current?.board) {
+        const opened = await api("/board", {
+          method: "POST", body: { botId, ...(current?.conversationId &&
+            current.conversationId !== botId + ":web:console"
+            ? { conversationId: current.conversationId } : {}) },
+        });
+        current = opened;
+        scopeLive.current = opened;
+        setScope(opened);
+      }
+      const center = screenToWorld(viewLive.current,
+        size.width ? size.width / 2 : 360, size.height ? size.height / 2 : 280);
+      const count = itemsLive.current.length;
+      const rect = { x: number(center.x - 150 + (count % 5) * 18),
+        y: number(center.y - 105 + (count % 5) * 18),
+        width: 300, height: 210, zIndex: Math.max(-1, ...itemsLive.current.map(x => x.zIndex)) + 1 };
+      const { placement } = await api("/board/placements", {
+        method: "POST", body: { botId, conversationId: current.conversationId,
+          assetId: asset.id, rect },
+      });
+      changeItems([...itemsLive.current, placement]);
+      setSelection(placement.id);
+    } catch (e) { setError(e.message); }
+    finally { busyLive.current = false; setBusy(false); }
+  };
+  const removeSelected = async () => {
+    const items = itemsLive.current.filter(item => selected.includes(item.id));
+    if (!items.length || busyLive.current || !scopeLive.current?.board) return;
+    busyLive.current = true;
+    setBusy(true);
+    try {
+      await api("/board/placements", {
+        method: "DELETE", body: { botId, conversationId: scopeLive.current.conversationId,
+          removals: items.map(item => ({ id: item.id, expectedRevision: item.revision })) },
+      });
+      const gone = new Set(items.map(item => item.id));
+      changeItems(itemsLive.current.filter(item => !gone.has(item.id)));
+      setSelected([]);
+      setError("");
+    } catch (error) {
+      setError(error.message);
+      await refresh().catch(() => {});
+    } finally {
+      busyLive.current = false;
+      setBusy(false);
+    }
+  };
+
+  const nudgeSelected = async (dx, dy) => {
+    const items = itemsLive.current.filter(item => selected.includes(item.id));
+    if (!items.length || busyLive.current || !scopeLive.current?.board) return;
+    const deltaX = dx / viewLive.current.zoom, deltaY = dy / viewLive.current.zoom;
+    busyLive.current = true;
+    setBusy(true);
+    try {
+      const { placements: updated } = await api("/board/placements", {
+        method: "PATCH", body: { botId,
+          conversationId: scopeLive.current.conversationId,
+          edits: items.map(item => ({ id: item.id, expectedRevision: item.revision,
+            patch: { x: item.x + deltaX, y: item.y + deltaY } })) },
+      });
+      const changed = new Map(updated.map(item => [item.id, item]));
+      changeItems(itemsLive.current.map(item => changed.get(item.id) || item));
+      setError("");
+    } catch (error) {
+      setError(error.message);
+      await refresh().catch(() => {});
+    } finally {
+      busyLive.current = false;
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    const key = (event) => {
+      if (event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (event.key === "Escape") {
+        if (pointer.current) {
+          if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+          renderFrame.current = 0;
+          queuedPointer.current = null;
+          cancelPreview(pointer.current);
+          pointer.current = null;
+        }
+        setSelected([]);
+        setGuides([]);
+        setMarquee(null);
+        return;
+      }
+      if ((event.key === "Delete" || event.key === "Backspace") && selected.length) {
+        event.preventDefault();
+        void removeSelected();
+      }
+      const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+        ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      const axis = arrows[event.key];
+      if (axis && selected.length && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        void nudgeSelected(axis[0] * step, axis[1] * step);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [selected, botId]);
+
+  const shownAssets = assets.filter(item =>
+    item.name.toLocaleLowerCase().includes(assetQuery.trim().toLocaleLowerCase()) ||
+    item.kind.toLowerCase().includes(assetQuery.trim().toLowerCase()));
+  const assetByUnit = new Map(assets.map(item => [item.unitId, item]));
+  const visible = size.width && size.height
+    ? placements.filter(item => {
+      const a = screenToWorld(view, -200, -200);
+      const b = screenToWorld(view, size.width + 200, size.height + 200);
+      return item.x < b.x && item.x + item.width > a.x &&
+        item.y < b.y && item.y + item.height > a.y;
+    }) : placements;
+  const currentBot = bots.find(b => b.id === botId);
+  const grid = showGrid ? gridStyle(view) : undefined;
+  const onNodeSelect = (id, event) => {
+    if (event.shiftKey || event.ctrlKey || event.metaKey) {
+      setSelected(current => [...select(current, id, "toggle")]);
+    } else if (!selected.includes(id)) setSelection(id);
+  };
+
+  return h("section", { class: "board-page", "aria-label": "Board workspace" },
+    h("header", { class: "board-header" },
+      h("div", { class: "board-heading" },
+        h("h1", null, "Board"),
+        h("span", { class: "board-heading-sub" },
+          scope?.board ? "Session workspace" : "Infinite workspace")),
+      h("div", { class: "board-header-actions" },
+        bots.length > 0 && h("select", {
+          class: "board-bot-picker", "aria-label": "Board bot", value: botId,
+          onChange: (e) => { location.hash = "/board/" + encodeURIComponent(e.currentTarget.value); },
+        }, bots.map(bot => h("option", { key: bot.id, value: bot.id }, bot.name))),
+        h("button", { type: "button", class: "btn", "aria-pressed": showGrid,
+          onClick: () => setShowGrid(x => !x) }, "Grid"),
+        h("button", { type: "button", class: "btn", "aria-pressed": snapEnabled,
+          title: "Snap to objects and grid (independent of Grid visibility)",
+          onClick: () => setSnapEnabled(x => !x) }, "Snap"),
+        h("button", { type: "button", class: "btn", "aria-pressed": showAssets,
+          onClick: () => setShowAssets(x => !x) }, "Library"),
+        h("button", { type: "button", class: "btn", disabled: !selection || busy,
+          onClick: removeSelected, title: "Remove selected placement; keep original asset" }, "Remove"))),
+    h("div", { class: "board-layout" },
+      h("div", { class: "board-stage-column" },
+        h("div", {
+          ref: stage, class: "board-stage" +
+            (showGrid ? " has-grid" : "") + (pointer.current?.kind === "pan" ? " is-panning" : ""),
+          role: "region", "aria-label": "Infinite board",
+          style: grid,
+          onPointerDownCapture: onTouchDownCapture,
+          onPointerDown: onStageDown, onPointerMove,
+          onPointerUp, onPointerCancel, onWheel,
+        },
+          guides.map((guide, index) => h("div", {
+            key: index, class: "board-snap-guide " + (guide.axis === "x" ? "is-x" : "is-y"),
+            style: guide.axis === "x"
+              ? { left: worldToScreen(view, { x: guide.value, y: 0 }).x + "px" }
+              : { top: worldToScreen(view, { x: 0, y: guide.value }).y + "px" },
+          })),
+          h("div", { class: "board-world", style: {
+            transform: "translate(" + view.offsetX + "px, " + view.offsetY + "px) scale(" + view.zoom + ")",
+            // Only the existing selected nodes read these presentation tokens.
+            // Inverse zoom keeps the selection outline 2 screen pixels thick
+            // without changing placements, hit-testing or interaction state.
+            "--board-selection-width": (2 / view.zoom) + "px",
+            "--board-selection-inset": (-3 / view.zoom) + "px",
+          } },
+            marquee && h("div", { class: "board-marquee",
+              style: { left: marquee.x + "px", top: marquee.y + "px",
+                width: marquee.width + "px", height: marquee.height + "px" } }),
+            visible.map(item => h(BoardNode, { key: item.id, item,
+              asset: assetByUnit.get(item.resourceUnitId),
+              selected: selected.includes(item.id),
+              onSelect: onNodeSelect,
+              onDrag: (event, source) => start(event, "move", source),
+              onResize: (event, source) => start(event, "resize", source) }))),
+          (!placements.length && !loading) && h("div", { class: "board-empty" },
+            h("strong", null, "Your canvas is ready"),
+            h("span", null, frontendOnly ? "Connect a Dotg backend to load real assets."
+              : !botId ? "Choose a bot to open its workspace."
+              : "Choose an asset from Library to place it on the board.")),
+          loading && h("div", { class: "board-stage-status" }, "Loading workspace…"),
+          h("div", { class: "board-stage-controls" },
+            h("button", { type: "button", "aria-label": "Zoom out",
+              onClick: () => zoomButton(1 / 1.2) }, "−"),
+            h("span", { class: "board-zoom-label" }, Math.round(view.zoom * 100) + "%"),
+            h("button", { type: "button", "aria-label": "Zoom in",
+              onClick: () => zoomButton(1.2) }, "+"),
+            h("button", { type: "button", "aria-label": "Reset viewport",
+              onClick: () => changeView({ zoom: 1, offsetX: 150, offsetY: 100 }) }, "Reset"))),
+        error && h("div", { class: "board-error", role: "alert" }, error),
+        hasMore && h("button", { class: "board-more-note", type: "button",
+          disabled: loading || busy, onClick: loadMore }, "Load more placements")),
+      showAssets && h("aside", { class: "board-assets", "aria-label": "Library assets" },
+        h("div", { class: "board-assets-head" },
+          h("strong", null, "Library"),
+          h("a", { href: "#/library", title: "Open Library" }, "Open Library")),
+        h("div", { class: "board-assets-search" },
+          h("input", { type: "search", value: assetQuery, "aria-label": "Find Library asset",
+            placeholder: "Find an asset…", onInput: (e) => setAssetQuery(e.currentTarget.value) })),
+        h("div", { class: "board-assets-scroll" },
+          shownAssets.map(asset =>
+            h("button", { key: asset.id, type: "button", class: "board-asset-row",
+              disabled: busy || frontendOnly, title: "Place " + asset.name,
+              onClick: () => addAsset(asset) },
+              asset.storage === "file" && asset.kind === "image"
+                ? h("img", { src: libraryFileUrl(asset.id), alt: "", loading: "lazy" })
+                : h("span", { class: "board-asset-icon" }, h(Icon, { name: "file", size: "lg" })),
+              h("span", { class: "board-asset-info" },
+                h("span", { class: "board-asset-title" }, asset.name),
+                h("span", { class: "board-asset-meta" }, assetKind(asset))),
+              h("span", { class: "board-asset-add", "aria-hidden": "true" }, "+"))),
+          !shownAssets.length && h("p", { class: "board-assets-empty" },
+            frontendOnly ? "Assets require the Dotg backend."
+              : !botId ? "Choose a bot first."
+              : assetQuery ? "No matching assets." : "Nothing in Library yet.")))));
+}

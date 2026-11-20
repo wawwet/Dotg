@@ -1,0 +1,218 @@
+/* The Board page uses the existing Dotg tokens and UI shell.
+   Only presentation lives here; persistence and asset identity live in src/. */
+@layer app {
+.board-page {
+  display: flex; flex: 1 1 0; flex-direction: column;
+  min-width: 0; min-height: 0; overflow: hidden; color: var(--fg);
+  padding-top: 20px;
+}
+.board-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  flex: 0 0 auto; min-height: 40px; padding: 0 24px 16px;
+}
+.board-heading { min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.board-heading h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 530; letter-spacing: -.03em; }
+.board-heading-sub { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.board-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.board-header-actions .btn, .board-bot-picker {
+  height: 32px; min-height: 32px; border-radius: 10px; padding: 0 12px;
+  font-size: 13px; line-height: 18px;
+}
+.board-header-actions [aria-pressed="true"] {
+  background: var(--pill, rgba(127,127,127,.1));
+  color: var(--fg);
+}
+.board-bot-picker {
+  max-width: 160px; min-width: 92px; border: 1px solid var(--line, rgba(127,127,127,.17));
+  color: var(--fg); background: var(--bg, transparent); outline-offset: 2px;
+}
+.board-layout {
+  display: flex; flex: 1 1 0; min-height: 0; min-width: 0; gap: 12px;
+  padding: 0 12px 12px 12px;
+}
+.board-stage-column { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; gap: 8px; }
+.board-stage {
+  position: relative; flex: 1 1 0; min-height: 220px; min-width: 0;
+  overflow: hidden; touch-action: none; isolation: isolate;
+  border: 1px solid var(--line, rgba(127,127,127,.17)); border-radius: 18px;
+  /* Morphic Canvas reference: restrained, almost black, neutral surface. */
+  --board-grid-dot: #a0a0a0;
+  background-color: #111111;
+  background-image: none;
+  cursor: grab;
+}
+.board-stage:active { cursor: grabbing; }
+/* Hierarchical grid image and spacing are derived from the live viewport.
+   Tiled dots remain a fixed physical size and share a stable world origin. */
+.board-stage.has-grid {
+  /* Visible fallback until the live adaptive grid style is applied. */
+  background-image: radial-gradient(circle at 1.5px 1.5px,
+    rgba(166, 166, 166, .46) 0 1.15px, transparent 1.45px);
+  background-size: 32px 32px;
+  background-position: 0 0;
+  background-repeat: repeat;
+  background-origin: border-box;
+}
+.board-world {
+  position: absolute; inset: 0 auto auto 0;
+  width: 0; height: 0; transform-origin: top left;
+  overflow: visible; pointer-events: none;
+}
+.board-node {
+  position: absolute; box-sizing: border-box; display: flex; flex-direction: column;
+  min-width: 0; min-height: 0; overflow: visible; pointer-events: auto;
+  background: var(--bg, #141517); color: var(--fg);
+  border: 1px solid var(--line, rgba(127,127,127,.28));
+  border-radius: 12px; box-shadow: 0 6px 22px rgba(0,0,0,.12);
+}
+/* A visual selection frame only: the existing selector owns selection and
+   gestures. This overlay cannot intercept the element's pointer events. */
+.board-node.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: var(--board-selection-inset, -3px);
+  border: var(--board-selection-width, 2px) solid var(--primary, #a8c7ff);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.board-node.is-selected .board-resize-handle { z-index: 1; }
+.board-node-header {
+  display: flex; gap: 8px; flex: 0 0 34px; min-height: 34px; align-items: center;
+  padding: 0 10px; min-width: 0; user-select: none; touch-action: none;
+  cursor: grab; border-radius: 11px 11px 0 0;
+  border-bottom: 1px solid var(--line, rgba(127,127,127,.14));
+  background: var(--pill, rgba(127,127,127,.07));
+}
+.board-node-header:active { cursor: grabbing; }
+.board-node-symbol { color: var(--muted); flex: none; display: flex; }
+.board-node-name { font-size: 12px; font-weight: 570; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.board-node-type { color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 34%; }
+.board-node-content {
+  flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; overflow: hidden;
+  background: var(--bg, #141517); border-radius: 0 0 11px 11px;
+}
+.board-real-image, .board-real-video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.board-content-placeholder {
+  width: 100%; height: 100%; min-height: 0; padding: 12px;
+  box-sizing: border-box; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; gap: 8px;
+  color: var(--muted); font-size: 12px; text-align: center;
+  background: var(--pill, rgba(127,127,127,.06));
+}
+.board-content-placeholder audio { width: min(100%, 260px); }
+.board-content-kind { color: var(--fg); font-weight: 550; }
+.board-content-placeholder small { font-size: 10px; line-height: 1.5; max-width: 240px; }
+.board-resize-handle {
+  box-sizing: border-box; position: absolute; right: -6px; bottom: -6px;
+  width: 13px; height: 13px; padding: 0; cursor: nwse-resize;
+  border: 2px solid var(--bg, #fff); border-radius: 4px;
+  background: var(--primary, #a8c7ff); touch-action: none;
+}
+
+/* Gesture feedback is painted in screen space above the world; it does not
+   capture pointers or alter the placement or Meta geometry. */
+.board-snap-guide {
+  position: absolute; pointer-events: none; z-index: 8;
+  background: color-mix(in srgb, var(--primary, #8fb9ff) 75%, transparent);
+}
+.board-snap-guide.is-x { top: 0; bottom: 0; width: 1px; }
+.board-snap-guide.is-y { left: 0; right: 0; height: 1px; }
+.board-marquee {
+  position: absolute; pointer-events: none; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--primary, #8fb9ff) 80%, transparent);
+  background: color-mix(in srgb, var(--primary, #8fb9ff) 11%, transparent);
+}
+
+.board-empty {
+  pointer-events: none; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 9px; position: absolute; z-index: 0;
+  inset: 0; padding: 25px; text-align: center; color: var(--muted);
+}
+.board-empty strong { font-size: 16px; font-weight: 560; color: var(--fg); }
+.board-empty span { font-size: 13px; max-width: 360px; line-height: 1.6; }
+.board-stage-status {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  color: var(--muted); font-size: 13px; pointer-events: none;
+}
+.board-stage-controls {
+  display: inline-flex; position: absolute; z-index: 5; bottom: 16px; left: 16px;
+  align-items: center; gap: 3px; padding: 5px;
+  border: 1px solid var(--line, rgba(127,127,127,.19));
+  border-radius: 12px; background: var(--bg, #202124);
+  box-shadow: 0 5px 25px rgba(0,0,0,.13);
+}
+.board-stage-controls button {
+  border: none; border-radius: 7px; padding: 0 9px; height: 28px;
+  background: none; color: var(--fg); font-size: 13px; cursor: pointer;
+}
+.board-stage-controls button:hover { background: var(--pill, rgba(127,127,127,.12)); }
+.board-stage-controls button:focus-visible { outline: 2px solid var(--primary); }
+.board-zoom-label { width: 44px; text-align: center; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+.board-error { padding: 10px 14px; border: 1px solid rgba(220,80,80,.3); border-radius: 10px; font-size: 12px; color: var(--fg); background: rgba(220,80,80,.08); }
+.board-more-note { color: var(--muted); font-size: 11px; padding: 4px 12px; margin: 0; border: 0; background: none; text-align: left; align-self: flex-start; cursor: pointer; }
+.board-more-note:hover { color: var(--fg); }
+.board-more-note:disabled { opacity: .5; cursor: default; }
+.board-assets {
+  display: flex; flex-direction: column; flex: 0 0 260px; min-width: 0; min-height: 0;
+  border: 1px solid var(--line, rgba(127,127,127,.19)); border-radius: 18px;
+  background: var(--bg, #151619); overflow: hidden;
+}
+.board-assets-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 17px 16px 12px;
+}
+.board-assets-head strong { font-size: 14px; font-weight: 570; }
+.board-assets-head a { text-decoration: none; font-size: 12px; color: var(--muted); }
+.board-assets-head a:hover { color: var(--fg); }
+.board-assets-search { padding: 0 12px 12px; }
+.board-assets-search input {
+  box-sizing: border-box; width: 100%; height: 34px; padding: 0 12px;
+  border: 1px solid var(--line, rgba(127,127,127,.15)); border-radius: 9px;
+  background: var(--pill, rgba(127,127,127,.06)); color: var(--fg);
+  font-size: 12px; outline-offset: 2px;
+}
+.board-assets-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 8px 12px; }
+.board-asset-row {
+  width: 100%; min-width: 0; min-height: 57px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 8px; text-align: left;
+  border: none; border-radius: 10px; background: none; color: var(--fg); cursor: pointer;
+}
+.board-asset-row:hover:not(:disabled) { background: var(--pill, rgba(127,127,127,.09)); }
+.board-asset-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.board-asset-row:disabled { cursor: not-allowed; opacity: .55; }
+.board-asset-row img, .board-asset-icon {
+  display: flex; align-items: center; justify-content: center; flex: 0 0 42px;
+  width: 42px; height: 42px; border-radius: 8px; object-fit: cover;
+  background: var(--pill, rgba(127,127,127,.1)); color: var(--muted);
+}
+.board-asset-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
+.board-asset-title { font-size: 12px; font-weight: 530; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-asset-meta { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.board-asset-add { font-size: 20px; font-weight: 350; padding: 0 3px; color: var(--muted); }
+.board-assets-empty { padding: 22px 12px; color: var(--muted); font-size: 12px; text-align: center; line-height: 1.7; }
+.app.side-off .board-header {
+  padding-inline-start: max(24px, calc(var(--rail-l) + var(--rail-w) - var(--pane-gap) + 12px));
+}
+@media (max-width: 1000px) {
+  .board-assets { flex-basis: 220px; }
+}
+@media (max-width: 700px) {
+  .board-page { padding-top: 12px; }
+  .board-header { gap: 8px; padding: 0 12px 12px; flex-wrap: wrap; }
+  .board-heading h1 { font-size: 19px; }
+  .board-heading-sub { display: none; }
+  .board-header-actions { gap: 5px; }
+  .board-header-actions .btn, .board-bot-picker { padding: 0 8px; font-size: 12px; }
+  .board-layout { flex-direction: column; gap: 8px; padding: 0 6px 6px; }
+  .board-stage-column { flex: 1 1 auto; min-height: 220px; }
+  .board-stage { border-radius: 14px; }
+  .board-assets { flex: 0 0 175px; border-radius: 14px; }
+  .board-assets-head { padding: 9px 12px; }
+  .board-assets-scroll { padding-bottom: 8px; }
+  .board-asset-row { min-height: 48px; }
+  .board-asset-row img, .board-asset-icon { width: 34px; height: 34px; flex-basis: 34px; }
+  .board-stage-controls { left: 10px; bottom: 10px; }
+  .app.side-off .board-header { padding-inline-start: 12px; }
+}
+}

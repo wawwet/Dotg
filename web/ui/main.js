@@ -22,6 +22,9 @@ import { BotAppScreen } from "./screens/bot-app.js";
 import { DiscoverScreen } from "./screens/discover.js";
 import { AppsScreen } from "./screens/apps.js";
 import { LibraryScreen } from "./screens/library.js";
+import { BoardScreen } from "./screens/board.js";
+import { paintStrokes, surfaceStroke } from "./lib/brush-core.js";
+import { installPageBrush } from "./lib/brush-overlay.js";
 import { AppDialogHost } from "./components/app-dialogs.js";
 import { PairChatHost } from "./components/collab.js";
 import { setKnownBots } from "./lib/collab.js";
@@ -63,6 +66,7 @@ function parseHash() {
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
   if (kind === "library") return { view: "library" };
+  if (kind === "board") return { view: "board", botId: a || "" };
   if (kind === "studio" || kind === "discover") return { view: "studio" };
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
   if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : a === "custom" ? "custom" : "all" };
@@ -581,6 +585,7 @@ function App() {
     openChat(target);
   };
   const sidebarFiles = () => go("/library");
+  const sidebarBoard = () => go("/board/" + encodeURIComponent(bot?.id || ""));
   // 清单里点一项：回到对话页，引导卡片指着要点的地方
   // 清单步骤（侧栏的上手清单菜单）：切到当前机器人的对话页显示这一步的引导；被挡住时只提示原因
   const startGuide = (id) => {
@@ -727,6 +732,7 @@ function App() {
     { label: t("app.cmd.newBot"), kbd: isMac ? "⌘N" : "Ctrl+N", keys: t("app.cmd.newBotKeys"), run: newBot },
     ...(needs.n > 0 ? [{ label: t("app.cmd.needs", { count: needs.n }), keys: t("app.cmd.needsKeys"), run: openNeeds }] : []),
     { label: t("botapp.sidebar.discover"), keys: "studio", run: openDiscover },
+    { label: "Board", keys: "board workspace canvas", run: sidebarBoard },
     { label: t("apps.menu"), keys: t("apps.commandKeys"), run: () => openApps() },
     ...(panelKind !== "resources" || resources.items.length ? [{ label: panelOpen ? t("app.cmd.closeInfo") : t("app.cmd.openInfo"), kbd: isMac ? "⌘⇧I" : "Ctrl+Shift+I", keys: t("app.cmd.infoKeys"), run: togglePanel }] : []),
     // 任务和规则在当前机器人右侧面板的「任务」标签里
@@ -782,7 +788,7 @@ function App() {
           onNew=${newBot} onTemplates=${() => openTemplates()} onSelect=${openChat} onNeeds=${openNeeds} onDeleted=${onDeleted} onOpenSettings=${(tab) => openSettings(tab)} onBotSettings=${openBotSettings} onGuide=${startGuide}
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
-          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenApps=${() => openApps()} />`}
+          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenBoard=${sidebarBoard} onOpenApps=${() => openApps()} />`}
     ${mobile && mobileSideOpen && html`<button type="button" class="mobile-side-scrim" aria-label=${t("sidebar.collapse")} onClick=${() => setMobileSideOpen(false)}></button>`}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class=${`main${view === "studio" ? " discover-edge-to-edge" : ""}`}>
@@ -800,6 +806,7 @@ function App() {
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
+      ${view === "board" && html`<${BoardScreen} key=${route.botId || bot?.id || "empty"} bots=${bots || []} initialBotId=${route.botId || bot?.id || ""} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
         frameHost=${workHost} panelOpen=${panelOpen} onTogglePanel=${togglePanel} onEntry=${(entry) => setAppEntry({ catalogId: appCatalogId, entry })}
@@ -859,3 +866,7 @@ function App() {
 }
 
 render(html`<${App} />`, document.getElementById("app"));
+  
+// Browser-only annotation layer, independent of Frame type and route UI.
+installPageBrush({ paintStrokes, surfaceStroke });
+

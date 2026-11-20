@@ -91,6 +91,35 @@ describe("Meta-backed infinite board", () => {
     expect(store.graph.unit(b.id, synapseActor("one"))).toBeUndefined();
   });
 
+  it("moves and deletes groups atomically without touching referenced Library sources", () => {
+    const { board, library, conversation } = fixture();
+    const source = library.createAsset("one", { name: "Scene", kind: "frame" });
+    const a = board.add("one", conversation.id, source.id, place);
+    const b = board.add("one", conversation.id, source.id, { ...place, x: 300 });
+    const revisions = [
+      { id: a.id, patch: { x: 50 }, expectedRevision: a.revision },
+      { id: b.id, patch: { x: 350 }, expectedRevision: b.revision },
+    ];
+    expect(() => board.updateMany("one", conversation.id, [
+      revisions[0], { ...revisions[1], expectedRevision: -1 },
+    ])).toThrow("stale");
+    const before = board.list("one", conversation.id);
+    expect(before.find(item => item.id === a.id)?.x).toBe(100);
+    expect(before.find(item => item.id === b.id)?.x).toBe(300);
+    const moved = board.updateMany("one", conversation.id, revisions);
+    expect(moved.map(item => item.x)).toEqual([50, 350]);
+    expect(moved.map(item => item.revision)).toEqual([a.revision + 1, b.revision + 1]);
+    expect(() => board.removeMany("one", conversation.id, [
+      { id: a.id, expectedRevision: moved[0].revision },
+      { id: b.id, expectedRevision: -1 },
+    ])).toThrow("stale");
+    expect(board.list("one", conversation.id)).toHaveLength(2);
+    board.removeMany("one", conversation.id,
+      moved.map(item => ({ id: item.id, expectedRevision: item.revision })));
+    expect(board.list("one", conversation.id)).toHaveLength(0);
+    expect(library.getAsset(source.id, "one")?.unitId).toBe(source.unitId);
+  });
+
   it("keeps work scopes isolated across a real manual new-session boundary", () => {
     const { board, library, conversation, store } = fixture();
     const frame = library.createAsset("one", { name: "2D scene", kind: "frame",

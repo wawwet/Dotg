@@ -3,7 +3,8 @@
  * The original src/web Node backend remains the only API/agent implementation.
  */
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createRequire, stripTypeScriptTypes } from "node:module";
+import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +16,35 @@ const require = createRequire(import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
+ 
+// The core TypeScript engine is the single source of interaction/viewport
+// behavior. Generate browser ESM from it; do not maintain a second JS engine.
+for (const name of ["interaction", "viewport"]) {
+  const source = await readFile(join(root, "..", "src", "workspace", "board", name + ".ts"), "utf8");
+  const compiled = stripTypeScriptTypes(source)
+    .replaceAll('"./viewport.js"', '"./board-viewport.js"');
+  await writeFile(join(output, "amb", "static", "lib", "board-" + name + ".js"), compiled);
+}
+
+
+// Validate generated browser ESM syntax using the actual Node parser, without
+// executing imports during the build (runtime dependency resolution is browser-owned).
+for (const name of ["interaction", "viewport"]) {
+  execFileSync(process.execPath,
+    ["--check", join(output, "amb", "static", "lib", "board-" + name + ".js")],
+    { stdio: "pipe" });
+}
+
+// Expose exactly the canonical Brush implementation to the browser; no JS fork.
+const brushSource = await readFile(join(root, "..", "src", "tools", "drawing", "brush.ts"), "utf8");
+const brushCompiled = stripTypeScriptTypes(brushSource);
+await writeFile(join(output, "amb", "static", "lib", "brush-core.js"), brushCompiled);
+execFileSync(process.execPath,
+  ["--check", join(output, "amb", "static", "lib", "brush-core.js")], { stdio: "pipe" });
+
+// The page-wide Brush adapter is checked as part of the same Pages build.
+execFileSync(process.execPath, ["--check",
+  join(output, "amb", "static", "lib", "brush-overlay.js")], { stdio: "pipe" });
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
