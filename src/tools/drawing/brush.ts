@@ -102,6 +102,33 @@ export function strokeFrom(input: BrushInput): BrushStroke {
   });
 }
 
+/**
+ * Brush geometry for any host surface (document, arbitrary HTML element,
+ * image overlay, or Board). The host owns coordinates and persistence.
+ * Unlike frame-bound brushInput(), there is no intrinsic 16k frame boundary.
+ */
+export function surfaceStroke(input: Omit<BrushInput, "expectedRevision">): BrushStroke {
+  if (!input || !Array.isArray(input.points) ||
+      input.points.length < 1 || input.points.length > MAX_POINTS ||
+      typeof input.color !== "string" || !COLOR.test(input.color) ||
+      !positive(input.size, 256) ||
+      (input.opacity !== undefined &&
+        (typeof input.opacity !== "number" || !Number.isFinite(input.opacity) ||
+         input.opacity < 0 || input.opacity > 1)))
+    throw new Error("Brush: invalid surface stroke");
+  const points: Array<readonly [number, number]> = [];
+  for (const point of input.points) {
+    if (!Array.isArray(point) || point.length !== 2 ||
+        typeof point[0] !== "number" || typeof point[1] !== "number" ||
+        !Number.isFinite(point[0]) || !Number.isFinite(point[1]) ||
+        Math.abs(point[0]) > 10_000_000 || Math.abs(point[1]) > 10_000_000)
+      throw new Error("Brush: invalid surface point");
+    points.push(Object.freeze([point[0], point[1]] as const));
+  }
+  return strokeFrom({ expectedRevision: 0, points, color: input.color,
+    size: input.size, opacity: input.opacity });
+}
+
 /** Stored strokes are validated before being reused or painted. */
 export function readStrokes(properties: Readonly<Record<string, unknown>>):
   readonly BrushStroke[] {
