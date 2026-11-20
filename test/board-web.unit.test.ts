@@ -186,6 +186,53 @@ describe("real Board web API", () => {
     expect(library.listAssets({ botId: "two" }).total).toBe(0);
   });
 
+  it("adds an explicitly requested Three.js test scene without assigning a kind to generic Frames", async () => {
+    const { request, library, store, board, frames } = setup();
+    const rect = { x: 45, y: 75, width: 520, height: 350, zIndex: 0 };
+    const demo = await request("POST", "/board/test-scene", { botId: "one", rect });
+    expect(demo.status).toBe(201);
+    expect(demo.body.asset).toMatchObject({
+      name: "Three.js Test Scene", storage: "meta", kind: "scene",
+      properties: { engine: "three", fixture: "codraw-test-v1" },
+    });
+    expect(demo.body.asset.properties.contentKind).toBeUndefined();
+    expect(demo.body.placement).toMatchObject({
+      resourceUnitId: demo.body.asset.unitId, ...rect,
+    });
+    expect(frames.describe({ botId: "one", conversationId: "one:web:console",
+      placementId: demo.body.placement.id })).toMatchObject({
+        contentKind: "scene", tools: [],
+    });
+    expect(board.list("one", "one:web:console")).toHaveLength(1);
+    expect(library.getAsset(demo.body.asset.id, "one")).toBeDefined();
+    expect(store.getConversation("one:web:console")).toBeDefined();
+
+    const neutral = await request("POST", "/board/frames", {
+      botId: "one", rect: { ...rect, x: 640, zIndex: 1 },
+    });
+    expect(neutral.status).toBe(201);
+    expect(neutral.body.asset).toMatchObject({ kind: "frame", properties: {} });
+    expect(Object.keys(neutral.body.asset.properties)).toHaveLength(0);
+    expect(board.list("one", "one:web:console")).toHaveLength(2);
+  });
+
+  it("rejects arbitrary Three.js source input and foreign conversations", async () => {
+    const { request, library } = setup();
+    const rect = { x: 0, y: 0, width: 520, height: 350, zIndex: 0 };
+    await request("POST", "/board", { botId: "one" });
+    await expect(request("POST", "/board/test-scene", {
+      botId: "one", rect, script: "alert('injected')",
+    })).rejects.toThrow("Invalid test scene request");
+    await expect(request("POST", "/board/test-scene", {
+      botId: "two", conversationId: "one:web:console", rect,
+    })).rejects.toThrow("Conversation not found");
+    await expect(request("POST", "/board/test-scene", {
+      botId: "one", rect: { ...rect, width: 0 },
+    })).rejects.toThrow("geometry");
+    expect(library.listAssets({ botId: "one" }).total).toBe(0);
+    expect(library.listAssets({ botId: "two" }).total).toBe(0);
+  });
+
   it("accepts atomic group move and group removal without deleting a source asset", async () => {
     const { request, library } = setup();
     const frame = library.createAsset("one", { name: "Shared Frame", kind: "frame" });
@@ -293,6 +340,25 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(screen).toContain("if (frontendOnly) {\n      const ids");
     expect(screen).not.toContain("localStorage.setItem");
     expect(screen).not.toContain("indexedDB");
+  });
+
+  it("mounts the trusted Codraw Three.js world as native WebGL, not an iframe", () => {
+    const screen = fs.readFileSync("web/ui/screens/board.js", "utf8");
+    const demo = fs.readFileSync("web/ui/components/three-test-scene.js", "utf8");
+    const starter = fs.readFileSync("src/codraw/starter/scene.html", "utf8");
+    expect(screen).toContain('onClick: addThreeTestScene }, "Three.js Test"');
+    expect(screen).toContain('h(ThreeTestScene, {})');
+    expect(screen).toContain('api("/board/test-scene"');
+    expect(screen).toContain('"preview-placement-" + crypto.randomUUID()');
+    expect(screen).toContain('kind: "frame", storage: "preview", revision: 0,\n          properties: {}');
+    expect(demo).toContain("new THREE.WebGLRenderer");
+    expect(demo).toContain('h("canvas"');
+    expect(demo).toContain("renderer?.dispose()");
+    expect(demo).toContain("observer?.disconnect()");
+    expect(demo).not.toMatch(/h\\(["']iframe|innerHTML|eval\\(|new Function/);
+    const pinned = "three@0.186.1/build/three.module.js";
+    expect(demo).toContain(pinned);
+    expect(starter).toContain(pinned);
   });
 
   it("draws a constant-screen-width frame using the existing selected node only", () => {
