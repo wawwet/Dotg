@@ -237,6 +237,14 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
     finally { setLoading(false); }
   };
 
+  // There is no Load more button in canvas-only mode. Preserve visibility
+  // of all owner-backed placements by following the existing paginated API.
+  // Stop on errors rather than automatically retrying a failing endpoint.
+  useEffect(() => {
+    if (frontendOnly || !botId || !hasMore || loading || busy || error) return;
+    void loadMore();
+  }, [botId, initialConversationId, hasMore, loading, busy, error, nextOffset]);
+
   const zoom = (factor, clientX, clientY) => {
     const el = stage.current;
     if (!el) return;
