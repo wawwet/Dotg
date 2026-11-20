@@ -5,17 +5,14 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../components/ui.js";
 import { api } from "../lib/api.js";
 import { libraryFileUrl } from "../lib/library.js";
-import { beginPinch, movePinch } from "../lib/board-pinch.js";
-import { gridStyle } from "../lib/board-grid.js";
+import { beginPinch, movePinch, zoomBy, screenToWorld as boardScreenToWorld, worldToScreen } from "../lib/board-viewport.js";
+import { beginBoardGesture, advanceBoardGesture, cancelBoardGesture, marqueeSelect, select } from "../lib/board-interaction.js";
+import { gridStyle, gridLevels } from "../lib/board-grid.js";
 import { frontendOnly } from "../lib/runtime.js";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const number = (value) => Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
-const screenToWorld = (view, x, y) => ({
-  x: (x - view.offsetX) / view.zoom,
-  y: (y - view.offsetY) / view.zoom,
-});
-const rectOf = (item) => ({ x: item.x, y: item.y, width: item.width, height: item.height });
+const screenToWorld = (view, x, y) => boardScreenToWorld(view, { x, y });
 
 function assetKind(item) {
   if (!item) return "Asset";
@@ -51,7 +48,7 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize }) {
     "data-placement-id": item.id,
     style: { left: item.x + "px", top: item.y + "px",
       width: item.width + "px", height: item.height + "px", zIndex: item.zIndex },
-    onClick: (event) => { event.stopPropagation(); onSelect(item.id); },
+    onClick: (event) => { event.stopPropagation(); onSelect(item.id, event); },
   },
     h("div", { class: "board-node-header", onPointerDown: (event) => onDrag(event, item) },
       h("span", { class: "board-node-symbol" }, h(Icon, { name: "file", size: "sm" })),
@@ -71,7 +68,12 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
   const [scope, setScope] = useState(null);
   const [placements, setPlacements] = useState([]);
   const [assets, setAssets] = useState([]);
-  const [selection, setSelection] = useState("");
+  const [selected, setSelected] = useState([]);
+  const [snapEnabled, setSnapEnabled] = useState(true);
+  const [marquee, setMarquee] = useState(null);
+  const [guides, setGuides] = useState([]);
+  const selection = selected[0] || "";
+  const setSelection = (id) => setSelected(id ? [id] : []);
   const [showAssets, setShowAssets] = useState(true);
   const [showGrid, setShowGrid] = useState(false);
   const [assetQuery, setAssetQuery] = useState("");
@@ -90,6 +92,8 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
   const itemsLive = useRef(placements);
   const scopeLive = useRef(scope);
   const busyLive = useRef(busy);
+  const renderFrame = useRef(0);
+  const queuedPointer = useRef(null);
 
   const changeView = (next) => {
     viewLive.current = next;
@@ -122,6 +126,11 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     changeItems([]);
     pointer.current = null;
     activeTouches.current.clear();
+    if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+    renderFrame.current = 0;
+    queuedPointer.current = null;
+    setMarquee(null);
+    setGuides([]);
     pinch.current = null;
     scopeLive.current = null;
     setScope(null);
