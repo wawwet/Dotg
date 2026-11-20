@@ -213,39 +213,57 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     zoom(Math.exp(-event.deltaY * 0.001), event.clientX, event.clientY);
   };
 
-  // Capture-stage tracking sees both fingers even when they start over a frame.
-  // The frame retains single-finger content interaction; two touches control the board viewport.
+  const stagePoint = (sample) => {
+    const bounds = stage.current?.getBoundingClientRect();
+    return { x: sample.clientX - (bounds?.left || 0),
+      y: sample.clientY - (bounds?.top || 0) };
+  };
+
+  const cancelPreview = (entry) => {
+    if (!entry) return;
+    const restored = cancelBoardGesture(entry.gesture);
+    if (entry.gesture.action.kind === "pan") changeView(restored.viewport);
+    if (restored.rects.length) {
+      const original = new Map(restored.rects.map(item => [item.id, item]));
+      changeItems(itemsLive.current.map(item => original.has(item.id)
+        ? { ...item, ...original.get(item.id) } : item));
+    }
+    setGuides([]);
+    setMarquee(null);
+  };
+
+  // The stage captures every touch pointer, including touches on Frame nodes.
+  // Two fingers take precedence; a pending or active one-pointer edit is canceled
+  // without committing any partial geometry to Meta.
   const beginTrackedPinch = () => {
     const entries = [...activeTouches.current.entries()].slice(0, 2);
     if (entries.length < 2 || !stage.current) return;
-    pinch.current = {
-      ids: entries.map(([id]) => id),
+    pinch.current = { ids: entries.map(([id]) => id),
       gesture: beginPinch(viewLive.current, entries[0][1], entries[1][1],
-        stage.current.getBoundingClientRect()),
-    };
+        stage.current.getBoundingClientRect()) };
   };
   const onTouchDownCapture = (event) => {
     if (event.pointerType !== "touch" ||
         event.target.closest?.(".board-stage-controls")) return;
     activeTouches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (activeTouches.current.size === 1) {
-      // Capturing touch on the stage must not swallow tap-to-select on a node.
       const id = event.target.closest?.("[data-placement-id]")?.getAttribute("data-placement-id");
-      if (id) setSelection(id);
+      if (id && !selected.includes(id)) setSelection(id);
     }
-    try { stage.current?.setPointerCapture?.(event.pointerId); } catch { /* no capture support */ }
+    try { stage.current?.setPointerCapture?.(event.pointerId); }
+    catch { /* capture is best effort */ }
     if (activeTouches.current.size === 2) {
-      // A tentative one-finger move must never be saved as part of a pinch.
-      const previous = pointer.current;
-      if (previous?.original && previous.itemId)
-        changeItems(itemsLive.current.map(item => item.id === previous.itemId
-          ? { ...item, ...previous.original } : item));
+      if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+      renderFrame.current = 0;
+      queuedPointer.current = null;
+      cancelPreview(pointer.current);
       pointer.current = null;
       beginTrackedPinch();
     }
   };
   const finishTrackedTouch = (event, canceled = false) => {
-    if (event.pointerType !== "touch" || !activeTouches.current.has(event.pointerId)) return false;
+    if (event.pointerType !== "touch" || !activeTouches.current.has(event.pointerId))
+      return false;
     if (!canceled) activeTouches.current.set(event.pointerId,
       { x: event.clientX, y: event.clientY });
     const wasPinching = !!pinch.current;
@@ -266,50 +284,61 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     const remaining = [...activeTouches.current.entries()];
     if (remaining.length >= 2) beginTrackedPinch();
     else if (remaining.length === 1) {
-      // Transition to one-finger panning at the *current* viewport, no jump.
+      // Rebase one-finger pan on the exact view reached by the pinch.
       const [pointerId, position] = remaining[0];
-      pointer.current = { kind: "pan", pointerId, startX: position.x,
-        startY: position.y, view: { ...viewLive.current } };
+      pointer.current = { pointerId,
+        gesture: beginBoardGesture({ kind: "pan" },
+          stagePoint({ clientX: position.x, clientY: position.y }), viewLive.current) };
     } else pointer.current = null;
     return true;
   };
+
   const start = (event, kind, item) => {
-    if (pinch.current || (event.pointerType === "touch" && activeTouches.current.size >= 2) ||
-        busyLive.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (pinch.current || busyLive.current ||
+        (event.pointerType === "touch" && activeTouches.current.size >= 2) ||
+        (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1)) return;
+    if (event.shiftKey && kind === "move") return; // Shift+click toggles selection
     event.stopPropagation();
     event.preventDefault();
-    if (item) setSelection(item.id);
+    const action = kind === "move" || kind === "resize"
+      ? { kind, placementId: item.id, ...(kind === "resize" ? { handle: "se" } : {}) }
+      : { kind };
+    const ids = !item ? [] :
+      kind === "move" && selected.includes(item.id) ? selected : [item.id];
+    if (item && !selected.includes(item.id)) setSelected([item.id]);
+    const originals = kind === "move"
+      ? itemsLive.current.filter(placed => ids.includes(placed.id))
+      : item ? [item] : [];
     pointer.current = {
-      pointerId: event.pointerId, kind, itemId: item?.id,
-      original: item && rectOf(item), revision: item?.revision,
-      startX: event.clientX, startY: event.clientY, view: { ...viewLive.current },
+      pointerId: event.pointerId,
+      gesture: beginBoardGesture(action, stagePoint(event), viewLive.current,
+        originals, snapEnabled ? "both" : "off",
+        gridLevels(viewLive.current.zoom).worldStep),
+      additive: !!event.shiftKey,
     };
-    stage.current?.setPointerCapture?.(event.pointerId);
+    try { stage.current?.setPointerCapture?.(event.pointerId); }
+    catch { /* mouse capture may be unavailable */ }
   };
   const onStageDown = (event) => {
     if (pinch.current || (event.pointerType === "touch" && activeTouches.current.size >= 2)) return;
     if (event.target.closest?.(".board-node, .board-stage-controls")) return;
     if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
-    setSelection("");
-    start(event, "pan");
+    start(event, event.shiftKey ? "marquee" : "pan");
   };
-  const preview = (gesture, event) => {
-    const dx = event.clientX - gesture.startX, dy = event.clientY - gesture.startY;
-    if (gesture.kind === "pan") {
-      changeView({ ...gesture.view, offsetX: gesture.view.offsetX + dx,
-        offsetY: gesture.view.offsetY + dy });
-      return null;
+
+  const preview = (entry, sample) => {
+    const result = advanceBoardGesture(entry.gesture, stagePoint(sample), itemsLive.current);
+    entry.gesture = result.gesture;
+    if (result.phase !== "active") return result;
+    if (result.viewport) changeView(result.viewport);
+    if (result.marquee) setMarquee(result.marquee);
+    if (result.rects.length) {
+      const updated = new Map(result.rects.map(item => [item.id, item]));
+      changeItems(itemsLive.current.map(item => updated.has(item.id)
+        ? { ...item, ...updated.get(item.id) } : item));
     }
-    const old = gesture.original;
-    if (!old) return null;
-    const x = dx / gesture.view.zoom, y = dy / gesture.view.zoom;
-    const next = gesture.kind === "move"
-      ? { ...old, x: number(old.x + x), y: number(old.y + y) }
-      : { ...old, width: number(Math.max(96, old.width + x)),
-        height: number(Math.max(72, old.height + y)) };
-    changeItems(itemsLive.current.map(item => item.id === gesture.itemId
-      ? { ...item, ...next } : item));
-    return next;
+    setGuides(result.guides);
+    return result;
   };
 
   const onPointerMove = (event) => {
@@ -325,47 +354,81 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
         return;
       }
     }
-    const gesture = pointer.current;
-    if (!gesture || gesture.pointerId !== event.pointerId) return;
-    preview(gesture, event);
+    const entry = pointer.current;
+    if (!entry || entry.pointerId !== event.pointerId) return;
+    queuedPointer.current = { pointerId: event.pointerId,
+      clientX: event.clientX, clientY: event.clientY };
+    if (!renderFrame.current) renderFrame.current = requestAnimationFrame(() => {
+      renderFrame.current = 0;
+      const sample = queuedPointer.current;
+      queuedPointer.current = null;
+      if (sample && pointer.current?.pointerId === sample.pointerId)
+        preview(pointer.current, sample);
+    });
   };
+
   const onPointerUp = async (event) => {
     if (finishTrackedTouch(event)) return;
-    const gesture = pointer.current;
-    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const entry = pointer.current;
+    if (!entry || entry.pointerId !== event.pointerId) return;
+    if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+    renderFrame.current = 0;
+    queuedPointer.current = null;
+    const result = preview(entry, event);
     pointer.current = null;
     if (stage.current?.hasPointerCapture?.(event.pointerId))
       stage.current.releasePointerCapture(event.pointerId);
-    const next = preview(gesture, event);
-    if (!next || !gesture.original ||
-        Object.keys(next).every(key => next[key] === gesture.original[key])) return;
-    const conversationId = scopeLive.current?.conversationId;
-    if (!conversationId) return;
+    setGuides([]);
+    setMarquee(null);
+    if (result.phase === "pending") {
+      if (entry.gesture.action.kind === "pan") setSelected([]);
+      return;
+    }
+    if (entry.gesture.action.kind === "marquee") {
+      const hits = result.marquee ? marqueeSelect(itemsLive.current, result.marquee) : [];
+      setSelected(old => entry.additive
+        ? select([...new Set([...old, ...hits])]) : [...hits]);
+      return;
+    }
+    if (!result.rects.length) return; // pan has nothing to save
+    const original = new Map(entry.gesture.origins.map(item => [item.id, item]));
+    const edits = result.rects.flatMap(rect => {
+      const initial = original.get(rect.id);
+      const item = itemsLive.current.find(value => value.id === rect.id);
+      if (!initial || !item ||
+          (initial.x === rect.x && initial.y === rect.y &&
+           initial.width === rect.width && initial.height === rect.height)) return [];
+      return [{ id: rect.id, patch: { x: rect.x, y: rect.y,
+        width: rect.width, height: rect.height }, expectedRevision: item.revision }];
+    });
+    if (!edits.length || !scopeLive.current?.conversationId) return;
     busyLive.current = true;
     setBusy(true);
     try {
-      const { placement } = await api("/board/placements/" + encodeURIComponent(gesture.itemId), {
-        method: "PATCH", body: { botId, conversationId, patch: next,
-          expectedRevision: gesture.revision },
+      const { placements: committed } = await api("/board/placements", {
+        method: "PATCH", body: { botId, conversationId: scopeLive.current.conversationId, edits },
       });
-      changeItems(itemsLive.current.map(item => item.id === placement.id ? placement : item));
+      const applied = new Map(committed.map(item => [item.id, item]));
+      changeItems(itemsLive.current.map(item => applied.has(item.id) ? applied.get(item.id) : item));
       setError("");
-    } catch (e) {
-      setError(e.message);
-      await refresh().catch(() => {
-        changeItems(itemsLive.current.map(item => item.id === gesture.itemId
-          ? { ...item, ...gesture.original } : item));
-      });
-    } finally { busyLive.current = false; setBusy(false); }
+    } catch (error) {
+      setError(error.message);
+      await refresh().catch(() => cancelPreview(entry));
+    } finally {
+      busyLive.current = false;
+      setBusy(false);
+    }
   };
+
   const onPointerCancel = (event) => {
     if (finishTrackedTouch(event, true)) return;
-    const gesture = pointer.current;
-    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    const entry = pointer.current;
+    if (!entry || entry.pointerId !== event.pointerId) return;
     pointer.current = null;
-    if (gesture.kind === "pan") changeView(gesture.view);
-    else changeItems(itemsLive.current.map(item => item.id === gesture.itemId
-      ? { ...item, ...gesture.original } : item));
+    if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+    renderFrame.current = 0;
+    queuedPointer.current = null;
+    cancelPreview(entry);
   };
 
   const addAsset = async (asset) => {
