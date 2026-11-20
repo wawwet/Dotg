@@ -17,6 +17,18 @@ const SCOPE = (id: string) => "bot:" + id;
 const token = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const fileName = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
 const MEDIA_DIRS = ["media", "inbox"] as const;
+
+/** Restricted host-owned production subtree. No arbitrary workspace traversal. */
+export function codrawWorkspaceFile(relative: string): boolean {
+  if (typeof relative !== "string" || relative.length > 640 || relative.includes("\\") ||
+      relative.includes("\0")) return false;
+  const parts = relative.split("/");
+  if (parts.length < 4 || parts.length > 10 || parts[0] !== "codraw" ||
+      !/^[0-9a-f]{40}$/.test(parts[1]) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(parts[2])) return false;
+  return parts.slice(3).every(p => p.length > 0 && p.length <= 170 &&
+    p !== "." && p !== ".." && !/[\\:*?"<>|\x00-\x1f]/.test(p));
+}
 const MAX_REFS = 16;
 
 export function synapseActor(botId: string): AccessContext {
@@ -109,7 +121,7 @@ export class DotgSynapse {
       rel = dir + "/" + name;
     }
     // Only known workspace media/ and inbox/ files, never arbitrary dataDir paths.
-    if (!/^(?:media|inbox|inbox\/uploads)\/[^/\\]+$/.test(rel) ||
+    if (!(/^(?:media|inbox|inbox\/uploads)\/[^/\\]+$/.test(rel) || codrawWorkspaceFile(rel)) ||
         rel.includes("\0") || path.basename(rel) === "." || path.basename(rel) === "..") return undefined;
     try {
       const root = fs.realpathSync(this.workspace(botId));
@@ -156,9 +168,11 @@ export class DotgSynapse {
   /** Register a real workspace file without copying its bytes or inventing its owner. */
   registerFile(botId: string, relativePath: string): string {
     const match = /^(media|inbox|inbox\/uploads)\/([^/\\]+)$/.exec(relativePath);
-    if (!match || match[2] === "." || match[2] === "..") throw new Error("Synapse: unsupported file location");
-    const native = botId + ":" + match[1].replace("/", ":") + ":" + match[2];
-    const legacy = match[1] !== "inbox/uploads" && token.test(native);
+    const codraw = codrawWorkspaceFile(relativePath);
+    if ((!match && !codraw) || (match && (match[2] === "." || match[2] === "..")))
+      throw new Error("Synapse: unsupported file location");
+    const native = match ? botId + ":" + match[1].replace("/", ":") + ":" + match[2] : "";
+    const legacy = !!match && match[1] !== "inbox/uploads" && token.test(native);
     const entityId = legacy ? native : botId + ":f:" +
       createHash("sha256").update(relativePath).digest("hex").slice(0, 40);
     if (!legacy) {
@@ -169,7 +183,10 @@ export class DotgSynapse {
     }
     const file = this.file(entityId);
     if (!file || file.location !== relativePath) throw new Error("Synapse: missing or unsafe file");
-    const alias = token.test(match[2]) ? match[2] : "asset-" + entityId.slice(-12);
+    const name = match ? match[2] : path.basename(relativePath);
+    // Multiple projects have STATE.md/scene.html. Never give them a shared ambiguous alias.
+    const alias = codraw ? "asset-" + entityId.slice(-12) :
+      (token.test(name) ? name : "asset-" + entityId.slice(-12));
     const id = this.ensure(botId, { owner: "files", entityId, kind: file.kind }, alias);
     this.relate(botId, this.botUnit(botId), id, "has-file");
     return id;

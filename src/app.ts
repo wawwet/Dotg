@@ -10,6 +10,7 @@ import { Meta } from "./meta/Meta.js";
 import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session.js";
+import { CodrawProjects } from "./codraw/project.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Board, boardFormationOwner } from "./workspace/board/board.js";
 import { Frames } from "./workspace/frames.js";
@@ -207,6 +208,8 @@ export class App {
   readonly meta: Meta;
   readonly synapse: Synapse;
   readonly session: Session;
+  /** Film projects are canonical Library assets attached to existing Sessions. */
+  readonly codraw: CodrawProjects;
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
   readonly board: Board;
@@ -308,6 +311,8 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.library = new Library(this.store, this.synapseDotg,
       (botId) => path.join(config.dataDir, "workspaces", botId));
+    this.codraw = new CodrawProjects(this.session, this.library,
+      (botId) => path.join(config.dataDir, "workspaces", botId));
     this.board = new Board(this.store, this.synapse, this.session, this.library);
     this.formation = new Formation(this.synapse, [
       libraryFormationOwner(this.library), boardFormationOwner(this.board),
@@ -372,6 +377,7 @@ export class App {
       store: this.store,
       session: this.session,
       library: new LibraryTools(this.library),
+      codraw: this.codraw,
       dataDir: config.dataDir,
       runtimeDir: config.agent.mode === "dsh" ? locateDshRuntime(findAppRoot()) : undefined,
       upstream,

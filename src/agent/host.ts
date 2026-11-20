@@ -806,6 +806,9 @@ export class AgentHost {
       `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-media.mjs"))}`,
       "    - id: amb-library",
       `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-library.mjs"))}`,
+      // Canonical Codraw creation is authorized and registered by the host.
+      "    - id: amb-codraw",
+      `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-codraw.mjs"))}`,
       // 按 GitHub 链接安装技能：install_skill 让宿主读取、预检并在对话里出确认卡片，用户点「安装」才写入（skills/installs.ts）
       "    - id: amb-skills",
       `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-skills.mjs"))}`,

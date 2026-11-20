@@ -2,6 +2,15 @@
 
 ## Dotg execution contract (takes precedence in Dotg)
 
+**Project initialization:** use the existing `codraw_project` host tool
+with a title and Quick/Film mode. Only the trusted host can create a
+registered project: its `init_film.py --dotg` scaffold makes production
+files in the bot workspace, Library owns the indexed files and generic
+`scene` asset, and Session attaches authorized Unit references. Never run
+standalone `init_film.py` or `--update-tools` in a Dotg chat. A task
+folder is not a new film folder. No per-film Python/Node tools,
+`AGENTS.md`, standalone handoff or Git history are generated.
+
 Codraw is a production skill inside Dotg, **not a second agent, session manager,
 task scheduler, model router, or permission layer**. The original helper and
 handoff guidance below remains for *standalone* Cinecode/Codraw projects only.

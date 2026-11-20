@@ -8,12 +8,17 @@ import fs from "node:fs";
 import path from "node:path";
 import { findAppRoot } from "../magpie/supervisor.js";
 
-export function deployCodrawSkill(skillsDir: string, appRoot = findAppRoot()): void {
-  // In development the source is authoritative; packaged apps ship the staged
-  // dist/codraw copy (src/ is not part of the Electron distribution).
+/** One source path for both runtime skill deployment and project scaffolding. */
+export function codrawKit(appRoot = findAppRoot()): string {
+  // In development the source is authoritative; packaged apps ship dist/codraw.
   const source = [path.join(appRoot, "src", "codraw"), path.join(appRoot, "dist", "codraw")]
     .find((dir) => fs.existsSync(path.join(dir, "SKILL.md")));
   if (!source) throw new Error("Codraw: built-in skill source not found");
+  return source;
+}
+
+export function deployCodrawSkill(skillsDir: string, appRoot = findAppRoot()): void {
+  const source = codrawKit(appRoot);
 
   fs.mkdirSync(skillsDir, { recursive: true, mode: 0o700 });
   const staging = fs.mkdtempSync(path.join(skillsDir, ".codraw-"));

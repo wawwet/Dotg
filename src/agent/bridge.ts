@@ -26,6 +26,8 @@ export interface BridgeHandlers {
   media?(body: any): Promise<unknown>;
   /** Canonical read-only Library catalog for this bot. */
   library?(body: any): Promise<unknown>;
+  /** Trusted Codraw project creation through the canonical Library/Session owner. */
+  codraw?(body: any): Promise<unknown>;
   /** amb-skills 插件：install_skill（出技能安装卡片、等读取结束，最多半分钟） */
   skills?(body: any): Promise<unknown>;
   /** amb-web-search 插件：web_search 的一次搜索（signal = 连接断了：工具超时或回合被中止） */
@@ -287,6 +289,7 @@ export class AgentBridge {
     else if (url === "/dsh/cu-permission" && this.h.cuPermission) out = await this.h.cuPermission(body);
     else if (url === "/dsh/media" && this.h.media) return this.longCall(res, this.h.media(body));
     else if (url === "/dsh/library" && this.h.library) out = await this.h.library(body);
+    else if (url === "/dsh/codraw" && this.h.codraw) out = await this.h.codraw(body);
     else if (url === "/dsh/skills" && this.h.skills) return this.longCall(res, this.h.skills(body));
     else if (url === "/dsh/search" && this.h.search) {
       const ac = new AbortController();

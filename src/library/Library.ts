@@ -3,7 +3,7 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../meta/Store.js";
 import type { DotgSynapse } from "../synapse/Integration.js";
-import { resourceNodeId, synapseActor } from "../synapse/Integration.js";
+import { codrawWorkspaceFile, resourceNodeId, synapseActor } from "../synapse/Integration.js";
 import { createResourceUnit, resourceOf } from "../meta/Resource.js";
 import { createUnit, changeFacet, type Unit } from "../meta/Unit.js";
 import { assertToken } from "../meta/Contract.js";
@@ -129,7 +129,8 @@ export class Library {
   /** Check real location, ownership, symlinks and hardlinks before every read. */
   resolve(botId: string, relative: string): { absolute: string; size: number; modifiedAt: number; createdAt: number } | undefined {
     const match = FILE_RE.exec(relative);
-    if (!this.store.getBot(botId) || !match || match[1] === "." || match[1] === ".." || relative.includes("\0")) return;
+    if (!this.store.getBot(botId) || (!match && !codrawWorkspaceFile(relative)) ||
+        (match && (match[1] === "." || match[1] === "..")) || relative.includes("\0")) return;
     try {
       const root = fs.realpathSync(this.workspace(botId));
       const candidate = path.resolve(root, relative);
