@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../components/ui.js";
 import { api } from "../lib/api.js";
 import { libraryFileUrl } from "../lib/library.js";
+import { CodrawPreview } from "../components/codraw-preview.js";
 import { beginPinch, movePinch, zoomBy, screenToWorld as boardScreenToWorld, worldToScreen } from "../lib/board-viewport.js";
 import { beginBoardGesture, advanceBoardGesture, cancelBoardGesture, marqueeSelect, select } from "../lib/board-interaction.js";
 import { gridStyle, gridLevels } from "../lib/board-grid.js";
@@ -22,9 +23,11 @@ function assetKind(item) {
   return item.kind || "Asset";
 }
 
-function AssetContent({ asset }) {
+function AssetContent({ item, asset, botId, conversationId }) {
   if (!asset) return h("div", { class: "board-content-placeholder" },
     h(Icon, { name: "file", size: "xl" }), h("span", null, "Asset unavailable"));
+  if (asset.storage === "meta" && asset.kind === "scene" && asset.properties?.engine === "codraw")
+    return h(CodrawPreview, { item, botId, conversationId });
   if (asset.storage === "file" && asset.kind === "image")
     return h("img", { class: "board-real-image", src: libraryFileUrl(asset.id),
       alt: asset.name, draggable: false, loading: "lazy" });
@@ -41,7 +44,7 @@ function AssetContent({ asset }) {
       ? "Runtime preview requires a connected frame host" : "Stored in Library"));
 }
 
-function BoardNode({ item, asset, selected, onSelect, onDrag, onResize }) {
+function BoardNode({ item, asset, selected, onSelect, onDrag, onResize, botId, conversationId }) {
   return h("div", {
     key: item.id, class: "board-node" + (selected ? " is-selected" : ""),
     "data-placement-id": item.id,
@@ -54,7 +57,7 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize }) {
       h("span", { class: "board-node-name", title: asset?.name || item.resourceUnitId },
         asset?.name || "Unavailable asset"),
       h("span", { class: "board-node-type" }, assetKind(asset))),
-    h("div", { class: "board-node-content" }, h(AssetContent, { asset })),
+    h("div", { class: "board-node-content" }, h(AssetContent, { item, asset, botId, conversationId })),
     selected && h("button", {
       type: "button", class: "board-resize-handle", title: "Resize frame",
       "aria-label": "Resize frame", onPointerDown: (event) => onResize(event, item),
@@ -611,6 +614,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
               style: { left: marquee.x + "px", top: marquee.y + "px",
                 width: marquee.width + "px", height: marquee.height + "px" } }),
             visible.map(item => h(BoardNode, { key: item.id, item,
+              botId, conversationId: scope?.conversationId,
               asset: assetByUnit.get(item.resourceUnitId),
               selected: selected.includes(item.id),
               onSelect: onNodeSelect,
