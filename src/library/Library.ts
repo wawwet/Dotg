@@ -335,6 +335,17 @@ export class Library {
     });
   }
 
+  /** Resolve a board's canonical resource Unit back to its Library asset.
+   * File resource IDs differ from catalog file IDs; never guess by pagination. */
+  assetForUnit(botId: string, unitId: string): Asset | undefined {
+    if (!/^r:[0-9a-f]{40}$/.test(unitId) || !this.store.getBot(botId)) return;
+    const row = this.store.db.prepare(
+      "SELECT id FROM library_files WHERE bot_id = ? AND unit_id = ? LIMIT 1",
+    ).get(botId, unitId) as { id: string } | undefined;
+    const asset = this.getAsset(row?.id ?? unitId, botId);
+    return asset?.unitId === unitId ? asset : undefined;
+  }
+
   /** Create one generic asset Unit; 'frame', 'scene', '2d', '3d' are data, never subclasses. */
   createAsset(botId: string, input: AssetInput): Asset {
     if (!this.store.getBot(botId)) throw new Error("Library: unavailable bot");
