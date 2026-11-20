@@ -98,6 +98,21 @@ export function boardRoutes(ctx: WebContext): Route {
         const board = app.board.ensure(botId, conversationId);
         return send(res, 200, { board, conversationId });
       }
+      if (seg.length === 2 && seg[1] === "placements" && method === "PATCH") {
+        if (!validFields(data, ["botId", "conversationId", "edits"]) ||
+            !Array.isArray(data.edits) || data.edits.length < 1 ||
+            data.edits.length > 200) throw new HttpError(400, "Invalid group update");
+        const edits = data.edits.map(value => {
+          const edit = bodyOf(value);
+          if (!validFields(edit, ["id", "patch", "expectedRevision"]) ||
+              typeof edit.id !== "string" || !placementId.test(edit.id))
+            throw new HttpError(400, "Invalid group placement");
+          return { id: edit.id, patch: geometry(edit.patch, true) as PlacementPatch,
+            expectedRevision: revision(edit.expectedRevision) };
+        });
+        const placements = app.board.updateMany(botId, conversationId, edits);
+        return send(res, 200, { placements });
+      }
       if (seg.length === 2 && seg[1] === "placements" && method === "POST") {
         if (!validFields(data, ["botId", "conversationId", "assetId", "rect"]) ||
             typeof data.assetId !== "string")
