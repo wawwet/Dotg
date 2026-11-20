@@ -316,6 +316,22 @@
 }
 .app.board-fullscreen .board-chrome-start { flex: 1 1 auto; }
 .app.board-fullscreen .board-chrome-end { flex: 0 0 auto; gap: 3px; }
+/* The *same* sidebar trigger used by the Dotg site, sized for the
+   reference's 28px header controls. No copied SVG or substitute icon. */
+.app.board-fullscreen .board-chrome .side-ref-toggle {
+  flex: 0 0 28px; width: 28px; height: 28px;
+  padding: 0; border: 0; border-radius: 6px;
+  color: #f2f2f4; background: transparent;
+}
+.app.board-fullscreen .board-chrome .side-ref-toggle svg {
+  display: block; width: 16px; height: 16px;
+}
+.app.board-fullscreen .board-chrome .side-ref-toggle:hover {
+  background: rgba(255,255,255,.12);
+}
+.app.board-fullscreen .board-chrome .side-ref-toggle:focus-visible {
+  outline: 2px solid #94baff; outline-offset: 1px;
+}
 .app.board-fullscreen .board-chrome-divider {
   display: block; flex: 0 0 1px;
   height: 12px; margin: 0 2px; border-radius: 1px;
