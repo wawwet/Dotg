@@ -38,7 +38,12 @@ import time
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
-PROJECT = TOOLS.parent
+# Standalone copies live under <film>/tools/. In Dotg the canonical tools
+# stay with the skill and run from the production project's working directory.
+# Explicit CODRAW_PROJECT is for host-owned tasks that use a different cwd.
+PROJECT = (Path(os.environ["CODRAW_PROJECT"]).resolve() if os.environ.get("CODRAW_PROJECT")
+           else Path.cwd().resolve() if (Path.cwd() / "STATE.md").is_file()
+           else TOOLS.parent)
 LOGS, RENDERS, REVIEW = PROJECT / "logs", PROJECT / "renders", PROJECT / "review"
 
 
