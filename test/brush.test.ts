@@ -124,6 +124,20 @@ describe("real Brush tool on the canonical 2D Frame", () => {
     ]);
   });
 
+  it("rejects a frame that changes away from 2D after the tool was activated", async () => {
+    const { frames, library, scope, frame } = setup();
+    await frames.activate({ ...scope, capability: "draw.stroke" });
+    const changed = library.updateAsset(frame.id, "one", {
+      properties: { ...frame.properties, contentKind: "3d" },
+    }, frame.revision!);
+    expect(frames.describe(scope).tools).toEqual([]);
+    await expect(frames.invoke(
+      { ...scope, capability: "draw.stroke" }, draw(changed.revision!),
+    )).rejects.toThrow("unavailable");
+    await frames.release(scope);
+    expect(library.getAsset(frame.id, "one")?.properties.contentKind).toBe("3d");
+  });
+
   it("shares original asset strokes between placements, not duplicated copies", async () => {
     const { frames, library, board, frame, scope } = setup();
     const other = board.add("one", scope.conversationId, frame.id,
