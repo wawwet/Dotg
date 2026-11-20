@@ -381,7 +381,7 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(screen).toContain('h("header", { class: "board-chrome"');
     expect(screen).toContain('class: "board-chrome-button board-main-menu"');
     expect(screen).not.toContain('h("aside"');
-    expect((screen.match(/h\\("button"/g) || []).length).toBe(4);
+    expect((screen.match(/h\("button"/g) || []).length).toBe(4);
     expect(screen).not.toContain('class: "board-stage-controls"');
     expect(screen).not.toContain('class: "board-assets"');
     expect(screen).not.toContain('class: "board-header"');
