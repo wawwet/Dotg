@@ -14,6 +14,7 @@ import { ApiFallbacks, type ApiFallback } from "./api-fallback.js";
 import type { MediaModel, MediaPlan, MediaService } from "../tools/media/index.js";
 import type { LibraryTools } from "../tools/library/index.js";
 import type { Session } from "../session.js";
+import type { CodrawProjects } from "../codraw/project.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";
 import type { SkillDrafts, SkillRecords } from "../skills/drafts.js";
 import type { UserSkills } from "../skills/service.js";
@@ -55,6 +56,8 @@ export interface AgentManagerOptions {
   store: Store;
   /** Shared work-session identity. DSH session IDs remain AgentHost-owned. */
   session?: Session;
+  /** Canonical project owner: creates film files under Library + Session. */
+  codraw?: CodrawProjects;
   dataDir: string;
   runtimeDir: string | undefined;
   upstream: () => { baseUrl: string; apiKey: string };
@@ -250,6 +253,7 @@ export class AgentManager {
       steward: (b) => this.stewardCall(b),
       media: (b) => this.mediaOp(b),
       library: (b) => this.libraryOp(b),
+      codraw: (b) => this.codrawOp(b),
       skills: (b) => this.skillOp(b),
       search: (b, signal) => this.searchOp(b, signal),
       apps: (b, signal) => this.appOp(b, signal),
@@ -1291,6 +1295,41 @@ export class AgentManager {
         return asset ? { text: JSON.stringify(asset) } : { error: "Library asset unavailable" };
       }
       return { error: "Unknown library operation" };
+    } catch (e) { return { error: (e as Error).message }; }
+  }
+
+  /** New production projects are registered by the trusted host, not by scripts inside DSH. */
+  private async codrawOp(b: any): Promise<{ text?: string; error?: string }> {
+    const botId = String(b?.botId ?? "");
+    const runtimeSessionId = String(b?.sessionId ?? "");
+    const codraw = this.o.codraw;
+    if (!codraw || !this.hosts.has(botId) || !runtimeSessionId)
+      return { error: "Codraw project creation is unavailable" };
+
+    // Only a real chat session of this bot may create a project. Task/rule/
+    // subagent session IDs are not a substitute for the owner's conversation.
+    const conversationId = this.o.store.conversationForSession(runtimeSessionId);
+    if (!conversationId || this.o.store.getConversation(conversationId)?.botId !== botId)
+      return { error: "Codraw: unauthorized conversation" };
+    if (this.settings(botId).permission === "readonly")
+      return { error: "Codraw: this bot is read-only" };
+    if (String(b?.op ?? "") !== "create") return { error: "Codraw: unknown operation" };
+
+    const args = b?.args;
+    if (!args || typeof args !== "object" || Array.isArray(args) ||
+        Object.keys(args).some(k => !["title", "mode"].includes(k)))
+      return { error: "Codraw: invalid project request" };
+    if (typeof args.title !== "string" || !["quick", "film"].includes(args.mode))
+      return { error: "Codraw: title and mode are required" };
+
+    try {
+      const project = codraw.create({ botId, conversationId, title: args.title, mode: args.mode });
+      return { text: JSON.stringify({
+        projectUnitId: project.project.unitId,
+        sourceUnitId: project.sourceUnitId,
+        stateUnitId: project.stateUnitId,
+        mode: project.mode, path: project.path, sessionId: project.sessionId,
+      }) };
     } catch (e) { return { error: (e as Error).message }; }
   }
 
