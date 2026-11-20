@@ -127,6 +127,26 @@ function signature(target: FrameTarget, tool: FrameTool): string {
   ]);
 }
 
+/**
+ * Compose existing tool-owner adapters without creating a registry, permissions
+ * service, renderer or storage. Each call asks the owners again; duplicate IDs
+ * remain rejected by Frames.tools(). The tool owner alone handles its runtime.
+ */
+export function frameToolSources(...sources: readonly FrameToolSource[]): FrameToolSource {
+  const owner = (target: FrameTarget, tool: FrameTool): FrameToolSource => {
+    const matches = sources.filter(source => source.list(target).some(item => item.id === tool.id));
+    if (matches.length !== 1) throw new Error("Frames: unavailable or ambiguous tool owner");
+    return matches[0]!;
+  };
+  return {
+    list: target => Object.freeze(sources.flatMap(source => [...source.list(target)])),
+    supports: (target, tool) => owner(target, tool).supports(target, tool),
+    allow: (target, tool, capability) => owner(target, tool).allow(target, tool, capability),
+    validate: (target, tool, capability, input) => owner(target, tool).validate(target, tool, capability, input),
+    mount: (target, tool) => owner(target, tool).mount(target, tool),
+  };
+}
+
 /** No module-global registry: this coordinator owns only transient mounts. */
 export class Frames {
   private readonly active = new Map<string, Live>();

@@ -13,7 +13,8 @@ import { Session } from "./session.js";
 import { CodrawProjects } from "./codraw/project.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Board, boardFormationOwner } from "./workspace/board/board.js";
-import { Frames } from "./workspace/frames.js";
+import { Frames, frameToolSources } from "./workspace/frames.js";
+import { codrawFrameTools } from "./codraw/frames.js";
 import { Formation } from "./formation/formation.js";
 import { drawingTools } from "./tools/drawing/index.js";
 import { LibraryTools } from "./tools/library/index.js";
@@ -311,14 +312,14 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.library = new Library(this.store, this.synapseDotg,
       (botId) => path.join(config.dataDir, "workspaces", botId));
-    this.codraw = new CodrawProjects(this.session, this.library,
+    this.codraw = new CodrawProjects(this.session, this.library, this.board,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.board = new Board(this.store, this.synapse, this.session, this.library);
     this.formation = new Formation(this.synapse, [
       libraryFormationOwner(this.library), boardFormationOwner(this.board),
     ]);
     this.frames = new Frames(this.board, this.library, this.synapse,
-      drawingTools(this.library, this.synapse));
+      frameToolSources(drawingTools(this.library, this.synapse), codrawFrameTools(this.library)));
     this.outbox = new Outbox(this.store);
     this.delivery = new Delivery({ store: this.store, outbox: this.outbox, timeZone: opts.timeZone, ...opts.deliveryLimits });
     this.access = new AccessControl(this.store, { notify: (to, text, id) => this.reach(to, text, id) });
@@ -378,6 +379,7 @@ export class App {
       session: this.session,
       library: new LibraryTools(this.library),
       codraw: this.codraw,
+      frames: this.frames,
       dataDir: config.dataDir,
       runtimeDir: config.agent.mode === "dsh" ? locateDshRuntime(findAppRoot()) : undefined,
       upstream,

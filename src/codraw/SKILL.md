@@ -10,6 +10,23 @@ description: >-
 
 ## Project creation in Dotg (required)
 
+**Board and Frames:** `codraw_project` now returns a `placementId`. The
+trusted host automatically places the canonical Library scene on the active
+conversation's Board. Render the source using Codraw's existing authorized
+capture/make/QC scripts (from the one deployed skill), then call
+`codraw_previews` with that placement ID to discover already-rendered
+frames/videos through the existing Frames and Library owners. In the Board UI,
+those artifacts play in native Canvas2D/video elements with selection and
+scrubbing. The Board is available at the current conversation's scoped route.
+
+**Do not execute generated HTML/JavaScript in Dotg's privileged UI origin**
+or add an iframe, new scene executor, parallel renderer or file store.
+Arbitrary scene code must stay in Codraw's production/capture workflow, not
+be inserted as scripts into the Board. Live source execution/editing inside
+the browser is **not** provided by this preview integration; rendered
+artifacts are required for a visual preview. This limitation must be stated
+when no render output exists.
+
 - To create a Quick or Film production project from this chat, call the
   **`codraw_project`** tool with `{title, mode:"quick"|"film"}`. Do **not**
   run `init_film.py` yourself in Dotg: the trusted host invokes its

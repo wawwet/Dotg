@@ -71,6 +71,26 @@ export function boardRoutes(ctx: WebContext): Route {
     if (!conversation && !isGet) throw new HttpError(404, "Conversation not found");
 
     try {
+      // The frame host owns discovery/authorization. This endpoint never
+      // serves or executes HTML/JS from a production project in Dotg's origin.
+      if (seg.length === 3 && seg[1] === "frames" && placementId.test(seg[2]) && isGet) {
+        if (!conversation) throw new HttpError(404, "Conversation not found");
+        const request = { botId, conversationId, placementId: seg[2], capability: "codraw.media.list" };
+        const description = app.frames.describe(request);
+        const result = await app.frames.invoke(request, {
+          limit: nonnegative(url.searchParams.get("limit"), 40, 80) || 40,
+        });
+        return send(res, 200, { description, ...(result as object) });
+      }
+      if (seg.length === 4 && seg[1] === "frames" && placementId.test(seg[2]) &&
+          seg[3] === "release" && method === "POST") {
+        if (!validFields(data, ["botId", "conversationId"])) throw new HttpError(400, "Invalid release fields");
+        // A release is not a permission bypass: first check the original
+        // placement and its current owner, just like a normal Frames request.
+        app.frames.describe({ botId, conversationId, placementId: seg[2] });
+        await app.frames.release({ botId, conversationId, placementId: seg[2] }, "codraw.preview");
+        return send(res, 200, { ok: true });
+      }
       if (seg.length === 1 && isGet) {
         const limit = nonnegative(url.searchParams.get("limit"), 100, 199);
         const offset = nonnegative(url.searchParams.get("offset"), 0, 1_000_000);

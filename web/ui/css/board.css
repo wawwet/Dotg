@@ -100,6 +100,45 @@
   background: var(--pill, rgba(127,127,127,.06));
 }
 .board-content-placeholder audio { width: min(100%, 260px); }
+
+/* Codraw is drawn with the browser's native Canvas2D/video surfaces.
+   Never embed executable scene HTML or an iframe in the application origin. */
+.board-codraw-preview {
+  width: 100%; height: 100%; min-height: 0; min-width: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: #101113;
+}
+.board-codraw-canvas, .board-codraw-video {
+  display: block; width: 100%; min-height: 0; flex: 1 1 0;
+  object-fit: contain; background: #101113;
+}
+.board-codraw-message {
+  flex: 1 1 0; min-height: 0; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; gap: 7px; text-align: center;
+  padding: 14px; font-size: 11px; color: var(--muted);
+}
+.board-codraw-message strong { color: var(--fg); font-size: 12px; }
+.board-codraw-message small { max-width: 250px; line-height: 1.4; }
+.board-codraw-controls {
+  display: flex; align-items: center; gap: 7px; min-height: 33px;
+  flex: 0 0 auto; padding: 4px 7px; box-sizing: border-box;
+  border-top: 1px solid var(--line, rgba(127,127,127,.2));
+  background: var(--bg, #141517);
+}
+.board-codraw-controls select {
+  flex: 1 1 auto; min-width: 0; max-width: 100%; height: 24px;
+  font: inherit; font-size: 10px; color: var(--fg);
+  background: var(--pill, rgba(127,127,127,.09));
+  border: 1px solid var(--line, rgba(127,127,127,.2)); border-radius: 6px;
+}
+.board-codraw-controls input[type=range] { flex: 1 1 35%; min-width: 36px; }
+.board-codraw-controls button {
+  flex: none; border: 1px solid var(--line, rgba(127,127,127,.2));
+  border-radius: 6px; padding: 4px 6px; cursor: pointer;
+  background: var(--pill, rgba(127,127,127,.09));
+  color: var(--fg); font-size: 10px;
+}
+
 .board-content-kind { color: var(--fg); font-weight: 550; }
 .board-content-placeholder small { font-size: 10px; line-height: 1.5; max-width: 240px; }
 .board-resize-handle {

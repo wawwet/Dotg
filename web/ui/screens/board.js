@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../components/ui.js";
 import { api } from "../lib/api.js";
 import { libraryFileUrl } from "../lib/library.js";
+import { CodrawPreview } from "../components/codraw-preview.js";
 import { beginPinch, movePinch, zoomBy, screenToWorld as boardScreenToWorld, worldToScreen } from "../lib/board-viewport.js";
 import { beginBoardGesture, advanceBoardGesture, cancelBoardGesture, marqueeSelect, select } from "../lib/board-interaction.js";
 import { gridStyle, gridLevels } from "../lib/board-grid.js";
@@ -22,9 +23,11 @@ function assetKind(item) {
   return item.kind || "Asset";
 }
 
-function AssetContent({ asset }) {
+function AssetContent({ item, asset, botId, conversationId }) {
   if (!asset) return h("div", { class: "board-content-placeholder" },
     h(Icon, { name: "file", size: "xl" }), h("span", null, "Asset unavailable"));
+  if (asset.storage === "meta" && asset.kind === "scene" && asset.properties?.engine === "codraw")
+    return h(CodrawPreview, { item, botId, conversationId });
   if (asset.storage === "file" && asset.kind === "image")
     return h("img", { class: "board-real-image", src: libraryFileUrl(asset.id),
       alt: asset.name, draggable: false, loading: "lazy" });
@@ -41,7 +44,7 @@ function AssetContent({ asset }) {
       ? "Runtime preview requires a connected frame host" : "Stored in Library"));
 }
 
-function BoardNode({ item, asset, selected, onSelect, onDrag, onResize }) {
+function BoardNode({ item, asset, selected, onSelect, onDrag, onResize, botId, conversationId }) {
   return h("div", {
     key: item.id, class: "board-node" + (selected ? " is-selected" : ""),
     "data-placement-id": item.id,
@@ -54,7 +57,7 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize }) {
       h("span", { class: "board-node-name", title: asset?.name || item.resourceUnitId },
         asset?.name || "Unavailable asset"),
       h("span", { class: "board-node-type" }, assetKind(asset))),
-    h("div", { class: "board-node-content" }, h(AssetContent, { asset })),
+    h("div", { class: "board-node-content" }, h(AssetContent, { item, asset, botId, conversationId })),
     selected && h("button", {
       type: "button", class: "board-resize-handle", title: "Resize frame",
       "aria-label": "Resize frame", onPointerDown: (event) => onResize(event, item),
@@ -62,8 +65,9 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize }) {
   );
 }
 
-export function BoardScreen({ bots = [], initialBotId = "" }) {
+export function BoardScreen({ bots = [], initialBotId = "", initialConversationId = "" }) {
   const botId = bots.find(b => b.id === initialBotId)?.id || bots[0]?.id || "";
+  const conversationQuery = initialConversationId ? "&conversation=" + encodeURIComponent(initialConversationId) : "";
   const [scope, setScope] = useState(null);
   const [placements, setPlacements] = useState([]);
   const [assets, setAssets] = useState([]);
@@ -144,7 +148,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     setLoading(true);
     const qs = encodeURIComponent(botId);
     Promise.all([
-      api("/board?bot=" + qs + "&limit=199"),
+      api("/board?bot=" + qs + conversationQuery + "&limit=199"),
       api("/library?bot=" + qs + "&limit=100"),
     ]).then(([board, library]) => {
       if (!valid) return;
@@ -159,11 +163,11 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     }).catch(e => { if (valid) setError(e.message); })
       .finally(() => { if (valid) setLoading(false); });
     return () => { valid = false; };
-  }, [botId]);
+  }, [botId, initialConversationId]);
 
   const refresh = async () => {
     if (!botId || frontendOnly) return;
-    const data = await api("/board?bot=" + encodeURIComponent(botId) + "&limit=199");
+    const data = await api("/board?bot=" + encodeURIComponent(botId) + conversationQuery + "&limit=199");
     scopeLive.current = data;
     setScope(data);
     changeItems(data.placements || []);
@@ -181,7 +185,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     setLoading(true);
     try {
       const data = await api("/board?bot=" + encodeURIComponent(botId) +
-        "&limit=199&offset=" + nextOffset);
+        conversationQuery + "&limit=199&offset=" + nextOffset);
       const seen = new Set(itemsLive.current.map(item => item.id));
       changeItems([...itemsLive.current, ...(data.placements || []).filter(item => !seen.has(item.id))]);
       const known = new Map(assets.map(item => [item.unitId, item]));
@@ -569,6 +573,8 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
         h("span", { class: "board-heading-sub" },
           scope?.board ? "Session workspace" : "Infinite workspace")),
       h("div", { class: "board-header-actions" },
+        botId && h("a", { class: "btn", href: "#/chat/" + encodeURIComponent(botId),
+          title: "Return to chat" }, "Chat"),
         bots.length > 0 && h("select", {
           class: "board-bot-picker", "aria-label": "Board bot", value: botId,
           onChange: (e) => { location.hash = "/board/" + encodeURIComponent(e.currentTarget.value); },
@@ -611,6 +617,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
               style: { left: marquee.x + "px", top: marquee.y + "px",
                 width: marquee.width + "px", height: marquee.height + "px" } }),
             visible.map(item => h(BoardNode, { key: item.id, item,
+              botId, conversationId: scope?.conversationId,
               asset: assetByUnit.get(item.resourceUnitId),
               selected: selected.includes(item.id),
               onSelect: onNodeSelect,
