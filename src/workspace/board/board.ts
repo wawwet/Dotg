@@ -198,28 +198,44 @@ export class Board {
     return this.placement(board, placementId)!;
   }
 
-  /** Only the owning session can edit this placement, using Meta revision checks. */
+  /** All group drags commit as ONE canonical Meta transaction, or none do. */
+  updateMany(
+    botId: string, conversationId: string,
+    edits: readonly { id: string; patch: PlacementPatch; expectedRevision: number }[],
+  ): readonly BoardPlacement[] {
+    if (edits.length < 1 || edits.length > 200 ||
+        new Set(edits.map(edit => edit.id)).size !== edits.length)
+      throw new Error("Board: invalid group update");
+    const board = this.current(botId, conversationId);
+    if (!board) throw new Error("Board: unavailable board");
+    const actor = synapseActor(botId);
+    this.store.transaction(() => {
+      const planned = edits.map(edit => {
+        if (!this.contains(board, edit.id)) throw new Error("Board: unavailable placement");
+        if (!this.placement(board, edit.id)) throw new Error("Board: unavailable asset");
+        const unit = this.store.graph.unit(edit.id, actor);
+        const original = dataOf(unit, PLACEMENT_FACET);
+        if (!unit || !original) throw new Error("Board: unavailable placement");
+        if (!Number.isSafeInteger(edit.expectedRevision) ||
+            edit.expectedRevision !== unit.revision)
+          throw new Error("Board: stale placement revision");
+        const next = rect({ ...(original as unknown as PlacementRect), ...edit.patch });
+        return { unit, next, revision: edit.expectedRevision };
+      });
+      for (const { unit, next, revision } of planned)
+        this.store.graph.updateUnit(
+          changeFacet(unit, PLACEMENT_FACET, createFacet(1, next)), revision, actor);
+    });
+    return Object.freeze(edits.map(edit => this.placement(board, edit.id)!));
+  }
+
+  /** One-element edits use the same atomic path as multi-selection edits. */
   update(
     botId: string, conversationId: string, placementId: string,
     patch: PlacementPatch, expectedRevision: number,
   ): BoardPlacement {
-    const board = this.current(botId, conversationId);
-    if (!board || !this.contains(board, placementId)) throw new Error("Board: unavailable placement");
-    const actor = synapseActor(botId);
-    // Editing must not silently succeed after the original asset was revoked.
-    if (!this.placement(board, placementId)) throw new Error("Board: unavailable asset");
-    const unit = this.store.graph.unit(placementId, actor);
-    const original = dataOf(unit, PLACEMENT_FACET);
-    if (!unit || !original) throw new Error("Board: unavailable placement");
-    if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== unit.revision)
-      throw new Error("Board: stale placement revision");
-    const next = rect({ ...(original as unknown as PlacementRect), ...patch });
-    this.store.transaction(() => {
-      this.store.graph.updateUnit(
-        changeFacet(unit, PLACEMENT_FACET, createFacet(1, next)), expectedRevision, actor,
-      );
-    });
-    return this.placement(board, placementId)!;
+    return this.updateMany(botId, conversationId,
+      [{ id: placementId, patch, expectedRevision }])[0];
   }
 
   /** Remove only the spatial placement; never delete the referenced Library asset. */
