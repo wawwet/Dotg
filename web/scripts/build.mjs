@@ -15,6 +15,19 @@ const require = createRequire(import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
+ 
+// The core TypeScript engine is the single source of interaction/viewport
+// behavior. Generate browser ESM from it; do not maintain a second JS engine.
+const ts = require("typescript");
+for (const name of ["interaction", "viewport"]) {
+  const source = await readFile(join(root, "..", "src", "workspace", "board", name + ".ts"), "utf8");
+  const compiled = ts.transpileModule(source, {
+    fileName: name + ".ts",
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+  }).outputText.replaceAll('"./viewport.js"', '"./board-viewport.js"');
+  await writeFile(join(output, "amb", "static", "lib", "board-" + name + ".js"), compiled);
+}
+
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
