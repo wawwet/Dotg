@@ -65,7 +65,10 @@ export function boardRoutes(ctx: WebContext): Route {
       throw new HttpError(400, "Invalid conversation");
     const conversationId = (chosen as string | undefined | null) || consoleConvId(botId);
     let conversation = app.store.getConversation(conversationId);
-    if (!conversation && !chosen && method === "POST")
+    // The chat header explicitly passes its default conversation ID even
+    // before the first message. It is safe to create only that exact default,
+    // never an arbitrary caller-supplied conversation or another bot scope.
+    if (!conversation && method === "POST" && (!chosen || chosen === consoleConvId(botId)))
       conversation = app.store.ensureConversation(botId, "web", "console", app.store.getBot(botId)!.name, "dm");
     if (conversation && conversation.botId !== botId) throw new HttpError(404, "Conversation not found");
     if (!conversation && !isGet) throw new HttpError(404, "Conversation not found");
