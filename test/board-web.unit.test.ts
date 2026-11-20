@@ -109,6 +109,36 @@ describe("real Board web API", () => {
     expect(library.getAsset(image.id, "one")?.unitId).toBe(image.unitId);
   });
 
+  it("accepts atomic group move and group removal without deleting a source asset", async () => {
+    const { request, library } = setup();
+    const frame = library.createAsset("one", { name: "Shared Frame", kind: "frame" });
+    await request("POST", "/board", { botId: "one" });
+    const rect = { x: 0, y: 0, width: 200, height: 120, zIndex: 1 };
+    const first = (await request("POST", "/board/placements", {
+      botId: "one", assetId: frame.id, rect,
+    })).body.placement;
+    const second = (await request("POST", "/board/placements", {
+      botId: "one", assetId: frame.id, rect: { ...rect, x: 300 },
+    })).body.placement;
+    const changed = await request("PATCH", "/board/placements", {
+      botId: "one", edits: [
+        { id: first.id, patch: { x: 50 }, expectedRevision: first.revision },
+        { id: second.id, patch: { x: 350 }, expectedRevision: second.revision },
+      ],
+    });
+    expect(changed.status).toBe(200);
+    expect(changed.body.placements.map((item: { x: number }) => item.x)).toEqual([50, 350]);
+    const removed = await request("DELETE", "/board/placements", {
+      botId: "one", removals: changed.body.placements.map(
+        (item: { id: string; revision: number }) => ({
+          id: item.id, expectedRevision: item.revision,
+        })),
+    });
+    expect(removed.status).toBe(200);
+    expect((await request("GET", "/board?bot=one")).body.placements).toEqual([]);
+    expect(library.getAsset(frame.id, "one")?.unitId).toBe(frame.unitId);
+  });
+
   it("rejects cross-bot conversation, asset spoofing and malformed placements", async () => {
     const { request, library } = setup();
     const conv = await request("POST", "/board", { botId: "one" });
