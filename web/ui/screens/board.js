@@ -116,7 +116,10 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
   const [guides, setGuides] = useState([]);
   const selection = selected[0] || "";
   const setSelection = (id) => setSelected(id ? [id] : []);
-  const [showAssets, setShowAssets] = useState(true);
+  // Keep the canvas available on narrow screens. The existing Library
+  // control opens an overlay instead of reserving half the viewport.
+  const [showAssets, setShowAssets] = useState(() =>
+    typeof window === "undefined" || !window.matchMedia("(max-width: 700px)").matches);
   // Board grid is visible on first load; the Grid button still toggles it.
   const [showGrid, setShowGrid] = useState(true);
   const [assetQuery, setAssetQuery] = useState("");
@@ -764,6 +767,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
           title: "Show the trusted Codraw Three.js test world (no iframe)",
           onClick: addThreeTestScene }, "Three.js Test"),
         h("button", { type: "button", class: "btn", "aria-pressed": showAssets,
+          "aria-expanded": showAssets, "aria-controls": "board-assets-panel",
           onClick: () => setShowAssets(x => !x) }, frontendOnly ? "Frames" : "Library"),
         h("button", { type: "button", class: "btn", disabled: !selection || busy,
           onClick: removeSelected, title: "Remove selected placement; keep original asset" }, "Remove"))),
@@ -821,7 +825,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
         error && h("div", { class: "board-error", role: "alert" }, error),
         hasMore && h("button", { class: "board-more-note", type: "button",
           disabled: loading || busy, onClick: loadMore }, "Load more placements")),
-      showAssets && h("aside", { class: "board-assets", "aria-label": "Library assets" },
+      showAssets && h("aside", { id: "board-assets-panel", class: "board-assets", "aria-label": "Library assets" },
         h("div", { class: "board-assets-head" },
           h("strong", null, frontendOnly ? "Local Frames" : "Library"),
           !frontendOnly && h("a", { href: "#/library", title: "Open Library" }, "Open Library")),
