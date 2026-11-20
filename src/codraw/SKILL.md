@@ -8,6 +8,26 @@ description: >-
 
 ## Dotg native skill contract
 
+## Project creation in Dotg (required)
+
+- To create a Quick or Film production project from this chat, call the
+  **`codraw_project`** tool with `{title, mode:"quick"|"film"}`. Do **not**
+  run `init_film.py` yourself in Dotg: the trusted host invokes its
+  `--dotg` mode, verifies bot and conversation ownership, indexes the
+  production files with Library, creates a `scene` asset and attaches the
+  source, state and project Units to the current Session.
+- Use the exact `path`, `sourceUnitId` and `stateUnitId` returned by the
+  host. Project files are inside this bot's workspace; a task's separate
+  folder must not be mistaken for that project. No copied scripts,
+  `AGENTS.md`, Claude handoff, or nested Git repository is created.
+- All rendering and QC tooling still lives under the deployed Codraw
+  skill's `scripts/` directory. Only scene-specific source files and film
+  production state belong in the project. Use `STATE.md` for film phases,
+  not for session identity, usage accounting or permission checks.
+- Creating a project requires the host's Python 3 scaffold runtime. If the
+  tool reports that Python is unavailable, report the limitation instead
+  of pretending the project was registered or writing an unindexed copy.
+
 When Codraw is invoked inside Dotg, this section takes precedence over any
 standalone Claude Code / Cursor integration directions further below.
 
