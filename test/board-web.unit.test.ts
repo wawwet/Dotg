@@ -113,7 +113,7 @@ describe("real Board web API", () => {
     expect(library.getAsset(image.id, "one")?.unitId).toBe(image.unitId);
   });
 
-  it("adds genuine editable 2D Frames to Library and the active session Board", async () => {
+  it("adds an untyped Frame to Library and the active session Board without presuming tools", async () => {
     const { request, library, store, board, session, frames } = setup();
     const rect = { x: -60, y: 40, width: 480, height: 304, zIndex: 0 };
     // No conversation or Board exists yet. The first Add Frame creates both.
@@ -124,18 +124,20 @@ describe("real Board web API", () => {
     expect(store.getConversation("one:web:console")?.botId).toBe("one");
     expect(first.body.asset).toMatchObject({
       name: "Drawing", kind: "frame", storage: "meta",
-      properties: { contentKind: "2d", width: 960, height: 540 },
+      properties: {},
     });
-    expect(readStrokes(first.body.asset.properties)).toEqual([]);
+    expect(Object.keys(first.body.asset.properties)).toEqual([]);
+    expect(first.body.asset.properties.contentKind).toBeUndefined();
+    expect(first.body.asset.properties.width).toBeUndefined();
+    expect(first.body.asset.properties.drawing).toBeUndefined();
     expect(first.body.placement).toMatchObject({
       resourceUnitId: first.body.asset.unitId, ...rect,
     });
     expect(first.body.description).toMatchObject({
-      placementId: first.body.placement.id, contentKind: "2d",
-      tools: [{ id: "draw.brush", capabilities: ["draw.stroke"], status: "available" }],
+      placementId: first.body.placement.id, contentKind: "frame", tools: [],
     });
-    expect(frames.resolve({ botId: "one", conversationId: "one:web:console",
-      placementId: first.body.placement.id, capability: "draw.stroke" }).tool.id).toBe("draw.brush");
+    expect(() => frames.resolve({ botId: "one", conversationId: "one:web:console",
+      placementId: first.body.placement.id, capability: "draw.stroke" })).toThrow();
 
     const second = await request("POST", "/board/frames", {
       botId: "one", name: "Second Frame", rect: { ...rect, x: 800, zIndex: 1 },
@@ -271,7 +273,7 @@ describe("Board page is linked to the actual UI shell", () => {
     const worker = fs.readFileSync(path.resolve("web/_worker.js"), "utf8");
     expect(worker).toContain("__DOTG_FRONTEND_ONLY__");
     // In Pages mode there are zero real bots. The button must nevertheless
-    // create an honestly labeled, ephemeral Canvas2D preview.
+    // create an honestly labeled, ephemeral untyped Frame preview.
     expect(screen).toContain('const botId = frontendOnly ? "local-preview"');
     expect(screen).toContain("disabled: busy || !botId");
     expect(screen).not.toContain("disabled: busy || frontendOnly || !botId");
@@ -279,6 +281,10 @@ describe("Board page is linked to the actual UI shell", () => {
       screen.indexOf("const addAsset = async"));
     expect(handler).toContain("if (frontendOnly) {");
     expect(handler).toContain('storage: "preview"');
+    expect(handler).toContain('properties: {}');
+    expect(handler).not.toContain('contentKind: "2d"');
+    expect(screen).toContain("board-empty-frame");
+    expect(screen).toContain("Create a Frame on this session Board without selecting its content type");
     expect(handler).toContain('id: "preview-placement-" + crypto.randomUUID()');
     expect(handler).toContain("changeItems([...itemsLive.current, placement])");
     expect(handler).toContain('await api("/board/frames"');
