@@ -121,9 +121,9 @@ export function boardRoutes(ctx: WebContext): Route {
         const board = app.board.ensure(botId, conversationId);
         return send(res, 200, { board, conversationId });
       }
-      // Create a real 2D Frame in the canonical Library, then place that
-      // asset on this conversation's Board. Frames owns tool discovery, not
-      // another frame catalog or renderer.
+      // Create a neutral Frame with no content kind, size or renderer.
+      // The Library owns this resource; a tool owner may qualify content
+      // later. Creation must never choose 2D/3D/brush/scene on the user's behalf.
       if (seg.length === 2 && seg[1] === "frames" && method === "POST") {
         if (!validFields(data, ["botId", "conversationId", "name", "rect"]) ||
             (data.name !== undefined && (typeof data.name !== "string" ||
@@ -139,8 +139,7 @@ export function boardRoutes(ctx: WebContext): Route {
         const frame = app.library.createAsset(botId, {
           name: (data.name as string | undefined)?.trim() || "Frame",
           kind: "frame",
-          properties: { contentKind: "2d", width: 960, height: 540,
-            drawing: { version: 1, strokes: [] } },
+          properties: {},
         });
         const placement = app.board.add(botId, conversationId, frame.id, rect);
         return send(res, 201, { asset: frame, placement,
