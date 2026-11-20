@@ -68,15 +68,16 @@ export function CodrawPreview({ item, botId, conversationId }) {
     }).catch(error => { if (alive) setProblem(error.message); })
       .finally(() => { if (alive) setLoading(false); });
 
-    return () => {
-      alive = false;
-      setPlaying(false);
-      // Release the transient Frames mount; do not remove a placement or asset.
-      void api("/board/frames/" + encodeURIComponent(key) + "/release", {
-        method: "POST", body: { botId, conversationId },
-      }).catch(() => {});
-    };
+    return () => { alive = false; };
   }, [botId, conversationId, key, refresh]);
+
+  // A Refresh remounts only the preview listing; it must not race a release
+  // of the same active Frame. Release once when this placement is unmounted.
+  useEffect(() => () => {
+    void api("/board/frames/" + encodeURIComponent(key) + "/release", {
+      method: "POST", body: { botId, conversationId },
+    }).catch(() => {});
+  }, [botId, conversationId, key]);
 
   // Scrub/play already-rendered image sequences with the native browser canvas.
   useEffect(() => {
