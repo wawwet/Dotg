@@ -10,6 +10,8 @@ on:
       - 'src/store/**'
       - 'src/library/**'
       - 'src/workspace/**'
+      - 'test/board-interaction.test.ts'
+      - 'web/scripts/build.mjs'
       - 'src/app.ts'
       - 'test/board.unit.test.ts'
       - 'web/src/routes/board.ts'
@@ -45,4 +47,4 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: node --check web/ui/main.js && node --check web/ui/screens/board.js && node --check web/ui/screens/sidebar.js && node --check web/ui/lib/board-pinch.js && node --check web/ui/lib/board-grid.js
-      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/board.unit.test.ts test/board-web.unit.test.ts test/board-pinch.test.js test/board-grid.test.js
+      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/board.unit.test.ts test/board-interaction.test.ts test/board-web.unit.test.ts test/board-pinch.test.js test/board-grid.test.js
