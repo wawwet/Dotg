@@ -98,6 +98,20 @@ describe("Codraw on the canonical Board/Frames host", () => {
     expect(frames.describe(scope).tools[0].status).toBe("available");
   });
 
+  it("retains the original drawing tool while mounting Codraw through the same Frames instance", () => {
+    const { library, board, frames, conversation } = fixture();
+    const drawing = library.createAsset("one", {
+      kind: "frame", name: "2D drawing",
+      properties: { contentKind: "2d", width: 400, height: 240 },
+    });
+    const placement = board.add("one", conversation.id, drawing.id,
+      { x: 10, y: 10, width: 400, height: 240, zIndex: 1 });
+    expect(frames.describe({ botId: "one", conversationId: conversation.id,
+      placementId: placement.id }).tools).toMatchObject([
+      { id: "draw.brush", capabilities: ["draw.stroke"], status: "available" },
+    ]);
+  });
+
   it("indexes rendered media through the original Library; video and stills remain owner-backed", async () => {
     const { frames, library, conversation, createScene, request } = fixture();
     const { placement, file } = createScene();
