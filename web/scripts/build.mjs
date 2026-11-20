@@ -42,6 +42,12 @@ await writeFile(join(output, "amb", "static", "lib", "brush-core.js"), brushComp
 execFileSync(process.execPath,
   ["--check", join(output, "amb", "static", "lib", "brush-core.js")], { stdio: "pipe" });
 
+// The Board is interactive even on frontend-only Pages. A syntactically broken
+// screen would leave the Add Frame button inert despite a successful asset copy.
+execFileSync(process.execPath,
+  ["--check", join(output, "amb", "static", "screens", "board.js")],
+  { stdio: "pipe" });
+
 // The page-wide Brush adapter is checked as part of the same Pages build.
 execFileSync(process.execPath, ["--check",
   join(output, "amb", "static", "lib", "brush-overlay.js")], { stdio: "pipe" });

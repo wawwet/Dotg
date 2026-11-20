@@ -92,6 +92,14 @@
   background: var(--bg, #141517); border-radius: 0 0 11px 11px;
 }
 .board-real-image, .board-real-video { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* Frontend-only Pages mode: explicit ephemeral Board preview, never a saved resource. */
+.board-preview-note {
+  flex: 0 0 auto; padding: 9px 13px;
+  color: var(--fg); font-size: 11px; line-height: 1.45;
+  background: var(--pill, rgba(127,127,127,.08));
+  border-bottom: 1px solid var(--line, rgba(127,127,127,.18));
+}
+
 .board-2d-frame {
   display: block; width: 100%; height: 100%; object-fit: contain;
   background: #fff; pointer-events: none;
