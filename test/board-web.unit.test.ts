@@ -13,7 +13,6 @@ import { Library } from "../src/library/Library.js";
 import { Board } from "../src/workspace/board/board.js";
 import { Frames } from "../src/workspace/frames.js";
 import { drawingTools } from "../src/tools/drawing/index.js";
-import { readStrokes } from "../src/tools/drawing/brush.js";
 import { boardRoutes } from "../web/src/routes/board.js";
 import type { WebContext } from "../web/src/http.js";
 
