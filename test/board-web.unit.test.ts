@@ -345,19 +345,28 @@ describe("Board page is linked to the actual UI shell", () => {
   it("mounts the trusted Codraw Three.js world as native WebGL, not an iframe", () => {
     const screen = fs.readFileSync("web/ui/screens/board.js", "utf8");
     const demo = fs.readFileSync("web/ui/components/three-test-scene.js", "utf8");
+    const runtime = fs.readFileSync("src/codraw/starter/test-scene.mjs", "utf8");
     const starter = fs.readFileSync("src/codraw/starter/scene.html", "utf8");
+    const web = fs.readFileSync("web/src/server.ts", "utf8");
+    const build = fs.readFileSync("web/scripts/build.mjs", "utf8");
     expect(screen).toContain('onClick: addThreeTestScene }, "Three.js Test"');
     expect(screen).toContain('h(ThreeTestScene, {})');
     expect(screen).toContain('api("/board/test-scene"');
     expect(screen).toContain('"preview-placement-" + crypto.randomUUID()');
     expect(screen).toContain('kind: "frame", storage: "preview", revision: 0,\n          properties: {}');
-    expect(demo).toContain("new THREE.WebGLRenderer");
+    expect(demo).toContain('mountThreeTestScene(canvas.current)');
     expect(demo).toContain('h("canvas"');
-    expect(demo).toContain("renderer?.dispose()");
-    expect(demo).toContain("observer?.disconnect()");
+    expect(demo).not.toContain("new THREE.WebGLRenderer");
+    expect(runtime).toContain("new THREE.WebGLRenderer");
+    expect(runtime).toContain("renderer.dispose()");
+    expect(runtime).toContain("observer?.disconnect()");
     expect(demo).not.toMatch(/h\(["']iframe|innerHTML|eval\(|new Function/);
+    expect(runtime).not.toMatch(/innerHTML|eval\(|new Function/);
+    expect(web).toContain('/amb/static/lib/codraw-three-test.js');
+    expect(web).toContain('codrawKit()');
+    expect(build).toContain('await writeFile(runtimePath, testRuntime)');
     const pinned = "three@0.186.1/build/three.module.js";
-    expect(demo).toContain(pinned);
+    expect(runtime).toContain(pinned);
     expect(starter).toContain(pinned);
   });
 
