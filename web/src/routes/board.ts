@@ -25,7 +25,8 @@ function bodyOf(value: unknown): Record<string, unknown> {
 
 function geometry(value: unknown, partial = false): PlacementRect | PlacementPatch {
   const data = bodyOf(value);
-  if (!validFields(data, ["x", "y", "width", "height", "zIndex"]))
+  if (!validFields(data, ["x", "y", "width", "height", "zIndex"]) ||
+      (partial && Object.keys(data).length === 0))
     throw new HttpError(400, "Invalid board geometry");
   if (!partial && ["x", "y", "width", "height"].some(key => data[key] === undefined))
     throw new HttpError(400, "Missing board geometry");
@@ -76,9 +77,19 @@ export function boardRoutes(ctx: WebContext): Route {
         if (limit === 0) throw new HttpError(400, "Invalid board limit");
         const board = conversation ? app.board.current(botId, conversationId) : undefined;
         const page = board ? app.board.list(botId, conversationId, limit + 1, offset) : [];
+        const placements = page.slice(0, limit);
+        // File Library IDs and Meta Unit IDs are not interchangeable.
+        // Resolve each reference through the original Library owner before showing it.
+        const findFile = app.store.db.prepare(
+          "SELECT id FROM library_files WHERE bot_id = ? AND unit_id = ? LIMIT 1");
+        const assets = placements.flatMap(placement => {
+          const file = findFile.get(botId, placement.resourceUnitId) as { id: string } | undefined;
+          const asset = app.library.getAsset(file?.id ?? placement.resourceUnitId, botId);
+          return asset ? [asset] : [];
+        });
         return send(res, 200, {
-          board: board ?? null, conversationId,
-          placements: page.slice(0, limit), hasMore: page.length > limit,
+          board: board ?? null, conversationId, placements, assets,
+          hasMore: page.length > limit,
         });
       }
       if (seg.length === 1 && method === "POST") {
