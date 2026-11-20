@@ -13,7 +13,7 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "build:magpie": "node scripts/build-magpie.mjs",
-    "build": "tsc -p tsconfig.build.json && npm run build:catalog",
+    "build": "tsc -p tsconfig.build.json && npm run build:catalog && node scripts/stage-codraw.mjs",
     "build:catalog": "tsx scripts/build-catalog.ts",
     "prestart": "npm run build:catalog",
     "start": "tsx src/main.ts",
