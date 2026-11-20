@@ -52,3 +52,19 @@ video in the browser's built-in video element. No iframe, separate graph,
 shadow file catalog or arbitrary scene-JS evaluation is used. To see a new
 scene, render it with the existing Codraw tools; live execution of authored
 HTML/Three.js is not embedded in Dotg's privileged browser origin.
+
+## Native Three.js Board smoke test
+
+The Board toolbar offers an explicitly requested **Three.js Test** action.
+It creates a trusted `scene` asset (or a clearly unsaved Cloudflare-only
+preview), places it on the same Board, and mounts a native WebGL canvas
+with the simple tower/sphere/torus-knot world based on the existing
+`starter/scene.html` test-world geometry and its pinned Three.js version.
+
+This **does not** set the type of a neutral `+ Frame`, execute an arbitrary
+`.html` file, create a second agent or geometry kernel, or replace the
+actual Codraw render/capture workflow. The scene is a smoke test for live
+canvas/Three.js mounting, resize, animation and cleanup; the full Codraw
+starter still has its own looks and postprocessing as before. The test
+loads pinned Three.js from CDN on demand; show its error if connectivity
+or WebGL support is unavailable.
