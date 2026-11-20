@@ -1313,6 +1313,9 @@ export class AgentManager {
       return { error: "Codraw: unauthorized conversation" };
     if (this.settings(botId).permission === "readonly")
       return { error: "Codraw: this bot is read-only" };
+    const app = this.o.store.getBot(botId)?.app;
+    if (app && !app.permissions.includes("workspace-write"))
+      return { error: "Codraw: this bot has no workspace-write permission" };
     if (String(b?.op ?? "") !== "create") return { error: "Codraw: unknown operation" };
 
     const args = b?.args;
