@@ -18,6 +18,7 @@ const screenToWorld = (view, x, y) => boardScreenToWorld(view, { x, y });
 function assetKind(item) {
   if (!item) return "Asset";
   if (item.kind === "frame") {
+    if (item.properties?.contentKind === "2d") return "2D Frame";
     const renderer = item.properties?.renderer;
     return typeof renderer === "string" ? renderer + " frame" : "Frame";
   }
@@ -480,7 +481,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
         (scopeLive.current?.board ? scopeLive.current.conversationId : "");
       const { asset, placement } = await api("/board/frames", {
         method: "POST", body: { botId, ...(conversationId ? { conversationId } : {}),
-          name: "Frame", rect },
+          name: "Frame " + (count + 1), rect },
       });
       setAssets(old => [...old.filter(item => item.unitId !== asset.unitId), asset]);
       await refresh();
