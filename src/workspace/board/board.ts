@@ -173,6 +173,12 @@ export class Board {
     });
   }
 
+  /** Read one verified placement without paging or creating an implicit board. */
+  get(botId: string, conversationId: string, placementId: string): BoardPlacement | undefined {
+    const scope = this.current(botId, conversationId);
+    return scope ? this.placement(scope, placementId) : undefined;
+  }
+
   /** Place an existing Library asset; files and interactive frames use one path. */
   add(botId: string, conversationId: string, assetId: string, geometry: PlacementRect): BoardPlacement {
     const bounds = rect(geometry);
