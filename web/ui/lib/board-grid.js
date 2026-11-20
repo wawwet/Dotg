@@ -9,8 +9,9 @@
 const BASE_WORLD_STEP = 32;
 const MIN_SCREEN_STEP = 28;
 const MAX_SCREEN_STEP = MIN_SCREEN_STEP * 2;
-// Morphic-like restrained charcoal grid. Source does not expose exact dot pixels.
-const DOT_OPACITY = 0.12;
+// Visible graphite dots on a near-black stage. The exact Morphic pixel color
+// is not exposed in the source, so this is a readable visual approximation.
+const DOT_OPACITY = 0.46;
 
 /**
  * Draw only a bounded number of grid points per screen area at any zoom.
@@ -38,11 +39,12 @@ export function gridStyle(view) {
   const levels = gridLevels(view.zoom);
   if (!Number.isFinite(view.offsetX) || !Number.isFinite(view.offsetY))
     throw new Error("Board: invalid grid offset");
-  // Center each dot at the tile origin, not tile midpoint. This is essential:
-  // both LOD levels must stay aligned when zooming / panning around the cursor.
+  // Avoid the previous subpixel (0.6px / 12%-opacity) pattern: it was nearly
+  // invisible on mobile and some browsers struggle with color-mix gradients.
+  // Two nested levels share the same stable origin and crossfade by opacity.
   const dot = opacity => {
-    const percent = Math.round(opacity * 10000) / 100;
-    return `radial-gradient(circle at .75px .75px, color-mix(in srgb, var(--board-grid-dot, #a0a0a0) ${percent}%, transparent) 0 .6px, transparent 1.1px)`;
+    const alpha = Math.round(opacity * 1000) / 1000;
+    return `radial-gradient(circle at 1.5px 1.5px, rgba(166, 166, 166, ${alpha}) 0px 1.15px, transparent 1.45px)`;
   };
   const position = `${view.offsetX}px ${view.offsetY}px`;
   return {
