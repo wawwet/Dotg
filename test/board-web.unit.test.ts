@@ -145,7 +145,13 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(screen).toContain("activeTouches.current.size === 2");
     expect(screen).toContain("if (finishTrackedTouch(event)) return;");
     expect(screen).toContain("if (finishTrackedTouch(event, true)) return;");
-    expect(screen).toContain('import { beginPinch, movePinch }');
+    expect(screen).toContain('import { beginPinch, movePinch, zoomBy');
+    expect(screen).toContain('import { beginBoardGesture, advanceBoardGesture, cancelBoardGesture');
+    expect(screen).toContain('method: "PATCH", body: { botId, conversationId: scopeLive.current.conversationId, edits }');
+    expect(screen).toContain('marqueeSelect(itemsLive.current');
+    expect(screen).toContain('setSnapEnabled');
+    const build = fs.readFileSync(path.resolve("web/scripts/build.mjs"), "utf8");
+    expect(build).toContain('["interaction", "viewport"]');
     const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
     expect(css).toMatch(/\.board-stage\s*\{[\s\S]*?touch-action:\s*none/);
   });
