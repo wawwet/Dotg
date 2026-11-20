@@ -94,6 +94,21 @@
   border: 2px solid var(--bg, #fff); border-radius: 4px;
   background: var(--primary, #a8c7ff); touch-action: none;
 }
+
+/* Gesture feedback is painted in screen space above the world; it does not
+   capture pointers or alter the placement or Meta geometry. */
+.board-snap-guide {
+  position: absolute; pointer-events: none; z-index: 8;
+  background: color-mix(in srgb, var(--primary, #8fb9ff) 75%, transparent);
+}
+.board-snap-guide.is-x { top: 0; bottom: 0; width: 1px; }
+.board-snap-guide.is-y { left: 0; right: 0; height: 1px; }
+.board-marquee {
+  position: absolute; pointer-events: none; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--primary, #8fb9ff) 80%, transparent);
+  background: color-mix(in srgb, var(--primary, #8fb9ff) 11%, transparent);
+}
+
 .board-empty {
   pointer-events: none; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: 9px; position: absolute; z-index: 0;
