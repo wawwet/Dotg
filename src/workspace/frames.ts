@@ -123,7 +123,7 @@ function contentKind(asset: Asset): string {
 function signature(target: FrameTarget, tool: FrameTool): string {
   return JSON.stringify([
     target.asset.unitId, target.asset.revision ?? target.asset.modifiedAt,
-    target.contentKind, target.asset.capabilities, tool.id, tool.version, tool.hash, tool.runtime,
+    target.contentKind, tool.id, tool.version, tool.hash, tool.runtime,
   ]);
 }
 
@@ -170,8 +170,10 @@ export class Frames {
     const tools: FrameToolView[] = [];
     for (const tool of this.tools(target)) {
       if (!tool.accepts.includes(target.contentKind)) continue;
+      // The owner advertises capabilities; the asset describes its content.
+      // Asset.capabilities is not an exhaustive allowlist or an access grant.
       const capabilities = tool.capabilities.filter(capability =>
-        target.asset.capabilities.includes(capability) && this.source.allow(target, tool, capability));
+        this.source.allow(target, tool, capability));
       if (!capabilities.length) continue;
       const supported = this.source.supports(target, tool);
       const live = this.active.get(this.key(scope, tool.id));
@@ -198,7 +200,6 @@ export class Frames {
       (request.toolId === undefined || tool.id === request.toolId) &&
       tool.accepts.includes(target.contentKind) &&
       tool.capabilities.includes(request.capability) &&
-      target.asset.capabilities.includes(request.capability) &&
       this.source.supports(target, tool) &&
       this.source.allow(target, tool, request.capability));
     if (!matches.length) throw new Error("Frames: unavailable or unauthorized capability");
