@@ -1,5 +1,14 @@
 # Quick mode
 
+**Dotg mode:** The current Dotg agent owns this Quick production work;
+use the existing conversation for short edits and rendering. Only dispatch a
+long-running task through Dotg's `task_start` when its normal background
+task criteria are met; use `scripts/brief.py --dotg` from the installed
+Codraw skill to prepare its brief. If there is a background task, the task
+owns its separate working folder and reports with `task_report`. Do not
+launch Claude/Cursor helpers or new chats. Keep the Quick visual checks and
+user approval gates. See `references/context-protocol.md` first.
+
 The whole film lives in one file, `film.html`: the timeline, every scene as a function of time, the words, and the soundtrack (Web Audio, rendered offline). The main chat does everything; `make.py` renders, checks and answers in a few lines. For a showcase with per-shot approval and layered sound, use Film mode (`film-mode.md`).
 
 The work runs on three habits: **a short, exact plan** (one card with seconds, colours and sizes), **your own eyes before anything long renders** (stills at the key moments, compared with the card), and **notes as numbers** (what changes, by how much).
