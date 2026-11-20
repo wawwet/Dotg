@@ -13,7 +13,8 @@ import { appendStroke, brush, brushInput, frameSize, readStrokes, strokeFrom } f
 
 function editable(target: FrameTarget): boolean {
   const asset = target.asset;
-  if (asset.kind !== "frame" || asset.storage !== "meta" || target.contentKind !== "2d" ||
+  if (asset.kind !== "frame" || asset.storage !== "meta" ||
+      target.contentKind !== "2d" || asset.properties.contentKind !== "2d" ||
       !frameSize(asset.properties)) return false;
   try { readStrokes(asset.properties); return true; }
   catch { return false; }
