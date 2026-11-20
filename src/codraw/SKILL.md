@@ -28,6 +28,9 @@ standalone Claude Code / Cursor integration directions further below.
   Run `brief.py <kind> --dotg --task "..." --reads "..." --writes "..."
   --done "..."` to obtain a compact (<1,500-character) brief. This script
   only prepares instructions; it never launches or selects an agent/model.
+  If Python is unavailable, compose the same bounded brief by reading the
+  cited Codraw references directly; do not install another agent runtime,
+  bypass task permissions or silently skip production rules.
 - Perform quick work and any requested foreground work in this Dotg conversation.
   For eligible long-running/background production, call Dotg's existing
   `task_start` with a `title` and the generated `brief`; use
