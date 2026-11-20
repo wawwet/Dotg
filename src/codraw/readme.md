@@ -35,3 +35,20 @@ initializer without `--dotg` remains unchanged.
 
 Python 3 is needed by this scaffold on the trusted host; drawing/rendering
 runtime and Frames/Board integration are separate concerns.
+
+## Board / Frames (native preview)
+
+`src/codraw/frames.ts` is a lightweight owner adapter plugged into the
+existing `Frames` instance along with Brush. On project creation, the
+host places the one Library `scene` asset on the current session's Board;
+the bot gets its stable placement ID. The `codraw_previews` tool and
+`GET /board/frames/:placementId` use Frames permissions to discover actual
+rendered frames and video in that project's `review/`, `renders/`, and
+`frames/` directories. Library indexes only the verified files and retains
+the original bytes and ownership. Frames keeps only transient mounts.
+
+The existing Board draws rendered images into native Canvas2D and plays
+video in the browser's built-in video element. No iframe, separate graph,
+shadow file catalog or arbitrary scene-JS evaluation is used. To see a new
+scene, render it with the existing Codraw tools; live execution of authored
+HTML/Three.js is not embedded in Dotg's privileged browser origin.
