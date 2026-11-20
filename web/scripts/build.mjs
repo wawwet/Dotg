@@ -5,7 +5,7 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire, stripTypeScriptTypes } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(root, "ui");
@@ -25,6 +25,33 @@ for (const name of ["interaction", "viewport"]) {
   await writeFile(join(output, "amb", "static", "lib", "board-" + name + ".js"), compiled);
 }
 
+
+// Execute the browser-ready modules during the Pages build, not just copy them.
+// This catches syntax, import resolution, gesture math and viewport regressions.
+const boardLib = join(output, "amb", "static", "lib");
+const interaction = await import(pathToFileURL(join(boardLib, "board-interaction.js")).href);
+const viewportCore = await import(pathToFileURL(join(boardLib, "board-viewport.js")).href);
+const camera = viewportCore.viewport();
+const first = { id: "one", x: 100, y: 100, width: 50, height: 40 };
+const second = { id: "two", x: 200, y: 100, width: 60, height: 50 };
+const begin = interaction.beginBoardGesture(
+  { kind: "move", placementId: "one" }, { x: 0, y: 0 },
+  camera, [first], "elements");
+const pending = interaction.advanceBoardGesture(begin, { x: 2, y: 2 }, [first, second]);
+const snapped = interaction.advanceBoardGesture(pending.gesture, { x: 48, y: 0 },
+  [first, second]);
+if (pending.phase !== "pending" || snapped.phase !== "active" ||
+    snapped.rects[0]?.x !== 150 || !snapped.guides.some(g => g.axis === "x") ||
+    interaction.cancelBoardGesture(snapped.gesture).rects[0]?.x !== first.x) {
+  throw new Error("Board gesture runtime smoke test failed");
+}
+const pinch = viewportCore.beginPinch(camera,
+  { x: 10, y: 0 }, { x: 110, y: 0 }, { left: 0, top: 0 });
+const zoomed = viewportCore.movePinch(pinch,
+  { x: -40, y: 0 }, { x: 160, y: 0 }, { left: 0, top: 0 });
+if (zoomed.zoom !== 2 || !Number.isFinite(zoomed.offsetX)) {
+  throw new Error("Board pinch runtime smoke test failed");
+}
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
