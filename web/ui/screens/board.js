@@ -601,6 +601,11 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
           })),
           h("div", { class: "board-world", style: {
             transform: "translate(" + view.offsetX + "px, " + view.offsetY + "px) scale(" + view.zoom + ")",
+            // Only the existing selected nodes read these presentation tokens.
+            // Inverse zoom keeps the selection outline 2 screen pixels thick
+            // without changing placements, hit-testing or interaction state.
+            "--board-selection-width": (2 / view.zoom) + "px",
+            "--board-selection-inset": (-3 / view.zoom) + "px",
           } },
             marquee && h("div", { class: "board-marquee",
               style: { left: marquee.x + "px", top: marquee.y + "px",
