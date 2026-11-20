@@ -218,6 +218,11 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     if (event.pointerType !== "touch" ||
         event.target.closest?.(".board-stage-controls")) return;
     activeTouches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (activeTouches.current.size === 1) {
+      // Capturing touch on the stage must not swallow tap-to-select on a node.
+      const id = event.target.closest?.("[data-placement-id]")?.getAttribute("data-placement-id");
+      if (id) setSelection(id);
+    }
     try { stage.current?.setPointerCapture?.(event.pointerId); } catch { /* no capture support */ }
     if (activeTouches.current.size === 2) {
       // A tentative one-finger move must never be saved as part of a pinch.
