@@ -139,5 +139,14 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(screen).toContain('api("/board/placements"');
     expect(screen).toContain('api("/library?bot="');
     expect(screen).not.toContain("demoAssets");
+    // The stage must see all touch pointers, including pointers beginning
+    // inside a frame header/content; ending a pinch must not commit a drag.
+    expect(screen).toContain("onPointerDownCapture: onTouchDownCapture");
+    expect(screen).toContain("activeTouches.current.size === 2");
+    expect(screen).toContain("if (finishTrackedTouch(event)) return;");
+    expect(screen).toContain("if (finishTrackedTouch(event, true)) return;");
+    expect(screen).toContain('import { beginPinch, movePinch }');
+    const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
+    expect(css).toMatch(/\.board-stage\s*\{[\s\S]*?touch-action:\s*none/);
   });
 });
