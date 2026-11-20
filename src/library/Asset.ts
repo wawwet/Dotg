@@ -11,6 +11,9 @@ export const ASSET_FACET = "library-asset";
 export interface AssetData {
   readonly name: string;
   readonly kind: string;
+  /** Optional descriptive hints about this resource. Frames discovers actual tools
+   * from their owners, content compatibility, runtime support and authorization;
+   * this list is neither an exhaustive tool allowlist nor an access grant. */
   readonly capabilities: readonly string[];
   readonly properties: Readonly<Record<string, JsonValue>>;
   readonly favorite: boolean;
