@@ -490,7 +490,7 @@ export function libraryFormationOwner(library: Library): FormationOwner {
         Object.keys(patch).some(key =>
           !["name", "capabilities", "properties", "favorite", "folderId"].includes(key)))
       throw new Error("Library: invalid Formation patch");
-    const edit = patch as AssetPatch;
+    const edit = patch as unknown as AssetPatch;
     if (edit.folderId != null && !library.folder(edit.folderId))
       throw new Error("Library: invalid Formation folder");
     assetData({
