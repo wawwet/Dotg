@@ -12,7 +12,7 @@ describe("adaptive infinite board grid", () => {
       expect(screenStep).toBeLessThan(56 + 1e-8);
       expect(screenStep).toBeCloseTo(worldStep * zoom);
       expect(fineStep).toBeCloseTo(screenStep / 2);
-      expect(coarseOpacity + fineOpacity).toBeCloseTo(0.28);
+      expect(coarseOpacity + fineOpacity).toBeCloseTo(0.12);
     }
     // The old grid used 24 * zoom = 1.2 screen pixels at minimum zoom.
     expect(gridLevels(0.05).screenStep).toBeGreaterThanOrEqual(28);
@@ -43,10 +43,10 @@ describe("adaptive infinite board grid", () => {
     const out = gridStyle({ zoom: 0.05, offsetX: 175, offsetY: -32 });
     expect(one.backgroundPosition).toBe("175px -32px, 175px -32px");
     expect(out.backgroundPosition).toBe(one.backgroundPosition);
-    expect(one.backgroundImage).toContain("circle at 1px 1px");
+    expect(one.backgroundImage).toContain("circle at .75px .75px");
     expect(one.backgroundSize.split(", ")).toHaveLength(2);
     expect(out.backgroundSize.split(", ")).toHaveLength(2);
-    expect(one.backgroundImage).toContain("var(--muted");
+    expect(one.backgroundImage).toContain("var(--board-grid-dot");
     expect(gridStyle({ zoom: 2, offsetX: 205, offsetY: -62 }).backgroundPosition)
       .toBe("205px -62px, 205px -62px");
   });
@@ -66,6 +66,8 @@ describe("adaptive infinite board grid", () => {
     expect(screen).toContain('showGrid ? " has-grid" : ""');
     expect(screen).not.toContain("view.zoom * 24");
     expect(css).toContain(".board-stage.has-grid");
+    expect(css).toContain("background-color: #111111");
+    expect(css).toContain("--board-grid-dot: #a0a0a0");
     expect(css).not.toContain('[style*="background-size"]');
   });
 });
