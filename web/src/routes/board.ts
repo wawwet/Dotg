@@ -55,7 +55,7 @@ export function boardRoutes(ctx: WebContext): Route {
   return async (req, res, url, seg, _path, method) => {
     if (seg[0] !== "board") return false;
     const isGet = method === "GET";
-    const data = isGet ? {} : bodyOf(await readJson(req));
+    const data: Record<string, unknown> = isGet ? {} : bodyOf(await readJson(req));
     const botId = isGet ? url.searchParams.get("bot") : data.botId;
     if (typeof botId !== "string" || !app.store.getBot(botId))
       throw new HttpError(404, "Bot not found");
