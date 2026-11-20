@@ -7,7 +7,7 @@ import type { BundleFile } from "../botkit/bundle.js";
 import { safeRelPath } from "../domain/paths.js";
 
 /** 宿主自己生成的技能（生图、电脑操作、目录 Bot 界面），用户的技能和 Bot 包都不能占用这些名字 */
-export const RESERVED_SKILLS = ["media", "computer-use", "amb-app"] as const;
+export const RESERVED_SKILLS = ["media", "computer-use", "amb-app", "codraw"] as const;
 
 /** zip：ZIP 的大小；按 GitHub 链接安装时没有打包这一步，同一个上限用在下载总量上 */
 export const SKILL_LIMITS = { zip: 20 * 1024 * 1024, unpacked: 64 * 1024 * 1024, files: 2000, markdown: 256 * 1024, installed: 100 };
