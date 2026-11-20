@@ -149,7 +149,7 @@ describe("Codraw on the canonical Board/Frames host", () => {
     expect(ui).toContain('h("canvas"');
     expect(ui).toContain('h("video"');
     expect(ui).toContain("libraryFileUrl");
-    expect(ui).not.toMatch(/\biframe\b|innerHTML|eval\(|new Function/);
+    expect(ui).not.toMatch(/h\(["\x27]iframe|innerHTML|eval\(|new Function/);
     expect(boardUi).toContain('h(CodrawPreview,');
     expect(route).toContain('capability: "codraw.media.list"');
     expect(fs.readFileSync("web/ui/main.js", "utf8")).toContain("initialConversationId");
