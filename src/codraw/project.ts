@@ -80,7 +80,7 @@ export class CodrawProjects {
             cwd: ownedRoot, timeout: 30_000, maxBuffer: 1024 * 1024,
             encoding: "utf8", windowsHide: true,
           });
-          output = run.stdout;
+          output = String(run.stdout);
           break;
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
