@@ -292,7 +292,7 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(html).toContain("/amb/static/css/board.css");
     expect(screen).toContain('api("/board/placements"');
     expect(screen).toContain('api("/board/frames"');
-    expect(screen).toContain('"+ Frame"');
+    expect(screen).not.toContain('"+ Frame"');
     expect(screen).toContain('h("canvas"');
     expect(screen).toContain('paintStrokes(ctx, readStrokes(asset.properties))');
     expect(screen).toContain('api("/library?bot="');
@@ -321,7 +321,7 @@ describe("Board page is linked to the actual UI shell", () => {
     // In Pages mode there are zero real bots. The button must nevertheless
     // create an honestly labeled, ephemeral untyped Frame preview.
     expect(screen).toContain('const botId = frontendOnly ? "local-preview"');
-    expect(screen).toContain("disabled: busy || !botId");
+    expect(screen).not.toContain("disabled: busy || !botId");
     expect(screen).not.toContain("disabled: busy || frontendOnly || !botId");
     const handler = screen.slice(screen.indexOf("const addFrame = async () =>"),
       screen.indexOf("const addAsset = async"));
@@ -330,12 +330,12 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(handler).toContain('properties: {}');
     expect(handler).not.toContain('contentKind: "2d"');
     expect(screen).toContain("board-empty-frame");
-    expect(screen).toContain("Create a Frame on this session Board without selecting its content type");
+    expect(screen).not.toContain("Create a Frame on this session Board without selecting its content type");
     expect(handler).toContain('id: "preview-placement-" + crypto.randomUUID()');
     expect(handler).toContain("changeItems([...itemsLive.current, placement])");
     expect(handler).toContain('await api("/board/frames"');
     expect(screen).toContain("asset.storage === \"preview\"");
-    expect(screen).toContain("Local preview only — Frames disappear on refresh.");
+    expect(screen).not.toContain("Local preview only — Frames disappear on refresh.");
     expect(screen).toContain("if (frontendOnly) {\n      const gone");
     expect(screen).toContain("if (frontendOnly) {\n      const ids");
     expect(screen).not.toContain("localStorage.setItem");
@@ -349,7 +349,7 @@ describe("Board page is linked to the actual UI shell", () => {
     const starter = fs.readFileSync("src/codraw/starter/scene.html", "utf8");
     const web = fs.readFileSync("web/src/server.ts", "utf8");
     const build = fs.readFileSync("web/scripts/build.mjs", "utf8");
-    expect(screen).toContain('onClick: addThreeTestScene }, "Three.js Test"');
+    expect(screen).not.toContain('onClick: addThreeTestScene }, "Three.js Test"');
     expect(screen).toContain('h(ThreeTestScene, {})');
     expect(screen).toContain('api("/board/test-scene"');
     expect(screen).toContain('"preview-placement-" + crypto.randomUUID()');
@@ -368,6 +368,31 @@ describe("Board page is linked to the actual UI shell", () => {
     const pinned = "three@0.186.1/build/three.module.js";
     expect(runtime).toContain(pinned);
     expect(starter).toContain(pinned);
+  });
+
+  it("renders only an edge-to-edge Board canvas, without buttons or application chrome", () => {
+    const main = fs.readFileSync(path.resolve("web/ui/main.js"), "utf8");
+    const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
+    const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
+    expect(main).toContain('view === "board" ? " board-fullscreen" : ""');
+    expect(screen).toContain('class: "board-stage"');
+    expect(screen).toContain('onPointerDownCapture: onTouchDownCapture');
+    expect(screen).toContain('visible.map(item => h(BoardNode');
+    expect(screen).not.toContain('h("header"');
+    expect(screen).not.toContain('h("aside"');
+    expect(screen).not.toContain('h("button"');
+    expect(screen).not.toContain('class: "board-stage-controls"');
+    expect(screen).not.toContain('class: "board-assets"');
+    expect(screen).not.toContain('class: "board-header"');
+    expect(screen).not.toContain('class: "board-preview-note"');
+    expect(screen).toContain('selected && h("div", {\\n      class: "board-resize-handle"');
+    expect(screen).toContain("void loadMore()");
+    expect(css).toContain('.app.board-fullscreen > .side');
+    expect(css).toContain('.app.board-fullscreen > .main');
+    expect(css).toContain('.app.board-fullscreen .board-stage {');
+    expect(css).toContain("height: 100dvh");
+    expect(css).toContain("border-radius: 0");
+    expect(css).toContain("min-height: 0");
   });
 
   it("draws a constant-screen-width frame using the existing selected node only", () => {
