@@ -65,10 +65,17 @@
   border: 1px solid var(--line, rgba(127,127,127,.28));
   border-radius: 12px; box-shadow: 0 6px 22px rgba(0,0,0,.12);
 }
-.board-node.is-selected {
-  border-color: var(--primary, #a8c7ff);
-  box-shadow: 0 0 0 1px var(--primary, #a8c7ff), 0 7px 26px rgba(0,0,0,.16);
+/* A visual selection frame only: the existing selector owns selection and
+   gestures. This overlay cannot intercept the element's pointer events. */
+.board-node.is-selected::after {
+  content: "";
+  position: absolute;
+  inset: var(--board-selection-inset, -3px);
+  border: var(--board-selection-width, 2px) solid var(--primary, #a8c7ff);
+  border-radius: inherit;
+  pointer-events: none;
 }
+.board-node.is-selected .board-resize-handle { z-index: 1; }
 .board-node-header {
   display: flex; gap: 8px; flex: 0 0 34px; min-height: 34px; align-items: center;
   padding: 0 10px; min-width: 0; user-select: none; touch-action: none;
