@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "../components/ui.js";
 import { api } from "../lib/api.js";
 import { libraryFileUrl } from "../lib/library.js";
+import { beginPinch, movePinch } from "../lib/board-pinch.js";
 import { frontendOnly } from "../lib/runtime.js";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -82,6 +83,8 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const stage = useRef(null);
   const pointer = useRef(null);
+  const activeTouches = useRef(new Map());
+  const pinch = useRef(null);
   const viewLive = useRef(view);
   const itemsLive = useRef(placements);
   const scopeLive = useRef(scope);
@@ -116,6 +119,9 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
 
   useEffect(() => {
     changeItems([]);
+    pointer.current = null;
+    activeTouches.current.clear();
+    pinch.current = null;
     scopeLive.current = null;
     setScope(null);
     setAssets([]);
@@ -197,8 +203,64 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     zoom(Math.exp(-event.deltaY * 0.001), event.clientX, event.clientY);
   };
 
+  // Capture-stage tracking sees both fingers even when they start over a frame.
+  // The frame retains single-finger content interaction; two touches control the board viewport.
+  const beginTrackedPinch = () => {
+    const entries = [...activeTouches.current.entries()].slice(0, 2);
+    if (entries.length < 2 || !stage.current) return;
+    pinch.current = {
+      ids: entries.map(([id]) => id),
+      gesture: beginPinch(viewLive.current, entries[0][1], entries[1][1],
+        stage.current.getBoundingClientRect()),
+    };
+  };
+  const onTouchDownCapture = (event) => {
+    if (event.pointerType !== "touch" ||
+        event.target.closest?.(".board-stage-controls")) return;
+    activeTouches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    try { stage.current?.setPointerCapture?.(event.pointerId); } catch { /* no capture support */ }
+    if (activeTouches.current.size === 2) {
+      // A tentative one-finger move must never be saved as part of a pinch.
+      const previous = pointer.current;
+      if (previous?.original && previous.itemId)
+        changeItems(itemsLive.current.map(item => item.id === previous.itemId
+          ? { ...item, ...previous.original } : item));
+      pointer.current = null;
+      beginTrackedPinch();
+    }
+  };
+  const finishTrackedTouch = (event, canceled = false) => {
+    if (event.pointerType !== "touch" || !activeTouches.current.has(event.pointerId)) return false;
+    if (!canceled) activeTouches.current.set(event.pointerId,
+      { x: event.clientX, y: event.clientY });
+    const wasPinching = !!pinch.current;
+    if (wasPinching && !canceled && stage.current) {
+      const [firstId, secondId] = pinch.current.ids;
+      const first = activeTouches.current.get(firstId);
+      const second = activeTouches.current.get(secondId);
+      if (first && second && (firstId === event.pointerId || secondId === event.pointerId))
+        changeView(movePinch(pinch.current.gesture, first, second,
+          stage.current.getBoundingClientRect()));
+    }
+    activeTouches.current.delete(event.pointerId);
+    if (stage.current?.hasPointerCapture?.(event.pointerId))
+      stage.current.releasePointerCapture(event.pointerId);
+    if (!wasPinching) return false;
+
+    pinch.current = null;
+    const remaining = [...activeTouches.current.entries()];
+    if (remaining.length >= 2) beginTrackedPinch();
+    else if (remaining.length === 1) {
+      // Transition to one-finger panning at the *current* viewport, no jump.
+      const [pointerId, position] = remaining[0];
+      pointer.current = { kind: "pan", pointerId, startX: position.x,
+        startY: position.y, view: { ...viewLive.current } };
+    } else pointer.current = null;
+    return true;
+  };
   const start = (event, kind, item) => {
-    if (busyLive.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (pinch.current || (event.pointerType === "touch" && activeTouches.current.size >= 2) ||
+        busyLive.current || (event.pointerType === "mouse" && event.button !== 0)) return;
     event.stopPropagation();
     event.preventDefault();
     if (item) setSelection(item.id);
@@ -210,6 +272,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     stage.current?.setPointerCapture?.(event.pointerId);
   };
   const onStageDown = (event) => {
+    if (pinch.current || (event.pointerType === "touch" && activeTouches.current.size >= 2)) return;
     if (event.target.closest?.(".board-node, .board-stage-controls")) return;
     if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
     setSelection("");
@@ -235,11 +298,24 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
   };
 
   const onPointerMove = (event) => {
+    if (event.pointerType === "touch" && activeTouches.current.has(event.pointerId)) {
+      activeTouches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch.current) {
+        const [firstId, secondId] = pinch.current.ids;
+        const first = activeTouches.current.get(firstId);
+        const second = activeTouches.current.get(secondId);
+        if (first && second && stage.current)
+          changeView(movePinch(pinch.current.gesture, first, second,
+            stage.current.getBoundingClientRect()));
+        return;
+      }
+    }
     const gesture = pointer.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     preview(gesture, event);
   };
   const onPointerUp = async (event) => {
+    if (finishTrackedTouch(event)) return;
     const gesture = pointer.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     pointer.current = null;
@@ -268,6 +344,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     } finally { busyLive.current = false; setBusy(false); }
   };
   const onPointerCancel = (event) => {
+    if (finishTrackedTouch(event, true)) return;
     const gesture = pointer.current;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     pointer.current = null;
@@ -373,6 +450,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
           role: "region", "aria-label": "Infinite board",
           style: showGrid ? { backgroundSize: scale + "px " + scale + "px",
             backgroundPosition: view.offsetX + "px " + view.offsetY + "px" } : {},
+          onPointerDownCapture: onTouchDownCapture,
           onPointerDown: onStageDown, onPointerMove,
           onPointerUp, onPointerCancel, onWheel,
         },
