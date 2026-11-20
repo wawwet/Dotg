@@ -1,0 +1,398 @@
+// Browser presentation only. Real placements, revisions and asset permissions
+// are handled by src/workspace/board and the existing Library/Meta/Synapse.
+import { h } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { Icon } from "../components/ui.js";
+import { api } from "../lib/api.js";
+import { libraryFileUrl } from "../lib/library.js";
+import { frontendOnly } from "../lib/runtime.js";
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const number = (value) => Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
+const screenToWorld = (view, x, y) => ({
+  x: (x - view.offsetX) / view.zoom,
+  y: (y - view.offsetY) / view.zoom,
+});
+const rectOf = (item) => ({ x: item.x, y: item.y, width: item.width, height: item.height });
+
+function assetKind(item) {
+  if (!item) return "Asset";
+  if (item.kind === "frame") {
+    const renderer = item.properties?.renderer;
+    return typeof renderer === "string" ? renderer + " frame" : "Frame";
+  }
+  return item.kind || "Asset";
+}
+
+function AssetContent({ asset }) {
+  if (!asset) return h("div", { class: "board-content-placeholder" },
+    h(Icon, { name: "file", size: "xl" }), h("span", null, "Asset unavailable"));
+  if (asset.storage === "file" && asset.kind === "image")
+    return h("img", { class: "board-real-image", src: libraryFileUrl(asset.id),
+      alt: asset.name, draggable: false, loading: "lazy" });
+  if (asset.storage === "file" && asset.kind === "video")
+    return h("video", { class: "board-real-video", src: libraryFileUrl(asset.id),
+      controls: true, playsInline: true, preload: "metadata" });
+  if (asset.storage === "file" && asset.kind === "audio")
+    return h("div", { class: "board-content-placeholder" },
+      h("audio", { src: libraryFileUrl(asset.id), controls: true, preload: "metadata" }));
+  return h("div", { class: "board-content-placeholder" },
+    h(Icon, { name: "file", size: "xl" }),
+    h("span", { class: "board-content-kind" }, assetKind(asset)),
+    h("small", null, asset.storage === "meta"
+      ? "Runtime preview requires a connected frame host" : "Stored in Library"));
+}
+
+function BoardNode({ item, asset, selected, onSelect, onDrag, onResize }) {
+  return h("div", {
+    key: item.id, class: "board-node" + (selected ? " is-selected" : ""),
+    "data-placement-id": item.id,
+    style: { left: item.x + "px", top: item.y + "px",
+      width: item.width + "px", height: item.height + "px", zIndex: item.zIndex },
+    onClick: (event) => { event.stopPropagation(); onSelect(item.id); },
+  },
+    h("div", { class: "board-node-header", onPointerDown: (event) => onDrag(event, item) },
+      h("span", { class: "board-node-symbol" }, h(Icon, { name: "file", size: "sm" })),
+      h("span", { class: "board-node-name", title: asset?.name || item.resourceUnitId },
+        asset?.name || "Unavailable asset"),
+      h("span", { class: "board-node-type" }, assetKind(asset))),
+    h("div", { class: "board-node-content" }, h(AssetContent, { asset })),
+    selected && h("button", {
+      type: "button", class: "board-resize-handle", title: "Resize frame",
+      "aria-label": "Resize frame", onPointerDown: (event) => onResize(event, item),
+    })
+  );
+}
+
+export function BoardScreen({ bots = [], initialBotId = "" }) {
+  const botId = bots.find(b => b.id === initialBotId)?.id || bots[0]?.id || "";
+  const [scope, setScope] = useState(null);
+  const [placements, setPlacements] = useState([]);
+  const [assets, setAssets] = useState([]);
+  const [selection, setSelection] = useState("");
+  const [showAssets, setShowAssets] = useState(true);
+  const [showGrid, setShowGrid] = useState(false);
+  const [assetQuery, setAssetQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [view, setView] = useState({ offsetX: 150, offsetY: 100, zoom: 1 });
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const stage = useRef(null);
+  const pointer = useRef(null);
+  const viewLive = useRef(view);
+  const itemsLive = useRef(placements);
+  const scopeLive = useRef(scope);
+  const busyLive = useRef(busy);
+
+  const changeView = (next) => {
+    viewLive.current = next;
+    setView(next);
+  };
+  const changeItems = (next) => {
+    itemsLive.current = next;
+    setPlacements(next);
+  };
+
+  useEffect(() => { scopeLive.current = scope; }, [scope]);
+  useEffect(() => { busyLive.current = busy; }, [busy]);
+
+  useEffect(() => {
+    const node = stage.current;
+    if (!node) return;
+    const measure = () => {
+      const r = node.getBoundingClientRect();
+      setSize(old => old.width === r.width && old.height === r.height
+        ? old : { width: r.width, height: r.height });
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(node);
+    window.addEventListener("resize", measure);
+    return () => { observer?.disconnect(); window.removeEventListener("resize", measure); };
+  }, []);
+
+  useEffect(() => {
+    changeItems([]);
+    scopeLive.current = null;
+    setScope(null);
+    setAssets([]);
+    setSelection("");
+    setError("");
+    if (frontendOnly || !botId) return;
+    let valid = true;
+    setLoading(true);
+    const qs = encodeURIComponent(botId);
+    Promise.all([
+      api("/board?bot=" + qs + "&limit=199"),
+      api("/library?bot=" + qs + "&limit=100"),
+    ]).then(([board, library]) => {
+      if (!valid) return;
+      scopeLive.current = board;
+      setScope(board);
+      changeItems(board.placements || []);
+      setHasMore(!!board.hasMore);
+      setAssets(library.items || []);
+    }).catch(e => { if (valid) setError(e.message); })
+      .finally(() => { if (valid) setLoading(false); });
+    return () => { valid = false; };
+  }, [botId]);
+
+  const refresh = async () => {
+    if (!botId || frontendOnly) return;
+    const data = await api("/board?bot=" + encodeURIComponent(botId) + "&limit=199");
+    scopeLive.current = data;
+    setScope(data);
+    changeItems(data.placements || []);
+    setHasMore(!!data.hasMore);
+  };
+
+  const zoom = (factor, clientX, clientY) => {
+    const el = stage.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = clientX - rect.left, y = clientY - rect.top;
+    const current = viewLive.current;
+    const world = screenToWorld(current, x, y);
+    const scale = clamp(current.zoom * factor, 0.05, 16);
+    changeView({ zoom: scale, offsetX: x - world.x * scale, offsetY: y - world.y * scale });
+  };
+  const zoomButton = (factor) => {
+    const rect = stage.current?.getBoundingClientRect();
+    if (rect) zoom(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  };
+  const onWheel = (event) => {
+    event.preventDefault();
+    zoom(Math.exp(-event.deltaY * 0.001), event.clientX, event.clientY);
+  };
+
+  const start = (event, kind, item) => {
+    if (busyLive.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+    event.stopPropagation();
+    event.preventDefault();
+    if (item) setSelection(item.id);
+    pointer.current = {
+      pointerId: event.pointerId, kind, itemId: item?.id,
+      original: item && rectOf(item), revision: item?.revision,
+      startX: event.clientX, startY: event.clientY, view: { ...viewLive.current },
+    };
+    stage.current?.setPointerCapture?.(event.pointerId);
+  };
+  const onStageDown = (event) => {
+    if (event.target.closest?.(".board-node")) return;
+    if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
+    setSelection("");
+    start(event, "pan");
+  };
+  const preview = (gesture, event) => {
+    const dx = event.clientX - gesture.startX, dy = event.clientY - gesture.startY;
+    if (gesture.kind === "pan") {
+      changeView({ ...gesture.view, offsetX: gesture.view.offsetX + dx,
+        offsetY: gesture.view.offsetY + dy });
+      return null;
+    }
+    const old = gesture.original;
+    if (!old) return null;
+    const x = dx / gesture.view.zoom, y = dy / gesture.view.zoom;
+    const next = gesture.kind === "move"
+      ? { ...old, x: number(old.x + x), y: number(old.y + y) }
+      : { ...old, width: number(Math.max(96, old.width + x)),
+        height: number(Math.max(72, old.height + y)) };
+    changeItems(itemsLive.current.map(item => item.id === gesture.itemId
+      ? { ...item, ...next } : item));
+    return next;
+  };
+
+  const onPointerMove = (event) => {
+    const gesture = pointer.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    preview(gesture, event);
+  };
+  const onPointerUp = async (event) => {
+    const gesture = pointer.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    pointer.current = null;
+    if (stage.current?.hasPointerCapture?.(event.pointerId))
+      stage.current.releasePointerCapture(event.pointerId);
+    const next = preview(gesture, event);
+    if (!next || !gesture.original ||
+        Object.keys(next).every(key => next[key] === gesture.original[key])) return;
+    const conversationId = scopeLive.current?.conversationId;
+    if (!conversationId) return;
+    busyLive.current = true;
+    setBusy(true);
+    try {
+      const { placement } = await api("/board/placements/" + encodeURIComponent(gesture.itemId), {
+        method: "PATCH", body: { botId, conversationId, patch: next,
+          expectedRevision: gesture.revision },
+      });
+      changeItems(itemsLive.current.map(item => item.id === placement.id ? placement : item));
+      setError("");
+    } catch (e) {
+      setError(e.message);
+      await refresh().catch(() => {
+        changeItems(itemsLive.current.map(item => item.id === gesture.itemId
+          ? { ...item, ...gesture.original } : item));
+      });
+    } finally { busyLive.current = false; setBusy(false); }
+  };
+  const onPointerCancel = (event) => {
+    const gesture = pointer.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+    pointer.current = null;
+    if (gesture.kind === "pan") changeView(gesture.view);
+    else changeItems(itemsLive.current.map(item => item.id === gesture.itemId
+      ? { ...item, ...gesture.original } : item));
+  };
+
+  const addAsset = async (asset) => {
+    if (frontendOnly || !botId || busyLive.current) return;
+    busyLive.current = true; setBusy(true); setError("");
+    try {
+      let current = scopeLive.current;
+      if (!current?.board) {
+        const opened = await api("/board", {
+          method: "POST", body: { botId, ...(current?.conversationId &&
+            current.conversationId !== botId + ":web:console"
+            ? { conversationId: current.conversationId } : {}) },
+        });
+        current = opened;
+        scopeLive.current = opened;
+        setScope(opened);
+      }
+      const center = screenToWorld(viewLive.current,
+        size.width ? size.width / 2 : 360, size.height ? size.height / 2 : 280);
+      const count = itemsLive.current.length;
+      const rect = { x: number(center.x - 150 + (count % 5) * 18),
+        y: number(center.y - 105 + (count % 5) * 18),
+        width: 300, height: 210, zIndex: Math.max(-1, ...itemsLive.current.map(x => x.zIndex)) + 1 };
+      const { placement } = await api("/board/placements", {
+        method: "POST", body: { botId, conversationId: current.conversationId,
+          assetId: asset.id, rect },
+      });
+      changeItems([...itemsLive.current, placement]);
+      setSelection(placement.id);
+    } catch (e) { setError(e.message); }
+    finally { busyLive.current = false; setBusy(false); }
+  };
+  const removeSelected = async () => {
+    const item = itemsLive.current.find(x => x.id === selection);
+    if (!item || busyLive.current || !scopeLive.current?.board) return;
+    busyLive.current = true; setBusy(true);
+    try {
+      await api("/board/placements/" + encodeURIComponent(item.id), {
+        method: "DELETE", body: { botId, conversationId: scopeLive.current.conversationId,
+          expectedRevision: item.revision },
+      });
+      changeItems(itemsLive.current.filter(x => x.id !== item.id));
+      setSelection("");
+      setError("");
+    } catch (e) { setError(e.message); await refresh().catch(() => {}); }
+    finally { busyLive.current = false; setBusy(false); }
+  };
+
+  useEffect(() => {
+    const key = (event) => {
+      if (event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (event.key === "Escape") setSelection("");
+      if ((event.key === "Delete" || event.key === "Backspace") && selection) {
+        event.preventDefault();
+        void removeSelected();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [selection, botId]);
+
+  const shownAssets = assets.filter(item =>
+    item.name.toLocaleLowerCase().includes(assetQuery.trim().toLocaleLowerCase()) ||
+    item.kind.toLowerCase().includes(assetQuery.trim().toLowerCase()));
+  const assetByUnit = new Map(assets.map(item => [item.unitId, item]));
+  const visible = size.width && size.height
+    ? placements.filter(item => {
+      const a = screenToWorld(view, -200, -200);
+      const b = screenToWorld(view, size.width + 200, size.height + 200);
+      return item.x < b.x && item.x + item.width > a.x &&
+        item.y < b.y && item.y + item.height > a.y;
+    }) : placements;
+  const currentBot = bots.find(b => b.id === botId);
+  const scale = view.zoom * 24;
+
+  return h("section", { class: "board-page", "aria-label": "Board workspace" },
+    h("header", { class: "board-header" },
+      h("div", { class: "board-heading" },
+        h("h1", null, "Board"),
+        h("span", { class: "board-heading-sub" },
+          scope?.board ? "Session workspace" : "Infinite workspace")),
+      h("div", { class: "board-header-actions" },
+        bots.length > 0 && h("select", {
+          class: "board-bot-picker", "aria-label": "Board bot", value: botId,
+          onChange: (e) => { location.hash = "/board/" + encodeURIComponent(e.currentTarget.value); },
+        }, bots.map(bot => h("option", { key: bot.id, value: bot.id }, bot.name))),
+        h("button", { type: "button", class: "btn", "aria-pressed": showGrid,
+          onClick: () => setShowGrid(x => !x) }, "Grid"),
+        h("button", { type: "button", class: "btn", "aria-pressed": showAssets,
+          onClick: () => setShowAssets(x => !x) }, "Library"),
+        h("button", { type: "button", class: "btn", disabled: !selection || busy,
+          onClick: removeSelected, title: "Remove selected placement; keep original asset" }, "Remove"))),
+    h("div", { class: "board-layout" },
+      h("div", { class: "board-stage-column" },
+        h("div", {
+          ref: stage, class: "board-stage" + (pointer.current?.kind === "pan" ? " is-panning" : ""),
+          role: "region", "aria-label": "Infinite board",
+          style: showGrid ? { backgroundSize: scale + "px " + scale + "px",
+            backgroundPosition: view.offsetX + "px " + view.offsetY + "px" } : {},
+          onPointerDown: onStageDown, onPointerMove,
+          onPointerUp, onPointerCancel, onWheel,
+        },
+          h("div", { class: "board-world", style: {
+            transform: "translate(" + view.offsetX + "px, " + view.offsetY + "px) scale(" + view.zoom + ")",
+          } },
+            visible.map(item => h(BoardNode, { key: item.id, item,
+              asset: assetByUnit.get(item.resourceUnitId),
+              selected: item.id === selection,
+              onSelect: setSelection,
+              onDrag: (event, source) => start(event, "move", source),
+              onResize: (event, source) => start(event, "resize", source) }))),
+          (!placements.length && !loading) && h("div", { class: "board-empty" },
+            h("strong", null, "Your canvas is ready"),
+            h("span", null, frontendOnly ? "Connect a Dotg backend to load real assets."
+              : !botId ? "Choose a bot to open its workspace."
+              : "Choose an asset from Library to place it on the board.")),
+          loading && h("div", { class: "board-stage-status" }, "Loading workspace…"),
+          h("div", { class: "board-stage-controls" },
+            h("button", { type: "button", "aria-label": "Zoom out",
+              onClick: () => zoomButton(1 / 1.2) }, "−"),
+            h("span", { class: "board-zoom-label" }, Math.round(view.zoom * 100) + "%"),
+            h("button", { type: "button", "aria-label": "Zoom in",
+              onClick: () => zoomButton(1.2) }, "+"),
+            h("button", { type: "button", "aria-label": "Reset viewport",
+              onClick: () => changeView({ zoom: 1, offsetX: 150, offsetY: 100 }) }, "Reset"))),
+        error && h("div", { class: "board-error", role: "alert" }, error),
+        hasMore && h("p", { class: "board-more-note" },
+          "Showing the first 199 placements. More placements are saved in Meta.")),
+      showAssets && h("aside", { class: "board-assets", "aria-label": "Library assets" },
+        h("div", { class: "board-assets-head" },
+          h("strong", null, "Library"),
+          h("a", { href: "#/library", title: "Open Library" }, "Open Library")),
+        h("div", { class: "board-assets-search" },
+          h("input", { type: "search", value: assetQuery, "aria-label": "Find Library asset",
+            placeholder: "Find an asset…", onInput: (e) => setAssetQuery(e.currentTarget.value) })),
+        h("div", { class: "board-assets-scroll" },
+          shownAssets.map(asset =>
+            h("button", { key: asset.id, type: "button", class: "board-asset-row",
+              disabled: busy || frontendOnly, title: "Place " + asset.name,
+              onClick: () => addAsset(asset) },
+              asset.storage === "file" && asset.kind === "image"
+                ? h("img", { src: libraryFileUrl(asset.id), alt: "", loading: "lazy" })
+                : h("span", { class: "board-asset-icon" }, h(Icon, { name: "file", size: "lg" })),
+              h("span", { class: "board-asset-info" },
+                h("span", { class: "board-asset-title" }, asset.name),
+                h("span", { class: "board-asset-meta" }, assetKind(asset))),
+              h("span", { class: "board-asset-add", "aria-hidden": "true" }, "+"))),
+          !shownAssets.length && h("p", { class: "board-assets-empty" },
+            frontendOnly ? "Assets require the Dotg backend."
+              : !botId ? "Choose a bot first."
+              : assetQuery ? "No matching assets." : "Nothing in Library yet."))));
+}
