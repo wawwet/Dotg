@@ -15,6 +15,7 @@ import type { MediaModel, MediaPlan, MediaService } from "../tools/media/index.j
 import type { LibraryTools } from "../tools/library/index.js";
 import type { Session } from "../session.js";
 import type { CodrawProjects } from "../codraw/project.js";
+import type { Frames } from "../workspace/frames.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";
 import type { SkillDrafts, SkillRecords } from "../skills/drafts.js";
 import type { UserSkills } from "../skills/service.js";
@@ -58,6 +59,8 @@ export interface AgentManagerOptions {
   session?: Session;
   /** Canonical project owner: creates film files under Library + Session. */
   codraw?: CodrawProjects;
+  /** Same canonical per-placement tool host that the Board UI uses. */
+  frames?: Frames;
   dataDir: string;
   runtimeDir: string | undefined;
   upstream: () => { baseUrl: string; apiKey: string };
@@ -1311,6 +1314,21 @@ export class AgentManager {
     const conversationId = this.o.store.conversationForSession(runtimeSessionId);
     if (!conversationId || this.o.store.getConversation(conversationId)?.botId !== botId)
       return { error: "Codraw: unauthorized conversation" };
+    if (String(b?.op ?? "") === "preview") {
+      const args = b?.args;
+      if (!args || typeof args !== "object" || Array.isArray(args) ||
+          Object.keys(args).some(key => !["placementId", "limit"].includes(key)) ||
+          typeof args.placementId !== "string" || !/^p:[0-9a-f-]{36}$/.test(args.placementId))
+        return { error: "Codraw: invalid preview request" };
+      if (!this.o.frames) return { error: "Codraw: frame host unavailable" };
+      try {
+        const result = await this.o.frames.invoke({
+          botId, conversationId, placementId: args.placementId,
+          capability: "codraw.media.list",
+        }, args.limit === undefined ? {} : { limit: args.limit });
+        return { text: JSON.stringify(result) };
+      } catch (e) { return { error: (e as Error).message }; }
+    }
     if (this.settings(botId).permission === "readonly")
       return { error: "Codraw: this bot is read-only" };
     const app = this.o.store.getBot(botId)?.app;
@@ -1332,6 +1350,7 @@ export class AgentManager {
         sourceUnitId: project.sourceUnitId,
         stateUnitId: project.stateUnitId,
         mode: project.mode, path: project.path, sessionId: project.sessionId,
+        placementId: project.placementId,
       }) };
     } catch (e) { return { error: (e as Error).message }; }
   }
