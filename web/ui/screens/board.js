@@ -119,7 +119,8 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
   // Keep the canvas available on narrow screens. The existing Library
   // control opens an overlay instead of reserving half the viewport.
   const [showAssets, setShowAssets] = useState(() =>
-    typeof window === "undefined" || !window.matchMedia("(max-width: 700px)").matches);
+    typeof window === "undefined" || typeof window.matchMedia !== "function" ||
+    !window.matchMedia("(max-width: 700px)").matches);
   // Board grid is visible on first load; the Grid button still toggles it.
   const [showGrid, setShowGrid] = useState(true);
   const [assetQuery, setAssetQuery] = useState("");
