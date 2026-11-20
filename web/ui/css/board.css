@@ -306,8 +306,8 @@
   display: flex; align-items: center; justify-content: space-between;
   box-sizing: border-box; width: 100%; height: 44px;
   min-width: 0; padding: 0 12px; gap: 8px;
-  color: #f2f2f4; background: #151517;
-  border-bottom: 1px solid rgba(255,255,255,.10);
+  color: #f2f2f4; background: transparent;
+  border: 0; box-shadow: none; backdrop-filter: none;
   -webkit-app-region: no-drag;
 }
 .app.board-fullscreen .board-chrome-start,
@@ -373,6 +373,21 @@
 .app.board-fullscreen > .panel-scrim,
 .app.board-fullscreen > .mobile-side-scrim {
   display: none !important;
+}
+/* Reuse the existing Dotg Sidebar for the site menu instead of a new menu.
+   Keep the infinite Board canvas full-width even while the sidebar is open. */
+.app.board-fullscreen.board-site-menu-open > .side {
+  display: block !important;
+  position: absolute; inset: 0 auto 0 0;
+  width: min(320px, calc(100vw - 48px));
+  height: 100%; margin: 0; margin-inline-start: 0;
+  translate: 0 0; pointer-events: auto;
+  z-index: 42; box-shadow: var(--shadow-pop);
+}
+.app.board-fullscreen > .board-site-menu-scrim {
+  display: block; position: absolute; inset: 0;
+  z-index: 41; border: 0; margin: 0; padding: 0;
+  background: transparent; cursor: default;
 }
 .app.board-fullscreen > .main,
 :root.win-app .app.board-fullscreen > .main {
