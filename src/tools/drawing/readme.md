@@ -43,3 +43,32 @@ asset can appear in multiple Board placements.
   a Board placement. The host must scale pointer coordinates into the
   intrinsic dimensions when it implements interactive editing.
 - Use `app.frames.release(scope)` to release transient runtime mounts.
+
+## Portable brush over any web surface
+
+The same `src/tools/drawing/brush.ts` now exports `surfaceStroke()` for
+bounded, validated pointer geometry outside a fixed-size frame. The browser
+adapter lives in `web/ui/lib/brush-overlay.js`, **not** in a second drawing
+engine. The browser obtains `paintStrokes` and `surfaceStroke` from the
+canonical TypeScript file compiled to `/amb/static/lib/brush-core.js`.
+
+- In Dotg, a minimal **Brush** toggle is installed across all web routes.
+  Click Brush to enter drawing mode, Done or Escape to exit, Clear to remove
+  temporary strokes. Alt+Shift+B toggles it on keyboards.
+- The page-sized overlay draws over arbitrary DOM content (images, text,
+  web components, and Board). It blocks pointer interaction **only while**
+  drawing is enabled. Disabling makes the overlay click-through.
+- For a dedicated target, use
+  `mountBrushSurface({ target: htmlElement, paintStrokes, surfaceStroke, onStroke })`.
+  Coordinates are mapped to the element's content space, including scroll
+  and ordinary axis-aligned CSS scaling. When target is `document`, coordinates
+  are document-relative and scroll redraws the same annotations in place.
+- Page strokes are **temporary visual annotations**, not mutations to the
+  HTML, images, embedded 3D scene, Board placements, or Library file bytes.
+  The owner can optionally persist each stroke with `onStroke`, after
+  choosing a canonical asset. Do not auto-save arbitrary page coordinates
+  into the wrong resource.
+- The browser overlay requires installation within a page/app. It cannot
+  inject itself into unrelated websites or cross-origin frames without a
+  separate browser extension or explicit integration.
+- Existing Frame 2D persistence and Synapse checks remain unchanged.
