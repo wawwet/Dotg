@@ -45,6 +45,11 @@
 /* Hierarchical grid image and spacing are derived from the live viewport.
    Tiled dots remain a fixed physical size and share a stable world origin. */
 .board-stage.has-grid {
+  /* Visible fallback until the live adaptive grid style is applied. */
+  background-image: radial-gradient(circle at 1.5px 1.5px,
+    rgba(166, 166, 166, .46) 0 1.15px, transparent 1.45px);
+  background-size: 32px 32px;
+  background-position: 0 0;
   background-repeat: repeat;
   background-origin: border-box;
 }
