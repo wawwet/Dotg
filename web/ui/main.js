@@ -66,7 +66,7 @@ function parseHash() {
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
   if (kind === "library") return { view: "library" };
-  if (kind === "board") return { view: "board", botId: a || "" };
+  if (kind === "board") return { view: "board", botId: a || "", conversationId: b || "" };
   if (kind === "studio" || kind === "discover") return { view: "studio" };
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
   if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : a === "custom" ? "custom" : "all" };
@@ -585,7 +585,11 @@ function App() {
     openChat(target);
   };
   const sidebarFiles = () => go("/library");
-  const sidebarBoard = () => go("/board/" + encodeURIComponent(bot?.id || ""));
+  const sidebarBoard = () => {
+    const id = bot?.id || "";
+    const conversation = route.view === "chat" && id ? id + ":web:console" : route.conversationId || "";
+    go("/board/" + encodeURIComponent(id) + (conversation ? "/" + encodeURIComponent(conversation) : ""));
+  };
   // 清单里点一项：回到对话页，引导卡片指着要点的地方
   // 清单步骤（侧栏的上手清单菜单）：切到当前机器人的对话页显示这一步的引导；被挡住时只提示原因
   const startGuide = (id) => {
@@ -806,7 +810,7 @@ function App() {
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
-      ${view === "board" && html`<${BoardScreen} key=${route.botId || bot?.id || "empty"} bots=${bots || []} initialBotId=${route.botId || bot?.id || ""} />`}
+      ${view === "board" && html`<${BoardScreen} key=${(route.botId || bot?.id || "empty") + ":" + (route.conversationId || "")} bots=${bots || []} initialBotId=${route.botId || bot?.id || ""} initialConversationId=${route.conversationId || ""} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
         frameHost=${workHost} panelOpen=${panelOpen} onTogglePanel=${togglePanel} onEntry=${(entry) => setAppEntry({ catalogId: appCatalogId, entry })}
