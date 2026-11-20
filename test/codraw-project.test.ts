@@ -55,7 +55,7 @@ describe("Codraw project ownership", () => {
     expect(() => f.projects.create({ ...a, botId: "two" })).toThrow("unavailable conversation");
     expect(() => f.projects.create({ ...a, conversationId: "missing" })).toThrow("unavailable conversation");
     expect(() => f.projects.create({ ...a, mode: "other" as any })).toThrow("invalid production mode");
-    expect(() => f.projects.create({ ...a, title: "../unsafe" })).not.toThrow();
+    expect(() => f.projects.create({ ...a, title: "   " })).toThrow("invalid title");
   });
 
   it.skipIf(!python)("creates Quick and Film production files exactly once under Library + Session, without copied tools or git", () => {
@@ -86,7 +86,7 @@ describe("Codraw project ownership", () => {
     expect(resources).toHaveLength(6); // project, scene source, state for each
     expect(f.library.listAssets({ botId: "one" }).total).toBe(6);
     expect(f.library.listAssets({ botId: "two" }).total).toBe(0);
-    expect(f.session.resources("two", f.conversation.id)).toThrow;
+    expect(() => f.session.resources("two", f.conversation.id)).toThrow("unavailable conversation");
   });
 
   it.skipIf(!python)("keeps the original standalone initializer behavior when --dotg is absent", () => {
