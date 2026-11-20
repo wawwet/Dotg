@@ -103,7 +103,7 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize, botId, c
 
 export function BoardScreen({
   bots = [], initialBotId = "", initialConversationId = "",
-  onOpenChat, onOpenLibrary, onOpenStudio, onOpenApps, onOpenSettings,
+  siteMenuOpen = false, onToggleSiteMenu,
 }) {
   // Cloudflare Pages without DOTG_ORIGIN_URL has no bots or server.
   // Use the existing Board presentation state for an explicit, unsaved preview.
@@ -123,7 +123,6 @@ export function BoardScreen({
   // Reference header menus use the original Dotg Menu/Popover component.
   const [openMenu, setOpenMenu] = useState("");
   const [toolMode, setToolMode] = useState("select");
-  const mainMenuAnchor = useRef(null);
   const fileMenuAnchor = useRef(null);
   const toolMenuAnchor = useRef(null);
   const addMenuAnchor = useRef(null);
@@ -758,18 +757,12 @@ export function BoardScreen({
   const currentFileAsset = currentFile && assetByUnit.get(currentFile.resourceUnitId);
   const fileName = currentFileAsset?.name || "Untitled file";
   const menuAnchors = {
-    main: mainMenuAnchor, file: fileMenuAnchor, tool: toolMenuAnchor, add: addMenuAnchor,
+    file: fileMenuAnchor, tool: toolMenuAnchor, add: addMenuAnchor,
   };
   const toggleMenu = (name) => setOpenMenu(value => value === name ? "" : name);
-  const menuItems = openMenu === "main" ? [
-    { label: "Chat", icon: "chat", onSelect: onOpenChat },
-    { label: "Board", icon: "panel", cur: true, onSelect: () => {} },
-    { label: "Library", icon: "library", onSelect: onOpenLibrary },
-    { label: "Studio", icon: "compass", onSelect: onOpenStudio },
-    { label: "Skills & Integrations", icon: "folder", onSelect: onOpenApps },
-    { sep: true },
-    { label: "Settings", icon: "gear", onSelect: onOpenSettings },
-  ] : openMenu === "file" ? [
+  // The main menu is the already-mounted Dotg Sidebar in main.js.
+  // Do not build an independent navigation list inside Board.
+  const menuItems = openMenu === "file" ? [
     { label: "Untitled file", cur: !selection, onSelect: () => setSelection("") },
     ...placements.slice(0, 25).map(item => ({
       label: assetByUnit.get(item.resourceUnitId)?.name || "Unavailable asset",
@@ -795,10 +788,10 @@ export function BoardScreen({
     h("header", { class: "board-chrome", "aria-label": "Board toolbar" },
       h("div", { class: "board-chrome-start" },
         h("button", {
-          type: "button", ref: mainMenuAnchor, class: "board-chrome-button board-main-menu",
-          "aria-label": "Main menu", "aria-haspopup": "menu",
-          "aria-expanded": openMenu === "main",
-          onClick: () => toggleMenu("main"),
+          type: "button", class: "board-chrome-button board-main-menu",
+          "aria-label": "Site menu", "aria-controls": "dotg-sidebar",
+          "aria-expanded": siteMenuOpen,
+          onClick: () => { setOpenMenu(""); onToggleSiteMenu?.(); },
         },
           h("svg", { width: 16, height: 16, viewBox: "0 0 16 16",
             fill: "none", "aria-hidden": "true" },
@@ -836,10 +829,10 @@ export function BoardScreen({
           h(Icon, { name: "plus", size: "md" }),
           h(Icon, { name: "chevDown", size: "xs" })))),
     openMenu && h(Menu, {
-      anchor: menuAnchors[openMenu].current, align: openMenu === "main" || openMenu === "file" ? "left" : "right",
-      label: openMenu === "main" ? "Main menu" : openMenu === "file" ? "Current file" :
+      anchor: menuAnchors[openMenu].current, align: openMenu === "file" ? "left" : "right",
+      label: openMenu === "file" ? "Current file" :
         openMenu === "tool" ? "Selection tools" : "Add to Board",
-      onClose: () => setOpenMenu(""), width: openMenu === "main" ? 245 : 210,
+      onClose: () => setOpenMenu(""), width: 210,
       items: menuItems,
     }),
     // The same fullscreen canvas stays underneath the fixed header.
