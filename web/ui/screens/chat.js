@@ -1009,6 +1009,10 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
         <span class="name">${bot?.name || "Dotg"}</span>
       </button>
       <span class="grow"></span>
+      ${bot && html`<button type="button" class="btn" title="Open the Board for this conversation"
+        aria-label="Open session Board" onClick=${() => {
+          location.hash = "/board/" + encodeURIComponent(bot.id) + "/" + encodeURIComponent(viewId);
+        }}>Board</button>`}
       <${IconButton} icon="search" iconSize="md" label=${t("search.findInChat")} onClick=${() => bot ? setFindOpen(true) : onOpenSearch?.()} />
       <${IconButton} icon="compose" iconSize="md" label=${generating ? t("chat.newConv.busy") : t("chat.newConvCmd")} disabled=${generating} aria-busy=${newBusy || undefined} onClick=${newConversation} />
       <${IconButton} icon="panel" iconSize="md" label=${t("chat.infoPanel")} on=${infoOpen} aria-pressed=${infoOpen} onClick=${onToggleInfo} />
