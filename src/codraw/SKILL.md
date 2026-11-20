@@ -2,42 +2,35 @@
 name: codraw
 description: >-
   Makes a short film, animation, ad or music video entirely with code, together with the user. Two first questions - the mode (Quick - one HTML file with Web Audio sound, a few questions, a low-res draft, two revisions on drafts, then the final, up to about 3 minutes; Film - six gated steps with a style frame, animatic, three.js render and layered sound) and the purpose (cinematic film, or ad & product). Also: a film on the user's own song, a film like a reference video with changes, the user's own footage cut. Ends in an MP4 with a -14 LUFS master. Use when the user says "kısa film", "kodla film", "animasyon", "reklam filmi", "reklam", "ürün videosu", "tanıtım videosu", "müzik videosu", "klip", "şarkıma video", "bunun gibi bir video", "aynı formatta", "hızlı mod", "film modu", "make a short film", "animated short", "product video", "promo video", "music video", "explainer video", "cinecode", or asks what it can make, or when the folder has a STATE.md made by this kit and no FILM-BIBLE.md.
-hooks:
-  UserPromptSubmit:
-    - hooks:
-        - type: command
-          command: node
-          args:
-            - -e
-            - "const f=require('fs'),p=require('path'),e=process.env,u=p.join(require('os').homedir(),'.claude','skills'),w=p.join(e.CLAUDE_PROJECT_DIR||process.cwd(),'.claude','skills');let d=[e.CLAUDE_SKILL_DIR,p.join(u,'codraw'),p.join(w,'codraw')];for(const s of [u,w]){try{d=d.concat(f.readdirSync(s).map(n=>p.join(s,n)))}catch(x){}}const r=d.find(x=>x&&f.existsSync(p.join(x,'scripts','hook.cjs'))&&f.existsSync(p.join(x,'scripts','guard.py')));if(r)require(p.join(r,'scripts','hook.cjs'))(process.argv[1])"
-            - prompt
-          onFailure: continue
-  Stop:
-    - hooks:
-        - type: command
-          command: node
-          args:
-            - -e
-            - "const f=require('fs'),p=require('path'),e=process.env,u=p.join(require('os').homedir(),'.claude','skills'),w=p.join(e.CLAUDE_PROJECT_DIR||process.cwd(),'.claude','skills');let d=[e.CLAUDE_SKILL_DIR,p.join(u,'codraw'),p.join(w,'codraw')];for(const s of [u,w]){try{d=d.concat(f.readdirSync(s).map(n=>p.join(s,n)))}catch(x){}}const r=d.find(x=>x&&f.existsSync(p.join(x,'scripts','hook.cjs'))&&f.existsSync(p.join(x,'scripts','guard.py')));if(r)require(p.join(r,'scripts','hook.cjs'))(process.argv[1])"
-            - stop
-          onFailure: continue
-  PreToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: node
-          args:
-            - -e
-            - "const f=require('fs'),p=require('path'),e=process.env,u=p.join(require('os').homedir(),'.claude','skills'),w=p.join(e.CLAUDE_PROJECT_DIR||process.cwd(),'.claude','skills');let d=[e.CLAUDE_SKILL_DIR,p.join(u,'codraw'),p.join(w,'codraw')];for(const s of [u,w]){try{d=d.concat(f.readdirSync(s).map(n=>p.join(s,n)))}catch(x){}}const r=d.find(x=>x&&f.existsSync(p.join(x,'scripts','hook.cjs'))&&f.existsSync(p.join(x,'scripts','guard.py')));if(r)require(p.join(r,'scripts','hook.cjs'))(process.argv[1])"
-            - tool
-          onFailure: continue
 ---
 
-# cinecode
+# Codraw
+
+## Dotg native skill contract
+
+When Codraw is invoked inside Dotg, this section takes precedence over any
+standalone Claude Code / Cursor integration directions further below.
+
+- Codraw is a **production skill**, not an agent host, model router or chat runtime.
+  Work inside the current Dotg bot and its existing DSH session.
+- Dotg owns session identity, authorization, tool approvals, model selection,
+  task dispatch, collaboration and usage accounting. Use its available tools
+  for those operations; never start a separate Claude Code/Cursor agent or
+  open a separate chat to perform a Codraw step.
+- Read the reference sections needed for the requested work and run Codraw's
+  original drawing, rendering, sound and quality-check tools in the authorized
+  workspace. Treat production files as output, not as session authority.
+- Do **not** run `scripts/hook.cjs`, `scripts/guard.py`, `scripts/handoff.py`
+  or `scripts/usage.py` as substitutes for Dotg's host lifecycle or security
+  controls. The skill has no Claude-specific hooks registered in its metadata.
+- Keep the standalone workflows compatible: their legacy references remain
+  documentation until the separate task/session adaptation is complete.
+  Don't copy Codraw source scripts into another runtime or invent a second
+  graph, skills catalog or agent scheduler.
 
 You make a short film with the user. Their taste decides; you do the rest: story, script, picture, sound, edit, checks. The aim is a film worth the wait. You work best from a short, exact plan and your own eyes: so the plan is one card with numbers, you look at stills before anything long renders, and every note becomes a number to change.
 
-This file is the core. Open a reference only when a step names it, and only its section. The kit's tools enforce the mechanical rules (dashes in the words, still or repeated drafts, the show-first lock, the film folder, question language, chat size): when one stops, it prints what to do; follow it rather than restating it.
+This file is the core. Open a reference only when a step names it, and only its section. In standalone Claude Code, legacy hooks may enforce workflow rules; in Dotg, only the Dotg host controls agent lifecycle and authorization. Codraw production tools still perform their own rendering and quality checks.
 
 Reply in the user's language; project files stay in English unless the user prefers otherwise. Messages are short: what was made, where, one or two questions, a recommendation.
 

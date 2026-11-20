@@ -20,6 +20,7 @@ import { acceptsImages } from "../llm/client.js";
 import { CUA_SKILL, MEDIA_SKILL, TASK_RULES, agentPersona, botPrompt, botSkills } from "./prompts/index.js";
 import { mySkillsPrompt } from "./prompts/my-skills.js";
 import { UserSkills } from "../skills/service.js";
+import { deployCodrawSkill } from "../skills/codraw.js";
 import { skillDisplay, skillState, type SkillRuntime } from "../skills/display.js";
 import { t, t as tr } from "../i18n/index.js";
 import { dirBytes, taskSessionDirs } from "./session-dirs.js";
@@ -768,6 +769,8 @@ export class AgentHost {
     const plugin = path.join(this.o.runtimeDir, "plugins", "amb-bridge.mjs");
     const memory = path.join(this.o.runtimeDir, "plugins", "amb-memory.mjs");
     this.writeMediaSkill();
+    // Use the existing DSH skill filesystem; never launch a Codraw agent or hooks.
+    deployCodrawSkill(path.join(this.home, "skills"));
     const cuOn = !!this.computerUseActive();
     const text = [
       "# 由 anymodel bot 每次启动生成；请勿手改。",

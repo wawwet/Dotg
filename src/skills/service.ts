@@ -166,11 +166,12 @@ export class UserSkills {
     const revision = this.revision(botId);
     // 在这个机器人上打开的「我的技能」：和已装的技能、自带技能重名的不部署（打开时已经拦过，这里兜底）
     const mine = this.mine.forBot(botId).filter((s) => !index.skills.some((x) => x.name === s.name) && this.mineAvailable(botId, s.name));
-    const deployed = new Map([...index.skills.filter((s) => s.enabled), ...mine].map((s) => [s.name, s.digest]));
+    // A previously imported skill may now be a built-in. Never deploy an old copy over the host-owned skill.
+    const enabled = index.skills.filter((s) => s.enabled && !reservedSkill(s.name));
+    const deployed = new Map([...enabled, ...mine].map((s) => [s.name, s.digest]));
     if (!index.skills.length && !mine.length && !previous.length) { this.deployed.set(botId, deployed); return revision; }
     const dest = path.join(this.dataDir, "dsh", botId, "skills");
     const catalog = this.store.getBot(botId)?.app?.skills ?? [];
-    const enabled = index.skills.filter((s) => s.enabled);
     for (const skill of enabled) this.assertAvailable(botId, skill.name);
     fs.mkdirSync(dest, { recursive: true });
     // 先记录所有本服务可能写入的名字，进程意外退出后也能清理半成品。
