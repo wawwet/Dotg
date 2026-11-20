@@ -98,6 +98,20 @@ describe("Frames capability contract over canonical Board/Library/Meta/Synapse",
     expect(frames.describe(scope).tools[0].status).toBe("available");
   });
 
+  it("discovers a newly supplied tool for existing assets without editing their capabilities", () => {
+    const { frames, place, setTools, metrics } = setup();
+    const { scope, asset } = place("2d", []);
+    setTools([]);
+    expect(frames.describe(scope).tools).toEqual([]);
+    setTools([brush]);
+    expect(frames.describe(scope).tools).toMatchObject([
+      { id: "draw.brush", status: "available", capabilities: ["draw.stroke"] },
+    ]);
+    expect(frames.resolve({ ...scope, capability: "draw.stroke" }).tool.id).toBe("draw.brush");
+    expect(asset.capabilities).toEqual([]);
+    expect(metrics.mounted).toBe(0);
+  });
+
   it("makes runtime support and explicit authorization separate from the asset's declaration", async () => {
     const { frames, place, switches, metrics } = setup();
     const { scope } = place("3d", []);
