@@ -16,3 +16,22 @@ Original Cinecode runtime environment variables (`CINECODE_*`) and
 generated film project conventions are retained for compatibility.
 See [README.en.md](README.en.md) for original provenance and the source manual,
 and [LICENSE](LICENSE) for the licence.
+
+## Dotg project initialization
+
+The existing DSH `codraw_project` tool calls the trusted
+`CodrawProjects` adapter (`src/codraw/project.ts`). After verifying the
+owning bot and conversation, the adapter invokes the original
+`scripts/init_film.py --dotg --workspace ...` scaffold. This mode generates
+only film-specific templates and starter scene sources inside the bot's
+workspace; it **does not** copy executable scripts, register another agent,
+create `AGENTS.md`, or create a nested Git repository.
+
+The existing Library indexes the scene source and `STATE.md` as files,
+owns the generic `scene` asset and a source reference, and the existing
+Session attaches those canonical Units through Synapse/Meta. The project
+does not invent another identity, graph or filesystem. The standalone
+initializer without `--dotg` remains unchanged.
+
+Python 3 is needed by this scaffold on the trusted host; drawing/rendering
+runtime and Frames/Board integration are separate concerns.
