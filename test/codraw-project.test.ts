@@ -49,20 +49,20 @@ describe("Codraw project ownership", () => {
     }
   });
 
-  it("rejects invalid production scope before invoking Python or writing project files", () => {
+  it("rejects invalid production scope before invoking Python or writing project files", async () => {
     const f = fixture();
     const a = { botId: "one", conversationId: f.conversation.id, title: "Film", mode: "quick" as const };
-    expect(() => f.projects.create({ ...a, botId: "two" })).toThrow("unavailable conversation");
-    expect(() => f.projects.create({ ...a, conversationId: "missing" })).toThrow("unavailable conversation");
-    expect(() => f.projects.create({ ...a, mode: "other" as any })).toThrow("invalid production mode");
-    expect(() => f.projects.create({ ...a, title: "   " })).toThrow("invalid title");
+    await expect(f.projects.create({ ...a, botId: "two" })).rejects.toThrow("unavailable conversation");
+    await expect(f.projects.create({ ...a, conversationId: "missing" })).rejects.toThrow("unavailable conversation");
+    await expect(f.projects.create({ ...a, mode: "other" as any })).rejects.toThrow("invalid production mode");
+    await expect(f.projects.create({ ...a, title: "   " })).rejects.toThrow("invalid title");
   });
 
-  it.skipIf(!python)("creates Quick and Film production files exactly once under Library + Session, without copied tools or git", () => {
+  it.skipIf(!python)("creates Quick and Film production files exactly once under Library + Session, without copied tools or git", async () => {
     const f = fixture();
     const scoped = f.session.current("one", f.conversation.id);
     for (const mode of ["quick", "film"] as const) {
-      const created = f.projects.create({ botId: "one",
+      const created = await f.projects.create({ botId: "one",
         conversationId: f.conversation.id, title: mode + " title", mode });
       const base = path.join(f.workspace("one"), created.path);
       expect(created.sessionId).toBe(scoped.id);
