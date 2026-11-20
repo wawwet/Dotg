@@ -11,6 +11,9 @@ import { UserSkills } from "../src/skills/service.js";
 import { Session } from "../src/session.js";
 import { Library } from "../src/library/Library.js";
 import { Board } from "../src/workspace/board/board.js";
+import { Frames } from "../src/workspace/frames.js";
+import { drawingTools } from "../src/tools/drawing/index.js";
+import { readStrokes } from "../src/tools/drawing/brush.js";
 import { boardRoutes } from "../web/src/routes/board.js";
 import type { WebContext } from "../web/src/http.js";
 
@@ -28,7 +31,8 @@ function setup() {
   const library = new Library(store, refs, workspace);
   const session = new Session(store, synapse);
   const board = new Board(store, synapse, session, library);
-  const route = boardRoutes({ app: { store, board, library } } as unknown as WebContext);
+  const frames = new Frames(board, library, synapse, drawingTools(library, synapse));
+  const route = boardRoutes({ app: { store, board, library, frames } } as unknown as WebContext);
   closed.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
   async function request(method: string, pathname: string, body?: Record<string, unknown>) {
     const req = {
@@ -45,7 +49,7 @@ function setup() {
     const result = await route(req, res, url, url.pathname.slice("/amb/api/".length).split("/").filter(Boolean), pathname, method);
     return { status, body: payload ? JSON.parse(payload) : null, result };
   }
-  return { root, workspace, store, library, board, session, request };
+  return { root, workspace, store, library, board, session, frames, request };
 }
 
 describe("real Board web API", () => {
@@ -109,6 +113,78 @@ describe("real Board web API", () => {
     expect(library.getAsset(image.id, "one")?.unitId).toBe(image.unitId);
   });
 
+  it("adds genuine editable 2D Frames to Library and the active session Board", async () => {
+    const { request, library, store, board, session, frames } = setup();
+    const rect = { x: -60, y: 40, width: 480, height: 304, zIndex: 0 };
+    // No conversation or Board exists yet. The first Add Frame creates both.
+    const first = await request("POST", "/board/frames", {
+      botId: "one", name: "Drawing", rect,
+    });
+    expect(first.status).toBe(201);
+    expect(store.getConversation("one:web:console")?.botId).toBe("one");
+    expect(first.body.asset).toMatchObject({
+      name: "Drawing", kind: "frame", storage: "meta",
+      properties: { contentKind: "2d", width: 960, height: 540 },
+    });
+    expect(readStrokes(first.body.asset.properties)).toEqual([]);
+    expect(first.body.placement).toMatchObject({
+      resourceUnitId: first.body.asset.unitId, ...rect,
+    });
+    expect(first.body.description).toMatchObject({
+      placementId: first.body.placement.id, contentKind: "2d",
+      tools: [{ id: "draw.brush", capabilities: ["draw.stroke"], status: "available" }],
+    });
+    expect(frames.resolve({ botId: "one", conversationId: "one:web:console",
+      placementId: first.body.placement.id, capability: "draw.stroke" }).tool.id).toBe("draw.brush");
+
+    const second = await request("POST", "/board/frames", {
+      botId: "one", name: "Second Frame", rect: { ...rect, x: 800, zIndex: 1 },
+    });
+    expect(second.status).toBe(201);
+    expect(second.body.asset.id).not.toBe(first.body.asset.id);
+    expect(board.list("one", "one:web:console")).toHaveLength(2);
+    expect(library.listAssets({ botId: "one" }).total).toBe(2);
+    expect(session.resources("one", "one:web:console").some(
+      resource => resource.label === "board")).toBe(true);
+
+    const page = await request("GET", "/board?bot=one");
+    expect(page.body.placements).toHaveLength(2);
+    expect(page.body.assets.map((item: { id: string }) => item.id))
+      .toEqual(expect.arrayContaining([first.body.asset.id, second.body.asset.id]));
+  });
+
+  it("creates the default Board from the Chat link even before the first chat message", async () => {
+    const { request, store, session } = setup();
+    expect(store.getConversation("one:web:console")).toBeUndefined();
+    const added = await request("POST", "/board/frames", {
+      botId: "one", conversationId: "one:web:console",
+      rect: { x: 0, y: 0, width: 480, height: 304, zIndex: 0 },
+    });
+    expect(added.status).toBe(201);
+    expect(store.getConversation("one:web:console")).toBeDefined();
+    expect(session.current("one", "one:web:console").id).toMatch(/^s:[0-9a-f]{40}$/);
+  });
+
+  it("denies invalid Frame creation and cross-bot work scopes without creating a Library asset", async () => {
+    const { request, library } = setup();
+    const rect = { x: 0, y: 0, width: 480, height: 304, zIndex: 0 };
+    await request("POST", "/board", { botId: "one" });
+    await expect(request("POST", "/board/frames", {
+      botId: "two", conversationId: "one:web:console", rect,
+    })).rejects.toThrow("Conversation not found");
+    await expect(request("POST", "/board/frames", {
+      botId: "one", name: "", rect,
+    })).rejects.toThrow("Frame details");
+    await expect(request("POST", "/board/frames", {
+      botId: "one", name: "oops", rect, mode: "3d",
+    })).rejects.toThrow("Frame details");
+    await expect(request("POST", "/board/frames", {
+      botId: "one", rect: { ...rect, height: 0 },
+    })).rejects.toThrow("geometry");
+    expect(library.listAssets({ botId: "one" }).total).toBe(0);
+    expect(library.listAssets({ botId: "two" }).total).toBe(0);
+  });
+
   it("accepts atomic group move and group removal without deleting a source asset", async () => {
     const { request, library } = setup();
     const frame = library.createAsset("one", { name: "Shared Frame", kind: "frame" });
@@ -167,6 +243,10 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(sidebar).toContain('kind="board"');
     expect(html).toContain("/amb/static/css/board.css");
     expect(screen).toContain('api("/board/placements"');
+    expect(screen).toContain('api("/board/frames"');
+    expect(screen).toContain('"+ Frame"');
+    expect(screen).toContain('h("canvas"');
+    expect(screen).toContain('paintStrokes(ctx, readStrokes(asset.properties))');
     expect(screen).toContain('api("/library?bot="');
     expect(screen).not.toContain("demoAssets");
     // The stage must see all touch pointers, including pointers beginning

@@ -6,6 +6,7 @@ import { Icon } from "../components/ui.js";
 import { api } from "../lib/api.js";
 import { libraryFileUrl } from "../lib/library.js";
 import { CodrawPreview } from "../components/codraw-preview.js";
+import { paintStrokes, readStrokes } from "../lib/brush-core.js";
 import { beginPinch, movePinch, zoomBy, screenToWorld as boardScreenToWorld, worldToScreen } from "../lib/board-viewport.js";
 import { beginBoardGesture, advanceBoardGesture, cancelBoardGesture, marqueeSelect, select } from "../lib/board-interaction.js";
 import { gridStyle, gridLevels } from "../lib/board-grid.js";
@@ -17,15 +18,41 @@ const screenToWorld = (view, x, y) => boardScreenToWorld(view, { x, y });
 function assetKind(item) {
   if (!item) return "Asset";
   if (item.kind === "frame") {
+    if (item.properties?.contentKind === "2d") return "2D Frame";
     const renderer = item.properties?.renderer;
     return typeof renderer === "string" ? renderer + " frame" : "Frame";
   }
   return item.kind || "Asset";
 }
 
+/** Presentation only: the canonical Brush owner validates and paints strokes. */
+function FrameCanvas({ asset }) {
+  const canvas = useRef(null);
+  useEffect(() => {
+    const element = canvas.current;
+    if (!element) return;
+    const width = asset.properties?.width;
+    const height = asset.properties?.height;
+    if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) ||
+        width < 1 || height < 1 || width > 16384 || height > 16384) return;
+    const ctx = element.getContext("2d");
+    if (!ctx) return;
+    element.width = width;
+    element.height = height;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width, height);
+    try { paintStrokes(ctx, readStrokes(asset.properties)); }
+    catch { /* Invalid assets do not execute or paint unvalidated data. */ }
+  }, [asset, asset.revision]);
+  return h("canvas", { ref: canvas, class: "board-2d-frame",
+    role: "img", "aria-label": asset.name + " drawing surface" });
+}
+
 function AssetContent({ item, asset, botId, conversationId }) {
   if (!asset) return h("div", { class: "board-content-placeholder" },
     h(Icon, { name: "file", size: "xl" }), h("span", null, "Asset unavailable"));
+  if (asset.storage === "meta" && asset.kind === "frame" && asset.properties?.contentKind === "2d")
+    return h(FrameCanvas, { asset });
   if (asset.storage === "meta" && asset.kind === "scene" && asset.properties?.engine === "codraw")
     return h(CodrawPreview, { item, botId, conversationId });
   if (asset.storage === "file" && asset.kind === "image")
@@ -436,6 +463,33 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
     cancelPreview(entry);
   };
 
+  const addFrame = async () => {
+    if (frontendOnly || !botId || busyLive.current) return;
+    busyLive.current = true; setBusy(true); setError("");
+    try {
+      const center = screenToWorld(viewLive.current,
+        size.width ? size.width / 2 : 360, size.height ? size.height / 2 : 280);
+      const count = itemsLive.current.length;
+      const rect = { x: number(center.x - 240 + (count % 5) * 18),
+        y: number(center.y - 152 + (count % 5) * 18),
+        width: 480, height: 304,
+        zIndex: Math.max(-1, ...itemsLive.current.map(x => x.zIndex)) + 1 };
+      // The first Frame may initialize this bot's default chat + Board.
+      // Send a conversation ID only when it is an existing Board or the
+      // caller explicitly selected a conversation; avoid a false 404.
+      const conversationId = initialConversationId ||
+        (scopeLive.current?.board ? scopeLive.current.conversationId : "");
+      const { asset, placement } = await api("/board/frames", {
+        method: "POST", body: { botId, ...(conversationId ? { conversationId } : {}),
+          name: "Frame " + (count + 1), rect },
+      });
+      setAssets(old => [...old.filter(item => item.unitId !== asset.unitId), asset]);
+      await refresh();
+      setSelection(placement.id);
+    } catch (e) { setError(e.message); }
+    finally { busyLive.current = false; setBusy(false); }
+  };
+
   const addAsset = async (asset) => {
     if (frontendOnly || !botId || busyLive.current) return;
     busyLive.current = true; setBusy(true); setError("");
@@ -584,6 +638,10 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
         h("button", { type: "button", class: "btn", "aria-pressed": snapEnabled,
           title: "Snap to objects and grid (independent of Grid visibility)",
           onClick: () => setSnapEnabled(x => !x) }, "Snap"),
+        h("button", { type: "button", class: "btn board-add-frame",
+          disabled: busy || frontendOnly || !botId,
+          title: "Create a 2D Frame on this session Board",
+          onClick: addFrame }, "+ Frame"),
         h("button", { type: "button", class: "btn", "aria-pressed": showAssets,
           onClick: () => setShowAssets(x => !x) }, "Library"),
         h("button", { type: "button", class: "btn", disabled: !selection || busy,
