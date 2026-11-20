@@ -355,7 +355,7 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(demo).toContain('h("canvas"');
     expect(demo).toContain("renderer?.dispose()");
     expect(demo).toContain("observer?.disconnect()");
-    expect(demo).not.toMatch(/h\\(["']iframe|innerHTML|eval\\(|new Function/);
+    expect(demo).not.toMatch(/h\(["']iframe|innerHTML|eval\(|new Function/);
     const pinned = "three@0.186.1/build/three.module.js";
     expect(demo).toContain(pinned);
     expect(starter).toContain(pinned);
