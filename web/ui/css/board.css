@@ -8,12 +8,18 @@
 }
 .board-header {
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
-  flex: 0 0 auto; min-height: 40px; padding: 0 24px 16px;
+  flex: 0 0 auto; min-height: 40px; min-width: 0; padding: 0 24px 16px;
 }
-.board-heading { min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.board-heading { min-width: 0; flex: 0 0 auto; display: flex; align-items: baseline; gap: 12px; }
 .board-heading h1 { margin: 0; font-size: 22px; line-height: 28px; font-weight: 530; letter-spacing: -.03em; }
 .board-heading-sub { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.board-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.board-header-actions {
+  display: flex; flex: 1 1 auto; align-items: center; justify-content: flex-end;
+  min-width: 0; max-width: 100%; gap: 8px; flex-wrap: nowrap;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scrollbar-width: thin; padding: 2px 0; 
+}
+.board-header-actions > * { flex-shrink: 0; }
 .board-header-actions .btn, .board-bot-picker {
   height: 32px; min-height: 32px; border-radius: 10px; padding: 0 12px;
   font-size: 13px; line-height: 18px;
@@ -281,16 +287,35 @@
   .board-assets { flex-basis: 220px; }
 }
 @media (max-width: 700px) {
-  .board-page { padding-top: 12px; }
-  .board-header { gap: 8px; padding: 0 12px 12px; flex-wrap: wrap; }
+  .board-page { padding-top: 8px; }
+  .board-header {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+    padding: 0 10px 8px; min-width: 0;
+  }
   .board-heading h1 { font-size: 19px; }
   .board-heading-sub { display: none; }
-  .board-header-actions { gap: 5px; }
+  .board-header-actions {
+    justify-content: flex-start; gap: 5px; width: 100%; max-width: 100%;
+    min-width: 0; overflow-x: auto; flex-wrap: nowrap;
+    scrollbar-width: none; touch-action: pan-x;
+  }
+  .board-header-actions::-webkit-scrollbar { display: none; }
   .board-header-actions .btn, .board-bot-picker { padding: 0 8px; font-size: 12px; }
-  .board-layout { flex-direction: column; gap: 8px; padding: 0 6px 6px; }
-  .board-stage-column { flex: 1 1 auto; min-height: 220px; }
-  .board-stage { border-radius: 14px; }
-  .board-assets { flex: 0 0 175px; border-radius: 14px; }
+  .board-layout {
+    position: relative; flex-direction: row; gap: 0; padding: 0 6px 6px;
+    min-height: 0;
+  }
+  .board-stage-column { flex: 1 1 auto; min-width: 0; min-height: 0; }
+  .board-stage { border-radius: 14px; min-height: 220px; }
+  /* The existing Library panel is an overlay only while opened. It no
+     longer reduces the infinite canvas to a short strip on mobile. */
+  .board-assets {
+    position: absolute; z-index: 12;
+    top: 6px; right: 6px; bottom: 6px;
+    flex: none; width: min(84vw, 320px); max-width: calc(100% - 12px);
+    min-height: 0; border-radius: 14px;
+    box-shadow: -8px 0 30px rgba(0, 0, 0, .24);
+  }
   .board-assets-head { padding: 9px 12px; }
   .board-assets-scroll { padding-bottom: 8px; }
   .board-asset-row { min-height: 48px; }
