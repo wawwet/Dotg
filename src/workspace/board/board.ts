@@ -245,11 +245,13 @@ export class Board {
     const board = this.current(botId, conversationId);
     if (!board) return Object.freeze([]);
     const rows = this.store.db.prepare(
-      "SELECT to_id FROM meta_links WHERE from_id = ? AND relation = 'contains' " +
-      "ORDER BY to_id LIMIT ? OFFSET ?",
+      `SELECT l.to_id FROM meta_links l
+       JOIN meta_units u ON u.id = l.to_id
+       WHERE l.from_id = ? AND l.relation = 'contains'
+       ORDER BY CAST(json_extract(u.facets, '$."board-placement".data.zIndex') AS INTEGER) ASC,
+         l.to_id ASC LIMIT ? OFFSET ?`,
     ).all(board.id, limit, offset) as Array<{ to_id: string }>;
     return Object.freeze(rows.map(row => this.placement(board, row.to_id))
-      .filter((item): item is BoardPlacement => !!item)
-      .sort((a, b) => a.zIndex - b.zIndex || a.id.localeCompare(b.id)));
+      .filter((item): item is BoardPlacement => !!item));
   }
 }
