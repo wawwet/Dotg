@@ -61,6 +61,7 @@ const createSchema = [
   "CREATE TABLE IF NOT EXISTS library_files (id TEXT PRIMARY KEY, bot_id TEXT NOT NULL, relative_path TEXT NOT NULL, unit_id TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, bytes INTEGER NOT NULL, modified_at INTEGER NOT NULL, created_at INTEGER NOT NULL, favorite INTEGER NOT NULL DEFAULT 0, UNIQUE(bot_id,relative_path))",
   "CREATE INDEX IF NOT EXISTS library_files_browse ON library_files(modified_at DESC, id DESC)",
   "CREATE INDEX IF NOT EXISTS library_files_owner ON library_files(bot_id, kind, modified_at DESC)",
+  "CREATE INDEX IF NOT EXISTS library_files_unit_owner ON library_files(bot_id, unit_id)",
   "CREATE TABLE IF NOT EXISTS library_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE, hue INTEGER NOT NULL, favorite INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS library_folder_items (file_id TEXT PRIMARY KEY, folder_id TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS library_folder_items_folder ON library_folder_items(folder_id, file_id)",
