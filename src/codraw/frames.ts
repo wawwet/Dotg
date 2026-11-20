@@ -90,7 +90,11 @@ export function codrawFrameTools(library: Library): FrameToolSource {
           continue;
         }
         if (!entry.isFile() || entry.isSymbolicLink() || !MEDIA.test(entry.name)) continue;
-        const item = library.index(root, base + "/" + entry.name);
+        // An unrelated malformed or unreadable render must not hide the
+        // remaining valid previews. Library verifies the real file owner.
+        let item;
+        try { item = library.index(root, base + "/" + entry.name); }
+        catch { continue; }
         if (!item || item.size > MAX_BYTES) continue;
         output.push({ id: item.id, name: dir + "/" + entry.name,
           kind: VIDEO.test(entry.name) ? "video" : "image", modifiedAt: item.modifiedAt });
