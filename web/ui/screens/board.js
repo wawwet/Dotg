@@ -74,7 +74,8 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
   const selection = selected[0] || "";
   const setSelection = (id) => setSelected(id ? [id] : []);
   const [showAssets, setShowAssets] = useState(true);
-  const [showGrid, setShowGrid] = useState(false);
+  // Board grid is visible on first load; the Grid button still toggles it.
+  const [showGrid, setShowGrid] = useState(true);
   const [assetQuery, setAssetQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
