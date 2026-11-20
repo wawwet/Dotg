@@ -200,11 +200,13 @@ export function mountBrushSurface({
     get enabled() { return enabled; },
     get strokes() { return Object.freeze([...strokes]); },
     setStyle(style) {
-      if (style.color !== undefined) color = style.color;
-      if (style.size !== undefined) size = style.size;
-      if (style.opacity !== undefined) opacity = style.opacity;
-      // Validate the next style now, not only after a pointer event.
-      surfaceStroke({ points: [[0, 0]], color, size, opacity });
+      const next = {
+        color: style.color ?? color, size: style.size ?? size,
+        opacity: style.opacity ?? opacity,
+      };
+      // Validate before changing the active tool.
+      surfaceStroke({ points: [[0, 0]], ...next });
+      ({ color, size, opacity } = next);
     },
     clear() {
       if (disposed) return;
@@ -235,7 +237,14 @@ export function mountBrushSurface({
  * Hosts may instead mount onto an individual element and provide their own UI.
  */
 export function installPageBrush(brushFns) {
-  const surface = mountBrushSurface({ target: document, ...brushFns });
+  const surface = mountBrushSurface({
+    target: document, ...brushFns,
+    onStroke(stroke) {
+      const result = brushFns.onStroke?.(stroke);
+      sync();
+      return result;
+    },
+  });
   const controls = document.createElement("div");
   controls.setAttribute("data-dotg-brush-controls", "");
   controls.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483646;display:flex;gap:6px;align-items:center;";
@@ -283,13 +292,7 @@ export function installPageBrush(brushFns) {
   clear.addEventListener("click", reset);
   window.addEventListener("keydown", key, true);
   window.addEventListener("hashchange", route);
-  // Keep the clear control responsive when a stroke is committed.
-  const originalStroke = brushFns.onStroke;
-  // The main host uses temporary page annotations; global UI does not claim
-  // these are edits to the underlying files.
-  const updateClear = () => sync();
-  // Capture pointerup (after commit) without requiring a second drawing engine.
-  surfaceCanvasPointerSync(controls, updateClear);
+  // This page-wide tool is a temporary visual overlay, not an edit to files.
   sync();
   return {
     surface,
@@ -304,17 +307,3 @@ export function installPageBrush(brushFns) {
   };
 }
 
-/** UI-only: keep clear button state current on a completed pointer stroke. */
-function surfaceCanvasPointerSync(controls, sync) {
-  // Bubble-phase pointerup on the page sees completed brush strokes.
-  const parent = controls.ownerDocument;
-  parent.addEventListener("pointerup", sync);
-  // Cleaned when controls disappear; the handler itself has no retained app data.
-  const observer = new MutationObserver(() => {
-    if (!controls.isConnected) {
-      parent.removeEventListener("pointerup", sync);
-      observer.disconnect();
-    }
-  });
-  observer.observe(parent.body, { childList: true });
-}
