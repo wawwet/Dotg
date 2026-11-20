@@ -77,6 +77,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [hasMore, setHasMore] = useState(false);
+  const [nextOffset, setNextOffset] = useState(0);
   const [view, setView] = useState({ offsetX: 150, offsetY: 100, zoom: 1 });
   const [size, setSize] = useState({ width: 0, height: 0 });
   const stage = useRef(null);
@@ -118,6 +119,8 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     scopeLive.current = null;
     setScope(null);
     setAssets([]);
+    setHasMore(false);
+    setNextOffset(0);
     setSelection("");
     setError("");
     if (frontendOnly || !botId) return;
@@ -133,6 +136,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
       setScope(board);
       changeItems(board.placements || []);
       setHasMore(!!board.hasMore);
+      setNextOffset(199);
       const known = new Map((library.items || []).map(asset => [asset.unitId, asset]));
       for (const asset of board.assets || []) known.set(asset.unitId, asset);
       setAssets([...known.values()]);
@@ -148,11 +152,30 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     setScope(data);
     changeItems(data.placements || []);
     setHasMore(!!data.hasMore);
+    setNextOffset(199);
     if (data.assets?.length) setAssets(old => {
       const known = new Map(old.map(asset => [asset.unitId, asset]));
       for (const asset of data.assets) known.set(asset.unitId, asset);
       return [...known.values()];
     });
+  };
+
+  const loadMore = async () => {
+    if (!botId || frontendOnly || loading || busy || !hasMore) return;
+    setLoading(true);
+    try {
+      const data = await api("/board?bot=" + encodeURIComponent(botId) +
+        "&limit=199&offset=" + nextOffset);
+      const seen = new Set(itemsLive.current.map(item => item.id));
+      changeItems([...itemsLive.current, ...(data.placements || []).filter(item => !seen.has(item.id))]);
+      const known = new Map(assets.map(item => [item.unitId, item]));
+      for (const asset of data.assets || []) known.set(asset.unitId, asset);
+      setAssets([...known.values()]);
+      setHasMore(!!data.hasMore);
+      setNextOffset(nextOffset + 199);
+      setError("");
+    } catch (e) { setError(e.message); }
+    finally { setLoading(false); }
   };
 
   const zoom = (factor, clientX, clientY) => {
@@ -377,8 +400,8 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
             h("button", { type: "button", "aria-label": "Reset viewport",
               onClick: () => changeView({ zoom: 1, offsetX: 150, offsetY: 100 }) }, "Reset"))),
         error && h("div", { class: "board-error", role: "alert" }, error),
-        hasMore && h("p", { class: "board-more-note" },
-          "Showing the first 199 placements. More placements are saved in Meta.")),
+        hasMore && h("button", { class: "board-more-note", type: "button",
+          disabled: loading || busy, onClick: loadMore }, "Load more placements")),
       showAssets && h("aside", { class: "board-assets", "aria-label": "Library assets" },
         h("div", { class: "board-assets-head" },
           h("strong", null, "Library"),
