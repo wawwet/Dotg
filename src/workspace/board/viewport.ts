@@ -88,3 +88,42 @@ export function intersects(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.width && a.x + a.width > b.x &&
     a.y < b.y + b.height && a.y + a.height > b.y;
 }
+
+
+/** Pointer samples in client pixels. Bounds describe the board stage, not a frame. */
+export interface StageBounds { readonly left: number; readonly top: number }
+export interface PinchStart {
+  readonly zoom: number;
+  readonly initialDistance: number;
+  readonly world: Point;
+}
+function pinchCenter(first: Point, second: Point, bounds: StageBounds): Point {
+  return point((first.x + second.x) / 2 - bounds.left,
+    (first.y + second.y) / 2 - bounds.top);
+}
+function pinchDistance(first: Point, second: Point): number {
+  return Math.hypot(first.x - second.x, first.y - second.y);
+}
+/** Anchor the world point under both fingers on pointer-down. */
+export function beginPinch(
+  current: Viewport, first: Point, second: Point, bounds: StageBounds,
+): PinchStart {
+  return Object.freeze({
+    zoom: current.zoom,
+    initialDistance: Math.max(12, pinchDistance(first, second)),
+    world: screenToWorld(current, pinchCenter(first, second, bounds)),
+  });
+}
+/** Scale and translate together, retaining the world point at the midpoint. */
+export function movePinch(
+  start: PinchStart, first: Point, second: Point, bounds: StageBounds,
+): Viewport {
+  const center = pinchCenter(first, second, bounds);
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM,
+    start.zoom * Math.max(12, pinchDistance(first, second)) / start.initialDistance));
+  return viewport({
+    zoom,
+    offsetX: center.x - start.world.x * zoom,
+    offsetY: center.y - start.world.y * zoom,
+  });
+}
