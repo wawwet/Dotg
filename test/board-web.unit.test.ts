@@ -266,6 +266,30 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(css).toMatch(/\.board-stage\s*\{[\s\S]*?touch-action:\s*none/);
   });
 
+  it("lets + Frame respond in Cloudflare Pages frontend-only mode without claiming a saved asset", () => {
+    const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
+    const worker = fs.readFileSync(path.resolve("web/_worker.js"), "utf8");
+    expect(worker).toContain("__DOTG_FRONTEND_ONLY__");
+    // In Pages mode there are zero real bots. The button must nevertheless
+    // create an honestly labeled, ephemeral Canvas2D preview.
+    expect(screen).toContain('const botId = frontendOnly ? "local-preview"');
+    expect(screen).toContain("disabled: busy || !botId");
+    expect(screen).not.toContain("disabled: busy || frontendOnly || !botId");
+    const handler = screen.slice(screen.indexOf("const addFrame = async () =>"),
+      screen.indexOf("const addAsset = async"));
+    expect(handler).toContain("if (frontendOnly) {");
+    expect(handler).toContain('storage: "preview"');
+    expect(handler).toContain('id: "preview-placement-" + crypto.randomUUID()');
+    expect(handler).toContain("changeItems([...itemsLive.current, placement])");
+    expect(handler).toContain('await api("/board/frames"');
+    expect(screen).toContain("asset.storage === \"preview\"");
+    expect(screen).toContain("Local preview only — Frames disappear on refresh.");
+    expect(screen).toContain("if (frontendOnly) {\n      const gone");
+    expect(screen).toContain("if (frontendOnly) {\n      const ids");
+    expect(screen).not.toContain("localStorage.setItem");
+    expect(screen).not.toContain("indexedDB");
+  });
+
   it("draws a constant-screen-width frame using the existing selected node only", () => {
     const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
     const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
