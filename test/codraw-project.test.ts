@@ -89,6 +89,38 @@ describe("Codraw project ownership", () => {
     expect(() => f.session.resources("two", f.conversation.id)).toThrow("unavailable conversation");
   });
 
+  it("keeps the source render helper at one location and uses the production cwd", () => {
+    const script = fs.readFileSync(path.join(rootKit, "scripts", "make.py"), "utf8");
+    expect(script).toContain('os.environ["CODRAW_PROJECT"]');
+    expect(script).toContain('(Path.cwd() / "STATE.md").is_file()');
+    const nativeTool = fs.readFileSync("dsh-runtime/plugins/amb-codraw.mjs", "utf8");
+    const bridge = fs.readFileSync("src/agent/bridge.ts", "utf8");
+    const manager = fs.readFileSync("src/agent/manager.ts", "utf8");
+    expect(nativeTool).toContain("codraw_project");
+    expect(nativeTool).toContain("/dsh/codraw");
+    expect(bridge).toContain('url === "/dsh/codraw"');
+    expect(manager).toContain("conversationForSession(runtimeSessionId)");
+    expect(manager).toContain('permission === "readonly"');
+  });
+
+  it.skipIf(!python || process.platform === "win32")("rechecks file links and denies symlink substitutions", async () => {
+    const f = fixture();
+    const item = await f.projects.create({
+      botId: "one", conversationId: f.conversation.id, title: "Guarded",
+      mode: "quick",
+    });
+    const sourcePath = item.path + "/film.html";
+    const original = path.join(f.workspace("one"), sourcePath);
+    const replacement = path.join(f.root, "untrusted.html");
+    fs.writeFileSync(replacement, "untrusted");
+    fs.unlinkSync(original);
+    fs.symlinkSync(replacement, original);
+    expect(f.library.resolve("one", sourcePath)).toBeUndefined();
+    expect(f.library.assetForUnit("one", item.sourceUnitId)).toBeUndefined();
+    expect(f.session.resources("one", f.conversation.id)
+      .some(resource => resource.unitId === item.sourceUnitId)).toBe(false);
+  });
+
   it.skipIf(!python)("keeps the original standalone initializer behavior when --dotg is absent", () => {
     const f = fixture();
     const folder = path.join(f.root, "standalone");
