@@ -21,7 +21,9 @@ on:
       - 'web/ui/css/board.css'
       - 'test/board-web.unit.test.ts'
       - 'web/ui/lib/board-pinch.js'
+      - 'web/ui/lib/board-grid.js'
       - 'test/board-pinch.test.js'
+      - 'test/board-grid.test.js'
       - 'src/tools/media/**'
       - 'web/src/routes/library.ts'
       - 'web/ui/screens/library.js'
@@ -42,5 +44,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: node --check web/ui/main.js && node --check web/ui/screens/board.js && node --check web/ui/screens/sidebar.js && node --check web/ui/lib/board-pinch.js
-      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/board.unit.test.ts test/board-web.unit.test.ts test/board-pinch.test.js
+      - run: node --check web/ui/main.js && node --check web/ui/screens/board.js && node --check web/ui/screens/sidebar.js && node --check web/ui/lib/board-pinch.js && node --check web/ui/lib/board-grid.js
+      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/board.unit.test.ts test/board-web.unit.test.ts test/board-pinch.test.js test/board-grid.test.js
