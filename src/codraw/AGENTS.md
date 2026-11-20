@@ -2,6 +2,13 @@
 
 This directory hosts Codraw, Dotg's code-driven visual production skill, adapted from Cinecode.
 
+- **Inside Dotg:** the current DSH agent owns execution. Follow
+  `SKILL.md` and the Dotg contract in `references/context-protocol.md`;
+  prepare compact production briefs with `scripts/brief.py --dotg`.
+  Do not start Claude/Cursor sessions or automatic cross-bot collaborations.
+  Only use the existing Dotg task tools when the work qualifies for background
+  execution. The legacy helper hooks and handoffs are standalone-only.
+
 - **Making a film:** when the user asks for a short film (for example "kısa film yapmak istiyorum", "make a short film with code"), read `./SKILL.md` and follow it (it starts with two questions: the mode and the purpose). The kit folder is the folder this file is in; create the film in a separate, empty project folder, never inside this repository.
 - **Editing the kit itself:** keep the docs generic and positive (no personal paths or project names), keep scripts dependency-free (Node 22+ built-ins, Python 3 standard library, ffmpeg), keep `SKILL.md` frontmatter valid (`name` matches the folder name `codraw`), and update the Dotg `README.md` and upstream `README.en.md` when behaviour changes.
 
