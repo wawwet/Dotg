@@ -35,6 +35,13 @@ for (const name of ["interaction", "viewport"]) {
     { stdio: "pipe" });
 }
 
+// Expose exactly the canonical Brush implementation to the browser; no JS fork.
+const brushSource = await readFile(join(root, "..", "src", "tools", "drawing", "brush.ts"), "utf8");
+const brushCompiled = stripTypeScriptTypes(brushSource);
+await writeFile(join(output, "amb", "static", "lib", "brush-core.js"), brushCompiled);
+execFileSync(process.execPath,
+  ["--check", join(output, "amb", "static", "lib", "brush-core.js")], { stdio: "pipe" });
+
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
 const matches = [...appSource.matchAll(/^    id: "([^"]+)",\s*\n    name: \{ zh: "([^"]+)", en: "([^"]+)" \},/gm)];
