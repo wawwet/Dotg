@@ -458,33 +458,85 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     finally { busyLive.current = false; setBusy(false); }
   };
   const removeSelected = async () => {
-    const item = itemsLive.current.find(x => x.id === selection);
-    if (!item || busyLive.current || !scopeLive.current?.board) return;
-    busyLive.current = true; setBusy(true);
+    const items = itemsLive.current.filter(item => selected.includes(item.id));
+    if (!items.length || busyLive.current || !scopeLive.current?.board) return;
+    busyLive.current = true;
+    setBusy(true);
     try {
-      await api("/board/placements/" + encodeURIComponent(item.id), {
+      await api("/board/placements", {
         method: "DELETE", body: { botId, conversationId: scopeLive.current.conversationId,
-          expectedRevision: item.revision },
+          removals: items.map(item => ({ id: item.id, expectedRevision: item.revision })) },
       });
-      changeItems(itemsLive.current.filter(x => x.id !== item.id));
-      setSelection("");
+      const gone = new Set(items.map(item => item.id));
+      changeItems(itemsLive.current.filter(item => !gone.has(item.id)));
+      setSelected([]);
       setError("");
-    } catch (e) { setError(e.message); await refresh().catch(() => {}); }
-    finally { busyLive.current = false; setBusy(false); }
+    } catch (error) {
+      setError(error.message);
+      await refresh().catch(() => {});
+    } finally {
+      busyLive.current = false;
+      setBusy(false);
+    }
+  };
+
+  const nudgeSelected = async (dx, dy) => {
+    const items = itemsLive.current.filter(item => selected.includes(item.id));
+    if (!items.length || busyLive.current || !scopeLive.current?.board) return;
+    const deltaX = dx / viewLive.current.zoom, deltaY = dy / viewLive.current.zoom;
+    busyLive.current = true;
+    setBusy(true);
+    try {
+      const { placements: updated } = await api("/board/placements", {
+        method: "PATCH", body: { botId,
+          conversationId: scopeLive.current.conversationId,
+          edits: items.map(item => ({ id: item.id, expectedRevision: item.revision,
+            patch: { x: item.x + deltaX, y: item.y + deltaY } })) },
+      });
+      const changed = new Map(updated.map(item => [item.id, item]));
+      changeItems(itemsLive.current.map(item => changed.get(item.id) || item));
+      setError("");
+    } catch (error) {
+      setError(error.message);
+      await refresh().catch(() => {});
+    } finally {
+      busyLive.current = false;
+      setBusy(false);
+    }
   };
 
   useEffect(() => {
     const key = (event) => {
       if (event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
-      if (event.key === "Escape") setSelection("");
-      if ((event.key === "Delete" || event.key === "Backspace") && selection) {
+      if (event.key === "Escape") {
+        if (pointer.current) {
+          if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
+          renderFrame.current = 0;
+          queuedPointer.current = null;
+          cancelPreview(pointer.current);
+          pointer.current = null;
+        }
+        setSelected([]);
+        setGuides([]);
+        setMarquee(null);
+        return;
+      }
+      if ((event.key === "Delete" || event.key === "Backspace") && selected.length) {
         event.preventDefault();
         void removeSelected();
+      }
+      const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+        ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      const axis = arrows[event.key];
+      if (axis && selected.length && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        void nudgeSelected(axis[0] * step, axis[1] * step);
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [selection, botId]);
+  }, [selected, botId]);
 
   const shownAssets = assets.filter(item =>
     item.name.toLocaleLowerCase().includes(assetQuery.trim().toLocaleLowerCase()) ||
