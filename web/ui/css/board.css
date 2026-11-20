@@ -298,4 +298,74 @@
   .board-stage-controls { left: 10px; bottom: 10px; }
   .app.side-off .board-header { padding-inline-start: 12px; }
 }
+/* Board-only viewport takeover. Do not alter other Dotg routes, board
+   placements, production files, canvas gestures or stored frame types. */
+.app.board-fullscreen {
+  --side-col: 0px;
+  --panel-track: 0px;
+  grid-template-columns: 0px minmax(0, 1fr) 0px;
+  height: 100vh;
+  height: 100dvh;
+  transition: none;
+}
+.app.board-fullscreen > .side,
+.app.board-fullscreen > .side-rail,
+.app.board-fullscreen > .splitter,
+.app.board-fullscreen > .panel,
+.app.board-fullscreen > .panel-scrim,
+.app.board-fullscreen > .mobile-side-scrim {
+  display: none !important;
+}
+.app.board-fullscreen > .main,
+:root.win-app .app.board-fullscreen > .main {
+  grid-area: 1 / 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+  min-height: 0;
+  --page-top: 0px;
+  transition: none;
+}
+.app.board-fullscreen .route-content,
+.app.board-fullscreen .board-page,
+.app.board-fullscreen .board-layout,
+.app.board-fullscreen .board-stage-column {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+.app.board-fullscreen .route-content,
+.app.board-fullscreen .board-page,
+.app.board-fullscreen .board-stage-column {
+  flex-direction: column;
+}
+.app.board-fullscreen .board-layout { flex-direction: row; }
+.app.board-fullscreen .board-stage {
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.app.board-fullscreen .board-error-overlay {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  max-width: min(450px, calc(100% - 32px));
+  pointer-events: none;
+}
+
 }
