@@ -9,7 +9,8 @@
 const BASE_WORLD_STEP = 32;
 const MIN_SCREEN_STEP = 28;
 const MAX_SCREEN_STEP = MIN_SCREEN_STEP * 2;
-const DOT_OPACITY = 0.28;
+// Morphic-like restrained charcoal grid. Source does not expose exact dot pixels.
+const DOT_OPACITY = 0.12;
 
 /**
  * Draw only a bounded number of grid points per screen area at any zoom.
@@ -41,7 +42,7 @@ export function gridStyle(view) {
   // both LOD levels must stay aligned when zooming / panning around the cursor.
   const dot = opacity => {
     const percent = Math.round(opacity * 10000) / 100;
-    return `radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--muted, #858585) ${percent}%, transparent) 0 .75px, transparent 1.25px)`;
+    return `radial-gradient(circle at .75px .75px, color-mix(in srgb, var(--board-grid-dot, #a0a0a0) ${percent}%, transparent) 0 .6px, transparent 1.1px)`;
   };
   const position = `${view.offsetX}px ${view.offsetY}px`;
   return {
