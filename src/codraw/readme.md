@@ -14,5 +14,5 @@ host output. **This move alone does not implement Frames integration.**
 
 Original Cinecode runtime environment variables (`CINECODE_*`) and
 generated film project conventions are retained for compatibility.
-See [UPSTREAM.md](UPSTREAM.md) for provenance and licence requirements,
-and [README.en.md](README.en.md) for the original source manual.
+See [README.en.md](README.en.md) for original provenance and the source manual,
+and [LICENSE](LICENSE) for the licence.
