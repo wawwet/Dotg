@@ -85,6 +85,9 @@ export function boardRoutes(ctx: WebContext): Route {
       if (seg.length === 4 && seg[1] === "frames" && placementId.test(seg[2]) &&
           seg[3] === "release" && method === "POST") {
         if (!validFields(data, ["botId", "conversationId"])) throw new HttpError(400, "Invalid release fields");
+        // A release is not a permission bypass: first check the original
+        // placement and its current owner, just like a normal Frames request.
+        app.frames.describe({ botId, conversationId, placementId: seg[2] });
         await app.frames.release({ botId, conversationId, placementId: seg[2] }, "codraw.preview");
         return send(res, 200, { ok: true });
       }
