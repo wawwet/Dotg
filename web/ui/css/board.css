@@ -36,12 +36,13 @@
   overflow: hidden; touch-action: none; isolation: isolate;
   border: 1px solid var(--line, rgba(127,127,127,.17)); border-radius: 18px;
   background-color: var(--bg, #121316);
-  background-image: radial-gradient(circle, transparent 0, transparent 100%);
+  background-image: none;
   cursor: grab;
 }
 .board-stage:active { cursor: grabbing; }
-.board-stage[style*="background-size"] {
-  background-image: radial-gradient(circle, var(--muted, #858585) .75px, transparent 1px);
+/* Hierarchical grid image and spacing are derived from the live viewport.
+   Tiled dots remain a fixed physical size and share a stable world origin. */
+.board-stage.has-grid {
   background-repeat: repeat;
   background-origin: border-box;
 }
