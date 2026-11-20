@@ -8,6 +8,7 @@ import { createResourceUnit, resourceOf } from "../meta/Resource.js";
 import { createUnit, changeFacet, type Unit } from "../meta/Unit.js";
 import { assertToken } from "../meta/Contract.js";
 import { ASSET_FACET, assetData, assetFacet, assetOf, type Asset, type AssetInput, type AssetPatch } from "./Asset.js";
+import type { FormationOwner } from "../formation/contracts.js";
 
 /** One Library catalog of real files and Meta-backed assets.
  * The canonical Meta Graph and SQLite Store remain the sole resource authority. */
@@ -463,4 +464,54 @@ export class Library {
     this.store.db.prepare("UPDATE library_files SET favorite = ? WHERE id = ?").run(favorite ? 1 : 0, id);
     return this.get(id);
   }
+}
+
+
+/**
+ * Existing Library owner participates in Formation without giving Formation
+ * a second asset catalogue or direct access to the Store.
+ */
+export function libraryFormationOwner(library: Library): FormationOwner {
+  function request(intent: import("../formation/contracts.js").FormationIntent,
+    actor: import("../meta/Policy.js").AccessContext): { asset: Asset; patch: AssetPatch } {
+    if (intent.kind !== "asset.update" || !actor.actorId.startsWith("bot:") ||
+        !actor.scopes.includes(actor.actorId)) throw new Error("Library: unauthorized Formation operation");
+    const botId = actor.actorId.slice(4);
+    const asset = library.getAsset(intent.targetUnitId, botId);
+    if (!asset || asset.storage !== "meta" || asset.revision === undefined)
+      throw new Error("Library: unavailable Formation asset");
+    const value = intent.input;
+    if (!value || typeof value !== "object" || Array.isArray(value) ||
+        !("patch" in value) || Object.keys(value).some(key => key !== "patch"))
+      throw new Error("Library: invalid Formation input");
+    const patch = value.patch;
+    if (!patch || typeof patch !== "object" || Array.isArray(patch) ||
+        Object.keys(patch).length === 0 ||
+        Object.keys(patch).some(key =>
+          !["name", "capabilities", "properties", "favorite", "folderId"].includes(key)))
+      throw new Error("Library: invalid Formation patch");
+    const edit = patch as AssetPatch;
+    if (edit.folderId != null && !library.folder(edit.folderId))
+      throw new Error("Library: invalid Formation folder");
+    assetData({
+      name: edit.name ?? asset.name, kind: asset.kind,
+      capabilities: edit.capabilities ?? asset.capabilities,
+      properties: edit.properties ?? asset.properties,
+    }, asset.createdAt, Math.max(Date.now(), asset.modifiedAt),
+      edit.favorite ?? asset.favorite,
+      edit.folderId === undefined ? asset.folderId : edit.folderId);
+    return { asset, patch: edit };
+  }
+  return Object.freeze({
+    owner: "library",
+    preview(intent, actor) {
+      const { asset } = request(intent, actor);
+      return { revision: asset.revision! };
+    },
+    commit(intent, actor) {
+      const { asset, patch } = request(intent, actor);
+      const updated = library.updateAsset(asset.id, asset.botId, patch, intent.expectedRevision);
+      return { revision: updated.revision!, output: { assetUnitId: updated.unitId } };
+    },
+  });
 }
