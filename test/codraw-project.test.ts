@@ -101,6 +101,7 @@ describe("Codraw project ownership", () => {
     expect(bridge).toContain('url === "/dsh/codraw"');
     expect(manager).toContain("conversationForSession(runtimeSessionId)");
     expect(manager).toContain('permission === "readonly"');
+    expect(manager).toContain('app.permissions.includes("workspace-write")');
   });
 
   it.skipIf(!python || process.platform === "win32")("rechecks file links and denies symlink substitutions", async () => {
