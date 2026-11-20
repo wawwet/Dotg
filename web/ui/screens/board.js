@@ -252,7 +252,11 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
       if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
       renderFrame.current = 0;
       queuedPointer.current = null;
-      cancelPreview(pointer.current);
+      if (pointer.current?.gesture.action.kind === "pan") {
+        // Preserve the current one-finger pan when switching to two fingers.
+        setGuides([]);
+        setMarquee(null);
+      } else cancelPreview(pointer.current);
       pointer.current = null;
       beginTrackedPinch();
     }
@@ -293,7 +297,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     if (pinch.current || busyLive.current ||
         (event.pointerType === "touch" && activeTouches.current.size >= 2) ||
         (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1)) return;
-    if (event.shiftKey && kind === "move") return; // Shift+click toggles selection
+    if ((event.shiftKey || event.ctrlKey || event.metaKey) && kind === "move") return; // modifier-click selects
     event.stopPropagation();
     event.preventDefault();
     const action = kind === "move" || kind === "resize"
