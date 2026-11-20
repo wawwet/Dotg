@@ -238,21 +238,39 @@ export class Board {
       [{ id: placementId, patch, expectedRevision }])[0];
   }
 
-  /** Remove only the spatial placement; never delete the referenced Library asset. */
-  remove(botId: string, conversationId: string, placementId: string, expectedRevision: number): void {
+  /** Remove a selection atomically; no referenced Library Unit is deleted. */
+  removeMany(
+    botId: string, conversationId: string,
+    removals: readonly { id: string; expectedRevision: number }[],
+  ): void {
+    if (removals.length < 1 || removals.length > 200 ||
+        new Set(removals.map(item => item.id)).size !== removals.length)
+      throw new Error("Board: invalid group removal");
     const board = this.current(botId, conversationId);
-    if (!board || !this.contains(board, placementId)) throw new Error("Board: unavailable placement");
+    if (!board) throw new Error("Board: unavailable board");
     const actor = synapseActor(botId);
-    const unit = this.store.graph.unit(placementId, actor);
-    if (!unit || !dataOf(unit, PLACEMENT_FACET)) throw new Error("Board: unavailable placement");
-    if (unit.revision !== expectedRevision) throw new Error("Board: stale placement revision");
     this.store.transaction(() => {
-      const links = this.store.db.prepare(
-        "SELECT id FROM meta_links WHERE from_id = ? OR to_id = ?",
-      ).all(placementId, placementId) as Array<{ id: string }>;
-      for (const link of links) this.store.graph.deleteLink(link.id, actor);
-      this.store.graph.deleteUnit(placementId, expectedRevision, actor);
+      const planned = removals.map(item => {
+        if (!this.contains(board, item.id)) throw new Error("Board: unavailable placement");
+        const unit = this.store.graph.unit(item.id, actor);
+        if (!unit || !dataOf(unit, PLACEMENT_FACET)) throw new Error("Board: unavailable placement");
+        if (!Number.isSafeInteger(item.expectedRevision) ||
+            unit.revision !== item.expectedRevision)
+          throw new Error("Board: stale placement revision");
+        return item;
+      });
+      for (const item of planned) {
+        const links = this.store.db.prepare(
+          "SELECT id FROM meta_links WHERE from_id = ? OR to_id = ?",
+        ).all(item.id, item.id) as Array<{ id: string }>;
+        for (const link of links) this.store.graph.deleteLink(link.id, actor);
+        this.store.graph.deleteUnit(item.id, item.expectedRevision, actor);
+      }
     });
+  }
+
+  remove(botId: string, conversationId: string, placementId: string, expectedRevision: number): void {
+    this.removeMany(botId, conversationId, [{ id: placementId, expectedRevision }]);
   }
 
   /** Indexed page over Meta Links; no full board snapshot and no in-memory graph. */
