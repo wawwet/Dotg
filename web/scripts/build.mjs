@@ -48,6 +48,17 @@ execFileSync(process.execPath,
   ["--check", join(output, "amb", "static", "screens", "board.js")],
   { stdio: "pipe" });
 
+// The trusted live WebGL test must also parse in the published UI. Keep its
+// Three.js version aligned with Codraw's source starter; never inline scripts
+// or parse arbitrary project HTML in the authenticated Board origin.
+const threeDemo = join(output, "amb", "static", "components", "three-test-scene.js");
+const threeSource = await readFile(threeDemo, "utf8");
+const codrawStarter = await readFile(join(root, "..", "src", "codraw", "starter", "scene.html"), "utf8");
+const pinnedThree = "three@0.186.1/build/three.module.js";
+if (!threeSource.includes(pinnedThree) || !codrawStarter.includes(pinnedThree))
+  throw new Error("Board Three.js test version is not aligned with Codraw starter");
+execFileSync(process.execPath, ["--check", threeDemo], { stdio: "pipe" });
+
 // The page-wide Brush adapter is checked as part of the same Pages build.
 execFileSync(process.execPath, ["--check",
   join(output, "amb", "static", "lib", "brush-overlay.js")], { stdio: "pipe" });
