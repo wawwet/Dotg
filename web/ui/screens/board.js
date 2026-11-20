@@ -10,7 +10,6 @@ import { beginBoardGesture, advanceBoardGesture, cancelBoardGesture, marqueeSele
 import { gridStyle, gridLevels } from "../lib/board-grid.js";
 import { frontendOnly } from "../lib/runtime.js";
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const number = (value) => Number.isFinite(value) ? Math.round(value * 100) / 100 : 0;
 const screenToWorld = (view, x, y) => boardScreenToWorld(view, { x, y });
 
@@ -199,10 +198,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const x = clientX - rect.left, y = clientY - rect.top;
-    const current = viewLive.current;
-    const world = screenToWorld(current, x, y);
-    const scale = clamp(current.zoom * factor, 0.05, 16);
-    changeView({ zoom: scale, offsetX: x - world.x * scale, offsetY: y - world.y * scale });
+    changeView(zoomBy(viewLive.current, factor, { x, y }));
   };
   const zoomButton = (factor) => {
     const rect = stage.current?.getBoundingClientRect();
@@ -387,7 +383,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     if (entry.gesture.action.kind === "marquee") {
       const hits = result.marquee ? marqueeSelect(itemsLive.current, result.marquee) : [];
       setSelected(old => entry.additive
-        ? select([...new Set([...old, ...hits])]) : [...hits]);
+        ? [...new Set([...old, ...hits])] : [...hits]);
       return;
     }
     if (!result.rects.length) return; // pan has nothing to save
@@ -503,6 +499,11 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     }) : placements;
   const currentBot = bots.find(b => b.id === botId);
   const grid = showGrid ? gridStyle(view) : undefined;
+  const onNodeSelect = (id, event) => {
+    if (event.shiftKey || event.ctrlKey || event.metaKey) {
+      setSelected(current => [...select(current, id, "toggle")]);
+    } else if (!selected.includes(id)) setSelection(id);
+  };
 
   return h("section", { class: "board-page", "aria-label": "Board workspace" },
     h("header", { class: "board-header" },
@@ -517,6 +518,9 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
         }, bots.map(bot => h("option", { key: bot.id, value: bot.id }, bot.name))),
         h("button", { type: "button", class: "btn", "aria-pressed": showGrid,
           onClick: () => setShowGrid(x => !x) }, "Grid"),
+        h("button", { type: "button", class: "btn", "aria-pressed": snapEnabled,
+          title: "Snap to objects and grid (independent of Grid visibility)",
+          onClick: () => setSnapEnabled(x => !x) }, "Snap"),
         h("button", { type: "button", class: "btn", "aria-pressed": showAssets,
           onClick: () => setShowAssets(x => !x) }, "Library"),
         h("button", { type: "button", class: "btn", disabled: !selection || busy,
@@ -532,13 +536,22 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
           onPointerDown: onStageDown, onPointerMove,
           onPointerUp, onPointerCancel, onWheel,
         },
+          guides.map((guide, index) => h("div", {
+            key: index, class: "board-snap-guide " + (guide.axis === "x" ? "is-x" : "is-y"),
+            style: guide.axis === "x"
+              ? { left: worldToScreen(view, { x: guide.value, y: 0 }).x + "px" }
+              : { top: worldToScreen(view, { x: 0, y: guide.value }).y + "px" },
+          })),
           h("div", { class: "board-world", style: {
             transform: "translate(" + view.offsetX + "px, " + view.offsetY + "px) scale(" + view.zoom + ")",
           } },
+            marquee && h("div", { class: "board-marquee",
+              style: { left: marquee.x + "px", top: marquee.y + "px",
+                width: marquee.width + "px", height: marquee.height + "px" } }),
             visible.map(item => h(BoardNode, { key: item.id, item,
               asset: assetByUnit.get(item.resourceUnitId),
-              selected: item.id === selection,
-              onSelect: setSelection,
+              selected: selected.includes(item.id),
+              onSelect: onNodeSelect,
               onDrag: (event, source) => start(event, "move", source),
               onResize: (event, source) => start(event, "resize", source) }))),
           (!placements.length && !loading) && h("div", { class: "board-empty" },
