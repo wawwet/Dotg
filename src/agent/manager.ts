@@ -1323,7 +1323,7 @@ export class AgentManager {
       return { error: "Codraw: title and mode are required" };
 
     try {
-      const project = codraw.create({ botId, conversationId, title: args.title, mode: args.mode });
+      const project = await codraw.create({ botId, conversationId, title: args.title, mode: args.mode });
       return { text: JSON.stringify({
         projectUnitId: project.project.unitId,
         sourceUnitId: project.sourceUnitId,
