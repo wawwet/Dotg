@@ -18,6 +18,8 @@ import { resourceNodeId, synapseActor } from "../../synapse/Integration.js";
 import type { Session } from "../../session.js";
 import type { Library } from "../../library/Library.js";
 import type { Rect } from "./viewport.js";
+import type { FormationOwner, FormationIntent } from "../../formation/contracts.js";
+import type { AccessContext } from "../../meta/Policy.js";
 
 const BOARD_FACET = "workspace-board";
 const PLACEMENT_FACET = "board-placement";
@@ -296,4 +298,56 @@ export class Board {
     return Object.freeze(rows.map(row => this.placement(board, row.to_id))
       .filter((item): item is BoardPlacement => !!item));
   }
+}
+
+
+/** Board remains owner of spatial edits; Formation only coordinates them. */
+export function boardFormationOwner(board: Board): FormationOwner {
+  function request(intent: FormationIntent, actor: AccessContext) {
+    if (intent.kind !== "placement.update" || !actor.actorId.startsWith("bot:") ||
+        !actor.scopes.includes(actor.actorId))
+      throw new Error("Board: unauthorized Formation operation");
+    const botId = actor.actorId.slice(4), input = intent.input;
+    if (!input || typeof input !== "object" || Array.isArray(input) ||
+        !("conversationId" in input) || !("placementId" in input) ||
+        !("patch" in input) ||
+        Object.keys(input).some(key =>
+          !["conversationId", "placementId", "patch"].includes(key)))
+      throw new Error("Board: invalid Formation input");
+    if (typeof input.conversationId !== "string" ||
+        typeof input.placementId !== "string" ||
+        !input.patch || typeof input.patch !== "object" || Array.isArray(input.patch))
+      throw new Error("Board: invalid Formation placement");
+    const conversationId = input.conversationId, placementId = input.placementId;
+    const scope = board.current(botId, conversationId);
+    if (!scope || scope.id !== intent.targetUnitId)
+      throw new Error("Board: Formation target differs from owning board");
+    const placement = board.get(botId, conversationId, placementId);
+    if (!placement) throw new Error("Board: unavailable Formation placement");
+    const patch = input.patch as PlacementPatch;
+    if (!Object.keys(patch).length ||
+        Object.keys(patch).some(key =>
+          !["x", "y", "width", "height", "zIndex"].includes(key)))
+      throw new Error("Board: invalid Formation geometry");
+    // Same geometry validation as the canonical Board update path, without writes.
+    rect({ ...placement, ...patch });
+    return { botId, conversationId, placementId, patch, placement };
+  }
+  return Object.freeze({
+    owner: "workspace",
+    preview(intent, actor) {
+      const { placement } = request(intent, actor);
+      return { revision: placement.revision };
+    },
+    commit(intent, actor) {
+      const { botId, conversationId, placementId, patch } = request(intent, actor);
+      const placement = board.update(botId, conversationId,
+        placementId, patch, intent.expectedRevision);
+      return {
+        revision: placement.revision,
+        output: { placementId: placement.id, x: placement.x, y: placement.y,
+          width: placement.width, height: placement.height, zIndex: placement.zIndex },
+      };
+    },
+  });
 }
