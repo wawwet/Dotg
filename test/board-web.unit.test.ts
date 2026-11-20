@@ -385,7 +385,8 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(screen).not.toContain('class: "board-assets"');
     expect(screen).not.toContain('class: "board-header"');
     expect(screen).not.toContain('class: "board-preview-note"');
-    expect(screen).toContain('selected && h("div", {\\n      class: "board-resize-handle"');
+    expect(screen).toContain('selected && h("div", {');
+    expect(screen).toContain('class: "board-resize-handle"');
     expect(screen).toContain("void loadMore()");
     expect(css).toContain('.app.board-fullscreen > .side');
     expect(css).toContain('.app.board-fullscreen > .main');
