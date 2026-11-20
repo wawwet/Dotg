@@ -6,6 +6,7 @@ import { Icon } from "../components/ui.js";
 import { api } from "../lib/api.js";
 import { libraryFileUrl } from "../lib/library.js";
 import { beginPinch, movePinch } from "../lib/board-pinch.js";
+import { gridStyle } from "../lib/board-grid.js";
 import { frontendOnly } from "../lib/runtime.js";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -429,7 +430,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
         item.y < b.y && item.y + item.height > a.y;
     }) : placements;
   const currentBot = bots.find(b => b.id === botId);
-  const scale = view.zoom * 24;
+  const grid = showGrid ? gridStyle(view) : undefined;
 
   return h("section", { class: "board-page", "aria-label": "Board workspace" },
     h("header", { class: "board-header" },
@@ -451,10 +452,10 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     h("div", { class: "board-layout" },
       h("div", { class: "board-stage-column" },
         h("div", {
-          ref: stage, class: "board-stage" + (pointer.current?.kind === "pan" ? " is-panning" : ""),
+          ref: stage, class: "board-stage" +
+            (showGrid ? " has-grid" : "") + (pointer.current?.kind === "pan" ? " is-panning" : ""),
           role: "region", "aria-label": "Infinite board",
-          style: showGrid ? { backgroundSize: scale + "px " + scale + "px",
-            backgroundPosition: view.offsetX + "px " + view.offsetY + "px" } : {},
+          style: grid,
           onPointerDownCapture: onTouchDownCapture,
           onPointerDown: onStageDown, onPointerMove,
           onPointerUp, onPointerCancel, onWheel,
