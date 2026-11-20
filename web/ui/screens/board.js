@@ -51,7 +51,7 @@ function FrameCanvas({ asset }) {
 function AssetContent({ item, asset, botId, conversationId }) {
   if (!asset) return h("div", { class: "board-content-placeholder" },
     h(Icon, { name: "file", size: "xl" }), h("span", null, "Asset unavailable"));
-  if (asset.storage === "meta" && asset.kind === "frame" && asset.properties?.contentKind === "2d")
+  if ((asset.storage === "meta" || asset.storage === "preview") && asset.kind === "frame" && asset.properties?.contentKind === "2d")
     return h(FrameCanvas, { asset });
   if (asset.storage === "meta" && asset.kind === "scene" && asset.properties?.engine === "codraw")
     return h(CodrawPreview, { item, botId, conversationId });
@@ -93,7 +93,10 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize, botId, c
 }
 
 export function BoardScreen({ bots = [], initialBotId = "", initialConversationId = "" }) {
-  const botId = bots.find(b => b.id === initialBotId)?.id || bots[0]?.id || "";
+  // Cloudflare Pages without DOTG_ORIGIN_URL has no bots or server.
+  // Use the existing Board presentation state for an explicit, unsaved preview.
+  const botId = frontendOnly ? "local-preview" :
+    (bots.find(b => b.id === initialBotId)?.id || bots[0]?.id || "");
   const conversationQuery = initialConversationId ? "&conversation=" + encodeURIComponent(initialConversationId) : "";
   const [scope, setScope] = useState(null);
   const [placements, setPlacements] = useState([]);
@@ -433,7 +436,16 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
       return [{ id: rect.id, patch: { x: rect.x, y: rect.y,
         width: rect.width, height: rect.height }, expectedRevision: item.revision }];
     });
-    if (!edits.length || !scopeLive.current?.conversationId) return;
+    if (!edits.length) return;
+    if (frontendOnly) {
+      // Commit the already-previewed geometry only in this component's state.
+      // Draft IDs never enter Library, Meta, Session or a backend endpoint.
+      const changed = new Set(edits.map(edit => edit.id));
+      changeItems(itemsLive.current.map(item => changed.has(item.id)
+        ? { ...item, revision: item.revision + 1 } : item));
+      return;
+    }
+    if (!scopeLive.current?.conversationId) return;
     busyLive.current = true;
     setBusy(true);
     try {
@@ -464,7 +476,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
   };
 
   const addFrame = async () => {
-    if (frontendOnly || !botId || busyLive.current) return;
+    if (!botId || busyLive.current) return;
     busyLive.current = true; setBusy(true); setError("");
     try {
       const center = screenToWorld(viewLive.current,
@@ -474,6 +486,26 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
         y: number(center.y - 152 + (count % 5) * 18),
         width: 480, height: 304,
         zIndex: Math.max(-1, ...itemsLive.current.map(x => x.zIndex)) + 1 };
+      if (frontendOnly) {
+        // A real browser Canvas2D preview, explicitly not a saved Library asset.
+        // Reuse the same Board placement/selection/gesture UI as the backend.
+        const nonce = crypto.randomUUID();
+        const unitId = "preview-unit-" + nonce;
+        const asset = {
+          id: "preview-asset-" + nonce, unitId, name: "Frame " + (count + 1),
+          kind: "frame", storage: "preview", revision: 0,
+          properties: { contentKind: "2d", width: 960, height: 540,
+            drawing: { version: 1, strokes: [] } },
+        };
+        const placement = {
+          id: "preview-placement-" + crypto.randomUUID(),
+          resourceUnitId: unitId, revision: 0, ...rect,
+        };
+        setAssets(old => [...old, asset]);
+        changeItems([...itemsLive.current, placement]);
+        setSelection(placement.id);
+        return;
+      }
       // The first Frame may initialize this bot's default chat + Board.
       // Send a conversation ID only when it is an existing Board or the
       // caller explicitly selected a conversation; avoid a false 404.
@@ -491,9 +523,26 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
   };
 
   const addAsset = async (asset) => {
-    if (frontendOnly || !botId || busyLive.current) return;
+    if (!botId || busyLive.current) return;
     busyLive.current = true; setBusy(true); setError("");
     try {
+      if (frontendOnly) {
+        if (asset.storage !== "preview") return;
+        const center = screenToWorld(viewLive.current,
+          size.width ? size.width / 2 : 360, size.height ? size.height / 2 : 280);
+        const count = itemsLive.current.length;
+        const placement = {
+          id: "preview-placement-" + crypto.randomUUID(),
+          resourceUnitId: asset.unitId, revision: 0,
+          x: number(center.x - 150 + (count % 5) * 18),
+          y: number(center.y - 105 + (count % 5) * 18),
+          width: 300, height: 210,
+          zIndex: Math.max(-1, ...itemsLive.current.map(x => x.zIndex)) + 1,
+        };
+        changeItems([...itemsLive.current, placement]);
+        setSelection(placement.id);
+        return;
+      }
       let current = scopeLive.current;
       if (!current?.board) {
         const opened = await api("/board", {
@@ -522,7 +571,13 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
   };
   const removeSelected = async () => {
     const items = itemsLive.current.filter(item => selected.includes(item.id));
-    if (!items.length || busyLive.current || !scopeLive.current?.board) return;
+    if (!items.length || busyLive.current || (!frontendOnly && !scopeLive.current?.board)) return;
+    if (frontendOnly) {
+      const gone = new Set(items.map(item => item.id));
+      changeItems(itemsLive.current.filter(item => !gone.has(item.id)));
+      setSelected([]);
+      return;
+    }
     busyLive.current = true;
     setBusy(true);
     try {
@@ -545,8 +600,15 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
 
   const nudgeSelected = async (dx, dy) => {
     const items = itemsLive.current.filter(item => selected.includes(item.id));
-    if (!items.length || busyLive.current || !scopeLive.current?.board) return;
+    if (!items.length || busyLive.current || (!frontendOnly && !scopeLive.current?.board)) return;
     const deltaX = dx / viewLive.current.zoom, deltaY = dy / viewLive.current.zoom;
+    if (frontendOnly) {
+      const ids = new Set(items.map(item => item.id));
+      changeItems(itemsLive.current.map(item => ids.has(item.id)
+        ? { ...item, x: number(item.x + deltaX), y: number(item.y + deltaY),
+          revision: item.revision + 1 } : item));
+      return;
+    }
     busyLive.current = true;
     setBusy(true);
     try {
@@ -625,9 +687,10 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
       h("div", { class: "board-heading" },
         h("h1", null, "Board"),
         h("span", { class: "board-heading-sub" },
+          frontendOnly ? "Local preview · not saved" :
           scope?.board ? "Session workspace" : "Infinite workspace")),
       h("div", { class: "board-header-actions" },
-        botId && h("a", { class: "btn", href: "#/chat/" + encodeURIComponent(botId),
+        !frontendOnly && botId && h("a", { class: "btn", href: "#/chat/" + encodeURIComponent(botId),
           title: "Return to chat" }, "Chat"),
         bots.length > 0 && h("select", {
           class: "board-bot-picker", "aria-label": "Board bot", value: botId,
@@ -639,8 +702,9 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
           title: "Snap to objects and grid (independent of Grid visibility)",
           onClick: () => setSnapEnabled(x => !x) }, "Snap"),
         h("button", { type: "button", class: "btn board-add-frame",
-          disabled: busy || frontendOnly || !botId,
-          title: "Create a 2D Frame on this session Board",
+          disabled: busy || !botId,
+          title: frontendOnly ? "Add a temporary Frame (not saved without backend)" :
+            "Create a 2D Frame on this session Board",
           onClick: addFrame }, "+ Frame"),
         h("button", { type: "button", class: "btn", "aria-pressed": showAssets,
           onClick: () => setShowAssets(x => !x) }, "Library"),
@@ -648,6 +712,8 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
           onClick: removeSelected, title: "Remove selected placement; keep original asset" }, "Remove"))),
     h("div", { class: "board-layout" },
       h("div", { class: "board-stage-column" },
+        frontendOnly && h("div", { class: "board-preview-note", role: "status" },
+          "Local preview only — Frames disappear on refresh. Connect the Dotg backend to save them."),
         h("div", {
           ref: stage, class: "board-stage" +
             (showGrid ? " has-grid" : "") + (pointer.current?.kind === "pan" ? " is-panning" : ""),
@@ -683,7 +749,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
               onResize: (event, source) => start(event, "resize", source) }))),
           (!placements.length && !loading) && h("div", { class: "board-empty" },
             h("strong", null, "Your canvas is ready"),
-            h("span", null, frontendOnly ? "Connect a Dotg backend to load real assets."
+            h("span", null, frontendOnly ? "Press + Frame to add a temporary 2D canvas. It will not be saved."
               : !botId ? "Choose a bot to open its workspace."
               : "Choose an asset from Library to place it on the board.")),
           loading && h("div", { class: "board-stage-status" }, "Loading workspace…"),
@@ -708,7 +774,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
         h("div", { class: "board-assets-scroll" },
           shownAssets.map(asset =>
             h("button", { key: asset.id, type: "button", class: "board-asset-row",
-              disabled: busy || frontendOnly, title: "Place " + asset.name,
+              disabled: busy || (frontendOnly && asset.storage !== "preview"), title: "Place " + asset.name,
               onClick: () => addAsset(asset) },
               asset.storage === "file" && asset.kind === "image"
                 ? h("img", { src: libraryFileUrl(asset.id), alt: "", loading: "lazy" })
@@ -718,7 +784,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
                 h("span", { class: "board-asset-meta" }, assetKind(asset))),
               h("span", { class: "board-asset-add", "aria-hidden": "true" }, "+"))),
           !shownAssets.length && h("p", { class: "board-assets-empty" },
-            frontendOnly ? "Assets require the Dotg backend."
+            frontendOnly ? "Temporary Frames appear here. Connect a backend to save real assets."
               : !botId ? "Choose a bot first."
               : assetQuery ? "No matching assets." : "Nothing in Library yet.")))));
 }
