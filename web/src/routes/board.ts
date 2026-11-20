@@ -113,6 +113,20 @@ export function boardRoutes(ctx: WebContext): Route {
         const placements = app.board.updateMany(botId, conversationId, edits);
         return send(res, 200, { placements });
       }
+      if (seg.length === 2 && seg[1] === "placements" && method === "DELETE") {
+        if (!validFields(data, ["botId", "conversationId", "removals"]) ||
+            !Array.isArray(data.removals) || data.removals.length < 1 ||
+            data.removals.length > 200) throw new HttpError(400, "Invalid group removal");
+        const removals = data.removals.map(value => {
+          const item = bodyOf(value);
+          if (!validFields(item, ["id", "expectedRevision"]) ||
+              typeof item.id !== "string" || !placementId.test(item.id))
+            throw new HttpError(400, "Invalid group placement");
+          return { id: item.id, expectedRevision: revision(item.expectedRevision) };
+        });
+        app.board.removeMany(botId, conversationId, removals);
+        return send(res, 200, { ok: true });
+      }
       if (seg.length === 2 && seg[1] === "placements" && method === "POST") {
         if (!validFields(data, ["botId", "conversationId", "assetId", "rect"]) ||
             typeof data.assetId !== "string")
