@@ -421,13 +421,21 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(screen).toContain('onSelect: addFrame');
     expect(screen).toContain('onSelect: addThreeTestScene');
     expect(screen).toContain('onSelect: () => addAsset(asset)');
-    expect(screen).toContain('onSelect: onOpenChat');
-    expect(screen).toContain('onSelect: onOpenLibrary');
-    expect(screen).toContain('onSelect: onOpenStudio');
-    expect(screen).toContain('onSelect: onOpenApps');
-    expect(screen).toContain('onSelect: onOpenSettings');
-    expect(shell).toContain('onOpenChat=${() => openChat(route.botId || bot?.id)}');
-    expect(shell).toContain('onOpenLibrary=${sidebarFiles}');
+    // The site's existing mounted Sidebar is the single navigation owner.
+    // The Board header must not clone a second list of navigation routes.
+    expect(screen).not.toContain('{ label: "Chat", icon: "chat"');
+    expect(screen).not.toContain('onSelect: onOpenChat');
+    expect(screen).not.toContain('onSelect: onOpenLibrary');
+    expect(screen).toContain('"aria-controls": "dotg-sidebar"');
+    expect(screen).toContain('onClick: () => { setOpenMenu(""); onToggleSiteMenu?.(); }');
+    expect(shell).toContain('siteMenuOpen=${boardSiteMenuOpen} onToggleSiteMenu=${toggleBoardSiteMenu}');
+    expect(shell).toContain('collapsed=${view === "board" ? !boardSiteMenuOpen : sideOff}');
+    expect(shell).toContain('onToggleSide=${view === "board" ? toggleBoardSiteMenu : toggleSide}');
+    expect(shell).toContain('board-site-menu-scrim');
+    expect(css).toContain('.app.board-fullscreen.board-site-menu-open > .side');
+    expect(css).toContain('color: #f2f2f4; background: transparent;');
+    expect(css).toContain('border: 0; box-shadow: none; backdrop-filter: none;');
+    expect(css).not.toContain('color: #f2f2f4; background: #151517;');
     expect(css).toContain('.app.board-fullscreen .board-chrome {');
     expect(css).toContain('position: absolute; z-index: 20; inset: 0 0 auto;');
     expect(css).toContain('height: 44px');
