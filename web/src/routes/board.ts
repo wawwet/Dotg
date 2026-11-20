@@ -121,6 +121,23 @@ export function boardRoutes(ctx: WebContext): Route {
         const board = app.board.ensure(botId, conversationId);
         return send(res, 200, { board, conversationId });
       }
+      // Explicit trusted Three.js smoke test. This does not assign a type to
+      // generic Frames or evaluate any user-authored HTML/scene code.
+      if (seg.length === 2 && seg[1] === "test-scene" && method === "POST") {
+        if (!validFields(data, ["botId", "conversationId", "rect"]))
+          throw new HttpError(400, "Invalid test scene request");
+        const ownedBot = app.store.getBot(botId);
+        if (ownedBot?.app && !ownedBot.app.permissions.includes("workspace-write"))
+          throw new HttpError(403, "Bot cannot create workspace scenes");
+        const rect = geometry(data.rect) as PlacementRect;
+        app.board.ensure(botId, conversationId);
+        const asset = app.library.createAsset(botId, {
+          name: "Three.js Test Scene", kind: "scene",
+          properties: { engine: "three", fixture: "codraw-test-v1" },
+        });
+        const placement = app.board.add(botId, conversationId, asset.id, rect);
+        return send(res, 201, { asset, placement });
+      }
       // Create a neutral Frame with no content kind, size or renderer.
       // The Library owns this resource; a tool owner may qualify content
       // later. Creation must never choose 2D/3D/brush/scene on the user's behalf.
