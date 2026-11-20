@@ -2,7 +2,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { createRequire } from "node:module";
+import { createRequire, stripTypeScriptTypes } from "node:module";
 import type { App } from "../../src/app.js";
 import type { InboundEvent, ReplySession } from "../../src/core/types.js";
 import { eventText } from "../../src/core/types.js";
@@ -357,13 +357,10 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
         url.pathname === "/amb/static/lib/board-viewport.js") {
       const name = url.pathname.endsWith("board-interaction.js") ? "interaction" : "viewport";
       try {
-        const ts = require("typescript") as typeof import("typescript");
         const source = fs.readFileSync(
           path.join(findAppRoot(), "src", "workspace", "board", name + ".ts"), "utf8");
-        const js = ts.transpileModule(source, {
-          fileName: name + ".ts",
-          compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-        }).outputText.replaceAll('"./viewport.js"', '"./board-viewport.js"');
+        const js = stripTypeScriptTypes(source)
+          .replaceAll('"./viewport.js"', '"./board-viewport.js"');
         res.writeHead(200, { "content-type": "text/javascript; charset=utf-8",
           "cache-control": "no-cache" });
         res.end(js);
