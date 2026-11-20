@@ -6,7 +6,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import type { Library } from "../library/Library.js";
 import type { Asset } from "../library/Asset.js";
 import type { Session } from "../session.js";
@@ -29,6 +30,7 @@ export interface CreateCodrawProject {
 }
 
 type Scaffold = { mode: string; source: string; state: string; created: string[] };
+const execFileAsync = promisify(execFile);
 
 /** A thin adapter around the original Python kit's Dotg-only scaffold mode. */
 export class CodrawProjects {
@@ -39,7 +41,7 @@ export class CodrawProjects {
     private readonly kit: () => string = () => codrawKit(),
   ) {}
 
-  create(input: CreateCodrawProject): CodrawProject {
+  async create(input: CreateCodrawProject): Promise<CodrawProject> {
     const { botId, conversationId, mode } = input;
     const title = input.title?.trim();
     if (!title || title.length > 160 || [...title].some(c => c.charCodeAt(0) < 32))
@@ -74,10 +76,11 @@ export class CodrawProjects {
       let output: string | undefined;
       for (const interpreter of (process.platform === "win32" ? ["py", "python"] : ["python3", "python"])) {
         try {
-          output = execFileSync(interpreter, args, {
+          const run = await execFileAsync(interpreter, args, {
             cwd: ownedRoot, timeout: 30_000, maxBuffer: 1024 * 1024,
             encoding: "utf8", windowsHide: true,
           });
+          output = run.stdout;
           break;
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
