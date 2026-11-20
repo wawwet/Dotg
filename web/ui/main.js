@@ -23,6 +23,8 @@ import { DiscoverScreen } from "./screens/discover.js";
 import { AppsScreen } from "./screens/apps.js";
 import { LibraryScreen } from "./screens/library.js";
 import { BoardScreen } from "./screens/board.js";
+import { paintStrokes, surfaceStroke } from "./lib/brush-core.js";
+import { installPageBrush } from "./lib/brush-overlay.js";
 import { AppDialogHost } from "./components/app-dialogs.js";
 import { PairChatHost } from "./components/collab.js";
 import { setKnownBots } from "./lib/collab.js";
@@ -864,3 +866,7 @@ function App() {
 }
 
 render(html`<${App} />`, document.getElementById("app"));
+  
+// Browser-only annotation layer, independent of Frame type and route UI.
+installPageBrush({ paintStrokes, surfaceStroke });
+
