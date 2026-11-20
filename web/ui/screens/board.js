@@ -117,7 +117,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
   const selection = selected[0] || "";
   const setSelection = (id) => setSelected(id ? [id] : []);
   const [showAssets, setShowAssets] = useState(true);
-  // Board grid is visible on first load; the Grid button still toggles it.
+  // Keep the current default grid display; toolbar switches are hidden in canvas mode.
   const [showGrid, setShowGrid] = useState(true);
   const [assetQuery, setAssetQuery] = useState("");
   const [loading, setLoading] = useState(false);
@@ -291,8 +291,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
         stage.current.getBoundingClientRect()) };
   };
   const onTouchDownCapture = (event) => {
-    if (event.pointerType !== "touch" ||
-        event.target.closest?.(".board-stage-controls")) return;
+    if (event.pointerType !== "touch") return;
     activeTouches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (activeTouches.current.size === 1) {
       const id = event.target.closest?.("[data-placement-id]")?.getAttribute("data-placement-id");
