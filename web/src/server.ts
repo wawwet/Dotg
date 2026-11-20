@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { createRequire, stripTypeScriptTypes } from "node:module";
+import { codrawKit } from "../../src/skills/codraw.js";
 import type { App } from "../../src/app.js";
 import type { InboundEvent, ReplySession } from "../../src/core/types.js";
 import { eventText } from "../../src/core/types.js";
@@ -351,6 +352,20 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     }
     if (serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog })) return;
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
+    // Codraw owns this trusted Three.js test runtime. The UI gets the same
+    // source module as the Pages build, not a copy of the rendering logic.
+    if (url.pathname === "/amb/static/lib/codraw-three-test.js") {
+      try {
+        const source = fs.readFileSync(path.join(codrawKit(), "starter", "test-scene.mjs"), "utf8");
+        res.writeHead(200, { "content-type": "text/javascript; charset=utf-8",
+          "cache-control": "no-cache", "x-content-type-options": "nosniff" });
+        res.end(source);
+      } catch (error) {
+        log.error("Codraw test scene source unavailable", { error: (error as Error).message });
+        res.writeHead(503).end("Codraw Three.js test unavailable");
+      }
+      return;
+    }
     // Serve the same Brush TypeScript source used by the backend as browser ESM.
     if (url.pathname === "/amb/static/lib/brush-core.js") {
       try {
