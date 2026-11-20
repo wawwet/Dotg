@@ -10,9 +10,10 @@ import { Meta } from "./meta/Meta.js";
 import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session.js";
-import { Library } from "./library/Library.js";
-import { Board } from "./workspace/board/board.js";
+import { Library, libraryFormationOwner } from "./library/Library.js";
+import { Board, boardFormationOwner } from "./workspace/board/board.js";
 import { Frames } from "./workspace/frames.js";
+import { Formation } from "./formation/formation.js";
 import { drawingTools } from "./tools/drawing/index.js";
 import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
@@ -209,6 +210,8 @@ export class App {
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
   readonly board: Board;
+  /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
+  readonly formation: Formation;
   /** Tool host for verified board Frames, using the existing owners. */
   readonly frames: Frames;
   readonly magpie: MagpieSupervisor | undefined;
@@ -306,6 +309,9 @@ export class App {
     this.library = new Library(this.store, this.synapseDotg,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.board = new Board(this.store, this.synapse, this.session, this.library);
+    this.formation = new Formation(this.synapse, [
+      libraryFormationOwner(this.library), boardFormationOwner(this.board),
+    ]);
     this.frames = new Frames(this.board, this.library, this.synapse,
       drawingTools(this.library, this.synapse));
     this.outbox = new Outbox(this.store);
