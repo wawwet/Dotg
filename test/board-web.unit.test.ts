@@ -153,6 +153,18 @@ describe("real Board web API", () => {
       .toEqual(expect.arrayContaining([first.body.asset.id, second.body.asset.id]));
   });
 
+  it("creates the default Board from the Chat link even before the first chat message", async () => {
+    const { request, store, session } = setup();
+    expect(store.getConversation("one:web:console")).toBeUndefined();
+    const added = await request("POST", "/board/frames", {
+      botId: "one", conversationId: "one:web:console",
+      rect: { x: 0, y: 0, width: 480, height: 304, zIndex: 0 },
+    });
+    expect(added.status).toBe(201);
+    expect(store.getConversation("one:web:console")).toBeDefined();
+    expect(session.current("one", "one:web:console").id).toMatch(/^s:[0-9a-f]{40}$/);
+  });
+
   it("denies invalid Frame creation and cross-bot work scopes without creating a Library asset", async () => {
     const { request, library } = setup();
     const rect = { x: 0, y: 0, width: 480, height: 304, zIndex: 0 };
