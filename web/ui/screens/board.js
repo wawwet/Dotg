@@ -51,6 +51,8 @@ function FrameCanvas({ asset }) {
 function AssetContent({ item, asset, botId, conversationId }) {
   if (!asset) return h("div", { class: "board-content-placeholder" },
     h(Icon, { name: "file", size: "xl" }), h("span", null, "Asset unavailable"));
+  if ((asset.storage === "meta" || asset.storage === "preview") && asset.kind === "frame" && !asset.properties?.contentKind)
+    return h("div", { class: "board-empty-frame", "aria-label": "Unassigned Frame" });
   if ((asset.storage === "meta" || asset.storage === "preview") && asset.kind === "frame" && asset.properties?.contentKind === "2d")
     return h(FrameCanvas, { asset });
   if (asset.storage === "meta" && asset.kind === "scene" && asset.properties?.engine === "codraw")
@@ -494,8 +496,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
         const asset = {
           id: "preview-asset-" + nonce, unitId, name: "Frame " + (count + 1),
           kind: "frame", storage: "preview", revision: 0,
-          properties: { contentKind: "2d", width: 960, height: 540,
-            drawing: { version: 1, strokes: [] } },
+          properties: {},
         };
         const placement = {
           id: "preview-placement-" + crypto.randomUUID(),
@@ -703,8 +704,8 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
           onClick: () => setSnapEnabled(x => !x) }, "Snap"),
         h("button", { type: "button", class: "btn board-add-frame",
           disabled: busy || !botId,
-          title: frontendOnly ? "Add a temporary Frame (not saved without backend)" :
-            "Create a 2D Frame on this session Board",
+          title: frontendOnly ? "Add an untyped Frame (temporary without backend)" :
+            "Create a Frame on this session Board without selecting its content type",
           onClick: addFrame }, "+ Frame"),
         h("button", { type: "button", class: "btn", "aria-pressed": showAssets,
           onClick: () => setShowAssets(x => !x) }, frontendOnly ? "Frames" : "Library"),
@@ -749,7 +750,7 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
               onResize: (event, source) => start(event, "resize", source) }))),
           (!placements.length && !loading) && h("div", { class: "board-empty" },
             h("strong", null, "Your canvas is ready"),
-            h("span", null, frontendOnly ? "Press + Frame to add a temporary 2D canvas. It will not be saved."
+            h("span", null, frontendOnly ? "Press + Frame to add an empty, untyped Frame. It will not be saved."
               : !botId ? "Choose a bot to open its workspace."
               : "Choose an asset from Library to place it on the board.")),
           loading && h("div", { class: "board-stage-status" }, "Loading workspace…"),
