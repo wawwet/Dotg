@@ -473,10 +473,14 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
         y: number(center.y - 152 + (count % 5) * 18),
         width: 480, height: 304,
         zIndex: Math.max(-1, ...itemsLive.current.map(x => x.zIndex)) + 1 };
-      const conversationId = scopeLive.current?.conversationId || initialConversationId ||
-        botId + ":web:console";
+      // The first Frame may initialize this bot's default chat + Board.
+      // Send a conversation ID only when it is an existing Board or the
+      // caller explicitly selected a conversation; avoid a false 404.
+      const conversationId = initialConversationId ||
+        (scopeLive.current?.board ? scopeLive.current.conversationId : "");
       const { asset, placement } = await api("/board/frames", {
-        method: "POST", body: { botId, conversationId, name: "Frame", rect },
+        method: "POST", body: { botId, ...(conversationId ? { conversationId } : {}),
+          name: "Frame", rect },
       });
       setAssets(old => [...old.filter(item => item.unitId !== asset.unitId), asset]);
       await refresh();
