@@ -6,6 +6,7 @@
   python3 <KIT>/scripts/init_film.py . --quick         # Quick mode: one film.html, a short STATE.md
   python3 <KIT>/scripts/init_film.py <film> --to-film  # a Quick film moves to Film mode; its files are kept in research/
   python3 <KIT>/scripts/init_film.py . --quick --format <format name>   # start from a saved format (formats.py)
+  python3 <KIT>/scripts/init_film.py <bot-workspace>/codraw/<id> --dotg --workspace <bot-workspace> --quick --title "Film"
 
 Film mode creates: STATE.md, INTERVIEW.md, ROADMAP.md, SCRIPT.md, HANDOFF.md, LICENSES.csv (from templates/), tools/
 (the scripts), engine/ (starter scenes + looks.mjs), refs/ (the user's references), notes/ (verbatim note rounds),
@@ -314,10 +315,83 @@ def shown(path):
         return path
 
 
+def create_dotg(root, title, quick, workspace):
+    """Prepare film-owned files only. Dotg's trusted host registers Library/Session resources.
+
+    This CLI is NOT an authorization service: the host must verify the bot and
+    conversation before running it and must pass the real bot workspace path.
+    No per-film tool copies, Claude agent files, private git history or hooks.
+    """
+    if not workspace:
+        raise SystemExit("init_film: --dotg requires --workspace from the Dotg host")
+    if not isinstance(title, str) or not title.strip() or len(title) > 160 or any(ord(c) < 32 for c in title):
+        raise SystemExit("init_film: invalid project title")
+    workspace = os.path.realpath(workspace)
+    target = os.path.realpath(root)
+    if not os.path.isdir(workspace) or os.path.commonpath((workspace, target)) != workspace or target == workspace:
+        raise SystemExit("init_film: project must be inside the existing bot workspace")
+    if os.path.lexists(root):
+        raise SystemExit("init_film: project path already exists")
+    parent = os.path.dirname(target)
+    if not os.path.isdir(parent) or os.path.commonpath((workspace, os.path.realpath(parent))) != workspace:
+        raise SystemExit("init_film: project parent is outside the bot workspace")
+
+    os.mkdir(root, mode=0o700)
+    made = []
+    try:
+        # Project-specific starter code is user content; executable engine/tool
+        # helpers remain in the one deployed Codraw skill directory.
+        for d in (QUICK_DIRS if quick else DIRS):
+            if d != "tools":
+                os.makedirs(os.path.join(root, d), exist_ok=True)
+        if quick:
+            selected = [("templates/quick/STATE.md", "STATE.md"),
+                        ("templates/quick/film.html", "film.html"),
+                        ("templates/LICENSES.csv", "LICENSES.csv")]
+        else:
+            selected = [(f"templates/{t}", t) for t in TEMPLATES if t != "HANDOFF.md"]
+            selected += [(f"starter/{e}", f"engine/{e}") for e in ENGINE]
+
+        for source, dest in selected:
+            copy(os.path.join(KIT, source), os.path.join(root, dest), made)
+
+        state_file = os.path.join(root, "STATE.md")
+        state = Path(state_file).read_text(encoding="utf-8")
+        first = state.find("\n\n")
+        second = state.find("\n\n", first + 2)
+        if first < 0 or second < 0:
+            raise SystemExit("init_film: missing production state header")
+        state = (state[:first + 2]
+                 + "Film production state only. Dotg Session owns conversation identity and continuation; "
+                   "Library/Synapse own asset references and access. Use the installed Codraw skill's "
+                   "scripts directly, never --update-tools, Claude handoff or copied project tools."
+                 + state[second:])
+        state = state.replace("<working title>", title.strip()).replace("<kit path>", KIT).replace("<skill name>", SKILL)
+        state = state.replace("## Agent tasks", "## Dotg task references (production only)")
+        state = state.replace("## Budget meter", "## Production estimates (Dotg owns actual usage)")
+        Path(state_file).write_text(state, encoding="utf-8")
+
+        result = {
+            "mode": "quick" if quick else "film",
+            "source": "film.html" if quick else "engine/scene.html",
+            "state": "STATE.md",
+            "created": sorted(str(p.relative_to(root)).replace(os.sep, "/")
+                              for p in Path(root).rglob("*") if p.is_file()),
+        }
+        print(json.dumps(result, ensure_ascii=False))
+    except Exception:
+        # The host generates a unique empty destination. Failed initialization
+        # must not leave partial files for another project to pick up.
+        shutil.rmtree(root)
+        raise
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dir")
     ap.add_argument("--title", default="Untitled")
+    ap.add_argument("--dotg", action="store_true", help="create production files only; no copied tools, agent files or git")
+    ap.add_argument("--workspace", help="trusted Dotg host bot workspace; required by --dotg")
     ap.add_argument("--quick", action="store_true", help="Quick mode: one film.html and a short STATE.md")
     ap.add_argument("--format", help="a saved format (formats.py): its look, type, sound and rhythm files come first")
     ap.add_argument("--films-folder", default="Films",
@@ -333,6 +407,12 @@ def main():
                          "are never touched)")
     a = ap.parse_args()
     root = os.path.abspath(a.dir)
+    if a.dotg:
+        if a.to_film or a.shelve or a.update_tools or a.format:
+            raise SystemExit("init_film: standalone project operations cannot be combined with --dotg")
+        return create_dotg(root, a.title, a.quick, a.workspace)
+    if a.workspace:
+        raise SystemExit("init_film: --workspace requires --dotg")
     short = "/" not in a.dir and "\\" not in a.dir           # a short name on either platform, never a path
     dealt_here = os.path.isdir(root) and predealt(root)       # the spark deal made it, before the film was set up
     staged = root if short and dealt_here else None
