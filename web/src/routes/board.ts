@@ -118,6 +118,31 @@ export function boardRoutes(ctx: WebContext): Route {
         const board = app.board.ensure(botId, conversationId);
         return send(res, 200, { board, conversationId });
       }
+      // Create a real 2D Frame in the canonical Library, then place that
+      // asset on this conversation's Board. Frames owns tool discovery, not
+      // another frame catalog or renderer.
+      if (seg.length === 2 && seg[1] === "frames" && method === "POST") {
+        if (!validFields(data, ["botId", "conversationId", "name", "rect"]) ||
+            (data.name !== undefined && (typeof data.name !== "string" ||
+             data.name.trim().length < 1 || data.name.trim().length > 80 ||
+             /[\x00-\x1f]/.test(data.name))))
+          throw new HttpError(400, "Invalid Frame details");
+        const ownedBot = app.store.getBot(botId);
+        if (ownedBot?.app && !ownedBot.app.permissions.includes("workspace-write"))
+          throw new HttpError(403, "Bot cannot create workspace Frames");
+        const rect = geometry(data.rect) as PlacementRect;
+        // Validate board ownership/geometry before persisting a new Library unit.
+        app.board.ensure(botId, conversationId);
+        const frame = app.library.createAsset(botId, {
+          name: (data.name as string | undefined)?.trim() || "Frame",
+          kind: "frame",
+          properties: { contentKind: "2d", width: 960, height: 540,
+            drawing: { version: 1, strokes: [] } },
+        });
+        const placement = app.board.add(botId, conversationId, frame.id, rect);
+        return send(res, 201, { asset: frame, placement,
+          description: app.frames.describe({ botId, conversationId, placementId: placement.id }) });
+      }
       if (seg.length === 2 && seg[1] === "placements" && method === "PATCH") {
         if (!validFields(data, ["botId", "conversationId", "edits"]) ||
             !Array.isArray(data.edits) || data.edits.length < 1 ||
