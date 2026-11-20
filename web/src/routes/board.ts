@@ -1,0 +1,119 @@
+/**
+ * The browser route is a transport adapter for the existing session-owned
+ * board. It never creates its own graph, placement storage, or asset catalog.
+ */
+import { consoleConvId, HttpError, readJson, send, type Route, type WebContext } from "../http.js";
+import type { PlacementPatch, PlacementRect } from "../../../src/workspace/board/board.js";
+
+const placementId = /^p:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const validFields = (body: Record<string, unknown>, allowed: readonly string[]) =>
+  Object.keys(body).every(key => allowed.includes(key));
+
+function nonnegative(value: string | null, fallback: number, max: number): number {
+  if (value === null) return fallback;
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 0 || n > max)
+    throw new HttpError(400, "Invalid board pagination");
+  return n;
+}
+
+function bodyOf(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new HttpError(400, "Expected board object");
+  return value as Record<string, unknown>;
+}
+
+function geometry(value: unknown, partial = false): PlacementRect | PlacementPatch {
+  const data = bodyOf(value);
+  if (!validFields(data, ["x", "y", "width", "height", "zIndex"]))
+    throw new HttpError(400, "Invalid board geometry");
+  if (!partial && ["x", "y", "width", "height"].some(key => data[key] === undefined))
+    throw new HttpError(400, "Missing board geometry");
+  for (const [key, n] of Object.entries(data)) {
+    if (typeof n !== "number" || !Number.isFinite(n) ||
+        (key === "zIndex" && !Number.isSafeInteger(n)) ||
+        ((key === "width" || key === "height") && n <= 0))
+      throw new HttpError(400, "Invalid board geometry");
+  }
+  return data as unknown as PlacementRect;
+}
+
+function revision(value: unknown): number {
+  if (!Number.isSafeInteger(value) || (value as number) < 0)
+    throw new HttpError(400, "Invalid placement revision");
+  return value as number;
+}
+
+function boardError(error: unknown): never {
+  const message = error instanceof Error ? error.message : "Board operation failed";
+  throw new HttpError(/stale|concurrent/i.test(message) ? 409 :
+    /unavailable|outside|unknown|missing|not found/i.test(message) ? 404 : 400, message);
+}
+
+export function boardRoutes(ctx: WebContext): Route {
+  const { app } = ctx;
+  return async (req, res, url, seg, _path, method) => {
+    if (seg[0] !== "board") return false;
+    const isGet = method === "GET";
+    const data = isGet ? {} : bodyOf(await readJson(req));
+    const botId = isGet ? url.searchParams.get("bot") : data.botId;
+    if (typeof botId !== "string" || !app.store.getBot(botId))
+      throw new HttpError(404, "Bot not found");
+    const chosen = isGet ? url.searchParams.get("conversation") : data.conversationId;
+    if (chosen !== undefined && chosen !== null && (typeof chosen !== "string" || !chosen || chosen.length > 256))
+      throw new HttpError(400, "Invalid conversation");
+    const conversationId = (chosen as string | undefined | null) || consoleConvId(botId);
+    let conversation = app.store.getConversation(conversationId);
+    if (!conversation && !chosen && method === "POST")
+      conversation = app.store.ensureConversation(botId, "web", "console", app.store.getBot(botId)!.name, "dm");
+    if (conversation && conversation.botId !== botId) throw new HttpError(404, "Conversation not found");
+    if (!conversation && !isGet) throw new HttpError(404, "Conversation not found");
+
+    try {
+      if (seg.length === 1 && isGet) {
+        const limit = nonnegative(url.searchParams.get("limit"), 100, 199);
+        const offset = nonnegative(url.searchParams.get("offset"), 0, 1_000_000);
+        if (limit === 0) throw new HttpError(400, "Invalid board limit");
+        const board = conversation ? app.board.current(botId, conversationId) : undefined;
+        const page = board ? app.board.list(botId, conversationId, limit + 1, offset) : [];
+        return send(res, 200, {
+          board: board ?? null, conversationId,
+          placements: page.slice(0, limit), hasMore: page.length > limit,
+        });
+      }
+      if (seg.length === 1 && method === "POST") {
+        if (!validFields(data, ["botId", "conversationId"]))
+          throw new HttpError(400, "Invalid board fields");
+        const board = app.board.ensure(botId, conversationId);
+        return send(res, 200, { board, conversationId });
+      }
+      if (seg.length === 2 && seg[1] === "placements" && method === "POST") {
+        if (!validFields(data, ["botId", "conversationId", "assetId", "rect"]) ||
+            typeof data.assetId !== "string")
+          throw new HttpError(400, "Invalid placement");
+        const rect = geometry(data.rect) as PlacementRect;
+        const placement = app.board.add(botId, conversationId, data.assetId, rect);
+        return send(res, 201, { placement });
+      }
+      if (seg.length === 3 && seg[1] === "placements" && placementId.test(seg[2]) &&
+          (method === "PATCH" || method === "DELETE")) {
+        if (!validFields(data, method === "PATCH"
+          ? ["botId", "conversationId", "patch", "expectedRevision"]
+          : ["botId", "conversationId", "expectedRevision"]))
+          throw new HttpError(400, "Invalid placement fields");
+        const expectedRevision = revision(data.expectedRevision);
+        if (method === "PATCH") {
+          const patch = geometry(data.patch, true) as PlacementPatch;
+          const placement = app.board.update(botId, conversationId, seg[2], patch, expectedRevision);
+          return send(res, 200, { placement });
+        }
+        app.board.remove(botId, conversationId, seg[2], expectedRevision);
+        return send(res, 200, { ok: true });
+      }
+      return false;
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      return boardError(error);
+    }
+  };
+}
