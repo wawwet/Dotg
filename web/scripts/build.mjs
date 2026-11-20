@@ -42,6 +42,10 @@ await writeFile(join(output, "amb", "static", "lib", "brush-core.js"), brushComp
 execFileSync(process.execPath,
   ["--check", join(output, "amb", "static", "lib", "brush-core.js")], { stdio: "pipe" });
 
+// The page-wide Brush adapter is checked as part of the same Pages build.
+execFileSync(process.execPath, ["--check",
+  join(output, "amb", "static", "lib", "brush-overlay.js")], { stdio: "pipe" });
+
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
 const matches = [...appSource.matchAll(/^    id: "([^"]+)",\s*\n    name: \{ zh: "([^"]+)", en: "([^"]+)" \},/gm)];
