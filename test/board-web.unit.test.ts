@@ -185,4 +185,17 @@ describe("Board page is linked to the actual UI shell", () => {
     const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
     expect(css).toMatch(/\.board-stage\s*\{[\s\S]*?touch-action:\s*none/);
   });
+
+  it("draws a constant-screen-width frame using the existing selected node only", () => {
+    const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
+    const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
+    expect(screen).toContain('class: "board-node" + (selected ? " is-selected" : "")');
+    expect(screen).toContain("selected: selected.includes(item.id)");
+    expect(screen).toContain('"--board-selection-width": (2 / view.zoom) + "px"');
+    expect(screen).toContain('"--board-selection-inset": (-3 / view.zoom) + "px"');
+    expect(css).toMatch(/\.board-node\.is-selected::after\s*\{[\s\S]*?pointer-events:\s*none;/);
+    expect(css).toContain("border: var(--board-selection-width, 2px) solid");
+    expect(css).toContain("inset: var(--board-selection-inset, -3px)");
+    expect(css).toContain(".board-node.is-selected .board-resize-handle { z-index: 1; }");
+  });
 });
