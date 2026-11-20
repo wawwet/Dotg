@@ -206,6 +206,8 @@ export class Board {
     const board = this.current(botId, conversationId);
     if (!board || !this.contains(board, placementId)) throw new Error("Board: unavailable placement");
     const actor = synapseActor(botId);
+    // Editing must not silently succeed after the original asset was revoked.
+    if (!this.placement(board, placementId)) throw new Error("Board: unavailable asset");
     const unit = this.store.graph.unit(placementId, actor);
     const original = dataOf(unit, PLACEMENT_FACET);
     if (!unit || !original) throw new Error("Board: unavailable placement");
