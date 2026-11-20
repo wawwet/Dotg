@@ -181,6 +181,10 @@ function App() {
   // Mobile uses the existing sidebar as a drawer, without modifying desktop preferences.
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px)").matches);
   const [mobileSideOpen, setMobileSideOpen] = useState(false);
+  // Board reuses the original mounted Sidebar as its site menu.
+  // Keep this open state local to the Board route, not in saved sidebar prefs.
+  const [boardSiteMenuOpen, setBoardSiteMenuOpen] = useState(false);
+  useEffect(() => { if (route.view !== "board") setBoardSiteMenuOpen(false); }, [route.view]);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 700px)");
     const onChange = () => { setMobile(mq.matches); setMobileSideOpen(false); };
@@ -442,6 +446,7 @@ function App() {
     if (mobile) setMobileSideOpen((open) => !open);
     else setPrefs({ sideHidden: !prefs.get().sideHidden });
   };
+  const toggleBoardSiteMenu = () => setBoardSiteMenuOpen(open => !open);
   const appRef = useRef(null);
   /** 拖宽一侧时最多还能给多宽：窗口 − 另一侧那一列此刻的宽度 − 主区最小宽度 */
   const room = (otherCol) => () => window.innerWidth - tokenPx(otherCol, 0, appRef.current || undefined) - tokenPx("--main-w-min", 0);
@@ -782,12 +787,13 @@ function App() {
   const sideOff = mobile ? !mobileSideOpen : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
-  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${view === "board" ? " board-fullscreen" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
+  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${view === "board" ? " board-fullscreen" : ""}${view === "board" && boardSiteMenuOpen ? " board-site-menu-open" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
     ${view === "settings"
       ? html`<${SettingsSide} tab=${route.tab} query=${settingsQ} onQuery=${setSettingsQ} onTab=${(t) => openSettings(t)} onBack=${() => openChat()}
           nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openSearch, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
           username=${status && status.username} account=${managed ? account : null} update=${update} onUpdateChanged=${reloadUpdate} />`
-      : html`<${Sidebar} bots=${bots} botsError=${botsErr} reloadBots=${reloadBots} selectedId=${bot && bot.id} view=${sideView} collapsed=${sideOff} onToggleSide=${toggleSide}
+      : html`<${Sidebar} bots=${bots} botsError=${botsErr} reloadBots=${reloadBots} selectedId=${bot && bot.id} view=${sideView} collapsed=${view === "board" ? !boardSiteMenuOpen : sideOff}
+          onToggleSide=${view === "board" ? toggleBoardSiteMenu : toggleSide}
           previews=${previews} pending=${pending} working=${working} needs=${needs} username=${status && status.username} account=${managed ? account : null} update=${update} onUpdateChanged=${reloadUpdate}
           onNew=${newBot} onTemplates=${() => openTemplates()} onSelect=${openChat} onNeeds=${openNeeds} onDeleted=${onDeleted} onOpenSettings=${(tab) => openSettings(tab)} onBotSettings=${openBotSettings} onGuide=${startGuide}
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
@@ -795,6 +801,9 @@ function App() {
           onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenBoard=${sidebarBoard} onOpenApps=${() => openApps()} />`}
     ${mobile && mobileSideOpen && html`<button type="button" class="mobile-side-scrim" aria-label=${t("sidebar.collapse")} onClick=${() => setMobileSideOpen(false)}></button>`}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
+    ${view === "board" && boardSiteMenuOpen && html`<button type="button"
+      class="board-site-menu-scrim" aria-label="Close site menu"
+      onClick=${() => setBoardSiteMenuOpen(false)}></button>`}
     <main class=${`main${view === "studio" ? " discover-edge-to-edge" : ""}`}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
       <div class="route-content" inert=${searchOpen || undefined}>
@@ -811,9 +820,7 @@ function App() {
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
       ${view === "board" && html`<${BoardScreen} key=${(route.botId || bot?.id || "empty") + ":" + (route.conversationId || "")} bots=${bots || []} initialBotId=${route.botId || bot?.id || ""} initialConversationId=${route.conversationId || ""}
-        onOpenChat=${() => openChat(route.botId || bot?.id)}
-        onOpenLibrary=${sidebarFiles} onOpenStudio=${openDiscover}
-        onOpenApps=${() => openApps()} onOpenSettings=${() => openSettings()} />`}
+        siteMenuOpen=${boardSiteMenuOpen} onToggleSiteMenu=${toggleBoardSiteMenu} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
         frameHost=${workHost} panelOpen=${panelOpen} onTogglePanel=${togglePanel} onEntry=${(entry) => setAppEntry({ catalogId: appCatalogId, entry })}
