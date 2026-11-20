@@ -94,9 +94,9 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize, botId, c
         asset?.name || "Unavailable asset"),
       h("span", { class: "board-node-type" }, assetKind(asset))),
     h("div", { class: "board-node-content" }, h(AssetContent, { item, asset, botId, conversationId })),
-    selected && h("button", {
-      type: "button", class: "board-resize-handle", title: "Resize frame",
-      "aria-label": "Resize frame", onPointerDown: (event) => onResize(event, item),
+    selected && h("div", {
+      class: "board-resize-handle", title: "Drag to resize frame",
+      onPointerDown: (event) => onResize(event, item),
     })
   );
 }
@@ -736,41 +736,10 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
   };
 
   return h("section", { class: "board-page", "aria-label": "Board workspace" },
-    h("header", { class: "board-header" },
-      h("div", { class: "board-heading" },
-        h("h1", null, "Board"),
-        h("span", { class: "board-heading-sub" },
-          frontendOnly ? "Local preview · not saved" :
-          scope?.board ? "Session workspace" : "Infinite workspace")),
-      h("div", { class: "board-header-actions" },
-        !frontendOnly && botId && h("a", { class: "btn", href: "#/chat/" + encodeURIComponent(botId),
-          title: "Return to chat" }, "Chat"),
-        bots.length > 0 && h("select", {
-          class: "board-bot-picker", "aria-label": "Board bot", value: botId,
-          onChange: (e) => { location.hash = "/board/" + encodeURIComponent(e.currentTarget.value); },
-        }, bots.map(bot => h("option", { key: bot.id, value: bot.id }, bot.name))),
-        h("button", { type: "button", class: "btn", "aria-pressed": showGrid,
-          onClick: () => setShowGrid(x => !x) }, "Grid"),
-        h("button", { type: "button", class: "btn", "aria-pressed": snapEnabled,
-          title: "Snap to objects and grid (independent of Grid visibility)",
-          onClick: () => setSnapEnabled(x => !x) }, "Snap"),
-        h("button", { type: "button", class: "btn board-add-frame",
-          disabled: busy || !botId,
-          title: frontendOnly ? "Add an untyped Frame (temporary without backend)" :
-            "Create a Frame on this session Board without selecting its content type",
-          onClick: addFrame }, "+ Frame"),
-        h("button", { type: "button", class: "btn board-add-three",
-          disabled: busy || !botId,
-          title: "Show the trusted Codraw Three.js test world (no iframe)",
-          onClick: addThreeTestScene }, "Three.js Test"),
-        h("button", { type: "button", class: "btn", "aria-pressed": showAssets,
-          onClick: () => setShowAssets(x => !x) }, frontendOnly ? "Frames" : "Library"),
-        h("button", { type: "button", class: "btn", disabled: !selection || busy,
-          onClick: removeSelected, title: "Remove selected placement; keep original asset" }, "Remove"))),
+    // An edge-to-edge canvas, with no toolbar, panels, zoom buttons or
+    // floating controls. Board/Frames/Library retain their existing owners.
     h("div", { class: "board-layout" },
       h("div", { class: "board-stage-column" },
-        frontendOnly && h("div", { class: "board-preview-note", role: "status" },
-          "Local preview only — Frames disappear on refresh. Connect the Dotg backend to save them."),
         h("div", {
           ref: stage, class: "board-stage" +
             (showGrid ? " has-grid" : "") + (pointer.current?.kind === "pan" ? " is-panning" : ""),
@@ -788,9 +757,6 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
           })),
           h("div", { class: "board-world", style: {
             transform: "translate(" + view.offsetX + "px, " + view.offsetY + "px) scale(" + view.zoom + ")",
-            // Only the existing selected nodes read these presentation tokens.
-            // Inverse zoom keeps the selection outline 2 screen pixels thick
-            // without changing placements, hit-testing or interaction state.
             "--board-selection-width": (2 / view.zoom) + "px",
             "--board-selection-inset": (-3 / view.zoom) + "px",
           } },
@@ -804,44 +770,10 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
               onSelect: onNodeSelect,
               onDrag: (event, source) => start(event, "move", source),
               onResize: (event, source) => start(event, "resize", source) }))),
-          (!placements.length && !loading) && h("div", { class: "board-empty" },
-            h("strong", null, "Your canvas is ready"),
-            h("span", null, frontendOnly ? "Press + Frame to add an empty, untyped Frame. It will not be saved."
-              : !botId ? "Choose a bot to open its workspace."
-              : "Choose an asset from Library to place it on the board.")),
-          loading && h("div", { class: "board-stage-status" }, "Loading workspace…"),
-          h("div", { class: "board-stage-controls" },
-            h("button", { type: "button", "aria-label": "Zoom out",
-              onClick: () => zoomButton(1 / 1.2) }, "−"),
-            h("span", { class: "board-zoom-label" }, Math.round(view.zoom * 100) + "%"),
-            h("button", { type: "button", "aria-label": "Zoom in",
-              onClick: () => zoomButton(1.2) }, "+"),
-            h("button", { type: "button", "aria-label": "Reset viewport",
-              onClick: () => changeView({ zoom: 1, offsetX: 150, offsetY: 100 }) }, "Reset"))),
-        error && h("div", { class: "board-error", role: "alert" }, error),
-        hasMore && h("button", { class: "board-more-note", type: "button",
-          disabled: loading || busy, onClick: loadMore }, "Load more placements")),
-      showAssets && h("aside", { class: "board-assets", "aria-label": "Library assets" },
-        h("div", { class: "board-assets-head" },
-          h("strong", null, frontendOnly ? "Local Frames" : "Library"),
-          !frontendOnly && h("a", { href: "#/library", title: "Open Library" }, "Open Library")),
-        h("div", { class: "board-assets-search" },
-          h("input", { type: "search", value: assetQuery, "aria-label": "Find Library asset",
-            placeholder: "Find an asset…", onInput: (e) => setAssetQuery(e.currentTarget.value) })),
-        h("div", { class: "board-assets-scroll" },
-          shownAssets.map(asset =>
-            h("button", { key: asset.id, type: "button", class: "board-asset-row",
-              disabled: busy || (frontendOnly && asset.storage !== "preview"), title: "Place " + asset.name,
-              onClick: () => addAsset(asset) },
-              asset.storage === "file" && asset.kind === "image"
-                ? h("img", { src: libraryFileUrl(asset.id), alt: "", loading: "lazy" })
-                : h("span", { class: "board-asset-icon" }, h(Icon, { name: "file", size: "lg" })),
-              h("span", { class: "board-asset-info" },
-                h("span", { class: "board-asset-title" }, asset.name),
-                h("span", { class: "board-asset-meta" }, assetKind(asset))),
-              h("span", { class: "board-asset-add", "aria-hidden": "true" }, "+"))),
-          !shownAssets.length && h("p", { class: "board-assets-empty" },
-            frontendOnly ? "Temporary Frames appear here. Connect a backend to save real assets."
-              : !botId ? "Choose a bot first."
-              : assetQuery ? "No matching assets." : "Nothing in Library yet.")))));
+          loading && h("div", { class: "board-stage-status", role: "status" },
+            "Loading workspace…"),
+          error && h("div", { class: "board-error board-error-overlay", role: "alert" }, error))
+      )
+    )
+  );
 }
