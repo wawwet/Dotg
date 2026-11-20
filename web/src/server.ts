@@ -351,6 +351,21 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     }
     if (serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog })) return;
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
+    // Serve the same Brush TypeScript source used by the backend as browser ESM.
+    if (url.pathname === "/amb/static/lib/brush-core.js") {
+      try {
+        const source = fs.readFileSync(
+          path.join(findAppRoot(), "src", "tools", "drawing", "brush.ts"), "utf8");
+        const js = stripTypeScriptTypes(source);
+        res.writeHead(200, { "content-type": "text/javascript; charset=utf-8",
+          "cache-control": "no-cache" });
+        res.end(js);
+      } catch (error) {
+        log.error("brush compile error", { error: (error as Error).message });
+        res.writeHead(500).end("brush unavailable");
+      }
+      return;
+    }
     // Dotg's board math lives only in src/workspace/board/*.ts.
     // Serve that exact TS code as browser ESM in Node-hosted development too.
     if (url.pathname === "/amb/static/lib/board-interaction.js" ||
