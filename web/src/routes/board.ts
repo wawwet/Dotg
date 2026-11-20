@@ -106,7 +106,8 @@ export function boardRoutes(ctx: WebContext): Route {
         const placement = app.board.add(botId, conversationId, data.assetId, rect);
         return send(res, 201, { placement });
       }
-      if (seg.length === 3 && seg[1] === "placements" && placementId.test(seg[2]) &&
+      const requestedPlacement = seg.length === 3 ? decodeURIComponent(seg[2]) : "";
+      if (seg.length === 3 && seg[1] === "placements" && placementId.test(requestedPlacement) &&
           (method === "PATCH" || method === "DELETE")) {
         if (!validFields(data, method === "PATCH"
           ? ["botId", "conversationId", "patch", "expectedRevision"]
@@ -115,10 +116,10 @@ export function boardRoutes(ctx: WebContext): Route {
         const expectedRevision = revision(data.expectedRevision);
         if (method === "PATCH") {
           const patch = geometry(data.patch, true) as PlacementPatch;
-          const placement = app.board.update(botId, conversationId, seg[2], patch, expectedRevision);
+          const placement = app.board.update(botId, conversationId, requestedPlacement, patch, expectedRevision);
           return send(res, 200, { placement });
         }
-        app.board.remove(botId, conversationId, seg[2], expectedRevision);
+        app.board.remove(botId, conversationId, requestedPlacement, expectedRevision);
         return send(res, 200, { ok: true });
       }
       return false;
