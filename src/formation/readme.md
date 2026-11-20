@@ -66,7 +66,7 @@ routes are connected to it.
   will not automatically notify Formation unless the trusted owner wires
   `changed` (or an existing owner subscription).
 - There is no durable event log, distributed push channel, automatic HTML
-  reverse editing, file watcher, or Cinecode source patcher in this core.
+  reverse editing, file watcher, or Codraw source patcher in this core.
 - In-progress pointer movements and render frames remain transient in their
   native runtimes. Only committed operations use this boundary.
 - Untrusted JavaScript/HTML content remains subject to host sandbox rules;

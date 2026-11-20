@@ -7,7 +7,7 @@
  * - Synapse authorizes every referenced resource through its real owner.
  *
  * A manual /new establishes a new work scope. Automatic DSH rotation does not.
- * Three.js / Cinecode renderers and UI belong elsewhere and are never loaded here.
+ * Codraw renderers and UI belong elsewhere and are never loaded here.
  */
 import { createHash } from "node:crypto";
 import type { Store } from "./meta/Store.js";

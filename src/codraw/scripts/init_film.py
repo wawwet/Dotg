@@ -35,7 +35,7 @@ def skill_name():
             head = fh.read(400)
         return re.search(r"^name:\s*(\S+)", head, re.M).group(1)
     except (OSError, AttributeError):
-        return "cinecode"
+        return "codraw"
 
 
 SKILL = skill_name()
