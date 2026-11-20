@@ -12,6 +12,8 @@ import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session.js";
 import { Library } from "./library/Library.js";
 import { Board } from "./workspace/board/board.js";
+import { Frames } from "./workspace/frames.js";
+import { drawingTools } from "./tools/drawing/index.js";
 import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
 import { BotRuntime } from "./core/runtime.js";
@@ -207,6 +209,8 @@ export class App {
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
   readonly board: Board;
+  /** Tool host for verified board Frames, using the existing owners. */
+  readonly frames: Frames;
   readonly magpie: MagpieSupervisor | undefined;
   readonly models: ModelClient;
   readonly runtime: BotRuntime;
@@ -302,6 +306,8 @@ export class App {
     this.library = new Library(this.store, this.synapseDotg,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.board = new Board(this.store, this.synapse, this.session, this.library);
+    this.frames = new Frames(this.board, this.library, this.synapse,
+      drawingTools(this.library, this.synapse));
     this.outbox = new Outbox(this.store);
     this.delivery = new Delivery({ store: this.store, outbox: this.outbox, timeZone: opts.timeZone, ...opts.deliveryLimits });
     this.access = new AccessControl(this.store, { notify: (to, text, id) => this.reach(to, text, id) });
