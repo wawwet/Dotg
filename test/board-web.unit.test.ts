@@ -1,0 +1,143 @@
+import { afterEach, describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { Store } from "../src/meta/Store.js";
+import { Meta } from "../src/meta/Meta.js";
+import { Synapse } from "../src/synapse/Synapse.js";
+import { DotgSynapse } from "../src/synapse/Integration.js";
+import { UserSkills } from "../src/skills/service.js";
+import { Session } from "../src/session.js";
+import { Library } from "../src/library/Library.js";
+import { Board } from "../src/workspace/board/board.js";
+import { boardRoutes } from "../web/src/routes/board.js";
+import type { WebContext } from "../web/src/http.js";
+
+const closed: Array<() => void> = [];
+afterEach(() => { for (const f of closed.splice(0)) f(); });
+
+function setup() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "dotg-board-web-"));
+  const workspace = (botId: string) => path.join(root, "workspaces", botId);
+  const store = new Store(":memory:");
+  store.createBot({ id: "one", name: "One" });
+  store.createBot({ id: "two", name: "Two" });
+  const synapse = new Synapse(new Meta(store));
+  const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
+  const library = new Library(store, refs, workspace);
+  const session = new Session(store, synapse);
+  const board = new Board(store, synapse, session, library);
+  const route = boardRoutes({ app: { store, board, library } } as unknown as WebContext);
+  closed.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
+  async function request(method: string, pathname: string, body?: Record<string, unknown>) {
+    const req = {
+      headers: { "content-type": "application/json" },
+      async *[Symbol.asyncIterator]() { if (body) yield Buffer.from(JSON.stringify(body)); },
+    } as unknown as IncomingMessage;
+    let status = 0;
+    let payload = "";
+    const res = {
+      writeHead(code: number) { status = code; return this; },
+      end(value?: string) { payload = value || ""; return this; },
+    } as unknown as ServerResponse;
+    const url = new URL("http://localhost/amb/api" + pathname);
+    const result = await route(req, res, url, url.pathname.slice("/amb/api/".length).split("/").filter(Boolean), pathname, method);
+    return { status, body: payload ? JSON.parse(payload) : null, result };
+  }
+  return { root, workspace, store, library, board, session, request };
+}
+
+describe("real Board web API", () => {
+  it("serves a read-only empty board without inventing a conversation or resource", async () => {
+    const { request, store } = setup();
+    const empty = await request("GET", "/board?bot=one");
+    expect(empty.status).toBe(200);
+    expect(empty.body).toMatchObject({ board: null, conversationId: "one:web:console", placements: [], assets: [] });
+    expect(store.getConversation("one:web:console")).toBeUndefined();
+    expect(store.db.prepare("SELECT COUNT(*) AS n FROM meta_units").get()).toMatchObject({ n: 0 });
+    expect((await request("GET", "/board?bot=not-a-bot")).status).toBe(0);
+  });
+
+  it("binds to the real chat Session and supports file plus frame placements with Library metadata", async () => {
+    const { request, library, workspace, store } = setup();
+    const file = path.join(workspace("one"), "media", "real.png");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, "real bytes");
+    const image = library.index("one", "media/real.png")!;
+    const frame = library.createAsset("one", { name: "3D frame", kind: "frame",
+      properties: { renderer: "three" }, capabilities: ["render", "camera"] });
+    const opened = await request("POST", "/board", { botId: "one" });
+    expect(opened.status).toBe(200);
+    expect(opened.body.board.conversationId).toBe("one:web:console");
+    const bounds = { x: -20, y: 100, width: 400, height: 240, zIndex: 2 };
+    const first = await request("POST", "/board/placements", {
+      botId: "one", assetId: image.id, rect: bounds,
+    });
+    expect(first.status).toBe(201);
+    const second = await request("POST", "/board/placements", {
+      botId: "one", assetId: frame.id, rect: { ...bounds, zIndex: 3 },
+    });
+    expect(second.status).toBe(201);
+    const page = await request("GET", "/board?bot=one");
+    expect(page.status).toBe(200);
+    expect(page.body.placements).toHaveLength(2);
+    expect(page.body.assets.map((a: { unitId: string }) => a.unitId)).toEqual(
+      expect.arrayContaining([image.unitId, frame.unitId]));
+    expect(page.body.assets.map((a: { storage: string }) => a.storage).sort()).toEqual(["file", "meta"]);
+    expect(page.body.board.id).toBe(opened.body.board.id);
+    expect(store.db.prepare("SELECT COUNT(*) AS n FROM library_files").get()).toMatchObject({ n: 1 });
+    expect(fs.readFileSync(file, "utf8")).toBe("real bytes");
+
+    const changed = await request("PATCH", "/board/placements/" +
+      encodeURIComponent(first.body.placement.id), {
+      botId: "one", patch: { x: -200 }, expectedRevision: first.body.placement.revision,
+    });
+    expect(changed.status).toBe(200);
+    expect(changed.body.placement.x).toBe(-200);
+    expect((await request("PATCH", "/board/placements/" +
+      encodeURIComponent(first.body.placement.id), {
+      botId: "one", patch: { x: 0 }, expectedRevision: first.body.placement.revision,
+    })).status).toBe(0); // HttpError 409 from direct route
+
+    const removed = await request("DELETE", "/board/placements/" +
+      encodeURIComponent(first.body.placement.id), {
+      botId: "one", expectedRevision: changed.body.placement.revision,
+    });
+    expect(removed.status).toBe(200);
+    expect((await request("GET", "/board?bot=one")).body.placements).toHaveLength(1);
+    expect(library.getAsset(image.id, "one")?.unitId).toBe(image.unitId);
+  });
+
+  it("rejects cross-bot conversation, asset spoofing and malformed placements", async () => {
+    const { request, library } = setup();
+    const conv = await request("POST", "/board", { botId: "one" });
+    expect(conv.status).toBe(200);
+    const foreign = library.createAsset("two", { name: "Private", kind: "frame" });
+    await expect(request("GET", "/board?bot=two&conversation=one%3Aweb%3Aconsole")).rejects.toThrow("Conversation not found");
+    await expect(request("POST", "/board/placements", {
+      botId: "one", assetId: foreign.id,
+      rect: { x: 1, y: 1, width: 100, height: 100, zIndex: 0 },
+    })).rejects.toThrow("unavailable");
+    await expect(request("POST", "/board/placements", {
+      botId: "one", assetId: foreign.id,
+      rect: { x: 1, y: 1, width: 0, height: 100 },
+    })).rejects.toThrow("geometry");
+  });
+});
+
+describe("Board page is linked to the actual UI shell", () => {
+  it("ships the route, sidebar link and source-backed screen without a parallel canvas engine", () => {
+    const main = fs.readFileSync(path.resolve("web/ui/main.js"), "utf8");
+    const sidebar = fs.readFileSync(path.resolve("web/ui/screens/sidebar.js"), "utf8");
+    const html = fs.readFileSync(path.resolve("web/ui/index.html"), "utf8");
+    const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
+    expect(main).toContain('view: "board"');
+    expect(main).toContain("<${BoardScreen}");
+    expect(sidebar).toContain('kind="board"');
+    expect(html).toContain("/amb/static/css/board.css");
+    expect(screen).toContain('api("/board/placements"');
+    expect(screen).toContain('api("/library?bot="');
+    expect(screen).not.toContain("demoAssets");
+  });
+});
