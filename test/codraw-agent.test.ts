@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -104,4 +105,86 @@ describe("Codraw built-in skill", () => {
     expect(pkg.build.files).toContain("dist/**");
     expect(fs.existsSync("scripts/stage-codraw.mjs")).toBe(true);
   });
+  it("documents only one agent/task authority for Dotg and preserves standalone references", () => {
+    const skill = fs.readFileSync(path.join(kit, "SKILL.md"), "utf8");
+    const protocol = fs.readFileSync(path.join(kit, "references", "context-protocol.md"), "utf8");
+    const film = fs.readFileSync(path.join(kit, "references", "film-mode.md"), "utf8");
+    const quick = fs.readFileSync(path.join(kit, "references", "quick-mode.md"), "utf8");
+    expect(skill).toContain("task_start");
+    expect(skill).toContain("task_report");
+    expect(skill).toContain("message_bot");
+    expect(skill).toContain("--dotg");
+    expect(protocol).toContain("Dotg execution contract");
+    expect(protocol).toContain("only outside Dotg");
+    expect(protocol).toContain("own Dotg task folder");
+    expect(film).toContain("**Dotg mode:**");
+    expect(quick).toContain("**Dotg mode:**");
+    for (const script of ["handoff.py", "usage.py", "guard.py", "hook.cjs", "snapshot.py"]) {
+      expect(fs.existsSync(path.join(kit, "scripts", script)), script).toBe(true);
+    }
+    expect(fs.readFileSync(path.join(kit, "SKILL.md"), "utf8")).not.toMatch(/^hooks:/m);
+  });
+
+  const python = ["python3", "python"].find((name) =>
+    spawnSync(name, ["--version"], { encoding: "utf8" }).status === 0,
+  );
+
+  it.skipIf(!python)("prepares Dotg-only brief text without a model, helper process or project side effects", () => {
+    const cwd = tmp();
+    const cmd = (kind: string, extra: string[] = []) => spawnSync(
+      python!, [path.join(kit, "scripts", "brief.py"), kind, "--dotg", "--task", "Make a sound pass",
+        "--writes", "audio/sfx/*", "--reads", "shots.json", "--done", "sound is checked", ...extra],
+      { cwd, encoding: "utf8" },
+    );
+    const sound = cmd("sound");
+    expect(sound.status, sound.stderr).toBe(0);
+    expect(sound.stdout).toContain("task_report");
+    expect(sound.stdout).toContain("references/sound.md");
+    expect(sound.stdout.length).toBeLessThanOrEqual(1501);
+    expect(sound.stdout).not.toContain("start it with: model");
+    expect(sound.stderr).not.toContain("start it with: model");
+
+    const kinds = cmd("list");
+    expect(kinds.status, kinds.stderr).toBe(0);
+    expect(kinds.stdout).toContain("sound");
+    expect(kinds.stdout).not.toContain("haiku");
+    expect(kinds.stdout).not.toContain("sonnet");
+
+    const overlap = cmd("overlap");
+    expect(overlap.status, overlap.stderr).toBe(0);
+    expect(overlap.stdout).not.toContain("tools/brief.py wait");
+    expect(fs.readdirSync(cwd)).toEqual([]);
+
+    const reserved = cmd("sound", ["--writes", "STATE.md"]);
+    expect(reserved.status).not.toBe(0);
+    expect(reserved.stderr).toContain("belong to the main chat");
+
+    const tooLong = cmd("sound", ["--task", "x".repeat(1700)]);
+    expect(tooLong.status).not.toBe(0);
+    expect(tooLong.stderr).toContain("exceeds 1500");
+
+    const standalone = spawnSync(python!, [path.join(kit, "scripts", "brief.py"), "list"],
+      { cwd, encoding: "utf8" });
+    expect(standalone.status, standalone.stderr).toBe(0);
+    expect(standalone.stdout).toContain("sonnet");
+  });
+
+  it.skipIf(!python)("formats every Codraw task kind in Dotg's 1500-character task_start limit", () => {
+    const cwd = tmp();
+    const list = spawnSync(python!, [path.join(kit, "scripts", "brief.py"), "list", "--dotg"],
+      { cwd, encoding: "utf8" });
+    expect(list.status).toBe(0);
+    const kinds = list.stdout.trim().split("\n").map((s) => s.trim().split(/\s+/)[0]);
+    expect(kinds.length).toBeGreaterThan(10);
+    for (const kind of kinds) {
+      const result = spawnSync(python!, [
+        path.join(kit, "scripts", "brief.py"), kind, "--dotg",
+        "--task", "Make an approved production pass", "--writes", "review/output.md",
+        "--reads", "shots.json", "--done", "one verified artifact",
+      ], { cwd, encoding: "utf8" });
+      expect(result.status, `${kind}: ${result.stderr}`).toBe(0);
+      expect(result.stdout.length, kind).toBeLessThanOrEqual(1501);
+    }
+  });
+
 });

@@ -23,10 +23,30 @@ standalone Claude Code / Cursor integration directions further below.
 - Do **not** run `scripts/hook.cjs`, `scripts/guard.py`, `scripts/handoff.py`
   or `scripts/usage.py` as substitutes for Dotg's host lifecycle or security
   controls. The skill has no Claude-specific hooks registered in its metadata.
-- Keep the standalone workflows compatible: their legacy references remain
-  documentation until the separate task/session adaptation is complete.
-  Don't copy Codraw source scripts into another runtime or invent a second
-  graph, skills catalog or agent scheduler.
+- For production task preparation, resolve `scripts/brief.py` from the
+  **deployed Codraw skill** (not from a copied per-film `tools/` folder).
+  Run `brief.py <kind> --dotg --task "..." --reads "..." --writes "..."
+  --done "..."` to obtain a compact (<1,500-character) brief. This script
+  only prepares instructions; it never launches or selects an agent/model.
+  If Python is unavailable, compose the same bounded brief by reading the
+  cited Codraw references directly; do not install another agent runtime,
+  bypass task permissions or silently skip production rules.
+- Perform quick work and any requested foreground work in this Dotg conversation.
+  For eligible long-running/background production, call Dotg's existing
+  `task_start` with a `title` and the generated `brief`; use
+  `task_list`/`task_message` to follow up. Background tasks have **their
+  own DSH session and task folder**, not the film project's root. Do not
+  assume they can change shared project files; review their outputs first.
+  Within background tasks, finish using `task_report` as Dotg requires.
+- `message_bot`/`bot_request` are *cross-bot* collaboration only, and
+  require the user's request/approval; never use them for automatic subtask
+  dispatch. The Dotg host chooses models and enforces usage and permissions.
+- `STATE.md` tracks film milestones, not Dotg chat identity. Preserve its
+  production-quality gates while Dotg owns session state and authorization.
+- Follow the Dotg-specific rules at the top of
+  `references/context-protocol.md` before any standalone helper guidance.
+  Do not copy source scripts into another runtime or invent a second graph,
+  skills catalog, session store or agent scheduler.
 
 You make a short film with the user. Their taste decides; you do the rest: story, script, picture, sound, edit, checks. The aim is a film worth the wait. You work best from a short, exact plan and your own eyes: so the plan is one card with numbers, you look at stills before anything long renders, and every note becomes a number to change.
 

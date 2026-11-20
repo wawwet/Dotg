@@ -1,5 +1,18 @@
 # Film mode
 
+**Dotg mode:** Follow the priority rules in `SKILL.md` and
+`references/context-protocol.md` (Dotg execution contract). When a production
+step qualifies for background work, build its compact brief using
+`scripts/brief.py --dotg` from the installed Codraw skill, then use Dotg's
+`task_start` with the resulting brief; otherwise work in the current chat.
+The background task uses its own folder, must report with `task_report` and
+must not edit shared film files concurrently. Do not use the standalone
+subagent, handoff, snapshot, usage or model-selection instructions below in
+Dotg. Keep all film gates, sound/render/QC checks and user decisions.
+
+**Standalone mode:** The original Claude/Cursor helper workflow below remains
+available for projects executed outside Dotg.
+
 The six steps with a gate at each, research, per-shot revisions and a layered sound design. Read with `SKILL.md` (first questions, routes, hard rules) and the purpose file.
 
 ## 1. Context and revision protocol (mandatory)

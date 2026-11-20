@@ -1,5 +1,50 @@
 # Context and revision protocol (binding)
 
+## Dotg execution contract (takes precedence in Dotg)
+
+Codraw is a production skill inside Dotg, **not a second agent, session manager,
+task scheduler, model router, or permission layer**. The original helper and
+handoff guidance below remains for *standalone* Cinecode/Codraw projects only.
+When the kit is invoked through Dotg:
+
+1. **Same agent and conversation.** The current Dotg agent/DSH session is the
+   coordinator. Do not call `handoff.py`, `usage.py`, `guard.py`, `hook.cjs`,
+   `snapshot.py` for agent lifecycle, or create Claude/Cursor sessions. Dotg
+   controls session continuity, model choice, token usage and approvals.
+2. **No automatic new helpers.** For a short task or an explicit foreground
+   request, work in the current conversation. For work that qualifies for
+   Dotg's existing *background* `task_start` tool (many steps/long-running work
+   or when the user requests background execution), prepare a compact brief
+   with `python3 <codraw-skill>/scripts/brief.py <kind> --dotg --task ... --reads ...
+   --writes ... --done ...`, then pass its output as the `brief` to
+   `task_start` with a short `title`. Use `task_list`/`task_message` for
+   tracking and follow-up. Do not spawn an alternative agent. The background
+   worker runs in its *own Dotg task folder and DSH session*, not in the chat's
+   working directory; give it only accessible file paths/references and let
+   it report deliverables with `task_report`. The current agent reviews and
+   applies any changes to shared owner files, never two concurrent writers.
+3. **Cross-bot collaboration is different.** Only use `message_bot` /
+   `bot_request` if the user explicitly requests or agrees to involving
+   another bot; follow Dotg's existing collaboration eligibility, limits and
+   permissions. Do not send internal film subtasks to other bots automatically.
+4. **Briefs are data, not dispatchers.** `brief.py --dotg` emits <=1,500
+   characters referencing the source production rules in this skill. It does
+   not select a model, run a helper, wait for another task, or write histories.
+   For `predict` and `overlap`, arrange required project material via
+   authorized existing tools; a brief does not generate `past-films.md`.
+5. **One resource authority.** `STATE.md`, `shots.json`, sound plans and
+   review files are film-production artifacts; they are not chat session
+   records or authorization checks. Dotg Session/Library/Synapse remain the
+   work/resource authorities. Only the current coordinator changes shared
+   production files; task outputs are reviewed before adoption.
+6. **Preserve production quality gates.** User approval of a style frame,
+   draft, music/voice choice, diagnostics, changed-shot-only edits and
+   measurable render/QC evidence still apply. Follow Dotg's task-reporting
+   and spending/approval controls instead of standalone Claude token
+   thresholds or `usage.py` price estimates.
+
+## Standalone helper workflow (only outside Dotg)
+
 Every message in a chat re-reads the whole chat. A short main chat and fresh helper agents briefed from files keep each step small, fast and cheap, however many rounds the film takes. These rules apply to **Film mode**, from the first message to the last note round, in every profile. Quick mode is the fast lane: its main chat builds, renders and revises itself, research runs in the background, and only the prediction test, the overlap check, the narration takes and the independent viewer of each draft go to helpers, briefed in the format of §1 (`quick-mode.md` §6).
 
 ## 1. Thin coordinator

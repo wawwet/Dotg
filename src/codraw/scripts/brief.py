@@ -8,10 +8,14 @@ exist for it, so the rules travel inside the brief.
       --out logs/brief-sound.md        # --out, not > : PowerShell 5.1's > writes UTF-16
   python3 tools/brief.py list                    # the kinds and what each one carries
   python3 tools/brief.py overlap --task "<the user's first message>"   # also writes research/past-films.md
-  python3 tools/brief.py wait research/predict.md                     # a helper waits for a file another one writes
+  python3 tools/brief.py wait research/predict.md                     # standalone helper compatibility
+  python3 scripts/brief.py sound --dotg --task "Design the sound" --writes "audio/sfx/*" \
+      --reads "shots.json" --done "sound matches the approved picture"
 
-Pass the whole output as the helper's prompt (Claude Code: the Agent tool; Cursor: Task). In a Film mode project the
-guard stops a helper started without one.
+In --dotg mode this script ONLY formats a compact production brief (<= 1500 characters)
+for Dotg's existing task_start tool or for the current Dotg agent to carry out.
+It never chooses a model, launches a helper, creates a session or writes production files.
+Standalone mode retains the original Claude Code/Cursor helper instructions and behavior.
 """
 import argparse
 import os
@@ -156,6 +160,7 @@ def main():
         return wait(a.file, a.max)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("kind", help="list, or one of: " + ", ".join(KINDS))
+    ap.add_argument("--dotg", action="store_true", help="emit a compact, side-effect-free Dotg task brief without model/agent routing")
     ap.add_argument("--task", help="what this helper does")
     ap.add_argument("--writes", help="the only files it may write, comma separated (globs, relative to the film)")
     ap.add_argument("--reads", help="the files it reads first, comma separated")
@@ -165,8 +170,11 @@ def main():
     a = ap.parse_args()
     if a.kind == "list":
         for k, (what, parts, model, effort) in KINDS.items():
-            print(f"{k:<9} {model + (' ' + effort if effort else ''):<14} {what} · "
-                  + ", ".join(f"{os.path.basename(f)} {s[:28].strip('#* ')}" for f, s, _ in parts))
+            if a.dotg:
+                print(f"{k:<9} {what}")
+            else:
+                print(f"{k:<9} {model + (' ' + effort if effort else ''):<14} {what} · "
+                      + ", ".join(f"{os.path.basename(f)} {s[:28].strip('#* ')}" for f, s, _ in parts))
         return 0
     if a.kind not in KINDS:
         sys.exit(f"brief: unknown kind {a.kind} (brief.py list)")
@@ -181,9 +189,9 @@ def main():
     if shared:
         sys.exit(f"brief: {', '.join(shared)} belong to the main chat; the helper writes its own files and reports")
     film = film_folder()
-    if a.kind in ("predict", "overlap") and not film:
+    if a.kind in ("predict", "overlap") and not film and not a.dotg:
         sys.exit("brief: run it in the film's folder (after init_film.py), so the helper writes into the film")
-    if a.kind == "overlap":
+    if a.kind == "overlap" and not a.dotg:
         if not os.path.isfile(os.path.join(film, "research", "candidates.md")):
             sys.exit("brief: write the candidates first: research/candidates.md, numbered, each with its logline, key "
                      "images, worlds or places, form and seed (writing.md §1, The overlap check)")
@@ -194,6 +202,38 @@ def main():
                   "The user's first message, quoted, so an overlap it asks for (a sequel, the same subject on purpose) "
                   "is known and counts as CLEAR: " + a.task)
     what, parts, model, effort = KINDS[a.kind]
+    if a.dotg:
+        # Dotg owns agent/task/session/model lifecycles. No Claude-specific model
+        # recommendation, no creation of helpers, no dice history writes.
+        # task_start accepts a maximum 1,500-character brief, so refer to the
+        # original production rules by file and heading instead of copying them.
+        rules = [f"  - {rel}" + (f" :: {start}" if start else "") for rel, start, _ in parts]
+        if a.kind == "overlap":
+            reads = "research/candidates.md, research/predict.md, research/past-films.md"
+        else:
+            reads = a.reads
+        body = "\n".join([
+            f"Codraw production: {a.kind} ({what})",
+            f"TASK: {a.task}",
+            *( [f"PROJECT: {film}"] if film else [] ),
+            f"READS: {reads}",
+            f"WRITES (only these files): {a.writes}",
+            f"DO NOT MODIFY: {', '.join(SHARED)} or any path outside WRITES",
+            f"DONE WHEN: {a.done}",
+            "PRODUCTION RULES: read the following sections from the deployed codraw skill:",
+            *rules,
+            "Use Dotg's existing permissions and task tools; no new agents or sessions. "
+            "When dispatched as a background task, finish with task_report and evidence.",
+        ])
+        if len(body) > 1500:
+            sys.exit("brief: Dotg task brief exceeds 1500 characters; shorten --task, --reads, --writes or --done")
+        if a.out:
+            with open(a.out, "w", encoding="utf-8") as f:
+                f.write(body + "\n")
+            print(f"brief written to {a.out}", file=sys.stderr)
+        else:
+            print(body)
+        return 0
     print("start it with: model " + model + (f", effort {effort}" if effort else "") + " (Claude Code: the Agent "
           "call's model and effort; inherit = the chat's own model)", file=sys.stderr)
     body = [MARK.format(a.kind), f"# Task ({what})\n\n{a.task}\n", "# Files\n",
