@@ -3,7 +3,7 @@
  * The original src/web Node backend remains the only API/agent implementation.
  */
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createRequire, stripTypeScriptTypes } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,13 +18,10 @@ await cp(src, join(output, "amb", "static"), { recursive: true });
  
 // The core TypeScript engine is the single source of interaction/viewport
 // behavior. Generate browser ESM from it; do not maintain a second JS engine.
-const ts = require("typescript");
 for (const name of ["interaction", "viewport"]) {
   const source = await readFile(join(root, "..", "src", "workspace", "board", name + ".ts"), "utf8");
-  const compiled = ts.transpileModule(source, {
-    fileName: name + ".ts",
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText.replaceAll('"./viewport.js"', '"./board-viewport.js"');
+  const compiled = stripTypeScriptTypes(source)
+    .replaceAll('"./viewport.js"', '"./board-viewport.js"');
   await writeFile(join(output, "amb", "static", "lib", "board-" + name + ".js"), compiled);
 }
 
