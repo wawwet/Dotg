@@ -424,5 +424,5 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
           !shownAssets.length && h("p", { class: "board-assets-empty" },
             frontendOnly ? "Assets require the Dotg backend."
               : !botId ? "Choose a bot first."
-              : assetQuery ? "No matching assets." : "Nothing in Library yet."))));
+              : assetQuery ? "No matching assets." : "Nothing in Library yet.")))));
 }
