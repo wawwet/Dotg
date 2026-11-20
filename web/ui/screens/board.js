@@ -6,6 +6,7 @@ import { Icon } from "../components/ui.js";
 import { api } from "../lib/api.js";
 import { libraryFileUrl } from "../lib/library.js";
 import { CodrawPreview } from "../components/codraw-preview.js";
+import { ThreeTestScene } from "../components/three-test-scene.js";
 import { paintStrokes, readStrokes } from "../lib/brush-core.js";
 import { beginPinch, movePinch, zoomBy, screenToWorld as boardScreenToWorld, worldToScreen } from "../lib/board-viewport.js";
 import { beginBoardGesture, advanceBoardGesture, cancelBoardGesture, marqueeSelect, select } from "../lib/board-interaction.js";
@@ -22,6 +23,8 @@ function assetKind(item) {
     const renderer = item.properties?.renderer;
     return typeof renderer === "string" ? renderer + " frame" : "Frame";
   }
+  if (item.kind === "scene" && item.properties?.engine === "three" &&
+      item.properties?.fixture === "codraw-test-v1") return "Three.js test";
   return item.kind || "Asset";
 }
 
@@ -55,6 +58,10 @@ function AssetContent({ item, asset, botId, conversationId }) {
     return h("div", { class: "board-empty-frame", "aria-label": "Unassigned Frame" });
   if ((asset.storage === "meta" || asset.storage === "preview") && asset.kind === "frame" && asset.properties?.contentKind === "2d")
     return h(FrameCanvas, { asset });
+  if ((asset.storage === "meta" || asset.storage === "preview") &&
+      asset.kind === "scene" && asset.properties?.engine === "three" &&
+      asset.properties?.fixture === "codraw-test-v1")
+    return h(ThreeTestScene, {});
   if (asset.storage === "meta" && asset.kind === "scene" && asset.properties?.engine === "codraw")
     return h(CodrawPreview, { item, botId, conversationId });
   if (asset.storage === "file" && asset.kind === "image")
@@ -523,6 +530,51 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
     finally { busyLive.current = false; setBusy(false); }
   };
 
+  const addThreeTestScene = async () => {
+    if (!botId || busyLive.current) return;
+    busyLive.current = true; setBusy(true); setError("");
+    try {
+      const center = screenToWorld(viewLive.current,
+        size.width ? size.width / 2 : 360, size.height ? size.height / 2 : 280);
+      const count = itemsLive.current.length;
+      const rect = {
+        x: number(center.x - 260 + (count % 5) * 18),
+        y: number(center.y - 175 + (count % 5) * 18),
+        width: 520, height: 350,
+        zIndex: Math.max(-1, ...itemsLive.current.map(x => x.zIndex)) + 1,
+      };
+      if (frontendOnly) {
+        const nonce = crypto.randomUUID();
+        const unitId = "preview-unit-" + nonce;
+        const asset = {
+          id: "preview-asset-" + nonce, unitId,
+          name: "Three.js Test Scene", kind: "scene", storage: "preview",
+          revision: 0,
+          properties: { engine: "three", fixture: "codraw-test-v1" },
+        };
+        const placement = {
+          id: "preview-placement-" + crypto.randomUUID(), resourceUnitId: unitId,
+          revision: 0, ...rect,
+        };
+        setAssets(old => [...old, asset]);
+        changeItems([...itemsLive.current, placement]);
+        setSelection(placement.id);
+        return;
+      }
+      const conversationId = initialConversationId ||
+        (scopeLive.current?.board ? scopeLive.current.conversationId : "");
+      const { asset, placement } = await api("/board/test-scene", {
+        method: "POST", body: {
+          botId, ...(conversationId ? { conversationId } : {}), rect,
+        },
+      });
+      setAssets(old => [...old.filter(item => item.unitId !== asset.unitId), asset]);
+      await refresh();
+      setSelection(placement.id);
+    } catch (error) { setError(error.message); }
+    finally { busyLive.current = false; setBusy(false); }
+  };
+
   const addAsset = async (asset) => {
     if (!botId || busyLive.current) return;
     busyLive.current = true; setBusy(true); setError("");
@@ -707,6 +759,10 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
           title: frontendOnly ? "Add an untyped Frame (temporary without backend)" :
             "Create a Frame on this session Board without selecting its content type",
           onClick: addFrame }, "+ Frame"),
+        h("button", { type: "button", class: "btn board-add-three",
+          disabled: busy || !botId,
+          title: "Show the trusted Codraw Three.js test world (no iframe)",
+          onClick: addThreeTestScene }, "Three.js Test"),
         h("button", { type: "button", class: "btn", "aria-pressed": showAssets,
           onClick: () => setShowAssets(x => !x) }, frontendOnly ? "Frames" : "Library"),
         h("button", { type: "button", class: "btn", disabled: !selection || busy,
