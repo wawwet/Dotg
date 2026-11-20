@@ -3,6 +3,7 @@
 import { h } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Icon, Menu } from "../components/ui.js";
+import { ReferenceSidebarTrigger } from "./sidebar.js";
 import { api } from "../lib/api.js";
 import { libraryFileUrl } from "../lib/library.js";
 import { CodrawPreview } from "../components/codraw-preview.js";
@@ -787,17 +788,10 @@ export function BoardScreen({
   return h("section", { class: "board-page", "aria-label": "Board workspace" },
     h("header", { class: "board-chrome", "aria-label": "Board toolbar" },
       h("div", { class: "board-chrome-start" },
-        h("button", {
-          type: "button", class: "board-chrome-button board-main-menu",
-          "aria-label": "Site menu", "aria-controls": "dotg-sidebar",
-          "aria-expanded": siteMenuOpen,
+        h(ReferenceSidebarTrigger, {
+          collapsed: !siteMenuOpen,
           onClick: () => { setOpenMenu(""); onToggleSiteMenu?.(); },
-        },
-          h("svg", { width: 16, height: 16, viewBox: "0 0 16 16",
-            fill: "none", "aria-hidden": "true" },
-            h("path", { d: "M3 4.5h10M3 8h10M3 11.5h10",
-              stroke: "currentColor", "stroke-width": 1.35, "stroke-linecap": "round" })),
-          h(Icon, { name: "chevDown", size: "xs" })),
+        }),
         h("span", { class: "board-chrome-divider", "aria-hidden": "true" }),
         h("button", {
           type: "button", ref: fileMenuAnchor, class: "board-chrome-button board-file-menu",
