@@ -133,7 +133,9 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
       setScope(board);
       changeItems(board.placements || []);
       setHasMore(!!board.hasMore);
-      setAssets(library.items || []);
+      const known = new Map((library.items || []).map(asset => [asset.unitId, asset]));
+      for (const asset of board.assets || []) known.set(asset.unitId, asset);
+      setAssets([...known.values()]);
     }).catch(e => { if (valid) setError(e.message); })
       .finally(() => { if (valid) setLoading(false); });
     return () => { valid = false; };
@@ -146,6 +148,11 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     setScope(data);
     changeItems(data.placements || []);
     setHasMore(!!data.hasMore);
+    if (data.assets?.length) setAssets(old => {
+      const known = new Map(old.map(asset => [asset.unitId, asset]));
+      for (const asset of data.assets) known.set(asset.unitId, asset);
+      return [...known.values()];
+    });
   };
 
   const zoom = (factor, clientX, clientY) => {
@@ -180,7 +187,7 @@ export function BoardScreen({ bots = [], initialBotId = "" }) {
     stage.current?.setPointerCapture?.(event.pointerId);
   };
   const onStageDown = (event) => {
-    if (event.target.closest?.(".board-node")) return;
+    if (event.target.closest?.(".board-node, .board-stage-controls")) return;
     if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
     setSelection("");
     start(event, "pan");
