@@ -370,6 +370,26 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(starter).toContain(pinned);
   });
 
+  it("keeps the canvas usable on mobile with scrollable actions and an optional Library overlay", () => {
+    const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
+    const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
+    expect(screen).toContain('window.matchMedia("(max-width: 700px)").matches');
+    expect(screen).toContain('"aria-expanded": showAssets');
+    expect(screen).toContain('"aria-controls": "board-assets-panel"');
+    expect(screen).toContain('id: "board-assets-panel"');
+    expect(css).toMatch(/\.board-header-actions\s*\{[^}]*flex-wrap:\s*nowrap/);
+    const mobile = css.slice(css.indexOf("@media (max-width: 700px)"));
+    expect(mobile).toContain("grid-template-columns: minmax(0, 1fr)");
+    expect(mobile).toContain("overflow-x: auto; flex-wrap: nowrap");
+    expect(mobile).toContain(".board-assets {\n    position: absolute");
+    expect(mobile).not.toContain("flex: 0 0 175px");
+    // Existing content types and actions remain intact; this patch only
+    // adjusts UI placement and does not reassign an untyped Frame.
+    expect(screen).toContain('onClick: addFrame }, "+ Frame"');
+    expect(screen).toContain('onClick: addThreeTestScene }, "Three.js Test"');
+    expect(screen).toContain('kind: "frame", storage: "preview", revision: 0,\n          properties: {}');
+  });
+
   it("draws a constant-screen-width frame using the existing selected node only", () => {
     const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
     const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
