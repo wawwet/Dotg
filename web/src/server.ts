@@ -351,6 +351,28 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     }
     if (serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog })) return;
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
+    // Dotg's board math lives only in src/workspace/board/*.ts.
+    // Serve that exact TS code as browser ESM in Node-hosted development too.
+    if (url.pathname === "/amb/static/lib/board-interaction.js" ||
+        url.pathname === "/amb/static/lib/board-viewport.js") {
+      const name = url.pathname.endsWith("board-interaction.js") ? "interaction" : "viewport";
+      try {
+        const ts = require("typescript") as typeof import("typescript");
+        const source = fs.readFileSync(
+          path.join(findAppRoot(), "src", "workspace", "board", name + ".ts"), "utf8");
+        const js = ts.transpileModule(source, {
+          fileName: name + ".ts",
+          compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+        }).outputText.replaceAll('"./viewport.js"', '"./board-viewport.js"');
+        res.writeHead(200, { "content-type": "text/javascript; charset=utf-8",
+          "cache-control": "no-cache" });
+        res.end(js);
+      } catch (error) {
+        log.error("board runtime compile error", { error: (error as Error).message });
+        res.writeHead(500).end("board runtime unavailable");
+      }
+      return;
+    }
     if (url.pathname.startsWith("/amb/static/")) {
       const rel = path.normalize(url.pathname.slice("/amb/static/".length)).replace(/^(\.\.[/\\])+/, "");
       return serveFile(res, path.join(uiDir, rel));
