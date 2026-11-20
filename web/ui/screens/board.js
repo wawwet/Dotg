@@ -573,6 +573,8 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
         h("span", { class: "board-heading-sub" },
           scope?.board ? "Session workspace" : "Infinite workspace")),
       h("div", { class: "board-header-actions" },
+        botId && h("a", { class: "btn", href: "#/chat/" + encodeURIComponent(botId),
+          title: "Return to chat" }, "Chat"),
         bots.length > 0 && h("select", {
           class: "board-bot-picker", "aria-label": "Board bot", value: botId,
           onChange: (e) => { location.hash = "/board/" + encodeURIComponent(e.currentTarget.value); },
