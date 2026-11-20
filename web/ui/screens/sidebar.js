@@ -205,7 +205,7 @@ function ReferenceSidebarIcon({ kind }) {
       stroke-linecap=${kind === "discover" ? "square" : "round"} stroke-linejoin="round" />`)}
   </svg>`;
 }
-function ReferenceSidebarTrigger({ collapsed = false, onClick }) {
+export function ReferenceSidebarTrigger({ collapsed = false, onClick }) {
   return html`<button type="button" class="side-ref-toggle" data-slot="sidebar-trigger" data-sidebar="trigger"
     aria-label=${t(collapsed ? "sidebar.expand" : "sidebar.collapse")}
     aria-expanded=${!collapsed} aria-controls="dotg-sidebar" onClick=${onClick}>

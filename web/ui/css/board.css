@@ -298,6 +298,80 @@
   .board-stage-controls { left: 10px; bottom: 10px; }
   .app.side-off .board-header { padding-inline-start: 12px; }
 }
+/* Fixed reference header, overlaying the true full-window Board canvas.
+   No sidebar toggle, brand logo, Guest Project or comment controls. */
+.app.board-fullscreen .board-page { position: relative; }
+.app.board-fullscreen .board-chrome {
+  position: absolute; z-index: 20; inset: 0 0 auto;
+  display: flex; align-items: center; justify-content: space-between;
+  box-sizing: border-box; width: 100%; height: 44px;
+  min-width: 0; padding: 0 12px; gap: 8px;
+  color: #f2f2f4; background: transparent;
+  border: 0; box-shadow: none; backdrop-filter: none;
+  -webkit-app-region: no-drag;
+}
+.app.board-fullscreen .board-chrome-start,
+.app.board-fullscreen .board-chrome-end {
+  display: flex; align-items: center; min-width: 0; gap: 7px;
+}
+.app.board-fullscreen .board-chrome-start { flex: 1 1 auto; }
+.app.board-fullscreen .board-chrome-end { flex: 0 0 auto; gap: 3px; }
+/* The *same* sidebar trigger used by the Dotg site, sized for the
+   reference's 28px header controls. No copied SVG or substitute icon. */
+.app.board-fullscreen .board-chrome .side-ref-toggle {
+  flex: 0 0 28px; width: 28px; height: 28px;
+  padding: 0; border: 0; border-radius: 6px;
+  color: #f2f2f4; background: transparent;
+}
+.app.board-fullscreen .board-chrome .side-ref-toggle svg {
+  display: block; width: 16px; height: 16px;
+}
+.app.board-fullscreen .board-chrome .side-ref-toggle:hover {
+  background: rgba(255,255,255,.12);
+}
+.app.board-fullscreen .board-chrome .side-ref-toggle:focus-visible {
+  outline: 2px solid #94baff; outline-offset: 1px;
+}
+.app.board-fullscreen .board-chrome-divider {
+  display: block; flex: 0 0 1px;
+  height: 12px; margin: 0 2px; border-radius: 1px;
+  background: rgba(255,255,255,.12);
+}
+.app.board-fullscreen .board-chrome-button {
+  box-sizing: border-box; flex: 0 0 auto; appearance: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 6px; min-width: 28px; height: 28px; padding: 0 7px;
+  border: 0; border-radius: 7px; font: inherit; font-size: 12px;
+  font-weight: 500; line-height: 18px; background: transparent;
+  color: #f2f2f4; cursor: pointer; white-space: nowrap;
+  -webkit-app-region: no-drag;
+}
+.app.board-fullscreen .board-chrome-button:hover,
+.app.board-fullscreen .board-chrome-button[aria-expanded="true"] {
+  background: rgba(255,255,255,.12);
+}
+.app.board-fullscreen .board-chrome-button:focus-visible {
+  outline: 2px solid #94baff; outline-offset: 1px;
+}
+.app.board-fullscreen .board-chrome-button .ic-xs {
+  color: rgba(255,255,255,.58); flex: 0 0 auto;
+  width: 9px; height: 9px;
+}
+.app.board-fullscreen .board-file-menu {
+  flex: 0 1 auto; min-width: 0; max-width: min(210px, 38vw);
+  padding: 0 8px;
+}
+.app.board-fullscreen .board-file-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .app.board-fullscreen .board-chrome { padding: 0 7px; gap: 5px; }
+  .app.board-fullscreen .board-chrome-start { gap: 5px; }
+  .app.board-fullscreen .board-file-menu { max-width: 42vw; }
+  .app.board-fullscreen .board-chrome-button { gap: 4px; padding: 0 5px; }
+}
+
 /* Board-only viewport takeover. Do not alter other Dotg routes, board
    placements, production files, canvas gestures or stored frame types. */
 .app.board-fullscreen {
@@ -315,6 +389,21 @@
 .app.board-fullscreen > .panel-scrim,
 .app.board-fullscreen > .mobile-side-scrim {
   display: none !important;
+}
+/* Reuse the existing Dotg Sidebar for the site menu instead of a new menu.
+   Keep the infinite Board canvas full-width even while the sidebar is open. */
+.app.board-fullscreen.board-site-menu-open > .side {
+  display: block !important;
+  position: absolute; inset: 0 auto 0 0;
+  width: min(320px, calc(100vw - 48px));
+  height: 100%; margin: 0; margin-inline-start: 0;
+  translate: 0 0; pointer-events: auto;
+  z-index: 42; box-shadow: var(--shadow-pop);
+}
+.app.board-fullscreen > .board-site-menu-scrim {
+  display: block; position: absolute; inset: 0;
+  z-index: 41; border: 0; margin: 0; padding: 0;
+  background: transparent; cursor: default;
 }
 .app.board-fullscreen > .main,
 :root.win-app .app.board-fullscreen > .main {

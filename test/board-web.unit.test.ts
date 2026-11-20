@@ -318,10 +318,10 @@ describe("Board page is linked to the actual UI shell", () => {
     const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
     const worker = fs.readFileSync(path.resolve("web/_worker.js"), "utf8");
     expect(worker).toContain("__DOTG_FRONTEND_ONLY__");
-    // In Pages mode there are zero real bots. The button must nevertheless
-    // create an honestly labeled, ephemeral untyped Frame preview.
+    // In Pages mode the Add dropdown still creates honestly labeled,
+    // ephemeral untyped Frames without requiring a backend.
     expect(screen).toContain('const botId = frontendOnly ? "local-preview"');
-    expect(screen).not.toContain("disabled: busy || !botId");
+    expect(screen).toContain('disabled: busy || !botId, onSelect: addFrame');
     expect(screen).not.toContain("disabled: busy || frontendOnly || !botId");
     const handler = screen.slice(screen.indexOf("const addFrame = async () =>"),
       screen.indexOf("const addAsset = async"));
@@ -370,7 +370,7 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(starter).toContain(pinned);
   });
 
-  it("renders only an edge-to-edge Board canvas, without buttons or application chrome", () => {
+  it("renders the minimal fixed reference header over a full-window canvas", () => {
     const main = fs.readFileSync(path.resolve("web/ui/main.js"), "utf8");
     const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
     const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
@@ -378,9 +378,10 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(screen).toContain('class: "board-stage"');
     expect(screen).toContain('onPointerDownCapture: onTouchDownCapture');
     expect(screen).toContain('visible.map(item => h(BoardNode');
-    expect(screen).not.toContain('h("header"');
+    expect(screen).toContain('h("header", { class: "board-chrome"');
+    expect(screen).toContain('h(ReferenceSidebarTrigger, {');
     expect(screen).not.toContain('h("aside"');
-    expect(screen).not.toContain('h("button"');
+    expect((screen.match(/h\("button"/g) || []).length).toBe(3);
     expect(screen).not.toContain('class: "board-stage-controls"');
     expect(screen).not.toContain('class: "board-assets"');
     expect(screen).not.toContain('class: "board-header"');
@@ -394,6 +395,58 @@ describe("Board page is linked to the actual UI shell", () => {
     expect(css).toContain("height: 100dvh");
     expect(css).toContain("border-radius: 0");
     expect(css).toContain("min-height: 0");
+  });
+
+  it("matches reference: site menu beside file name, right selection/add, no logo or comments", () => {
+    const screen = fs.readFileSync(path.resolve("web/ui/screens/board.js"), "utf8");
+    const shell = fs.readFileSync(path.resolve("web/ui/main.js"), "utf8");
+    const css = fs.readFileSync(path.resolve("web/ui/css/board.css"), "utf8");
+    const header = screen.slice(screen.indexOf('h("header", { class: "board-chrome"'),
+      screen.indexOf('    // The same fullscreen canvas'));
+    expect(header).toContain('class: "board-chrome-start"');
+    expect(header).toContain('h(ReferenceSidebarTrigger, {');
+    expect(header).toContain('class: "board-chrome-button board-file-menu"');
+    expect(header).toContain('class: "board-chrome-end"');
+    expect(header).toContain('class: "board-chrome-button board-tool-menu"');
+    expect(header).toContain('class: "board-chrome-button board-add-menu"');
+    expect(header.indexOf("h(ReferenceSidebarTrigger")).toBeLessThan(header.indexOf("board-file-menu"));
+    expect(header.indexOf("board-file-menu")).toBeLessThan(header.indexOf("board-tool-menu"));
+    expect(header.indexOf("board-tool-menu")).toBeLessThan(header.indexOf("board-add-menu"));
+    expect(header).not.toContain("Guest Project");
+    expect(header).not.toContain("Comment");
+    expect(header).not.toContain("brand");
+    expect(header).not.toContain("M3 4.5h10M3 8h10M3 11.5h10");
+    expect(screen).toContain('const fileName = currentFileAsset?.name || "Untitled file"');
+    expect(screen).toContain('import { Icon, Menu } from "../components/ui.js"');
+    expect(screen).toContain('onSelect: addFrame');
+    expect(screen).toContain('onSelect: addThreeTestScene');
+    expect(screen).toContain('onSelect: () => addAsset(asset)');
+    // The site's existing mounted Sidebar is the single navigation owner.
+    // The Board header must not clone a second list of navigation routes.
+    expect(screen).not.toContain('{ label: "Chat", icon: "chat"');
+    expect(screen).not.toContain('onSelect: onOpenChat');
+    expect(screen).not.toContain('onSelect: onOpenLibrary');
+    expect(screen).toContain('import { ReferenceSidebarTrigger } from "./sidebar.js"');
+    expect(screen).toContain('onClick: () => { setOpenMenu(""); onToggleSiteMenu?.(); }');
+    const sidebar = fs.readFileSync(path.resolve("web/ui/screens/sidebar.js"), "utf8");
+    expect(sidebar).toContain("export function ReferenceSidebarTrigger({ collapsed = false, onClick })");
+    expect(sidebar).toContain('class="side-ref-toggle" data-slot="sidebar-trigger"');
+    expect(sidebar).toContain('aria-controls="dotg-sidebar"');
+    expect(css).toContain('.app.board-fullscreen .board-chrome .side-ref-toggle');
+    expect(css).toContain('flex: 0 0 28px; width: 28px; height: 28px;');
+    expect(css).toContain('color: #f2f2f4; background: transparent;');
+    expect(shell).toContain('siteMenuOpen=${boardSiteMenuOpen} onToggleSiteMenu=${toggleBoardSiteMenu}');
+    expect(shell).toContain('collapsed=${view === "board" ? !boardSiteMenuOpen : sideOff}');
+    expect(shell).toContain('onToggleSide=${view === "board" ? toggleBoardSiteMenu : toggleSide}');
+    expect(shell).toContain('board-site-menu-scrim');
+    expect(css).toContain('.app.board-fullscreen.board-site-menu-open > .side');
+    expect(css).toContain('color: #f2f2f4; background: transparent;');
+    expect(css).toContain('border: 0; box-shadow: none; backdrop-filter: none;');
+    expect(css).not.toContain('color: #f2f2f4; background: #151517;');
+    expect(css).toContain('.app.board-fullscreen .board-chrome {');
+    expect(css).toContain('position: absolute; z-index: 20; inset: 0 0 auto;');
+    expect(css).toContain('height: 44px');
+    expect(css).toContain('.app.board-fullscreen .board-stage {');
   });
 
   it("draws a constant-screen-width frame using the existing selected node only", () => {

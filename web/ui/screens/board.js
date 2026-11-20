@@ -2,7 +2,8 @@
 // are handled by src/workspace/board and the existing Library/Meta/Synapse.
 import { h } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { Icon } from "../components/ui.js";
+import { Icon, Menu } from "../components/ui.js";
+import { ReferenceSidebarTrigger } from "./sidebar.js";
 import { api } from "../lib/api.js";
 import { libraryFileUrl } from "../lib/library.js";
 import { CodrawPreview } from "../components/codraw-preview.js";
@@ -101,7 +102,10 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize, botId, c
   );
 }
 
-export function BoardScreen({ bots = [], initialBotId = "", initialConversationId = "" }) {
+export function BoardScreen({
+  bots = [], initialBotId = "", initialConversationId = "",
+  siteMenuOpen = false, onToggleSiteMenu,
+}) {
   // Cloudflare Pages without DOTG_ORIGIN_URL has no bots or server.
   // Use the existing Board presentation state for an explicit, unsaved preview.
   const botId = frontendOnly ? "local-preview" :
@@ -117,6 +121,12 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
   const selection = selected[0] || "";
   const setSelection = (id) => setSelected(id ? [id] : []);
   const [showAssets, setShowAssets] = useState(true);
+  // Reference header menus use the original Dotg Menu/Popover component.
+  const [openMenu, setOpenMenu] = useState("");
+  const [toolMode, setToolMode] = useState("select");
+  const fileMenuAnchor = useRef(null);
+  const toolMenuAnchor = useRef(null);
+  const addMenuAnchor = useRef(null);
   // Keep the current default grid display; toolbar switches are hidden in canvas mode.
   const [showGrid, setShowGrid] = useState(true);
   const [assetQuery, setAssetQuery] = useState("");
@@ -374,7 +384,9 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
     if (pinch.current || (event.pointerType === "touch" && activeTouches.current.size >= 2)) return;
     if (event.target.closest?.(".board-node, .board-stage-controls")) return;
     if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
-    start(event, event.shiftKey ? "marquee" : "pan");
+    // The reference header does not change the Board's existing pan,
+    // touch or selection gestures. Select retains Shift+drag marquee.
+    start(event, toolMode === "select" && event.shiftKey ? "marquee" : "pan");
   };
 
   const preview = (entry, sample) => {
@@ -742,9 +754,82 @@ export function BoardScreen({ bots = [], initialBotId = "", initialConversationI
     } else if (!selected.includes(id)) setSelection(id);
   };
 
+  const currentFile = placements.find(item => item.id === selection);
+  const currentFileAsset = currentFile && assetByUnit.get(currentFile.resourceUnitId);
+  const fileName = currentFileAsset?.name || "Untitled file";
+  const menuAnchors = {
+    file: fileMenuAnchor, tool: toolMenuAnchor, add: addMenuAnchor,
+  };
+  const toggleMenu = (name) => setOpenMenu(value => value === name ? "" : name);
+  // The main menu is the already-mounted Dotg Sidebar in main.js.
+  // Do not build an independent navigation list inside Board.
+  const menuItems = openMenu === "file" ? [
+    { label: "Untitled file", cur: !selection, onSelect: () => setSelection("") },
+    ...placements.slice(0, 25).map(item => ({
+      label: assetByUnit.get(item.resourceUnitId)?.name || "Unavailable asset",
+      cur: item.id === selection,
+      onSelect: () => setSelection(item.id),
+    })),
+  ] : openMenu === "tool" ? [
+    { label: "Select", cur: toolMode === "select", onSelect: () => setToolMode("select") },
+    { label: "Pan", cur: toolMode === "pan", onSelect: () => setToolMode("pan") },
+  ] : openMenu === "add" ? [
+    { label: "Frame", icon: "plus", disabled: busy || !botId, onSelect: addFrame },
+    { label: "Three.js Test", disabled: busy || !botId, onSelect: addThreeTestScene },
+    ...(assets.length ? [
+      { sep: true }, { group: "Library" },
+      ...assets.slice(0, 15).map(asset => ({
+        label: asset.name, disabled: busy || (frontendOnly && asset.storage !== "preview"),
+        onSelect: () => addAsset(asset),
+      })),
+    ] : []),
+  ] : [];
+
   return h("section", { class: "board-page", "aria-label": "Board workspace" },
-    // An edge-to-edge canvas, with no toolbar, panels, zoom buttons or
-    // floating controls. Board/Frames/Library retain their existing owners.
+    h("header", { class: "board-chrome", "aria-label": "Board toolbar" },
+      h("div", { class: "board-chrome-start" },
+        h(ReferenceSidebarTrigger, {
+          collapsed: !siteMenuOpen,
+          onClick: () => { setOpenMenu(""); onToggleSiteMenu?.(); },
+        }),
+        h("span", { class: "board-chrome-divider", "aria-hidden": "true" }),
+        h("button", {
+          type: "button", ref: fileMenuAnchor, class: "board-chrome-button board-file-menu",
+          "aria-haspopup": "menu", "aria-expanded": openMenu === "file",
+          "aria-label": "Current file", title: fileName,
+          onClick: () => toggleMenu("file"),
+        },
+          h("span", { class: "board-file-name" }, fileName),
+          h(Icon, { name: "chevDown", size: "xs" }))),
+      h("div", { class: "board-chrome-end" },
+        h("span", { class: "board-chrome-divider", "aria-hidden": "true" }),
+        h("button", {
+          type: "button", ref: toolMenuAnchor, class: "board-chrome-button board-tool-menu",
+          "aria-label": "Selection tools", "aria-haspopup": "menu",
+          "aria-expanded": openMenu === "tool",
+          onClick: () => toggleMenu("tool"),
+        },
+          h("svg", { width: 16, height: 16, viewBox: "0 0 16 16",
+            fill: "none", "aria-hidden": "true" },
+            h("path", { d: "M4.25643 13.966C4.01691 14.1904 3.625 14.0206 3.625 13.6924V2.35865C3.625 2.02756 4.02275 1.85892 4.26073 2.08912L12.7498 10.301C12.9941 10.5373 12.8233 10.9505 12.4835 10.9455L8.07644 10.8797C7.70922 10.8742 7.35755 11.0249 7.1084 11.2932L4.25643 13.966Z",
+              stroke: "currentColor", "stroke-width": 1.25 })),
+          h(Icon, { name: "chevDown", size: "xs" })),
+        h("button", {
+          type: "button", ref: addMenuAnchor, class: "board-chrome-button board-add-menu",
+          "aria-label": "Add to Board", "aria-haspopup": "menu",
+          "aria-expanded": openMenu === "add",
+          onClick: () => toggleMenu("add"),
+        },
+          h(Icon, { name: "plus", size: "md" }),
+          h(Icon, { name: "chevDown", size: "xs" })))),
+    openMenu && h(Menu, {
+      anchor: menuAnchors[openMenu].current, align: openMenu === "file" ? "left" : "right",
+      label: openMenu === "file" ? "Current file" :
+        openMenu === "tool" ? "Selection tools" : "Add to Board",
+      onClose: () => setOpenMenu(""), width: 210,
+      items: menuItems,
+    }),
+    // The same fullscreen canvas stays underneath the fixed header.
     h("div", { class: "board-layout" },
       h("div", { class: "board-stage-column" },
         h("div", {
