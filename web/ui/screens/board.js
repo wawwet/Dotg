@@ -384,10 +384,9 @@ export function BoardScreen({
     if (pinch.current || (event.pointerType === "touch" && activeTouches.current.size >= 2)) return;
     if (event.target.closest?.(".board-node, .board-stage-controls")) return;
     if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
-    const selecting = toolMode === "select" && event.pointerType === "mouse" &&
-      event.button === 0 && !event.altKey;
-    start(event, selecting || (toolMode === "select" && event.shiftKey)
-      ? "marquee" : "pan");
+    // The reference header does not change the Board's existing pan,
+    // touch or selection gestures. Select retains Shift+drag marquee.
+    start(event, toolMode === "select" && event.shiftKey ? "marquee" : "pan");
   };
 
   const preview = (entry, sample) => {
