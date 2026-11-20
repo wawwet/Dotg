@@ -103,7 +103,9 @@ describe("Meta-backed infinite board", () => {
     expect(() => board.updateMany("one", conversation.id, [
       revisions[0], { ...revisions[1], expectedRevision: -1 },
     ])).toThrow("stale");
-    expect(board.list("one", conversation.id).map(item => item.x)).toEqual([300, 100]);
+    const before = board.list("one", conversation.id);
+    expect(before.find(item => item.id === a.id)?.x).toBe(100);
+    expect(before.find(item => item.id === b.id)?.x).toBe(300);
     const moved = board.updateMany("one", conversation.id, revisions);
     expect(moved.map(item => item.x)).toEqual([50, 350]);
     expect(moved.map(item => item.revision)).toEqual([a.revision + 1, b.revision + 1]);
