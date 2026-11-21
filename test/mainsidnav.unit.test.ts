@@ -5,6 +5,8 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "../web/ui");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const nav = read("components/mainsidnav/index.js");
+const sheet = read("components/mainsidnav/sheet.js");
+const main = read("main.js");
 const item = read("components/mainsidnav/item.js");
 const icons = read("components/mainsidnav/icons.js");
 const css = read("css/mainsidnav.css");
@@ -60,6 +62,31 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(item).toContain('class="mainsidnav-item"');
     expect(item).toContain("disabled=${disabled}");
     expect(nav).toContain('data-component="mainsidnav"');
+  });
+
+  it("renders the only mobile Menu as an upward-animated mainsidnav bottom sheet", () => {
+    expect(sheet).toContain("export function MainSidNavSheet");
+    expect(sheet).toContain('<${mainsidnav} selected=${selected} actions=${sheetActions} />');
+    expect(sheet).toContain('id="dotg-mainsidnav-sheet"');
+    expect(sheet).toContain('role="dialog"');
+    expect(sheet).toContain('aria-modal=${open ? "true" : undefined}');
+    expect(sheet).toContain('onClick=${() => onClose?.()}');
+    expect(sheet).toContain('event.key === "Escape"');
+    expect(sheet).toContain("onClose?.(); action();");
+    expect(main).toContain('<${MainSidNavSheet} open=${mobileMenuOpen}');
+    expect(main).toContain('aria-controls="dotg-mainsidnav-sheet"');
+    expect(main).toContain('const sideOff = mobile ? true : sideHidden;');
+    expect(main).toContain('!mobile && (view === "settings"');
+    expect(main).not.toContain("mobileSideOpen");
+    expect(main).not.toContain('class="mobile-side-scrim"');
+    expect(css).toContain(".mainsidnav-sheet-layer[data-open=\"true\"]");
+    expect(css).toContain("transform: translateY(105%);");
+    expect(css).toContain("transform: translateY(0);");
+    expect(css).toContain("inset: auto 0 0;");
+    expect(css).toContain("padding-bottom: env(safe-area-inset-bottom, 0px);");
+    expect(css).toContain("z-index: 80;");
+    expect(css).toContain(".mainsidnav-sheet .mainsidnav {");
+    expect(css).toContain('  .mainsidnav {');
   });
 
   it("mounts once inside Dotg's current Sidebar with existing routes and history intact", () => {
