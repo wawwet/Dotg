@@ -1,0 +1,417 @@
+/* Composer replacement — reconstructed from the two exact DOM states
+ * supplied by the user (Agent initial / Agent expanded).
+ * This is the active UI for Chat and Discover, not a preview.
+ * Real model picker, commands, files and send/stop stay connected. */
+@layer app {
+  .composer.composer-next,
+  .discover-hero .composer.discover-composer.composer-next {
+    --composer-next-ease: cubic-bezier(.22, 1, .36, 1);
+    --composer-next-motion: 420ms var(--composer-next-ease);
+    --composer-next-ink: oklch(.97 0 0);
+    --composer-next-control-muted: #959595;
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    max-width: 768px;
+    height: 52px;
+    min-height: 52px;
+    padding: 8px;
+    margin-inline: auto;
+    border: .5px solid oklch(.371 0 0);
+    border-radius: 32px;
+    background: color-mix(in srgb, oklch(.269 0 0) 80%, transparent 20%);
+    color: var(--composer-next-ink);
+    -webkit-backdrop-filter: blur(40px);
+    backdrop-filter: blur(40px);
+    box-shadow: none;
+    isolation: isolate;
+    overflow: visible;
+    pointer-events: auto;
+    transition: height var(--composer-next-motion),
+      max-width var(--composer-next-motion),
+      padding var(--composer-next-motion),
+      border-radius var(--composer-next-motion),
+      background-color var(--composer-next-motion),
+      color var(--composer-next-motion),
+      box-shadow var(--composer-next-motion),
+      border-color var(--composer-next-motion);
+    will-change: height, border-radius;
+    font-family: "Suisse Intl", ui-sans-serif, system-ui, sans-serif,
+      "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  }
+
+  .composer.composer-next[data-composer-state="expanded"],
+  .discover-hero .composer.discover-composer.composer-next[data-composer-state="expanded"] {
+    height: 116px;
+    min-height: 116px;
+    padding: 12px;
+    border: 0 solid transparent;
+    background: rgb(33, 33, 33);
+    color: var(--composer-next-ink);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .15),
+      0 8px 24px rgba(0, 0, 0, .24);
+  }
+
+  /* Reference images are a real Discover integration. Reserve their height
+     above the exact 116px expanded controls rather than overlap the editor. */
+  .composer.composer-next[data-has-references="true"] {
+    --composer-next-ref-height: 80px;
+    height: calc(116px + var(--composer-next-ref-height));
+    min-height: calc(116px + var(--composer-next-ref-height));
+  }
+
+  .composer-next-edit {
+    position: absolute;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    top: 8px;
+    left: 52px;
+    right: 52px;
+    height: 36px;
+    padding-right: 0;
+    transition: top var(--composer-next-motion), left var(--composer-next-motion),
+      right var(--composer-next-motion), height var(--composer-next-motion),
+      padding-right var(--composer-next-motion), opacity var(--composer-next-motion);
+  }
+  .composer-next[data-composer-state="expanded"] .composer-next-edit {
+    display: block;
+    align-items: stretch;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    height: 48px;
+  }
+  .composer-next[data-has-references="true"] .composer-next-edit {
+    top: calc(12px + var(--composer-next-ref-height));
+  }
+  .composer-next-edit-shell {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 36px;
+    max-height: 36px;
+    overflow-y: hidden;
+    color: var(--composer-next-ink);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 24px;
+    letter-spacing: -.14px;
+    caret-color: oklch(.579 .2497 257.07);
+    transition: font-size var(--composer-next-motion), max-height var(--composer-next-motion);
+  }
+  .composer-next[data-composer-state="expanded"] .composer-next-edit-shell {
+    min-height: 48px;
+    max-height: 192px;
+    overflow-y: auto;
+    letter-spacing: -.16px;
+    caret-color: #fff;
+  }
+  .composer-next-editor {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 36px;
+    max-height: 36px;
+    padding: 6px 10px;
+    overflow-y: hidden;
+    outline: none;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--composer-next-ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    cursor: text;
+    transition: min-height var(--composer-next-motion), max-height var(--composer-next-motion);
+  }
+  .composer-next[data-composer-state="expanded"] .composer-next-editor {
+    min-height: 48px;
+    max-height: 192px;
+    overflow-y: auto;
+  }
+  .composer-next-editor:focus, .composer-next-editor:focus-visible {
+    outline: none;
+  }
+  .composer-next-placeholder {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 6px;
+    z-index: 0;
+    pointer-events: none;
+    font-size: 16px;
+    line-height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    user-select: none;
+    color: oklch(.87 0 0);
+    transition: color var(--composer-next-motion), font-size var(--composer-next-motion);
+  }
+  .composer-next[data-composer-state="expanded"] .composer-next-placeholder {
+    color: rgb(145, 145, 145);
+  }
+
+  .composer-next-add {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    top: 8px;
+    left: 8px;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 9999px;
+    color: oklch(.708 0 0);
+    background: transparent;
+    cursor: pointer;
+    transition: top var(--composer-next-motion), left var(--composer-next-motion),
+      width var(--composer-next-motion), height var(--composer-next-motion),
+      color 160ms, background-color 160ms;
+  }
+  .composer-next-add svg { display: block; flex: none; }
+  .composer-next[data-composer-state="expanded"] .composer-next-add {
+    top: 68px;
+    left: 12px;
+    width: 36px;
+    height: 36px;
+    color: var(--composer-next-ink);
+    background: rgba(255, 255, 255, .05);
+  }
+  .composer-next-add:hover:not(:disabled) { background: rgba(255, 255, 255, .10); }
+  .composer-next[data-has-references="true"] .composer-next-add { top: calc(68px + var(--composer-next-ref-height)); }
+
+  .composer-next-controls {
+    position: absolute;
+    right: 52px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    z-index: 2;
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity 230ms ease-out, transform 300ms var(--composer-next-ease);
+  }
+  .composer-next[data-composer-state="expanded"] .composer-next-controls {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .composer-next-model {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 36px;
+    min-width: 0;
+    max-width: min(270px, 58vw);
+    padding: 0 12px;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    color: var(--composer-next-ink);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .composer-next-model > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .composer-next-model-detail { color: var(--composer-next-control-muted); }
+  .composer-next-model svg { display: block; flex: none; }
+  .composer-next-mic {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--composer-next-ink);
+    cursor: not-allowed;
+  }
+  .composer-next-original {
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    color: var(--composer-next-ink);
+    padding: 0 6px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .composer-next-send-wrap {
+    position: absolute;
+    z-index: 2;
+    right: 8px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: right var(--composer-next-motion), bottom var(--composer-next-motion);
+  }
+  .composer-next[data-composer-state="expanded"] .composer-next-send-wrap {
+    right: 12px;
+    bottom: 15px;
+  }
+  .composer-next-send {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    transform: scale(1);
+    transform-origin: center;
+    cursor: pointer;
+    outline: none;
+    transition: transform var(--composer-next-motion);
+  }
+  .composer-next-send:disabled { cursor: not-allowed; }
+  .composer-next-send-circle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 9999px;
+    background: oklch(.97 0 0);
+    color: oklch(.145 0 0);
+    transition: width var(--composer-next-motion), height var(--composer-next-motion),
+      transform var(--composer-next-motion), background-color var(--composer-next-motion),
+      color var(--composer-next-motion), opacity var(--composer-next-motion);
+  }
+  .composer-next-send:disabled .composer-next-send-circle { opacity: .5; }
+  .composer-next[data-composer-state="expanded"] .composer-next-send-circle {
+    width: 30px;
+    height: 30px;
+    background: oklch(.371 0 0);
+    color: oklch(.97 0 0);
+  }
+  .composer-next[data-composer-state="expanded"] .composer-next-send:disabled .composer-next-send-circle {
+    opacity: 1;
+    color: oklch(.556 0 0);
+  }
+  .composer-next-arrow, .composer-next-spark {
+    position: absolute;
+    transition: opacity 240ms, transform var(--composer-next-motion);
+  }
+  .composer-next-arrow { opacity: 1; transform: scale(1) rotate(0); }
+  .composer-next-spark { opacity: 0; transform: scale(.5) rotate(-45deg); }
+  .composer-next[data-composer-state="expanded"] .composer-next-arrow {
+    opacity: 0;
+    transform: scale(.6) rotate(30deg);
+  }
+  .composer-next[data-composer-state="expanded"] .composer-next-spark {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+  .composer-next-steer {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    color: var(--composer-next-ink);
+    background: rgba(255, 255, 255, .09);
+    border-radius: 9999px;
+  }
+
+  .composer-next-refs {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 68px;
+    overflow-x: auto;
+    z-index: 2;
+  }
+  .composer-next-ref, .composer-next-ref-add {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    flex: 0 0 60px;
+    border-radius: 8px;
+    overflow: visible;
+  }
+  .composer-next-ref > img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .composer-next-ref-index {
+    position: absolute;
+    bottom: 3px;
+    left: 4px;
+    font-size: 10px;
+    color: white;
+    text-shadow: 0 1px 2px black;
+  }
+  .composer-next-ref-remove {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: #fff;
+    background: #292929;
+  }
+  .composer-next-ref-add {
+    display: grid;
+    place-items: center;
+    border: 1px dashed rgba(255, 255, 255, .35);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .composer-next :is(button, [contenteditable]):focus-visible {
+    outline: 2px solid #90b6ff;
+    outline-offset: 2px;
+  }
+  .composer-next [contenteditable]:focus-visible { outline: none; }
+
+  .chat:has(.composer-next[data-composer-state="initial"]) { --composer-h: 52px; }
+  .chat:has(.composer-next[data-composer-state="expanded"]) { --composer-h: 116px; }
+  .chat:has(.composer-next[data-has-references="true"]) { --composer-h: 196px; }
+
+  @media (max-width: 700px) {
+    .composer.composer-next, .discover-hero .composer.discover-composer.composer-next {
+      max-width: min(768px, calc(100% - 0px));
+    }
+    .composer-next-model { padding-inline: 5px; max-width: 46vw; }
+    .composer-next-original { max-width: 95px; overflow: hidden; text-overflow: ellipsis; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .composer-next, .composer-next *,
+    .composer-next::before, .composer-next::after { transition-duration: 0ms !important; }
+  }
+  :root[data-motion="reduce"] .composer-next,
+  :root[data-motion="reduce"] .composer-next * { transition-duration: 0ms !important; }
+}
