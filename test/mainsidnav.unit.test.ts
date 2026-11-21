@@ -92,7 +92,7 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).not.toContain("opacity 220ms ease-in-out");
   });
 
-  it("renders an unboxed stable-height scroll viewport on mobile, not a bottom sheet", () => {
+  it("renders a transparent full-height mobile scroll viewport without an upper seam", () => {
     expect(menu).toContain("export function MainSidNavMenu");
     expect(menu).toContain('<${mainsidnav} selected=${selected} actions=${menuActions} />');
     expect(menu).toContain('id="dotg-mainsidnav-menu"');
@@ -110,16 +110,16 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(main).not.toContain("MainSidNavSheet");
     expect(main).not.toContain('class="mobile-side-scrim"');
     expect(css).toContain('.mainsidnav-screen[data-open="true"]');
-    expect(css).toContain("inset: auto 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
-    expect(css).toContain("height: min(70dvh, 560px);");
-    expect(css).toContain("max-height: min(70dvh, 560px);");
+    expect(css).toContain("inset: 0 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
+    expect(css).toContain("height: auto;");
+    expect(css).toContain("max-height: none;");
     expect(css).toContain("flex: 1 1 auto;");
     expect(css).toContain("height: 100%;");
     expect(css).toContain(".mainsidnav-inner {");
     expect(css).toContain("margin: auto;");
     expect(css).not.toContain(".mainsidnav-screen .mainsidnav-inner {");
     expect(css).not.toContain("height: max-content;");
-    expect(css).not.toContain("inset: 0 0 calc(var(--mobile-bottom-nav-h)");
+    expect(css).not.toContain("inset: auto 0 calc(var(--mobile-bottom-nav-h)");
     expect(css).toContain(".mainsidnav-screen .mainsidnav {");
     expect(css).toContain("background: transparent;");
     expect(css).toContain("background-image: none;");
@@ -164,7 +164,7 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).not.toContain('[data-scroll-bottom="true"]');
     expect(menu).not.toContain("mainsidnav-screen-blur");
     expect(menu).not.toContain("mainsidnav-screen-tint");
-    expect(css).toContain('max-height: min(70dvh, 560px);');
+    expect(css).not.toContain('max-height: min(70dvh, 560px);');
     expect(css).not.toContain('translateY(105%)');
   });
 
@@ -179,6 +179,23 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).toContain('background: rgb(0 0 0 / 10%);');
     expect(css).toContain('backdrop-filter: blur(4px);');
     expect(css).toContain('background: var(--mainsidnav-pill-bg);');
+  });
+
+  it("allows mobile nav items to scroll up to the screen top without a clipping seam", () => {
+    expect(css).toContain("inset: 0 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
+    expect(css).toContain("height: auto;");
+    expect(css).toContain("max-height: none;");
+    expect(css).not.toContain("inset: auto 0 calc(var(--mobile-bottom-nav-h)");
+    expect(css).not.toContain("height: min(70dvh, 560px);");
+    expect(css).not.toContain("max-height: min(70dvh, 560px);");
+    expect(css).toContain("background: transparent;");
+    expect(css).toContain("overflow-y: auto;");
+    expect(css).toContain("overscroll-behavior: contain;");
+    expect(css).toContain("margin: auto;");
+    expect(css).toContain("background: rgb(0 0 0 / 10%);");
+    expect(css).toContain("backdrop-filter: blur(4px);");
+    expect(menu).toContain('event.target.closest?.(".mainsidnav-item, .mainsidnav-expand")');
+    expect(menu).toContain("onClose?.();");
   });
 
   it("dims and blurs the entire viewport behind the open mobile menu", () => {
