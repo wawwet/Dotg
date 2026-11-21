@@ -1,5 +1,6 @@
+import { recentWorkMessages, readWorkBinding, workBinding } from "../work-continuation.js";
 import type { ReasoningEffort } from "../config.js";
-import { assertWork, captureWork } from "../session-execution.js";
+import { assertWork, captureWork, ResumeFailed } from "../session-execution.js";
 import crypto from "node:crypto";
 import { resolveComputerUse } from "../tools/computer-use/index.js";
 import type { Store } from "../store/db.js";
@@ -219,6 +220,7 @@ export class AgentManager {
    * dropped：第一句等了 8 秒没等到（或这段对话又被清空），之后写好的不再补进
    */
   private seedJobs = new Map<string, { done: Promise<void>; settled: boolean; dropped: boolean }>();
+  private reviewRunning = new Set<string>();
   private reviewTimers = new Map<string, NodeJS.Timeout>();
   /** 会话 → 用户在生成确认里换了模型、代理要按新模型文档重写请求：重写后的那一次免确认 */
   private mediaGrants = new Map<string, { kind: string; model: string; at: number }>();
@@ -342,6 +344,7 @@ export class AgentManager {
         apiInfo: this.o.apiInfo,
         effort: this.o.effort,
         apiFallbacks: this.apiFallbacks,
+        validateWork: execution => this.assertSavedWorkCompatible(execution.conversationId),
         onWake: (conv) => this.onWake?.(botId, conv),
         collab: () => !!this.collabOn?.(),
         onTaskEvent: (root, n) => this.tasks?.onEvent(botId, root, n),
@@ -596,6 +599,19 @@ export class AgentManager {
 
   get cuPermissions(): CuPermissions | undefined { return this.o.cuPermissions; }
 
+  assertSavedWorkCompatible(conversationId: string, sourceConversationId?: string): void {
+    const binding = readWorkBinding(this.o.store, conversationId);
+    const source = binding?.sourceConversationId ?? sourceConversationId;
+    if (!source) return;
+    if (this.gates.has(source) || this.seedJobs.has(source) || this.reviewTimers.has(source) || this.reviewRunning.has(source)) {
+      throw new ResumeFailed("The original conversation still has a background callback in flight. Try again after it settles.");
+    }
+    if (binding) {
+      try { workBinding(this.o.store, conversationId); }
+      catch (error) { throw new ResumeFailed((error as Error).message); }
+    }
+  }
+
   /** /stop、信息面板的"中止"：返回有没有正在处理的回合 */
   stopTurn(conversationId: string): boolean {
     const t = this.turnsInProgress.get(conversationId);
@@ -710,6 +726,7 @@ export class AgentManager {
    * 返回分隔线的时刻（归档记录的 ended_at）；已经是新对话（还没有代理会话）时返回 undefined。
    */
   newSegment(botId: string, conversationId: string, model: string): number | undefined {
+    if (workBinding(this.o.store, conversationId)) throw new Error("Start new work from the main chat, not an archived session");
     const sessionId = this.o.store.getAgentSession(conversationId);
     if (!sessionId) return undefined;
     this.o.session?.ensure(botId, conversationId);
@@ -789,14 +806,14 @@ export class AgentManager {
   }
 
   private transcript(conversationId: string, n = 40): Line[] {
-    return this.o.store
-      .messagesAfter(conversationId, 0, n)
+    return recentWorkMessages(this.o.store, conversationId, n)
       .filter((m) => m.role === "user" || m.role === "assistant")
       .map((m) => ({ role: m.role as "user" | "assistant", text: m.content }));
   }
 
   /** 回合结束：上下文管家判定 + 安排记忆整理。不抛错。 */
   private afterTurn(botId: string, conv: string, sessionId: string, model: string, usage: TurnUsage, d: { promise: Promise<boolean>; resolve: (v: boolean) => void }): void {
+    if (this.o.store.getAgentSession(conv) !== sessionId) { d.resolve(false); return; }
     const st = this.settings(botId);
     if (st.memory.enabled && st.memory.review && this.o.complete) this.scheduleReview(botId, conv, model, this.askedToRemember(conv) ? EXPLICIT_REVIEW_DELAY_MS : undefined);
     const lines = linesFor(usage.window, usage.maxTokens);
@@ -844,6 +861,7 @@ export class AgentManager {
   }
 
   private async switchSegment(botId: string, conv: string, sessionId: string, model: string, reason: string): Promise<void> {
+    if (this.o.store.getAgentSession(conv) !== sessionId) return;
     const lines = this.transcript(conv);
     let handoff = "";
     if (this.o.complete) {
@@ -855,9 +873,15 @@ export class AgentManager {
     }
     if (!handoff) handoff = recentTranscript(lines.slice(-6), 4000);
     handoff = handoff.slice(0, 4000);
-    this.o.store.archiveSegment(conv, sessionId, reason, handoff);
-    if (this.o.store.getAgentSession(conv) === sessionId) this.o.store.clearAgentSession(conv);
-    this.o.store.setKV(`seed:${conv}`, handoff);
+    if (this.o.store.getAgentSession(conv) !== sessionId) return;
+    const binding = workBinding(this.o.store, conv);
+    if (binding && this.o.store.getAgentSession(conv) !== sessionId) throw new Error("Saved-work runtime changed during compaction");
+    this.o.store.transaction(() => {
+      const segmentId = this.o.store.archiveSegment(conv, sessionId, reason, handoff);
+      if (binding) this.o.store.setKV("saved-work-rotation:" + conv, JSON.stringify({ workId: binding.workId, fromRuntime: sessionId, segmentId }));
+      if (this.o.store.getAgentSession(conv) === sessionId) this.o.store.clearAgentSession(conv);
+      this.o.store.setKV(`seed:${conv}`, handoff);
+    });
     this.judgedAt.delete(sessionId);
     this.note(conv, "switch", reason);
     // 旧段上还没回报的压缩（/new 不等闸门）不用再等
@@ -896,6 +920,12 @@ export class AgentManager {
 
   /** 回合后记忆整理：读上次整理之后的新消息，让小模型给出增删，写入（来源 review）。 */
   async review(botId: string, conv: string, model: string): Promise<{ added: number; removed: number }> {
+    this.reviewRunning.add(conv);
+    try { return await this.reviewInner(botId, conv, model); }
+    finally { this.reviewRunning.delete(conv); }
+  }
+
+  private async reviewInner(botId: string, conv: string, model: string): Promise<{ added: number; removed: number }> {
     const res = { added: 0, removed: 0 };
     if (!this.o.complete) return res;
     const { store } = this.o;
@@ -1624,6 +1654,7 @@ export class AgentManager {
   }
 
   resetConversation(conversationId: string): void {
+    if (workBinding(this.o.store, conversationId)) throw new Error("Reset is not supported inside saved work");
     // 会话换掉了：它上面还没回报的压缩不用再等
     this.endCompaction((c) => c.conv === conversationId);
     this.o.store.clearAgentSession(conversationId);
@@ -1890,3 +1921,4 @@ function aboutForgetText(r: BotForgetResult, web: boolean): { text?: string; err
   if (r.kind === "many") return { error: `Several lines match; use a distinctive part of one: ${r.candidates.map((c) => `"${c}"`).join(", ")}` };
   return { error: "No About me line matches. Call recall with scope me to see the lines." };
 }
+
