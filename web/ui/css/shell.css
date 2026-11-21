@@ -936,15 +936,15 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   }
 }
 
-/* Midjourney footer from the supplied DOM/CSS: one fixed 56px spacer and
-   58px tab row. The only frosted element is the original full-size masked
-   backdrop behind the tabs. No extra page overlay or blur band. */
+/* Midjourney footer: the original 58px control row and 16-stop mask.
+   Extend the SAME masked glass upwards behind the composer so it covers the
+   entire lower gap; don't insert a second blur band or move the nav icons. */
 @layer app {
   .mobile-bottom-nav { display: none; }
 
   @media (max-width: 700px) {
-    /* The footer overlays the page, exactly as the original fixed navbar.
-       Keep the application content on its original one-row grid. */
+    /* Keep the application's grid unchanged. The extended gradient is a
+       fixed visual overlay, not a layout row, and remains below the composer. */
     .app:not(.panel-expanded) { grid-template-rows: minmax(0, 1fr); }
 
     .mobile-bottom-nav {
@@ -955,7 +955,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
       flex-direction: column;
       align-items: stretch;
       width: 100%;
-      height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
       padding-bottom: env(safe-area-inset-bottom, 0px);
       border-radius: var(--r-card-lg) var(--r-card-lg) 0 0;
       background-image: var(--mobile-bottom-nav-gradient);
@@ -984,8 +984,8 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     }
 
     .mobile-bottom-nav-spacer {
-      flex: 0 0 var(--mobile-bottom-nav-spacer);
-      height: var(--mobile-bottom-nav-spacer);
+      flex: 0 0 calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));
+      height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));
       pointer-events: none;
     }
 
