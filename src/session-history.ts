@@ -5,7 +5,6 @@ export interface SavedSession {
   readonly id: string;
   readonly botId: string;
   readonly conversationId: string;
-  readonly boundary: string;
   readonly title: string;
   readonly channel: string;
   readonly current: boolean;
@@ -80,7 +79,7 @@ export class SessionHistory {
     const lower = row.cutoff === null ? null : Number(row.cutoff);
     const upper = current ? null : row.upper_cutoff === null ? null : Number(row.upper_cutoff);
     return Object.freeze({
-      id: sessionWorkId(conversationId, boundary), botId, conversationId, boundary,
+      id: sessionWorkId(conversationId, boundary), botId, conversationId,
       title: String(row.title), channel: String(row.channel), current,
       afterMessageId: lower, throughMessageId: upper,
       historyAvailable: lower !== null && (current || (upper !== null && upper >= lower)),
@@ -135,4 +134,4 @@ export class SessionHistory {
       snapshotMessageId: snapshot,
     };
   }
-}
+      }
