@@ -1,3 +1,22 @@
+/* DM Sans（变量字重 100–1000，OFL）：界面的默认字体，随仓库分发，不依赖网络字体服务。
+   只收 latin 与 latin-ext 两个字集；中日韩文字走 --font-system 里的系统字体回退。 */
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("../../assets/fonts/dm-sans-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("../../assets/fonts/dm-sans-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 /* L1 · 原始值（primitives）：与主题无关的色板与尺度。
    颜色：组件和页面不直接用这一层，一律通过 semantic.css 的语义 token 取色。
    尺度（间距、字号、圆角、控件高度、层级）：组件可以直接用。
@@ -214,3 +233,4 @@
 @media (min-resolution: 2dppx) {
   :root { --hairline: .5px; }
 }
+
