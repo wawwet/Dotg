@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { html, Icon, IconButton, DialogHost, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
 import { MainSidNavMenu } from "./components/mainsidnav/menu.js";
+import { SessionsScreen } from "./screens/sessions.js";
 import { ChatScreen } from "./screens/chat.js";
 import { ScheduledPage, ScheduledSync, NewRuleHost, newRule } from "./screens/scheduled.js";
 import { openScheduled } from "./lib/scheduled.js";
@@ -64,6 +65,7 @@ function parseHash() {
   if (kind === "new") return { view: "new", query };
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
+  if (kind === "sessions") return { view: "sessions" };
   if (kind === "library") return { view: "library" };
   if (kind === "board") return { view: "board", botId: a || "", conversationId: b || "" };
   if (kind === "studio" || kind === "discover") return { view: "studio" };
@@ -836,7 +838,7 @@ function App() {
           onNew=${newBot} onTemplates=${() => openTemplates()} onSelect=${openChat} onNeeds=${openNeeds} onDeleted=${onDeleted} onOpenSettings=${(tab) => openSettings(tab)} onBotSettings=${openBotSettings} onGuide=${startGuide}
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
-          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenBoard=${sidebarBoard} onOpenApps=${() => openApps()} />`)}
+          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenBoard=${sidebarBoard} onOpenApps=${() => openApps()} onOpenSessions=${() => go("/sessions")} />`)}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     ${!mobile && view === "board" && boardSiteMenuOpen && html`<button type="button"
       class="board-site-menu-scrim" aria-label="Close site menu"
@@ -855,6 +857,7 @@ function App() {
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
+      ${view === "sessions" && html`<${SessionsScreen} bots=${bots || []} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
       ${view === "board" && html`<${BoardScreen} key=${(route.botId || bot?.id || "empty") + ":" + (route.conversationId || "")} bots=${bots || []} initialBotId=${route.botId || bot?.id || ""} initialConversationId=${route.conversationId || ""}
         siteMenuOpen=${!mobile && boardSiteMenuOpen} onToggleSiteMenu=${toggleBoardSiteMenu} />`}
@@ -887,8 +890,9 @@ function App() {
     </main>
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
     ${mobile && html`<${MainSidNavMenu} open=${mobileMenuOpen} onClose=${closeMobileMenu}
-      selected=${view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
+      selected=${view === "sessions" ? "sessions" : view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
       actions=${{
+        sessions: () => go("/sessions"),
         files: sidebarFiles,
         generations: openDiscover,
         motion: sidebarBoard,
@@ -938,4 +942,5 @@ function App() {
 
 render(html`<${App} />`, document.getElementById("app"));
   
+
 
