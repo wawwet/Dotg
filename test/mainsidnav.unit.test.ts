@@ -6,7 +6,7 @@ const root = path.resolve(import.meta.dirname, "../web/ui");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const nav = read("components/mainsidnav/index.js");
 const motion = read("components/mainsidnav/motion.js");
-const sheet = read("components/mainsidnav/sheet.js");
+const menu = read("components/mainsidnav/menu.js");
 const main = read("main.js");
 const item = read("components/mainsidnav/item.js");
 const icons = read("components/mainsidnav/icons.js");
@@ -92,29 +92,37 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).not.toContain("opacity 220ms ease-in-out");
   });
 
-  it("renders the only mobile Menu as an upward-animated mainsidnav bottom sheet", () => {
-    expect(sheet).toContain("export function MainSidNavSheet");
-    expect(sheet).toContain('<${mainsidnav} selected=${selected} actions=${sheetActions} />');
-    expect(sheet).toContain('id="dotg-mainsidnav-sheet"');
-    expect(sheet).toContain('role="dialog"');
-    expect(sheet).toContain('aria-modal=${open ? "true" : undefined}');
-    expect(sheet).toContain('onClick=${() => onClose?.()}');
-    expect(sheet).toContain('event.key === "Escape"');
-    expect(sheet).toContain("onClose?.(); action();");
-    expect(main).toContain('<${MainSidNavSheet} open=${mobileMenuOpen}');
-    expect(main).toContain('aria-controls="dotg-mainsidnav-sheet"');
+  it("renders only an unboxed full-screen mobile mainsidnav, not a bottom sheet", () => {
+    expect(menu).toContain("export function MainSidNavMenu");
+    expect(menu).toContain('<${mainsidnav} selected=${selected} actions=${menuActions} />');
+    expect(menu).toContain('id="dotg-mainsidnav-menu"');
+    expect(menu).toContain('class="mainsidnav-screen"');
+    expect(menu).toContain('class="mainsidnav-screen-tint"');
+    expect(menu).toContain('class="mainsidnav-screen-blur"');
+    expect(menu).toContain('role="dialog"');
+    expect(menu).toContain('event.key === "Escape"');
+    expect(menu).toContain("onClose?.(); action();");
+    expect(main).toContain('<${MainSidNavMenu} open=${mobileMenuOpen}');
+    expect(main).toContain('aria-controls="dotg-mainsidnav-menu"');
     expect(main).toContain('const sideOff = mobile ? true : sideHidden;');
     expect(main).toContain('!mobile && (view === "settings"');
-    expect(main).not.toContain("mobileSideOpen");
+    expect(main).toContain('mobile && mobileMenuOpen ? " mobile-menu-open" : ""');
+    expect(main).not.toContain("MainSidNavSheet");
     expect(main).not.toContain('class="mobile-side-scrim"');
-    expect(css).toContain(".mainsidnav-sheet-layer[data-open=\"true\"]");
-    expect(css).toContain("transform: translateY(105%);");
-    expect(css).toContain("transform: translateY(0);");
-    expect(css).toContain("inset: auto 0 0;");
-    expect(css).toContain("padding-bottom: env(safe-area-inset-bottom, 0px);");
-    expect(css).toContain("z-index: 80;");
-    expect(css).toContain(".mainsidnav-sheet .mainsidnav {");
-    expect(css).toContain('  .mainsidnav {');
+    expect(css).toContain('.mainsidnav-screen[data-open="true"]');
+    expect(css).toContain("inset: 0 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
+    expect(css).toContain("background: color-mix(in srgb, var(--bg) 90%, transparent);");
+    expect(css).toContain("background: var(--mobile-bottom-nav-glass);");
+    expect(css).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
+    expect(css).toContain("mask: var(--mobile-bottom-nav-mask);");
+    expect(css).toContain("z-index: 18;");
+    expect(css).toContain(".app.mobile-menu-open .mobile-bottom-nav");
+    expect(css).toContain("z-index: 19;");
+    expect(css).not.toContain(".mainsidnav-sheet");
+    expect(css).not.toContain("translateY(105%)");
+    expect(css).not.toContain("border-radius: 20px 20px 0 0;");
+    expect(menu).not.toContain("mainsidnav-sheet-handle");
+    expect(menu).not.toContain("mainsidnav-sheet-close");
   });
 
   it("mounts once inside Dotg's current Sidebar with existing routes and history intact", () => {
