@@ -55,7 +55,7 @@
   --bubble-ai: rgba(0, 0, 0, .035);         /* 信息面板里的会话记录等次要气泡 */
   --qr-bg: var(--white);      /* 二维码在任何主题下都要白底 */
   --scrim: rgba(0, 0, 0, .2);
-  --scrim-soft: rgba(0, 0, 0, .1);
+  --scrim-soft: rgba(0, 0, 0, .16);
   --scroll-thumb: rgba(0, 0, 0, .16);
   --scroll-thumb-hover: rgba(0, 0, 0, .3);
 
@@ -463,3 +463,4 @@
   --nav-icon: 24px;     /* 导航图标 */
   --nav-h: 56px;         /* 移动端底部导航内容高度（不含安全区） */
 }
+
