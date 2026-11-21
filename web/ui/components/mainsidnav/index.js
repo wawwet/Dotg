@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { html } from "../ui.js";
 import { MainSidNavItem } from "./item.js";
+import { useMainSidNavSlide } from "./motion.js";
 
 // Order and wording are exactly the provided navigation snapshot.
 // New side chat is disabled in the source, and Connect stays the hint for
@@ -36,6 +37,7 @@ function MainSidNavGroup({ items, actions, selected }) {
 // Only the Show more/less display state is local; routes belong to the caller.
 export function mainsidnav({ actions, selected = "" }) {
   const [expanded, setExpanded] = useState(true);
+  const extraRef = useMainSidNavSlide(expanded);
   return html`<nav class="mainsidnav" data-component="mainsidnav" aria-label="Main navigation">
     <div class="mainsidnav-inner">
       <${MainSidNavGroup} items=${mainSidNavPrimary} actions=${actions} selected=${selected} />
@@ -43,7 +45,7 @@ export function mainsidnav({ actions, selected = "" }) {
         aria-controls="mainsidnav-extra" onClick=${() => setExpanded((x) => !x)}>
         ${expanded ? "Show less" : "Show more"}
       </button>
-      <div id="mainsidnav-extra" class="mainsidnav-extra"
+      <div id="mainsidnav-extra" class="mainsidnav-extra" ref=${extraRef}
         data-expanded=${expanded ? "true" : "false"} aria-hidden=${!expanded}
         inert=${!expanded || undefined}>
         <${MainSidNavGroup} items=${mainSidNavExtra} actions=${actions} selected=${selected} />
