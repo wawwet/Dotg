@@ -1,23 +1,23 @@
 /* L1 · 原始值（primitives）：与主题无关的色板与尺度。
    颜色：组件和页面不直接用这一层，一律通过 semantic.css 的语义 token 取色。
    尺度（间距、字号、圆角、控件高度、层级）：组件可以直接用。
-   Modelflare 品牌色：信号黄绿 #d7ff00 + 墨色 #161a00（modelflare.dev / docs.modelflare.dev），
-   浅色前景用定价页的橄榄绿 #5f711c（黄绿在白底上只有 1.15:1）。 */
+   Brand interaction palette mapped from the user-supplied Midjourney CSS (#f2330d splash).
+   Legacy variable identifiers remain so existing Dotg components keep working. */
 :root {
-  /* —— 品牌：黄绿（填充）与橄榄（前景） —— */
-  --lime-100: #edf7b8;
-  --lime-200: #e9ff66;
-  --lime-300: #e6ff4d;
-  --lime-400: #daff14;
-  --lime-500: #d7ff00;
-  --lime-600: #c7ef00;
-  --mint-400: #3dffb5;   /* 薄荷绿：只用在模型选择器彩蛋的流动渐变里 */
-  --olive-50: #f1f4e9;
-  --olive-500: #789600;
-  --olive-600: #5f711c;
-  --olive-700: #465612;
-  --olive-900: #31361a;
-  --olive-950: #161a00;
+  /* —— Midjourney splash palette; keep legacy token names for component compatibility —— */
+  --lime-100: #feebe7;
+  --lime-200: #fcd6cf;
+  --lime-300: #fbc2b6;
+  --lime-400: #f55c3d;
+  --lime-500: #f2330d;
+  --lime-600: #c2290a;
+  --mint-400: #f7856e;   /* 薄荷绿：只用在模型选择器彩蛋的流动渐变里 */
+  --olive-50: #feebe7;
+  --olive-500: #f2330d;
+  --olive-600: #c2290a;
+  --olive-700: #911f08;
+  --olive-900: #611405;
+  --olive-950: #300a03;
 
   /* —— 状态色：50/900 是浅/深底，300/600(700) 是深/浅底上的前景 —— */
   --green-50: #e4f6ec;
