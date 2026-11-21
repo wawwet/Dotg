@@ -180,6 +180,7 @@ function MobileBottomNav({ view, menuOpen, onMenu, onExplore, onAccount }) {
   const explore = view === "studio";
   const account = view === "settings";
   return html`<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <div class="mobile-bottom-nav-spacer" aria-hidden="true"></div>
     <div class="mobile-bottom-nav-items">
       <button type="button" draggable="false" class=${`mobile-bottom-nav-item${menuOpen ? " active" : ""}`}
         aria-label="Menu" aria-controls="dotg-sidebar" aria-expanded=${menuOpen} onClick=${onMenu}>
