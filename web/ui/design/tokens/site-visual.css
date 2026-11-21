@@ -34,6 +34,8 @@
   --r-composer: 12px;
   --r-mark: 4px;
   --mobile-bottom-nav-h: 58px;
+  /* Exact gap between Composer outer border and the top edge of nav controls. */
+  --mobile-composer-nav-gap: 24px;
   --mobile-bottom-nav-label: 10px;
   /* Exact Midjourney navigation background and 16-stop mask.
      Source: uploaded clientSideEntry-4tscqsg2.css + supplied footer DOM. */
