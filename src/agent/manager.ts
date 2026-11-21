@@ -1,5 +1,5 @@
 import type { ReasoningEffort } from "../config.js";
-import { captureWork } from "../session-execution.js";
+import { assertWork, captureWork } from "../session-execution.js";
 import crypto from "node:crypto";
 import { resolveComputerUse } from "../tools/computer-use/index.js";
 import type { Store } from "../store/db.js";
@@ -554,14 +554,16 @@ export class AgentManager {
     return !!t && !!t.lastProgress && !t.abort.signal.aborted && !!this.hosts.get(t.botId)?.canSteer(conversationId);
   }
 
-  /** 把新消息并入进行中的回合（模型在下一步看到它）；并不进去返回 false */
-  async steer(botId: string, conversationId: string, msg: { text: string; images?: TurnImage[] }): Promise<boolean> {
-    const t = this.turnsInProgress.get(conversationId);
-    if (!t || t.botId !== botId || !this.canSteer(conversationId)) return false;
-    const ok = await this.hosts.get(botId)!.steer(conversationId, { id: `amb-steer:${crypto.randomUUID()}`, ...msg });
-    if (ok && this.turnsInProgress.get(conversationId) === t) {
-      t.activity.apply("steer", { text: msg.text }, Date.now());
-      t.lastProgress = Date.now();
+    /** 把新消息并入进行中的回合（模型在下一步看到它）；并不进去返回 false */
+    async steer(botId: string, conversationId: string, msg: { text: string; images?: TurnImage[]; workId?: string }): Promise<boolean> {
+          const execution = captureWork(this.o.store, botId, conversationId, msg.workId);
+          const t = this.turnsInProgress.get(conversationId);
+          if (!t || t.botId !== botId || !this.canSteer(conversationId)) return false;
+          const ok = await this.hosts.get(botId)!.steer(conversationId, { id: `amb-steer:${crypto.randomUUID()}`, ...msg, workId: execution.workId });
+          assertWork(this.o.store, execution);
+          if (ok && this.turnsInProgress.get(conversationId) === t) {
+                  t.activity.apply("steer", { text: msg.text }, Date.now());
+                  t.lastProgress = Date.now();
     }
     return ok;
   }
