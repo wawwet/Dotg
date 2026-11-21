@@ -325,8 +325,8 @@ a.file-card:active, .file-card:has(> .file-open:active) { background: var(--well
   overflow: hidden; scrollbar-gutter: stable;
 }
 .composer {
-  --composer-bg: color-mix(in srgb, var(--fg) 4.5%, var(--surface-solid));   /* 实色：盖在滚动的内容上，不能透出底下的字 */
-  --composer-shadow: 0 0 transparent;
+  --composer-bg: var(--glass-float);  /* Midjourney: light-input #fcfcfc / dark-input #1e1f25 */
+  --composer-shadow: var(--drop-float);  /* Midjourney: 0 7px 21px, theme-aware */
   --composer-tint: transparent;
   pointer-events: auto; position: relative;
   width: var(--col, auto); margin: 0 auto;
@@ -359,7 +359,7 @@ a.file-card:active, .file-card:has(> .file-open:active) { background: var(--well
 .composer :is(.plus, .model-chip):hover { background: var(--pill); color: var(--fg); }
 .composer :is(.plus, .model-chip)[aria-expanded="true"] { background: var(--pill-hover); color: var(--fg); }
 .composer :is(.plus, .model-chip):active { background: var(--pill-press); }
-.composer .plus { width: var(--ctl-lg); height: var(--ctl-lg); border-radius: 50%; }
+.composer .plus { width: var(--ctl-lg); height: var(--ctl-lg); border-radius: var(--r-ctl); }
 .composer .plus .ic { transition: transform var(--t-fast); }
 .composer .plus[aria-expanded="true"] .ic { transform: rotate(45deg); }
 .composer .model-chip { max-width: 240px; padding: 0 calc(var(--ctl-px-md) - var(--ctl-trail)) 0 var(--ctl-px-md); border-radius: var(--r-ctl); gap: var(--space-1); font-size: var(--fs-sm); }
