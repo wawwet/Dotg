@@ -38,6 +38,8 @@
   /* Exact Midjourney navigation background and 16-stop mask.
      Source: uploaded clientSideEntry-4tscqsg2.css + supplied footer DOM. */
   --mobile-bottom-nav-spacer: 56px;
+  /* Extra coverage behind the mobile composer; the 58px controls do not move. */
+  --mobile-bottom-nav-fade-overlap: var(--space-16);
   --mobile-bottom-nav-z: 7;
   --mobile-bottom-nav-transition: height .3s ease-out;
   --mobile-bottom-nav-blur: blur(12px);
