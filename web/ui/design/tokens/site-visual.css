@@ -1,122 +1,235 @@
-/* Dotg app visual parity with site/src/styles/tokens.css.
-   This is the site's MATERIAL / COLOR language applied through the existing
-   design tokens. The application keeps its original typography, layout,
-   components, routing, motion timing, and backend.
-   Site's .btn/.card/.menu selectors are deliberately NOT imported. */
+/* Dotg visual tokens mapped to the user-supplied Midjourney
+   clientSideEntry-4tscqsg2.css and fonts.css (2026-11-21).
+   Retain Dotg's components, layout, behavior and token names; do not
+   import Midjourney's Tailwind reset or application JS. */
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("https://www.midjourney.com/public/fonts/dm-sans.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("https://www.midjourney.com/public/fonts/jetbrains-mono.woff2") format("woff2");
+}
 :root, [data-theme] {
-  --site-glass-ring: inset 0 1px 0 var(--site-glass-hi), inset 0 0 0 1px var(--site-glass-edge);
-  --shadow-pane: var(--site-glass-ring);
-  /* Site's two blur levels, scoped to existing app material controls. */
-  --glass-filter: blur(20px) saturate(170%);
-  --glass-filter-lg: blur(36px) saturate(180%);
+  --font-system: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --code-system: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* Midjourney's compact rounded rectangles replace the older pill-heavy geometry. */
+  --r-pane: 16px;
+  --r-card-lg: 16px;
+  --r-card: 12px;
+  --r-row: 12px;
+  --r-item: 8px;
+  --r-item-sm: 6px;
+  --r-ctl: 8px;
+  --r-field: 8px;
+  --r-tile: 8px;
+  --r-tile-sm: 6px;
+  --r-bubble: 12px;
+  --r-composer: 12px;
+  --r-mark: 4px;
+  --r-well: var(--r-card);
+  /* Site compatibility properties still consumed by Dotg components. */
+  --site-grain: none;
+  --site-glass-ring: inset 0 0 0 var(--hairline) var(--site-glass-edge);
+  --glass-filter: blur(12px);
+  --glass-filter-lg: blur(16px);
+  --glass-filter-sm: blur(8px);
+  --shadow-pane: none;
 }
-
-/* Website light theme: neutral white/gray glass with dark-ink actions. */
+:root.win {
+  --font-system: "DM Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --code-system: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
 :root, [data-theme="light"] {
-  --bg: #f4f5f7;
-  --surface: #ffffff;
-  --surface-solid: #ffffff;
-  --glass-panel: #ffffff;
-  --side-solid: #f4f5f7;
-  --side-solid-on: #e6e7e9;
-  --fg: #161a00;
-  --fg-2: #52525b;
-  --muted: #52525b;
-  --ctl-fg: #52525b;
-  --line: rgba(17, 24, 39, .09);
-  --line-strong: rgba(17, 24, 39, .16);
-  --site-glass-bg: rgba(255, 255, 255, .62);
-  --site-picker-search: #f1f2f5;
-  --site-picker-hover: rgba(17, 24, 39, .04);
-  --site-picker-shadow: rgba(17, 24, 39, .1);
-  --site-glass-strong: rgba(255, 255, 255, .82);
-  --site-glass-edge: rgba(17, 24, 39, .07);
-  --site-glass-hi: rgba(255, 255, 255, .95);
-  --site-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.035'/%3E%3C/svg%3E");
-  --glass-edge: var(--site-glass-edge);
-  --glass-chrome: rgba(255, 255, 255, .72);
-  --glass-float: var(--site-glass-strong);
-  --glass-menu: var(--site-glass-strong);
-  --glass-pop: var(--site-glass-strong);
-  --glass-sheet: var(--site-glass-strong);
-  --glass-menu-sheen: var(--site-glass-hi);
-  --glass-menu-edge: var(--site-glass-edge);
-  --glass-settings: var(--site-glass-strong);
-  --glass-settings-edge: var(--site-glass-edge);
-  --primary: #161a00;
-  --primary-hover: color-mix(in oklch, #161a00 86%, white);
-  --primary-press: color-mix(in oklch, #161a00 76%, white);
-  --on-primary: #ffffff;
-  --accent: #5f711c;
-  --accent-soft: #eff7d7;
-  --send-bg: #161a00;
-  --send-fg: #d7ff00;
-  --drop-float: 0 1px 2px rgba(17, 24, 39, .04);
-  --drop-pop: 0 16px 40px -16px rgba(17, 24, 39, .12);
-  --drop-modal: 0 18px 48px -12px rgba(17, 24, 39, .14);
+  color-scheme: light;
+  --bg: #fcfcfd;
+  --surface: #fcfcfd;
+  --surface-solid: #fcfcfd;
+  --glass-side: transparent;
+  --glass-panel: #fcfcfd;
+  --glass-chrome: rgba(252, 252, 253, .90);
+  --glass-float: #fcfcfc;
+  --glass-pop: rgba(252, 252, 252, .97);
+  --glass-menu: rgba(252, 252, 252, .94);
+  --glass-menu-sheen: rgba(255, 255, 255, .8);
+  --glass-menu-edge: #e3e4e8;
+  --glass-settings: rgba(252, 252, 253, .94);
+  --glass-settings-sheen: rgba(255, 255, 255, .7);
+  --glass-settings-edge: #e3e4e8;
+  --glass-sheet: #fcfcfc;
+  --glass-edge: #e3e4e8;
+  --settings-canvas: var(--bg);
+  --card: #fcfcfc;
+  --well: #f1f2f4;
+  --well-hover: #e3e4e8;
+  --well-press: #c7c9d1;
+  --pill: #f1f2f4;
+  --pill-hover: #e3e4e8;
+  --pill-press: #c7c9d1;
+  --seg-track: #e3e4e8;
+  --seg-thumb-bg: #fcfcfc;
+  --side-hover: #f1f2f4;
+  --side-press: #e3e4e8;
+  --side-active: #e3e4e8;
+  --side-solid: #fcfcfd;
+  --side-solid-on: #e3e4e8;
+  --bubble-user: #f1f2f4;
+  --bubble-ai: #f1f2f4;
+  --fill-field: #f1f2f4;
+  --fill-field-hover: #e3e4e8;
+  --scroll-thumb: #c7c9d1;
+  --scroll-thumb-hover: #abafba;
+  --line: #e3e4e8;
+  --line-2: #f1f2f4;
+  --line-strong: #c7c9d1;
+  --split-line: #c7c9d1;
+  --ctl-edge: #abafba;
+  --ctl-edge-hover: #73798c;
+  --fg: #2e3038;
+  --fg-2: #454954;
+  --muted: #73798c;
+  --faint: #abafba;
+  --ctl-fg: #5c6170;
+  --placeholder: #8f94a3;
+  --primary: #2e3038;
+  --primary-hover: #454954;
+  --primary-press: #17181c;
+  --on-primary: #fcfcfd;
+  --send-bg: #2e3038;
+  --send-fg: #fcfcfd;
+  --accent: #f2330d;
+  --accent-soft: #feebe7;
+  --brand: #f2330d;
+  --on-brand: #ffffff;
+  --brand-line: #faad9e;
+  --signal: #f2330d;
+  --mark: #fbc2b6;
+  --on-mark: #2e3038;
+  --sel: #f1f2f4;
+  --sel-press: #e3e4e8;
+  --switch-off: #c7c9d1;
+  --switch-off-hover: #abafba;
+  --switch-knob: #fcfcfd;
+  --switch-knob-on: #fcfcfd;
+  --drop-float: 0 7px 21px 0 rgba(51, 51, 51, .05);
+  --drop-pop: 0 8px 24px rgba(51, 51, 51, .09);
+  --drop-modal: 0 16px 40px rgba(51, 51, 51, .13);
+  --seg-edge: 0 1px 2px rgba(0, 0, 0, .08);
+  --site-glass-bg: #fcfcfc;
+  --site-glass-strong: #fcfcfc;
+  --site-glass-edge: #e3e4e8;
+  --site-glass-hi: rgba(255, 255, 255, .9);
+  --site-picker-search: #f1f2f4;
+  --site-picker-hover: #e3e4e8;
+  --site-picker-shadow: rgba(51, 51, 51, .09);
 }
-
-/* Website dark theme: deep near-black surfaces, grain and lime accents. */
 [data-theme="dark"] {
-  --bg: #060706;
-  --surface: #0b0b10;
-  --surface-solid: #0b0b10;
-  --glass-panel: #0b0b10;
-  --side-solid: #060706;
-  --side-solid-on: #181a17;
-  --fg: #fafaf7;
-  --fg-2: #a1a1aa;
-  --muted: #a1a1aa;
-  --ctl-fg: #a1a1aa;
-  --line: rgba(255, 255, 255, .10);
-  --line-strong: rgba(255, 255, 255, .18);
-  --site-glass-bg: rgba(18, 19, 18, .58);
-  --site-picker-search: #101110;
-  --site-picker-hover: rgba(255, 255, 255, .05);
-  --site-picker-shadow: rgba(0, 0, 0, .5);
-  --site-glass-strong: rgba(22, 23, 22, .8);
-  --site-glass-edge: rgba(255, 255, 255, .09);
-  --site-glass-hi: rgba(255, 255, 255, .07);
-  --site-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E");
-  --glass-edge: var(--site-glass-edge);
-  --glass-chrome: rgba(6, 7, 6, .78);
-  --glass-float: var(--site-glass-strong);
-  --glass-menu: var(--site-glass-strong);
-  --glass-pop: var(--site-glass-strong);
-  --glass-sheet: var(--site-glass-strong);
-  --glass-menu-sheen: var(--site-glass-hi);
-  --glass-menu-edge: var(--site-glass-edge);
-  --glass-settings: var(--site-glass-strong);
-  --glass-settings-edge: var(--site-glass-edge);
-  --primary: #d7ff00;
-  --primary-hover: #e6ff4d;
-  --primary-press: #c7ef00;
-  --on-primary: #161a00;
-  --accent: #d7ff00;
-  --accent-soft: rgba(215, 255, 0, .14);
-  --send-bg: #d7ff00;
-  --send-fg: #161a00;
-  --drop-float: 0 1px 3px rgba(0, 0, 0, .3);
-  --drop-pop: 0 18px 48px -12px rgba(0, 0, 0, .5);
-  --drop-modal: 0 18px 48px -12px rgba(0, 0, 0, .6);
+  color-scheme: dark;
+  --bg: #0d0e12;
+  --surface: #16181d;
+  --surface-solid: #16181d;
+  --glass-side: transparent;
+  --glass-panel: #16181d;
+  --glass-chrome: rgba(13, 14, 18, .90);
+  --glass-float: #1e1f25;
+  --glass-pop: rgba(31, 34, 40, .97);
+  --glass-menu: rgba(31, 34, 40, .96);
+  --glass-menu-sheen: rgba(241, 241, 244, .06);
+  --glass-menu-edge: #434651;
+  --glass-settings: rgba(22, 24, 29, .94);
+  --glass-settings-sheen: rgba(241, 241, 244, .04);
+  --glass-settings-edge: #434651;
+  --glass-sheet: #1e1f25;
+  --glass-edge: #434651;
+  --settings-canvas: var(--bg);
+  --card: #1e1f25;
+  --well: #1f2228;
+  --well-hover: #292c32;
+  --well-press: #434651;
+  --pill: #292c32;
+  --pill-hover: #434651;
+  --pill-press: #5c6170;
+  --seg-track: #1f2228;
+  --seg-thumb-bg: #434651;
+  --side-hover: #1f2228;
+  --side-press: #292c32;
+  --side-active: #292c32;
+  --side-solid: #0d0e12;
+  --side-solid-on: #292c32;
+  --bubble-user: #292c32;
+  --bubble-ai: #1f2228;
+  --fill-field: #1f2228;
+  --fill-field-hover: #292c32;
+  --scroll-thumb: #434651;
+  --scroll-thumb-hover: #5c6170;
+  --line: #434651;
+  --line-2: #292c32;
+  --line-strong: #5c6170;
+  --split-line: #5c6170;
+  --ctl-edge: #747a8b;
+  --ctl-edge-hover: #aaaebb;
+  --fg: #ebecef;
+  --fg-2: #c6c9d2;
+  --muted: #8f94a3;
+  --faint: #5c6170;
+  --ctl-fg: #aaaebb;
+  --placeholder: #747a8b;
+  --primary: #ebecef;
+  --primary-hover: #f1f1f4;
+  --primary-press: #c6c9d2;
+  --on-primary: #16181d;
+  --send-bg: #ebecef;
+  --send-fg: #16181d;
+  --accent: #f2330d;
+  --accent-soft: #611405;
+  --brand: #f2330d;
+  --on-brand: #ffffff;
+  --brand-line: #911f08;
+  --signal: #f55c3d;
+  --mark: #611405;
+  --on-mark: #f1f1f4;
+  --sel: #292c32;
+  --sel-press: #434651;
+  --switch-off: #434651;
+  --switch-off-hover: #5c6170;
+  --switch-knob: #ebecef;
+  --switch-knob-on: #16181d;
+  --drop-float: 0 7px 21px 0 rgba(0, 0, 0, .25);
+  --drop-pop: 0 8px 24px rgba(0, 0, 0, .38);
+  --drop-modal: 0 16px 40px rgba(0, 0, 0, .5);
+  --seg-edge: 0 1px 2px rgba(0, 0, 0, .25);
+  --site-glass-bg: #1e1f25;
+  --site-glass-strong: #1e1f25;
+  --site-glass-edge: #434651;
+  --site-glass-hi: rgba(241, 241, 244, .05);
+  --site-picker-search: #1f2228;
+  --site-picker-hover: #292c32;
+  --site-picker-shadow: rgba(0, 0, 0, .38);
 }
-
-/* Respect the app's existing reduced-transparency setting.
-   No transparent dialogs or grain when glass is disabled. */
-:root[data-glass="off"] { --site-grain: none; }
-:root[data-glass="off"][data-theme="light"],
-:root[data-glass="off"] [data-theme="light"] {
-  --glass-chrome: #ffffff;
-  --glass-float: #ffffff;
-  --glass-menu: #ffffff;
-  --glass-pop: #ffffff;
-  --glass-sheet: #ffffff;
+/* Keep reduced-transparency preference functional. */
+:root[data-glass="off"] {
+  --site-grain: none;
+  --glass-filter: none;
+  --glass-filter-lg: none;
+  --glass-filter-sm: none;
 }
-:root[data-glass="off"][data-theme="dark"],
-:root[data-glass="off"] [data-theme="dark"] {
-  --glass-chrome: #0b0b10;
-  --glass-float: #0b0b10;
-  --glass-menu: #0b0b10;
-  --glass-pop: #0b0b10;
-  --glass-sheet: #0b0b10;
+:root[data-glass="off"][data-theme="light"], :root[data-glass="off"] [data-theme="light"] {
+  --glass-chrome: #fcfcfd;
+  --glass-float: #fcfcfc;
+  --glass-menu: #fcfcfc;
+  --glass-pop: #fcfcfc;
+  --glass-sheet: #fcfcfc;
+}
+:root[data-glass="off"][data-theme="dark"], :root[data-glass="off"] [data-theme="dark"] {
+  --glass-chrome: #0d0e12;
+  --glass-float: #1e1f25;
+  --glass-menu: #1e1f25;
+  --glass-pop: #1f2228;
+  --glass-sheet: #1e1f25;
 }
