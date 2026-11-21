@@ -32,6 +32,8 @@ describe("saved session history foundation", () => {
       expect(rows[1].current).toBe(true);
       expect(JSON.stringify(rows)).not.toContain("handoff");
       expect(JSON.stringify(rows)).not.toContain("runtimeSessionId");
+      expect(JSON.stringify(rows)).not.toContain("runtime-two");
+      expect(rows[1]).not.toHaveProperty("boundary");
     } finally { store.close(); }
   });
 
