@@ -141,6 +141,27 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(menu).not.toContain("mainsidnav-sheet-close");
   });
 
+  it("fades scrolling pills at the visible boundary instead of clipping them", () => {
+    expect(menu).toContain('const menuRoot = useRef(null);');
+    expect(menu).toContain('scroll.scrollTop = 0;');
+    expect(menu).toContain('region.dataset.scrollTop = scroll.scrollTop > 2 ? "true" : "false"');
+    expect(menu).toContain('scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 2');
+    expect(menu).toContain('scroll?.addEventListener("scroll", updateEdges, { passive: true })');
+    expect(menu).toContain('new ResizeObserver(updateEdges)');
+    expect(menu).toContain('scroll?.removeEventListener("scroll", updateEdges)');
+    expect(css).toContain('.mainsidnav-screen[data-scroll-top="true"] .mainsidnav {');
+    expect(css).toContain('.mainsidnav-screen[data-scroll-bottom="true"] .mainsidnav {');
+    expect(css).toContain('.mainsidnav-screen[data-scroll-top="true"][data-scroll-bottom="true"] .mainsidnav {');
+    expect(css).toContain('rgba(0, 0, 0, .55) 21px,');
+    expect(css).toContain('#000 42px,');
+    expect(css).toContain('transparent 100%);');
+    expect(css).toContain('-webkit-mask-image: linear-gradient(to bottom,');
+    expect(css).toContain('mask-image: linear-gradient(to bottom,');
+    expect(css).toContain('inset: -144px 0 auto;');
+    expect(css).toContain('max-height: min(70dvh, 560px);');
+    expect(css).not.toContain('translateY(105%)');
+  });
+
   it("mounts once inside Dotg's current Sidebar with existing routes and history intact", () => {
     expect(sidebar).toContain('import { mainsidnav } from "../components/mainsidnav/index.js";');
     expect(sidebar.match(/<\$\{mainsidnav\}/g)).toHaveLength(1);
