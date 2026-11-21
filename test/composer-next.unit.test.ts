@@ -74,6 +74,9 @@ describe("source-based Composer replacement", () => {
     expect(editor).toContain("get: () => composerText(el)");
     expect(composer).toContain("if (taRef) taRef.current = el;");
     expect(composer).toContain("setText(next);");
+    expect(composer).toContain("onBeforeInput=${onBeforeEdit}");
+    expect(composer).toContain('"insertParagraph", "insertLineBreak"');
+    expect(composer).toContain("insertNewline();");
     expect(ui).toContain("if (!el || el.isContentEditable) return;");
   });
 
