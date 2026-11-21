@@ -20,7 +20,7 @@ export const PREF_DEFAULTS = Object.freeze({
   sideW: 0, //          侧栏宽度（px），拖分隔条调的；0 = 默认（tokens 的 --side-w，窄窗口时更窄）
   panelW: 0, //         右侧面板宽度（px），同上
   workW: 0, //          右侧面板放着工作台（专业 Bot 的专属界面）时的宽度（px），同上；0 = 默认（tokens 的 --work-w）
-  sideHidden: false, // 侧栏收起（顶部最左边的按钮）
+  sideHidden: true, // 侧栏收起成细导航栏，完整侧栏收进浮层抽屉（顶部最左边的按钮开合）
   updateDismissed: "", // 侧栏叉掉的新版本提示是哪个版本；更新的版本照样提示
 });
 /** "恢复默认外观"重置的键（对话习惯不动） */
