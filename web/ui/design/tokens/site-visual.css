@@ -38,6 +38,8 @@
   /* Exact Midjourney navigation background and 16-stop mask.
      Source: uploaded clientSideEntry-4tscqsg2.css + supplied footer DOM. */
   --mobile-bottom-nav-spacer: 56px;
+  --mobile-bottom-nav-z: 7;
+  --mobile-bottom-nav-transition: height .3s ease-out;
   --mobile-bottom-nav-blur: blur(12px);
   --mobile-bottom-nav-mask: linear-gradient(to top,
     rgb(0, 0, 0) 0%,
