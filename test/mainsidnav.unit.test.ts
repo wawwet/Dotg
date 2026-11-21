@@ -25,7 +25,7 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(nav).toContain('id: "new-side-chat", label: "New side chat", disabled: true');
     expect(nav).toContain('id: "pinterest", label: "Pinterest", hint: "Connect"');
     expect(nav).toContain('id: "are-na", label: "Are.na", hint: "Connect"');
-    expect(nav).toContain("useState(true)");
+    expect(nav).toContain("useState(false)");
     expect(nav).toContain('"Show less" : "Show more"');
     const position = [...primary, ...extended].map((label) => nav.indexOf('label: "' + label + '"'));
     for (let i = 1; i < position.length; i++) expect(position[i]).toBeGreaterThan(position[i - 1]);
@@ -92,7 +92,7 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).not.toContain("opacity 220ms ease-in-out");
   });
 
-  it("renders an unboxed content-height mobile mainsidnav, not a bottom sheet", () => {
+  it("renders an unboxed stable-height scroll viewport on mobile, not a bottom sheet", () => {
     expect(menu).toContain("export function MainSidNavMenu");
     expect(menu).toContain('<${mainsidnav} selected=${selected} actions=${menuActions} />');
     expect(menu).toContain('id="dotg-mainsidnav-menu"');
@@ -111,13 +111,14 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(main).not.toContain('class="mobile-side-scrim"');
     expect(css).toContain('.mainsidnav-screen[data-open="true"]');
     expect(css).toContain("inset: auto 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
-    expect(css).toContain("height: max-content;");
+    expect(css).toContain("height: min(70dvh, 560px);");
     expect(css).toContain("max-height: min(70dvh, 560px);");
-    expect(css).toContain("flex: 0 1 auto;");
-    expect(css).toContain("height: auto;");
-    expect(css).toContain(".mainsidnav-screen .mainsidnav-inner {");
-    expect(css).toContain("margin: 0 auto;");
-    expect(css).not.toContain("height: 100%;");
+    expect(css).toContain("flex: 1 1 auto;");
+    expect(css).toContain("height: 100%;");
+    expect(css).toContain(".mainsidnav-inner {");
+    expect(css).toContain("margin: auto;");
+    expect(css).not.toContain(".mainsidnav-screen .mainsidnav-inner {");
+    expect(css).not.toContain("height: max-content;");
     expect(css).not.toContain("inset: 0 0 calc(var(--mobile-bottom-nav-h)");
     expect(css).toContain("background: color-mix(in srgb, var(--bg) 90%, transparent);");
     expect(css).toContain("background: var(--mobile-bottom-nav-glass);");
@@ -161,6 +162,25 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).not.toContain('.mainsidnav-screen-blur {\n      z-index: 2;');
     expect(css).toContain('max-height: min(70dvh, 560px);');
     expect(css).not.toContain('translateY(105%)');
+  });
+
+  it("fills the desktop sidebar with Krea's scroll viewport and auto-centred group", () => {
+    expect(css).toContain("container: mainsidnav / inline-size;");
+    expect(css).toContain("height: 100%;");
+    expect(css).toContain("min-height: 0;");
+    expect(css).toContain("flex: 1 1 auto;");
+    expect(css).toContain("overflow-y: auto;");
+    expect(css).toContain("margin: auto;");
+    expect(css).toContain("@media (min-width: 701px)");
+    expect(css).toContain(".side-reference .side-reference-content {");
+    expect(css).toContain(".side-reference .side-reference-content > .mainsidnav {");
+    expect(css).toContain("max-height: none;");
+    expect(css).toContain(".side-reference .side-reference-content > .side-reference-history {");
+    expect(css).toContain("max-height: min(30%, 280px);");
+    expect(sidebar).toContain('data-slot="sidebar-content"');
+    expect(sidebar).toContain("<${mainsidnav}");
+    expect(sidebar.match(/<\$\{mainsidnav\}/g)).toHaveLength(1);
+    expect(main).toContain('!mobile && (view === "settings"');
   });
 
   it("mounts once inside Dotg's current Sidebar with existing routes and history intact", () => {
