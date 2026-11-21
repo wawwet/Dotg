@@ -211,9 +211,9 @@
   }
 }
 
-/* Mobile menu remains unboxed and sits above the 58px Bottom Nav.
-   Its capped viewport is stable while the Krea group moves through its
-   auto margins during Show more/less. Blur remains behind the items. */
+/* Mobile menu has no panel background or artificial upper boundary.
+   Its transparent scrolling viewport reaches the top of the screen;
+   the full-screen overlay provides all dimming beneath the Krea items. */
 @layer app {
   .mainsidnav-screen,
   .mainsidnav-overlay { display: none; }
@@ -252,9 +252,12 @@
     .mainsidnav-screen {
       display: flex;
       position: fixed;
-      inset: auto 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-      height: min(70dvh, 560px);
-      max-height: min(70dvh, 560px);
+      /* Top edge is the viewport top — never 70dvh / 560px above the nav.
+         Items scroll through all available screen height, without a visible
+         horizontal cut. This surface remains fully transparent. */
+      inset: 0 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      height: auto;
+      max-height: none;
       z-index: 18;
       flex-direction: column;
       min-width: 0;
@@ -301,6 +304,7 @@
       min-height: 0;
       height: 100%;
       overflow-y: auto;
+      overscroll-behavior: contain;
       padding: 16px;
     }
     .mainsidnav-screen .mainsidnav::-webkit-scrollbar { display: none; }
