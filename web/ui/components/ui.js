@@ -627,7 +627,7 @@ export function Spinner() {
 
 /** 文本框随内容增高（最多 max 行） */
 export function autoGrow(el, maxPx) {
-  if (!el) return;
+  if (!el || el.isContentEditable) return; // Composer v2 sizes its editable region via state/CSS.
   el.style.height = "auto";
   el.style.height = Math.min(el.scrollHeight, maxPx || 9999) + "px";
 }
