@@ -266,6 +266,59 @@
       margin: 0 auto;
     }
     .mainsidnav-screen .mainsidnav::-webkit-scrollbar { display: none; }
+
+    /* The reference screenshot shows an entire pill cut in half at the upper
+       scroll boundary. Feather the *scrolling items*, not just the blur behind
+       them. On a fresh open the first Files row remains completely visible.
+       After scrolling the departing row fades instead of ending in a hard line. */
+    .mainsidnav-screen[data-scroll-top="true"] .mainsidnav {
+      -webkit-mask-image: linear-gradient(to bottom,
+        transparent 0,
+        rgba(0, 0, 0, .12) 8px,
+        rgba(0, 0, 0, .55) 21px,
+        #000 42px,
+        #000 100%);
+      mask-image: linear-gradient(to bottom,
+        transparent 0,
+        rgba(0, 0, 0, .12) 8px,
+        rgba(0, 0, 0, .55) 21px,
+        #000 42px,
+        #000 100%);
+    }
+    .mainsidnav-screen[data-scroll-bottom="true"] .mainsidnav {
+      -webkit-mask-image: linear-gradient(to bottom,
+        #000 0,
+        #000 calc(100% - 42px),
+        rgba(0, 0, 0, .55) calc(100% - 21px),
+        rgba(0, 0, 0, .12) calc(100% - 8px),
+        transparent 100%);
+      mask-image: linear-gradient(to bottom,
+        #000 0,
+        #000 calc(100% - 42px),
+        rgba(0, 0, 0, .55) calc(100% - 21px),
+        rgba(0, 0, 0, .12) calc(100% - 8px),
+        transparent 100%);
+    }
+    .mainsidnav-screen[data-scroll-top="true"][data-scroll-bottom="true"] .mainsidnav {
+      -webkit-mask-image: linear-gradient(to bottom,
+        transparent 0,
+        rgba(0, 0, 0, .12) 8px,
+        rgba(0, 0, 0, .55) 21px,
+        #000 42px,
+        #000 calc(100% - 42px),
+        rgba(0, 0, 0, .55) calc(100% - 21px),
+        rgba(0, 0, 0, .12) calc(100% - 8px),
+        transparent 100%);
+      mask-image: linear-gradient(to bottom,
+        transparent 0,
+        rgba(0, 0, 0, .12) 8px,
+        rgba(0, 0, 0, .55) 21px,
+        #000 42px,
+        #000 calc(100% - 42px),
+        rgba(0, 0, 0, .55) calc(100% - 21px),
+        rgba(0, 0, 0, .12) calc(100% - 8px),
+        transparent 100%);
+    }
     /* Keep Midjourney's original three-button rail fully usable and above menu. */
     .app.mobile-menu-open .mobile-bottom-nav {
       z-index: 19;
