@@ -193,6 +193,7 @@
       min-width: 0;
       min-height: 0;
       overflow: visible;
+      isolation: isolate;
       border: 0;
       border-radius: 0;
       box-shadow: none;
@@ -207,46 +208,27 @@
       pointer-events: auto;
       transition-delay: 0s;
     }
-    /* Feather the SAME blur 144px above the first item: the page's welcome
-       text must fade behind the menu instead of appearing through its top.
-       The effect extends visually without adding layout height or a sheet. */
-    .mainsidnav-screen::before {
-      content: "";
-      position: absolute;
-      inset: -144px 0 auto;
-      height: 160px;
-      pointer-events: none;
-      background: linear-gradient(
-        to bottom,
-        transparent 0%,
-        color-mix(in srgb, var(--bg) 85%, transparent) 40%,
-        color-mix(in srgb, var(--bg) 90%, transparent) 100%
-      );
-      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
-      backdrop-filter: var(--mobile-bottom-nav-blur);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 100%);
-    }
     .mainsidnav-screen-tint,
     .mainsidnav-screen-blur {
       position: absolute;
       inset: 0;
       pointer-events: none;
     }
-    .mainsidnav-screen-tint {
-      background: color-mix(in srgb, var(--bg) 90%, transparent);
-    }
+    /* The blur is a BACKGROUND layer, never a mask over the buttons.
+       Keep the menu's Krea icons and labels completely opaque. */
     .mainsidnav-screen-blur {
+      z-index: 0;
       background: var(--mobile-bottom-nav-glass);
       -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
       backdrop-filter: var(--mobile-bottom-nav-blur);
-      /* The original bottom-bar mask fades OUT at its top; that exposed the
-         page text under the first menu row. Blur the menu area fully. */
-      -webkit-mask: none;
-      mask: none;
+    }
+    .mainsidnav-screen-tint {
+      z-index: 1;
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
     }
     .mainsidnav-screen-content {
       position: relative;
+      z-index: 2;
       display: flex;
       flex-direction: column;
       flex: 0 1 auto;
@@ -267,58 +249,6 @@
     }
     .mainsidnav-screen .mainsidnav::-webkit-scrollbar { display: none; }
 
-    /* The reference screenshot shows an entire pill cut in half at the upper
-       scroll boundary. Feather the *scrolling items*, not just the blur behind
-       them. On a fresh open the first Files row remains completely visible.
-       After scrolling the departing row fades instead of ending in a hard line. */
-    .mainsidnav-screen[data-scroll-top="true"] .mainsidnav {
-      -webkit-mask-image: linear-gradient(to bottom,
-        transparent 0,
-        rgba(0, 0, 0, .12) 8px,
-        rgba(0, 0, 0, .55) 21px,
-        #000 42px,
-        #000 100%);
-      mask-image: linear-gradient(to bottom,
-        transparent 0,
-        rgba(0, 0, 0, .12) 8px,
-        rgba(0, 0, 0, .55) 21px,
-        #000 42px,
-        #000 100%);
-    }
-    .mainsidnav-screen[data-scroll-bottom="true"] .mainsidnav {
-      -webkit-mask-image: linear-gradient(to bottom,
-        #000 0,
-        #000 calc(100% - 42px),
-        rgba(0, 0, 0, .55) calc(100% - 21px),
-        rgba(0, 0, 0, .12) calc(100% - 8px),
-        transparent 100%);
-      mask-image: linear-gradient(to bottom,
-        #000 0,
-        #000 calc(100% - 42px),
-        rgba(0, 0, 0, .55) calc(100% - 21px),
-        rgba(0, 0, 0, .12) calc(100% - 8px),
-        transparent 100%);
-    }
-    .mainsidnav-screen[data-scroll-top="true"][data-scroll-bottom="true"] .mainsidnav {
-      -webkit-mask-image: linear-gradient(to bottom,
-        transparent 0,
-        rgba(0, 0, 0, .12) 8px,
-        rgba(0, 0, 0, .55) 21px,
-        #000 42px,
-        #000 calc(100% - 42px),
-        rgba(0, 0, 0, .55) calc(100% - 21px),
-        rgba(0, 0, 0, .12) calc(100% - 8px),
-        transparent 100%);
-      mask-image: linear-gradient(to bottom,
-        transparent 0,
-        rgba(0, 0, 0, .12) 8px,
-        rgba(0, 0, 0, .55) 21px,
-        #000 42px,
-        #000 calc(100% - 42px),
-        rgba(0, 0, 0, .55) calc(100% - 21px),
-        rgba(0, 0, 0, .12) calc(100% - 8px),
-        transparent 100%);
-    }
     /* Keep Midjourney's original three-button rail fully usable and above menu. */
     .app.mobile-menu-open .mobile-bottom-nav {
       z-index: 19;
