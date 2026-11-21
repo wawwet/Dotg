@@ -174,6 +174,40 @@ function Palette({ commands, onClose }) {
 }
 
 
+/** The three items and SVG paths come from the supplied Midjourney mobile bar.
+ *  Navigation uses Dotg's existing Sidebar and hash routes, not a second router. */
+function MobileBottomNav({ view, menuOpen, onMenu, onExplore, onAccount }) {
+  const explore = view === "studio";
+  const account = view === "settings";
+  return html`<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <div class="mobile-bottom-nav-items">
+      <button type="button" draggable="false" class=${`mobile-bottom-nav-item${menuOpen ? " active" : ""}`}
+        aria-label="Menu" aria-controls="dotg-sidebar" aria-expanded=${menuOpen} onClick=${onMenu}>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" height="24">
+          <path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path>
+        </svg>
+        <span>Menu</span>
+      </button>
+      <a draggable="false" class=${`mobile-bottom-nav-item${explore ? " active" : ""}`}
+        href="#/studio" aria-current=${explore ? "page" : undefined}
+        onClick=${(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onExplore(); }}>
+        <svg xmlns="http://www.w3.org/2000/svg" height="24" width="24" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-width="1" aria-hidden="true">
+          <g id="Compass"><path d="M16.1011 7.89894C16.3154 8.11321 16.3903 8.43045 16.2944 8.71791L14.5267 14.0212C14.447 14.2598 14.0212 14.5267L8.7179 16.2945C8.43043 16.3903 8.11319 16.3154 7.89893 16.1011C7.68466 15.8868 7.60975 15.5696 7.70558 15.2821L9.47334 9.97883C9.553 9.74028 9.74027 9.55302 9.97882 9.47336L15.2821 7.70559C15.5696 7.60977 15.8868 7.68468 16.1011 7.89894ZM10.8648 10.8648L9.72953 14.2705L13.1352 13.1353L14.2705 9.72955L10.8648 10.8648Z" fill="currentColor"></path><path d="M19.834 12C19.834 7.6734 16.3266 4.16602 12 4.16602C7.6734 4.16602 4.16602 7.6734 4.16602 12C4.16602 16.3266 7.6734 19.834 12 19.834V21.5C6.75329 21.5 2.5 17.2467 2.5 12C2.5 6.75329 6.75329 2.5 12 2.5C17.2467 2.5 21.5 6.75329 21.5 12C21.5 17.2467 17.2467 21.5 12 21.5V19.834C16.3266 19.834 19.834 16.3266 19.834 12Z" fill="currentColor"></path></g>
+        </svg>
+        <span>Explore</span>
+      </a>
+      <a draggable="false" class=${`mobile-bottom-nav-item${account ? " active" : ""}`}
+        href="#/settings/general" aria-current=${account ? "page" : undefined}
+        onClick=${(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onAccount(); }}>
+        <svg xmlns="http://www.w3.org/2000/svg" height="24" width="24" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-width="1" aria-hidden="true">
+          <g id="UserCircleIcon"><path stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" fill="none" stroke="currentColor"></path></g>
+        </svg>
+        <span>Account</span>
+      </a>
+    </div>
+  </nav>`;
+}
+
 function App() {
   // 订阅界面语言：切换语言时整棵树跟着重渲染（子组件里的 t() 都在渲染时取）
   const lang = useLang();
@@ -784,7 +818,7 @@ function App() {
   // 宽度跟着当前标签（工作台、有标签的预览用宽尺寸），换宽度不做动画；关闭过渡保持原宽度。
   const wide = !!shownPanel?.wide;
   const routedBot = view === "bot-settings" && bots ? bots.find((b) => b.id === route.botId) : null;
-  const sideOff = mobile ? !mobileSideOpen : sideHidden;
+  const sideOff = mobile ? !(view === "board" ? boardSiteMenuOpen : mobileSideOpen) : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
   return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${view === "board" ? " board-fullscreen" : ""}${view === "board" && boardSiteMenuOpen ? " board-site-menu-open" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
@@ -848,7 +882,11 @@ function App() {
       <${MessageSearchScreen} open=${searchOpen} query=${searchQuery} onQuery=${setSearchQuery} bots=${bots || []} groups=${groups} onClose=${closeSearch} onSelect=${openSearchHit} onBot=${openChat} onGroup=${openGroup} focusToken=${searchFocus} />
       <${Toasts} />
     </main>
-    ${sideOff && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
+    ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
+    <${MobileBottomNav} view=${view} menuOpen=${view === "board" ? boardSiteMenuOpen : mobileSideOpen}
+      onMenu=${view === "board" ? toggleBoardSiteMenu : toggleSide}
+      onExplore=${() => { setBoardSiteMenuOpen(false); setMobileSideOpen(false); openDiscover(); }}
+      onAccount=${() => { setBoardSiteMenuOpen(false); setMobileSideOpen(false); openSettings("general"); }} />
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}
     ${shownPanel && html`<div class=${`panel-scrim${panelFx.leaving ? " leaving" : ""}`} onClick=${() => setPanelOpen(false)}></div>`}
