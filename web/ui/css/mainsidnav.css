@@ -1,9 +1,9 @@
 /* mainsidnav — independent Krea-reference navigation primitives.
    Uses Dotg theme tokens in place of the source's unresolved pill variables;
    all observed dimensions, container-query breakpoint, row order and icons
-   are kept. The existing Sidebar remains the only navigation host. */
+   are kept. Desktop uses the Sidebar; mobile uses the same nav in a sheet. */
 @layer app {
-  .side-reference .mainsidnav {
+  .mainsidnav {
     --mainsidnav-pill-bg: var(--pill);
     --mainsidnav-pill-shadow: var(--seg-edge);
     --mainsidnav-interactive-bg: var(--pill-hover);
@@ -165,5 +165,117 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .mainsidnav-item { transition: none; }
+  }
+}
+
+/* Mobile: one real Bottom Sheet, independent of the retired side drawer.
+   The Krea item component and icons are shared with the desktop nav. */
+@layer app {
+  .mainsidnav-sheet-layer {
+    display: none;
+  }
+  @media (max-width: 700px) {
+    .mainsidnav-sheet-layer {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      pointer-events: none;
+      visibility: hidden;
+      transition: visibility 0s linear 320ms;
+    }
+    .mainsidnav-sheet-layer[data-open="true"] {
+      pointer-events: auto;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    .mainsidnav-sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: var(--scrim-soft);
+      opacity: 0;
+      cursor: default;
+      transition: opacity 300ms ease-out;
+    }
+    .mainsidnav-sheet-layer[data-open="true"] .mainsidnav-sheet-backdrop {
+      opacity: 1;
+    }
+    .mainsidnav-sheet {
+      position: absolute;
+      inset: auto 0 0;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-height: min(86dvh, 780px);
+      min-height: 0;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      overflow: hidden;
+      background: var(--glass-float);
+      color: var(--fg);
+      border: 1px solid var(--glass-edge);
+      border-bottom: 0;
+      border-radius: 20px 20px 0 0;
+      box-shadow: var(--drop-pop);
+      transform: translateY(105%);
+      transition: transform 320ms cubic-bezier(.22, 1, .36, 1);
+      will-change: transform;
+    }
+    .mainsidnav-sheet-layer[data-open="true"] .mainsidnav-sheet {
+      transform: translateY(0);
+    }
+    .mainsidnav-sheet-head {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 0 0 44px;
+      min-height: 44px;
+      padding: 0 16px;
+    }
+    .mainsidnav-sheet-handle {
+      width: 36px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--muted);
+      opacity: .45;
+    }
+    .mainsidnav-sheet-close {
+      position: absolute;
+      right: 12px;
+      top: 6px;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .mainsidnav-sheet-close:hover { background: var(--pill-hover); color: var(--fg); }
+    .mainsidnav-sheet-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .mainsidnav-sheet .mainsidnav {
+      max-height: none;
+      min-height: 0;
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 8px 16px 20px;
+    }
+    .mainsidnav-sheet .mainsidnav-inner {
+      margin: 0 auto;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mainsidnav-sheet-layer,
+    .mainsidnav-sheet-backdrop,
+    .mainsidnav-sheet { transition-duration: 0ms; }
   }
 }
