@@ -3,7 +3,7 @@
 import { render } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, DialogHost, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
-import { Sidebar, SideRail } from "./screens/sidebar.js";
+import { Sidebar, SideRail, BottomNav } from "./screens/sidebar.js";
 import { ChatScreen } from "./screens/chat.js";
 import { ScheduledPage, ScheduledSync, NewRuleHost, newRule } from "./screens/scheduled.js";
 import { openScheduled } from "./lib/scheduled.js";
@@ -444,7 +444,7 @@ function App() {
   }, [settings?.desktop, notifyEnabled]);
   const toggleSide = () => {
     if (mobile) setMobileSideOpen((open) => !open);
-    else setPrefs({ sideHidden: !prefs.get().sideHidden });
+    else setPrefs({ sideHidden: !(prefs.get().sideHidden ?? true) });
   };
   const toggleBoardSiteMenu = () => setBoardSiteMenuOpen(open => !open);
   const appRef = useRef(null);
@@ -784,7 +784,7 @@ function App() {
   // 宽度跟着当前标签（工作台、有标签的预览用宽尺寸），换宽度不做动画；关闭过渡保持原宽度。
   const wide = !!shownPanel?.wide;
   const routedBot = view === "bot-settings" && bots ? bots.find((b) => b.id === route.botId) : null;
-  const sideOff = mobile ? !mobileSideOpen : sideHidden;
+  const sideOff = mobile ? !mobileSideOpen : view === "board" ? !boardSiteMenuOpen : (sideHidden ?? true);
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
   return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${view === "board" ? " board-fullscreen" : ""}${view === "board" && boardSiteMenuOpen ? " board-site-menu-open" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
@@ -799,8 +799,7 @@ function App() {
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
           onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenBoard=${sidebarBoard} onOpenApps=${() => openApps()} />`}
-    ${mobile && mobileSideOpen && html`<button type="button" class="mobile-side-scrim" aria-label=${t("sidebar.collapse")} onClick=${() => setMobileSideOpen(false)}></button>`}
-    ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
+    ${!sideOff && view !== "board" && html`<button type="button" class="mobile-side-scrim" aria-label=${t("sidebar.collapse")} onClick=${mobile ? () => setMobileSideOpen(false) : toggleSide}></button>`}
     ${view === "board" && boardSiteMenuOpen && html`<button type="button"
       class="board-site-menu-scrim" aria-label="Close site menu"
       onClick=${() => setBoardSiteMenuOpen(false)}></button>`}
@@ -848,7 +847,10 @@ function App() {
       <${MessageSearchScreen} open=${searchOpen} query=${searchQuery} onQuery=${setSearchQuery} bots=${bots || []} groups=${groups} onClose=${closeSearch} onSelect=${openSearchHit} onBot=${openChat} onGroup=${openGroup} focusToken=${searchFocus} />
       <${Toasts} />
     </main>
-    ${sideOff && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
+    <${SideRail} bots=${bots} view=${sideView} onToggleSide=${view === "board" ? toggleBoardSiteMenu : toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})}
+      onSelect=${openChat} onDiscover=${openDiscover} onOpenFiles=${sidebarFiles} onOpenBoard=${sidebarBoard} onOpenApps=${() => openApps()} onNewSession=${sidebarNewSession}
+      account=${managed ? account : null} onOpenSettings=${(tab) => openSettings(tab)} update=${update} onUpdateChanged=${reloadUpdate} />
+    ${mobile && view !== "board" && html`<${BottomNav} view=${sideView} onOpenMenu=${() => setMobileSideOpen(true)} onDiscover=${openDiscover} onNewSession=${sidebarNewSession} onOpenBoard=${sidebarBoard} onOpenFiles=${sidebarFiles} />`}
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}
     ${shownPanel && html`<div class=${`panel-scrim${panelFx.leaving ? " leaving" : ""}`} onClick=${() => setPanelOpen(false)}></div>`}
@@ -883,4 +885,5 @@ render(html`<${App} />`, document.getElementById("app"));
   
 // Browser-only annotation layer, independent of Frame type and route UI.
 installPageBrush({ paintStrokes, surfaceStroke });
+
 
