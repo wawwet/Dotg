@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { AgentManager } from "../src/agent/manager.js";
 import { AgentHost } from "../src/agent/host.js";
 import { BotRuntime } from "../src/core/runtime.js";
 import { Store } from "../src/meta/Store.js";
@@ -171,11 +172,111 @@ describe("real execution entry wiring", () => {
         return ["test"];
       }), streamChat: vi.fn(async () => "answer") };
       const runtime = new BotRuntime({ store, models: models as any, defaultModel: () => "", contextMessages: 20, contextChars: 10000 });
-      await expect(runtime.handle({ id: "waiting", botId: "owner", workId, channel: "web", conversation: { kind: "dm", id: "console" },
+      await expect(runtime.handle({ id: "waiting", botId: "owner", channel: "web", conversation: { kind: "dm", id: "console" },
         sender: { id: "user" }, parts: [{ type: "text", text: "continue old work" }], replyHandle: {}, receivedAt: Date.now() },
         { apply: async () => {} })).rejects.toThrow(StaleWorkExecution);
       expect(store.listMessages(conv.id)).toEqual([]);
       expect(models.streamChat).not.toHaveBeenCalled();
+    } finally { store.close(); }
+  });
+});
+
+
+describe("reviewed asynchronous guard boundaries", () => {
+  it("host rejects a same-work runtime replacement in the sessionFor microtask gap", async () => {
+    const { store, conv } = fixture();
+    try {
+      store.setAgentSession(conv.id, "owner", "old-runtime");
+      const sent = vi.fn();
+      const host = Object.create(AgentHost.prototype) as any;
+      Object.assign(host, { o: { store, botId: "owner" }, routeFor: async () => ({}), ensure: async () => ({}),
+        sessionFor: async () => { queueMicrotask(() => store.setAgentSession(conv.id, "owner", "new-runtime")); return { id: "old-runtime", run: sent }; },
+        useRoute: vi.fn(async () => true) });
+      await expect(host.runClaimed({ conversationId: conv.id, model: "test", text: "input" })).rejects.toThrow(StaleWorkExecution);
+      expect(sent).not.toHaveBeenCalled();
+      expect(host.useRoute).not.toHaveBeenCalled();
+    } finally { store.close(); }
+  });
+
+  it("runtime captures ordinary ingress without workId across a delayed restart notice", async () => {
+    const { store, conv } = fixture();
+    try {
+      store.setKV("notice:" + conv.id, "Restart notice");
+      const models = { listModels: vi.fn(async () => ["test"]), streamChat: vi.fn(async () => "answer") };
+      const runtime = new BotRuntime({ store, models: models as any, defaultModel: () => "test", contextMessages: 20, contextChars: 10000 });
+      await expect(runtime.handle({ id: "ordinary-notice", botId: "owner", channel: "web", conversation: { kind: "dm", id: "console" },
+        sender: { id: "user" }, parts: [{ type: "text", text: "ordinary input" }], replyHandle: {}, receivedAt: Date.now() },
+        { apply: async op => { if (op.type === "text") { await Promise.resolve(); store.archiveSegment(conv.id, "old", "manual", ""); } } })).rejects.toThrow(StaleWorkExecution);
+      expect(store.listMessages(conv.id)).toEqual([]);
+      expect(models.streamChat).not.toHaveBeenCalled();
+    } finally { store.close(); }
+  });
+
+  it("actual runtime steer refuses stale identity before calling the agent", async () => {
+    const { store, conv } = fixture();
+    try {
+      const workId = captureWork(store, "owner", conv.id).workId;
+      store.archiveSegment(conv.id, "old", "manual", "");
+      const runtime = new BotRuntime({ store } as any) as any;
+      const agent = { canSteer: () => true, steer: vi.fn(async () => true) };
+      await expect(runtime.steer(agent, "owner", conv.id, "stale input", [], { apply: async () => {} }, { workId })).rejects.toThrow(StaleWorkExecution);
+      expect(agent.steer).not.toHaveBeenCalled(); expect(store.listMessages(conv.id)).toEqual([]);
+    } finally { store.close(); }
+  });
+
+  it("actual runtime steer does not persist input after its awaited work changes", async () => {
+    const { store, conv } = fixture();
+    try {
+      const workId = captureWork(store, "owner", conv.id).workId;
+      const runtime = new BotRuntime({ store } as any) as any;
+      const agent = { canSteer: () => true, steer: vi.fn(async () => { await Promise.resolve(); store.archiveSegment(conv.id, "old", "manual", ""); return true; }) };
+      await expect(runtime.steer(agent, "owner", conv.id, "stale input", [], { apply: async () => {} }, { workId })).rejects.toThrow(StaleWorkExecution);
+      expect(store.listMessages(conv.id)).toEqual([]);
+    } finally { store.close(); }
+  });
+
+  it("actual host steer checks the original runtime after delayed acceptance", async () => {
+    const { store, conv } = fixture();
+    try {
+      store.setAgentSession(conv.id, "owner", "original");
+      let accept!: () => void;
+      const turn = { sessionId: "original", accepted: new Promise<void>(r => { accept = r; }), model: "test", finishing: false, stopping: false };
+      const host = Object.create(AgentHost.prototype) as any;
+      Object.assign(host, { o: { store, botId: "owner" }, turns: new Map([[conv.id, turn]]), control: { connected: true, send: vi.fn(async () => ({ accepted: true })) } });
+      const pending = host.steer(conv.id, { id: "input", text: "stale" });
+      store.setAgentSession(conv.id, "owner", "replacement"); accept();
+      await expect(pending).rejects.toThrow(StaleWorkExecution);
+      expect(host.control.send).not.toHaveBeenCalled();
+    } finally { store.close(); }
+  });
+
+  it("actual manager steer rechecks after the awaited host send", async () => {
+    const { store, conv } = fixture();
+    try {
+      store.setAgentSession(conv.id, "owner", "original");
+      const manager = Object.create(AgentManager.prototype) as any;
+      const turn = { botId: "owner", lastProgress: 1, abort: new AbortController(), activity: { apply: vi.fn() } };
+      const host = { canSteer: () => true, steer: vi.fn(async () => { store.setAgentSession(conv.id, "owner", "replacement"); return true; }) };
+      Object.assign(manager, { o: { store }, turnsInProgress: new Map([[conv.id, turn]]), noSteer: new Set(), hosts: new Map([["owner", host]]) });
+      await expect(manager.steer("owner", conv.id, { text: "input" })).rejects.toThrow(StaleWorkExecution);
+      expect(turn.activity.apply).not.toHaveBeenCalled();
+    } finally { store.close(); }
+  });
+
+  for (const ErrorType of [StaleWorkExecution, ResumeFailed]) it("actual handleAgent treats " + ErrorType.name + " as terminal without retries fallback or history writes", async () => {
+    const { store, conv } = fixture();
+    try {
+      store.setAgentSession(conv.id, "owner", "original");
+      const host = { state: "running", workspace: "/tmp" };
+      const agent = { available: true, host: () => host, approvals: { bindSink: () => () => {} },
+        runTurn: vi.fn(async () => { host.state = "stopped"; throw new ErrorType(); }) };
+      const models = { streamChat: vi.fn() };
+      const runtime = new BotRuntime({ store, models } as any) as any;
+      runtime.keyRecovered = vi.fn(async () => true);
+      const inflight = { workId: captureWork(store, "owner", conv.id).workId, abort: new AbortController(), since: Date.now() };
+      await expect(runtime.handleAgent(agent, "owner", conv.id, "do not move input", "test", { channel: "web", kind: "dm" }, { apply: async () => {} }, [], inflight)).rejects.toThrow(ErrorType);
+      expect(agent.runTurn).toHaveBeenCalledTimes(1); expect(runtime.keyRecovered).not.toHaveBeenCalled();
+      expect(store.listMessages(conv.id)).toEqual([]); expect(models.streamChat).not.toHaveBeenCalled();
     } finally { store.close(); }
   });
 });
