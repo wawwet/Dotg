@@ -582,7 +582,7 @@ button.task-origin:hover { color: var(--fg); }
       padding-top: calc(var(--head-h) + var(--space-3));
       /* The dock is fixed over the scroll region. Allow the latest
          message to scroll completely above both the dock and bottom bar. */
-      padding-bottom: calc(var(--composer-h) + var(--mobile-bottom-nav-h) + var(--space-12) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(var(--composer-h) + var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + var(--space-12) + env(safe-area-inset-bottom, 0px));
     }
     .chat-empty { padding-top: 0; max-width: 100%; gap: var(--space-2); }
     .chat-empty h2 { font-size: var(--fs-xl); }
@@ -595,12 +595,14 @@ button.task-origin:hover { color: var(--fg); }
       z-index: calc(var(--mobile-bottom-nav-z) + 1);
       left: 0;
       right: 0;
-      bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      /* Anchor the visible Composer outer border ABOVE the navigation row,
+         not at the row edge with optional container padding. */
+      bottom: calc(var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + env(safe-area-inset-bottom, 0px));
       width: 100%;
       box-sizing: border-box;
-      /* Reference shows visible side gutters and breathing room above tabs.
-         Keep the whole Composer fixed; don't change its internal 52/116px state. */
-      padding: 0 var(--space-3) var(--space-4);
+      /* Side gutters only. Vertical separation is owned by bottom +
+         --mobile-composer-nav-gap, so it cannot collapse into the tab row. */
+      padding: 0 var(--space-3);
       flex: none;
       overflow: visible;
       scrollbar-gutter: auto;
