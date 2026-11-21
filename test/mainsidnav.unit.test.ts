@@ -92,7 +92,7 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).not.toContain("opacity 220ms ease-in-out");
   });
 
-  it("renders only an unboxed full-screen mobile mainsidnav, not a bottom sheet", () => {
+  it("renders an unboxed content-height mobile mainsidnav, not a bottom sheet", () => {
     expect(menu).toContain("export function MainSidNavMenu");
     expect(menu).toContain('<${mainsidnav} selected=${selected} actions=${menuActions} />');
     expect(menu).toContain('id="dotg-mainsidnav-menu"');
@@ -110,7 +110,15 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(main).not.toContain("MainSidNavSheet");
     expect(main).not.toContain('class="mobile-side-scrim"');
     expect(css).toContain('.mainsidnav-screen[data-open="true"]');
-    expect(css).toContain("inset: 0 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
+    expect(css).toContain("inset: auto 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
+    expect(css).toContain("height: max-content;");
+    expect(css).toContain("max-height: min(70dvh, 560px);");
+    expect(css).toContain("flex: 0 1 auto;");
+    expect(css).toContain("height: auto;");
+    expect(css).toContain(".mainsidnav-screen .mainsidnav-inner {");
+    expect(css).toContain("margin: 0 auto;");
+    expect(css).not.toContain("height: 100%;");
+    expect(css).not.toContain("inset: 0 0 calc(var(--mobile-bottom-nav-h)");
     expect(css).toContain("background: color-mix(in srgb, var(--bg) 90%, transparent);");
     expect(css).toContain("background: var(--mobile-bottom-nav-glass);");
     expect(css).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
