@@ -15,26 +15,28 @@ const discover = source("web/ui/screens/discover.js");
 const main = source("web/ui/main.js");
 
 describe("Discover Composer Krea 3 variant", () => {
-  it("keeps one shared Composer, changing DOM only for Discover", () => {
+  it("uses one shared source-based Composer for Chat and Discover", () => {
     expect(hero).toContain("el(Composer, {");
     expect(hero).toContain('variant: "discover-hero"');
     expect(composer).toContain('const hero = variant === "discover-hero"');
-    expect(composer).toContain('class="discover-composer-refs"');
-    expect(composer).toContain('class="discover-composer-model"');
-    expect(composer).toContain('class="discover-composer-original"');
-    expect(composer).toContain('rows="1"');
-    expect(composer).toContain("autoGrow(ta.current, 228)");
-    expect(composer).toContain('!hero && plusItems');
-    expect(composer).toContain('!hero && permChip');
-    expect(composer).toContain('!hero && html`<button type="button" class="model-chip"');
-    expect(composer).toContain('name="sparkle" size="md"');
-    expect(composer).toContain('disabled=${!originalAvailable}');
+    expect(composer).toContain('composer composer-next');
+    expect(composer).toContain('data-composer-state=${expanded ? "expanded" : "initial"}');
+    expect(composer).toContain('class="composer-next-refs"');
+    expect(composer).toContain('class="composer-next-model"');
+    expect(composer).toContain('class="composer-next-original"');
+    expect(composer).toContain('contentEditable="plaintext-only"');
+    expect(composer).toContain('bindComposerEditor(el)');
+    expect(composer).toContain('onAddReferences?.(e)');
+    expect(composer).toContain('onRemoveReference?.(reference.id)');
+    expect(composer).toContain('onShowOriginal');
+    expect(composer).toContain('onSend()');
+    expect(composer).toContain('onStop');
     expect(composer).not.toContain('leading = null');
   });
 
   it("wires real reference upload and numbered context, not placeholder attachments", () => {
-    expect(composer).toContain('type="file" accept="image/*" multiple hidden');
-    expect(composer).toContain("onChange=${onAddReferences}");
+    expect(composer).toContain('type="file" multiple accept=${hero ? "image/*" : "*/*"} hidden');
+    expect(composer).toContain("onChange=${(e) => { if (hero) onAddReferences?.(e); }}");
     expect(composer).toContain("onClick=${() => onRemoveReference?.(reference.id)}");
     expect(composer).toContain("references.map((reference, i)");
     expect(hero).toContain("uploadComposerAttachment(bot.id, file)");
