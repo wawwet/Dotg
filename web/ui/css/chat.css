@@ -588,6 +588,9 @@ button.task-origin:hover { color: var(--fg); }
     .chat-empty .chips { margin-top: var(--space-2); }
     .composer-dock {
       position: relative;
+      /* The footer glass is at z=7: keep the Composer crisp above it.
+         Only this dock is raised; the masked footer remains unchanged. */
+      z-index: calc(var(--mobile-bottom-nav-z) + 1);
       left: auto;
       right: auto;
       bottom: auto;
