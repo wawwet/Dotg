@@ -3,7 +3,7 @@
 // The editor remains the one real focusable field; no hidden textarea.
 export function composerText(el) {
   if (!el) return "";
-  return (el.innerText ?? el.textContent ?? "").replace(/\r/g, "").replace(/\n$/, "");
+  return (el.innerText ?? el.textContent ?? "").replace(/\r/g, "");
 }
 
 function selectionOffset(el, end = false) {
