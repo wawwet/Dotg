@@ -36,7 +36,7 @@ describe("source-based Composer replacement", () => {
     for (const value of [
       "max-width: 768px;", "height: 52px;", "height: calc(116px + var(--composer-next-extra-height, 0px));",
       "padding: 8px;", "padding: 12px;",
-      "border-radius: 16px;", "border: .5px solid var(--glass-edge);",
+      "border-radius: 12px;", "border: .5px solid var(--glass-edge);",
       "backdrop-filter: blur(40px);", "background: var(--glass-float);",
       "box-shadow: inset 0 0 0 .5px var(--glass-edge), var(--drop-pop);",
       "cubic-bezier(.22, 1, .36, 1)", "420ms",
@@ -47,10 +47,14 @@ describe("source-based Composer replacement", () => {
     ]) expect(css).toContain(value);
     expect(composer).toContain('"Create an animated story"');
     expect(composer).toContain('"Create anything..."');
+    expect(composer).toContain('Create\\u00a0');
+    expect(composer).not.toContain("Create&nbsp;");
   });
 
-  it("shares the softer reference corner radius across both composer states", () => {
-    expect(css).toContain("border-radius: 16px;");
+  it("shares the subtle Midjourney reference corner radius across both composer states", () => {
+    expect(css).toContain("border-radius: 12px;");
+    expect(css).toContain("font-family: var(--font-system);");
+    expect(css).not.toContain('font-family: "Suisse Intl"');
     expect(css).not.toContain("border-radius: 32px;");
     expect(css).toContain('.composer.composer-next[data-composer-state="expanded"],');
     expect(css).toContain(".discover-hero .composer.discover-composer.composer-next[data-composer-state=\"expanded\"]");
