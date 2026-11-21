@@ -15,11 +15,25 @@ describe("mobile bottom navigation", () => {
     expect(main).toContain("function MobileBottomNav(");
     expect(main).toContain('href="#/studio"');
     expect(main).toContain('href="#/settings/general"');
-    expect(main).toContain("onMenu=${view === \"board\" ? toggleBoardSiteMenu : toggleSide}");
-    expect(main).toContain("onExplore=${() => { setBoardSiteMenuOpen(false); setMobileSideOpen(false); openDiscover(); }}");
-    expect(main).toContain('aria-controls="dotg-sidebar"');
+    expect(main).toContain("onMenu=${toggleSide}");
+    expect(main).toContain("onExplore=${() => { closeMobileMenu(); setBoardSiteMenuOpen(false); openDiscover(); }}");
+    expect(main).toContain('aria-controls="dotg-mainsidnav-sheet"');
     expect(settings).toContain('<aside id="dotg-sidebar"');
-    expect(main).toContain("const sideOff = mobile ? !(view === \"board\" ? boardSiteMenuOpen : mobileSideOpen) : sideHidden;");
+    expect(main).toContain("const sideOff = mobile ? true : sideHidden;");
+  });
+
+  it("opens only mainsidnav as a bottom sheet on mobile, never the legacy sidebar drawer", () => {
+    expect(main).toContain('import { MainSidNavSheet } from "./components/mainsidnav/sheet.js";');
+    expect(main).toContain('const [mobileMenuOpen, setMobileMenuOpen] = useState(false);');
+    expect(main).toContain('!mobile && (view === "settings"');
+    expect(main).toContain('open=${mobileMenuOpen} onClose=${closeMobileMenu}');
+    expect(main).toContain('onMenu=${toggleSide}');
+    expect(main).toContain('onMenu=${toggleSide}');
+    expect(main).toContain('siteMenuOpen=${!mobile && boardSiteMenuOpen}');
+    expect(main).not.toContain('class="mobile-side-scrim"');
+    expect(main).not.toContain("mobileSideOpen");
+    expect(shell).not.toContain(".mobile-side-scrim");
+    expect(shell).not.toContain(".app.side-off > .side { translate: -105% 0;");
   });
 
   it("uses the exact reference paths, not generated library icons", () => {
