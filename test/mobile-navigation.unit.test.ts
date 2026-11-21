@@ -43,6 +43,15 @@ describe("mobile bottom navigation", () => {
     expect(chat).toContain("position: relative;");
   });
 
+  it("never paints a rectangular background on selected or touched nav items", () => {
+    expect(shell).toContain(".mobile-bottom-nav-item:is(:hover, :active, :focus, :focus-visible, .active, [aria-current=\"page\"])");
+    expect(shell).toContain("background: transparent;");
+    expect(shell).not.toContain(".mobile-bottom-nav-item:is(:hover, :focus-visible) { background: var(--side-hover);");
+    expect(shell).toContain(".mobile-bottom-nav-item.active { color: var(--accent); }");
+    expect(main).toContain('class="mobile-bottom-nav-item"');
+    expect(main).not.toContain('menuOpen ? " active" : ""');
+  });
+
   it("uses only the exact reference glass, background gradients and 16-stop mask", () => {
     expect(theme).toContain("--mobile-bottom-nav-spacer: 56px;");
     expect(theme).toContain("--mobile-bottom-nav-blur: blur(12px);");
