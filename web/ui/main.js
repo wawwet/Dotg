@@ -182,7 +182,7 @@ function MobileBottomNav({ view, menuOpen, onMenu, onExplore, onAccount }) {
   return html`<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
     <div class="mobile-bottom-nav-spacer" aria-hidden="true"></div>
     <div class="mobile-bottom-nav-items">
-      <button type="button" draggable="false" class=${`mobile-bottom-nav-item${menuOpen ? " active" : ""}`}
+      <button type="button" draggable="false" class="mobile-bottom-nav-item"
         aria-label="Menu" aria-controls="dotg-sidebar" aria-expanded=${menuOpen} onClick=${onMenu}>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" height="24">
           <path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path>
