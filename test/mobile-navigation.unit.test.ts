@@ -52,6 +52,15 @@ describe("mobile bottom navigation", () => {
     expect(main).not.toContain('menuOpen ? " active" : ""');
   });
 
+  it("stacks the mobile composer above the soft footer without blurring its controls", () => {
+    expect(theme).toContain("--mobile-bottom-nav-z: 7;");
+    expect(shell).toContain("z-index: var(--mobile-bottom-nav-z);");
+    expect(chat).toContain("z-index: calc(var(--mobile-bottom-nav-z) + 1);");
+    expect(chat).toContain(".composer-dock {");
+    expect(shell).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
+    expect(shell).toContain("mask: var(--mobile-bottom-nav-mask);");
+  });
+
   it("uses only the exact reference glass, background gradients and 16-stop mask", () => {
     expect(theme).toContain("--mobile-bottom-nav-spacer: 56px;");
     expect(theme).toContain("--mobile-bottom-nav-blur: blur(12px);");
