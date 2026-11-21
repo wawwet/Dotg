@@ -161,6 +161,21 @@
   .composer-next[data-composer-state="expanded"] .composer-next-placeholder {
     color: rgb(145, 145, 145);
   }
+  .composer-next-example-wrap {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    overflow: hidden;
+  }
+  .composer-next-example-wrap > span:first-child { flex-shrink: 0; }
+  .composer-next-example-wrap [data-view-composer-example] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+  }
 
   .composer-next-add {
     position: absolute;
