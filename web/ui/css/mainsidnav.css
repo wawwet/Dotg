@@ -136,13 +136,33 @@
     cursor: pointer;
   }
   .mainsidnav-expand:hover { color: var(--fg); }
+  /* Animate the actual extra group's height instead of unmounting its items.
+     0fr -> 1fr makes the section grow/shrink with its content; clipping keeps
+     every icon inside the panel throughout the transition. */
   .mainsidnav-extra {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
+    display: grid;
+    grid-template-rows: 1fr;
     width: 100%;
+    min-width: 0;
     overflow: hidden;
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      grid-template-rows 320ms cubic-bezier(.22, 1, .36, 1),
+      opacity 220ms ease-in-out,
+      transform 320ms cubic-bezier(.22, 1, .36, 1),
+      margin-top 320ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .mainsidnav-extra > .mainsidnav-group {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .mainsidnav-extra[data-expanded="false"] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateY(-8px);
+    margin-top: -8px;
+    pointer-events: none;
   }
   @container mainsidnav (min-width: 150px) {
     .mainsidnav-item {
@@ -164,8 +184,10 @@
     .mainsidnav-item:active:not(:disabled) { transform: scale(.99); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .mainsidnav-item { transition: none; }
+    .mainsidnav-item, .mainsidnav-extra { transition: none; }
   }
+  :root[data-motion="reduce"] .mainsidnav-extra,
+  :root[data-motion="off"] .mainsidnav-extra { transition: none; }
 }
 
 /* Mobile: one real Bottom Sheet, independent of the retired side drawer.
