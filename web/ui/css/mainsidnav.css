@@ -136,32 +136,20 @@
     cursor: pointer;
   }
   .mainsidnav-expand:hover { color: var(--fg); }
-  /* Animate the actual extra group's height instead of unmounting its items.
-     0fr -> 1fr makes the section grow/shrink with its content; clipping keeps
-     every icon inside the panel throughout the transition. */
+  /* Svelte-style slide is driven by the measured content height in
+     components/mainsidnav/motion.js. This DOM region is never unmounted:
+     the 8px parent gap is collapsed together with the region's height. */
   .mainsidnav-extra {
-    display: grid;
-    grid-template-rows: 1fr;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     min-width: 0;
-    overflow: hidden;
+    height: auto;
+    margin-top: 0;
     opacity: 1;
-    transform: translateY(0);
-    transition:
-      grid-template-rows 320ms cubic-bezier(.22, 1, .36, 1),
-      opacity 220ms ease-in-out,
-      transform 320ms cubic-bezier(.22, 1, .36, 1),
-      margin-top 320ms cubic-bezier(.22, 1, .36, 1);
-  }
-  .mainsidnav-extra > .mainsidnav-group {
-    min-height: 0;
     overflow: hidden;
   }
   .mainsidnav-extra[data-expanded="false"] {
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transform: translateY(-8px);
-    margin-top: -8px;
     pointer-events: none;
   }
   @container mainsidnav (min-width: 150px) {
@@ -184,10 +172,8 @@
     .mainsidnav-item:active:not(:disabled) { transform: scale(.99); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .mainsidnav-item, .mainsidnav-extra { transition: none; }
+    .mainsidnav-item { transition: none; }
   }
-  :root[data-motion="reduce"] .mainsidnav-extra,
-  :root[data-motion="off"] .mainsidnav-extra { transition: none; }
 }
 
 /* Mobile: one real Bottom Sheet, independent of the retired side drawer.
