@@ -22,7 +22,8 @@
     padding: 8px;
     margin-inline: auto;
     border: .5px solid var(--glass-edge);
-    border-radius: 32px;
+    /* The same restrained corner radius in initial and expanded states. */
+    border-radius: 16px;
     background: color-mix(in srgb, var(--glass-float) 80%, transparent);
     color: var(--composer-next-ink);
     -webkit-backdrop-filter: blur(40px);
