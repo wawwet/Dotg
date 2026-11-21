@@ -274,11 +274,14 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
             tabIndex="0" onInput=${onEditorInput} onKeyDown=${onKey}
             onFocus=${() => setFocused(true)} onBlur=${() => setFocused(false)}></div>
           ${!text?.trim() && html`<span class="composer-next-placeholder" data-view-composer-placeholder="true" aria-hidden="true">
-            ${editorPlaceholder}
+            ${expanded ? editorPlaceholder : html`<span class="composer-next-example-wrap">
+              <span>Create&nbsp;</span><span data-view-composer-example="true">${editorPlaceholder.slice(7)}</span>
+            </span>`}
           </span>`}
         </div>
       </div>
       <button type="button" class="composer-next-add" data-view-composer-attach="true"
+        data-compressor-expansion-region="actions" data-expanded="true" aria-hidden="false"
         aria-label="Add" aria-haspopup=${hero ? undefined : "menu"} aria-expanded=${menu === "plus"}
         disabled=${hero && referenceBusy} ref=${plusRef}
         onClick=${() => {
@@ -316,7 +319,8 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
           </svg>
         </button>
       </div>
-      <div class="composer-next-send-wrap" data-view-composer-send-wrap="true">
+      <div class="composer-next-send-wrap" data-view-composer-send-wrap="true"
+        data-compressor-expansion-region="actions" data-expanded="true" aria-hidden="false">
         ${steer && generating && text.trim() && !text.trim().startsWith("/") && !stopping && html`<button
           type="button" class="composer-next-steer" title=${t("chat.composer.steerTitle", { key })}
           aria-label=${t("chat.composer.steer")} onMouseDown=${keepFocus} onClick=${() => onSend()}>
