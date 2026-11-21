@@ -43,9 +43,11 @@ export function mainsidnav({ actions, selected = "" }) {
         aria-controls="mainsidnav-extra" onClick=${() => setExpanded((x) => !x)}>
         ${expanded ? "Show less" : "Show more"}
       </button>
-      ${expanded && html`<div id="mainsidnav-extra" class="mainsidnav-extra">
+      <div id="mainsidnav-extra" class="mainsidnav-extra"
+        data-expanded=${expanded ? "true" : "false"} aria-hidden=${!expanded}
+        inert=${!expanded || undefined}>
         <${MainSidNavGroup} items=${mainSidNavExtra} actions=${actions} selected=${selected} />
-      </div>`}
+      </div>
     </div>
   </nav>`;
 }
