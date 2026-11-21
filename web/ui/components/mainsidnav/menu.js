@@ -2,9 +2,9 @@ import { useEffect, useRef } from "preact/hooks";
 import { html } from "../ui.js";
 import { mainsidnav } from "./index.js";
 
-// The mobile Menu is a full-screen navigation surface, NOT a bottom sheet.
+// Mobile Menu is an unboxed, content-height navigation surface, NOT a sheet.
 // Layout, icons, order and Show more/less stay exclusively in mainsidnav;
-// Midjourney's background palette and graduated blur are styling only.
+// Midjourney contributes background colors and graduated blur only.
 export function MainSidNavMenu({ open = false, selected = "", actions = {}, onClose }) {
   const navRoot = useRef(null);
 
