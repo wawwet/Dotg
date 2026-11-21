@@ -12,7 +12,7 @@ function sendHarness() {
     flights: { current: new Set() }, submissions: { current: new Map() },
     drafts: { current: new Map([[session.id, "frozen A message"], ["work-B", "B draft"]]) },
     setSending: vi.fn(), setError: vi.fn(), setExecutionId: vi.fn(),
-    api: vi.fn(() => pending), sessionPath: vi.fn(() => "work-A/prepare"), follow: vi.fn(async () => {}),
+    api: vi.fn(() => pending), sessionPath: vi.fn(() => "work-A/prepare"), follow: vi.fn(async (..._args: unknown[]) => {}),
   };
   const construct = new Function("d", "const {" + Object.keys(dependencies).join(",") + "}=d;" + body + ";return send;");
   return { d: dependencies, send: construct(dependencies), finish };
@@ -74,4 +74,5 @@ describe("actual Sessions stream completion handling", () => {
     const d = await run("error"); expect(d.drafts.current.get("A")).toBe("keep me"); expect(d.setError).toHaveBeenLastCalledWith(expect.stringContaining("Edit the message to start a new attempt"));
   });
 });
+
 
