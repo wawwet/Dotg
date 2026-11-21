@@ -1,5 +1,6 @@
 /** 消息搜索、应用内群聊、会话（停止、活动记录）。 */
 import path from "node:path";
+import { sessionHistoryRoutes } from "./session-history.js";
 import { SseReply } from "../sse-reply.js";
 import { botWorkspace, describeFile, resolveFile, runnable, sendFile } from "../files.js";
 import { FilePreviews } from "../file-previews.js";
@@ -12,7 +13,9 @@ import { HttpError, readJson, send, publicMessage, publicApproval, type Route, t
 export function chatRoutes(ctx: WebContext, previews = new FilePreviews()): Route {
   const { app, stopConversation, groups, groupTurns, publicGroup, groupMembers } = ctx;
   const cfg = app.config;
+  const savedHistory = sessionHistoryRoutes(ctx);
   return async (req, res, url, seg, p, m) => {
+    if (seg[0] === "sessions") return savedHistory(req, res, url, seg, p, m);
     if (seg[0] === "messages" && m === "GET") {
       const num = (key: string) => url.searchParams.has(key) ? Number(url.searchParams.get(key)) : undefined;
       try {
