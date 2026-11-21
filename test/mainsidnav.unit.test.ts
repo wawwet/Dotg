@@ -164,6 +164,29 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).not.toContain('translateY(105%)');
   });
 
+  it("dims and blurs the entire viewport behind the open mobile menu", () => {
+    expect(menu).toContain('import { Fragment } from "preact";');
+    expect(menu).toContain('data-slot="drawer-overlay"');
+    expect(menu).toContain('class="mainsidnav-overlay"');
+    expect(menu).toContain('data-state=${open ? "open" : "closed"}');
+    expect(menu).toContain('aria-label="Close main menu"');
+    expect(menu).toContain('onClick=${() => onClose?.()}');
+    expect(css).toContain(".mainsidnav-overlay {");
+    expect(css).toContain("position: fixed;");
+    expect(css).toContain("inset: 0;");
+    expect(css).toContain("z-index: 17;");
+    expect(css).toContain("background: rgb(0 0 0 / 10%);");
+    expect(css).toContain("-webkit-backdrop-filter: blur(4px);");
+    expect(css).toContain("backdrop-filter: blur(4px);");
+    expect(css).toContain('.mainsidnav-overlay[data-state="open"]');
+    expect(css).toContain("pointer-events: auto;");
+    expect(css).toContain(".app.mobile-menu-open .mobile-bottom-nav");
+    expect(css).toContain("z-index: 18;");
+    expect(css).toContain("z-index: 19;");
+    expect(css).toContain(".mainsidnav-screen-content {");
+    expect(css).toContain("z-index: 2;");
+  });
+
   it("fills the desktop sidebar with Krea's scroll viewport and auto-centred group", () => {
     expect(css).toContain("container: mainsidnav / inline-size;");
     expect(css).toContain("height: 100%;");
