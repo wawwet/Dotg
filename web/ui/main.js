@@ -176,7 +176,7 @@ function Palette({ commands, onClose }) {
 
 
 /** The three items and SVG paths come from the supplied Midjourney mobile bar.
- *  Navigation uses Dotg's existing Sidebar and hash routes, not a second router. */
+ *  Menu opens mainsidnav as a bottom sheet; route actions remain in Dotg. */
 function MobileBottomNav({ view, menuOpen, onMenu, onExplore, onAccount }) {
   const explore = view === "studio";
   const account = view === "settings";
@@ -219,8 +219,8 @@ function App() {
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px)").matches);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
-  // Board reuses the original mounted Sidebar as its site menu.
-  // Keep this open state local to the Board route, not in saved sidebar prefs.
+  // Desktop Board retains its original site-menu state; mobile Board uses
+  // the same mainsidnav bottom sheet as every other route.
   const [boardSiteMenuOpen, setBoardSiteMenuOpen] = useState(false);
   useEffect(() => { if (route.view !== "board") setBoardSiteMenuOpen(false); }, [route.view]);
   useEffect(() => {
