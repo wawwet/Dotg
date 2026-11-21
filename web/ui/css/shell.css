@@ -938,7 +938,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 
 /* Midjourney footer from the supplied DOM/CSS: one fixed 56px spacer and
    58px tab row. The only frosted element is the original full-size masked
-   backdrop behind the tabs. No main::after or independent blur band. */
+   backdrop behind the tabs. No extra page overlay or blur band. */
 @layer app {
   .mobile-bottom-nav { display: none; }
 
