@@ -580,24 +580,29 @@ button.task-origin:hover { color: var(--fg); }
     .chat-col {
       min-height: 100%;
       padding-top: calc(var(--head-h) + var(--space-3));
-      padding-bottom: var(--space-6);
+      /* The dock is fixed over the scroll region. Allow the latest
+         message to scroll completely above both the dock and bottom bar. */
+      padding-bottom: calc(var(--composer-h) + var(--mobile-bottom-nav-h) + var(--space-12) + env(safe-area-inset-bottom, 0px));
     }
     .chat-empty { padding-top: 0; max-width: 100%; gap: var(--space-2); }
     .chat-empty h2 { font-size: var(--fs-xl); }
     .chat-empty > p { font-size: var(--fs-md); }
     .chat-empty .chips { margin-top: var(--space-2); }
     .composer-dock {
-      position: relative;
-      /* The footer glass is at z=7: keep the Composer crisp above it.
-         Only this dock is raised; the masked footer remains unchanged. */
+      /* Keep the single Chat/Agent Composer pinned directly above the
+         existing 58px mobile navigation. Expanded mode grows upwards. */
+      position: fixed;
       z-index: calc(var(--mobile-bottom-nav-z) + 1);
-      left: auto;
-      right: auto;
-      bottom: auto;
+      left: 0;
+      right: 0;
+      bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0 0 var(--space-2);
       flex: none;
-      /* The reference navbar overlays the viewport; keep the chat composer
-         above its real 58px control row and Android/iOS safe area. */
-      padding: var(--space-2) 0 calc(var(--dock-pb) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      overflow: visible;
+      scrollbar-gutter: auto;
+      pointer-events: none;
     }
   }
 }
