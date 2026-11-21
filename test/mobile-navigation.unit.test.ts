@@ -42,15 +42,20 @@ describe("mobile bottom navigation", () => {
     expect(chat).toContain("position: relative;");
   });
 
-  it("has a gradual frosted backdrop directly under the mobile composer", () => {
-    expect(theme).toContain("--mobile-bottom-nav-fade-height: var(--space-4);");
-    expect(theme).toContain("--mobile-bottom-nav-blur: blur(var(--blur-md));");
+  it("feathers the page content smoothly into an unboxed frosted mobile footer", () => {
+    expect(theme).toContain("--mobile-bottom-nav-fade-height: calc(var(--mobile-bottom-nav-h) + var(--space-12));");
+    expect(theme).toContain("--mobile-bottom-nav-blur: blur(var(--blur-sm));");
+    expect(theme).toContain("--mobile-bottom-nav-fade-surface: color-mix(in srgb, var(--bg) 92%, transparent);");
+    expect(shell).toContain(".app:not(.board-fullscreen) > .main::after {");
+    expect(shell).toContain("z-index: calc(var(--z-float) - 1);");
+    expect(shell).toContain("mask-image: linear-gradient(to bottom, transparent 0%, transparent 12%, var(--black) 100%);");
     expect(shell).toContain(".mobile-bottom-nav::before {");
+    expect(shell).toContain("background: var(--mobile-bottom-nav-fade-surface);");
     expect(shell).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
     expect(shell).toContain("-webkit-backdrop-filter: var(--mobile-bottom-nav-blur);");
-    expect(shell).toContain("mask-image: linear-gradient(to bottom, transparent, var(--black) 65%);");
     expect(shell).toContain("pointer-events: none;");
     expect(shell).toContain("isolation: isolate;");
+    expect(chat).toContain("mask-image: linear-gradient(to top, transparent 0%, var(--black) var(--mobile-bottom-nav-fade-height));");
     expect(chat).toContain("padding: var(--space-2) 0 var(--dock-pb);");
   });
 
