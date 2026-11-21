@@ -1,4 +1,5 @@
 import type { ReasoningEffort } from "../config.js";
+import { captureWork } from "../session-execution.js";
 import crypto from "node:crypto";
 import { resolveComputerUse } from "../tools/computer-use/index.js";
 import type { Store } from "../store/db.js";
@@ -466,7 +467,8 @@ export class AgentManager {
 
   private async track(botId: string, input: TurnInput & { onStep?: (step: ActivityStep) => void }, run: (input: TurnInput) => Promise<TurnResult>): Promise<TurnResult> {
     const conv = input.conversationId;
-    const t: TurnProgress = { botId, senderId: input.senderId, since: Date.now(), lastProgress: 0, activity: new ActivityLog(input.onStep, input.model, { chat: true, uses: this.usesFor(botId) }), abort: new AbortController(), tools: new Set(), jobs: new Set(), media: 0, interim: [] };
+    input = { ...input, workId: captureWork(this.o.store, botId, conv, input.workId).workId };
+        const t: TurnProgress = { botId, senderId: input.senderId, since: Date.now(), lastProgress: 0, activity: new ActivityLog(input.onStep, input.model, { chat: true, uses: this.usesFor(botId) }), abort: new AbortController(), tools: new Set(), jobs: new Set(), media: 0, interim: [] };
     this.turnsInProgress.set(conv, t);
     // 看门狗：代理已经在处理，却长时间没有进展（模型不回、只在重试），又不是在等用户批准或回答、
     // 也没有工具、命令或生成任务在跑（生视频、转到后台的长命令、子代理里的工具）→ 中止
