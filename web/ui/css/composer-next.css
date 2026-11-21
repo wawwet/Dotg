@@ -22,8 +22,8 @@
     padding: 8px;
     margin-inline: auto;
     border: .5px solid var(--glass-edge);
-    /* The same restrained corner radius in initial and expanded states. */
-    border-radius: 16px;
+    /* Match the subtle rounded-xl shell of the supplied Midjourney composer. */
+    border-radius: 12px;
     background: color-mix(in srgb, var(--glass-float) 80%, transparent);
     color: var(--composer-next-ink);
     -webkit-backdrop-filter: blur(40px);
@@ -41,8 +41,7 @@
       box-shadow var(--composer-next-motion),
       border-color var(--composer-next-motion);
     will-change: height, border-radius;
-    font-family: "Suisse Intl", ui-sans-serif, system-ui, sans-serif,
-      "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    font-family: var(--font-system); /* Same Midjourney DM Sans tokens as the page. */
   }
 
   .composer.composer-next[data-composer-state="expanded"],
