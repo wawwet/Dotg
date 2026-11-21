@@ -1,3 +1,4 @@
+import { workBinding } from "../work-continuation.js";
 import type { ReasoningEffort } from "../config.js";
 import { assertWork, captureWork, openWorkRuntime, ResumeFailed, StaleWorkExecution, type WorkExecution } from "../session-execution.js";
 export { ResumeFailed } from "../session-execution.js";
@@ -203,6 +204,7 @@ export const RECYCLE_AFTER_SESSIONS = 100;
 export const RETRY_NOTE = "[系统提示]\n上一条用户消息因模型接口不兼容没有处理，现已换用其它接口。请直接处理上面那条用户消息。";
 
 export interface AgentHostOptions {
+  validateWork?: (execution: WorkExecution) => void;
   botId: string;
   dataDir: string;
   runtimeDir: string;
@@ -1556,7 +1558,21 @@ exec "$REAL" "$@"
     
   }
 
+  private guardWork(execution: WorkExecution): void {
+    assertWork(this.o.store, execution);
+    this.o.validateWork?.(execution);
+  }
+
+  runtimeReady(conversationId: string, workId: string): boolean {
+    try {
+      const execution = captureWork(this.o.store, this.o.botId, conversationId, workId);
+      this.o.validateWork?.(execution);
+      return !!this.harness && this.state === "running" && !!execution.runtimeSessionId && this.opened.has(execution.runtimeSessionId);
+    } catch { return false; }
+  }
+
   resetConversation(conversationId: string): void {
+    if (workBinding(this.o.store, conversationId)) throw new Error("Reset is not supported inside saved work");
     this.o.store.clearAgentSession(conversationId);
   }
 
@@ -1647,10 +1663,11 @@ exec "$REAL" "$@"
 
   private async runClaimed(input: TurnInput): Promise<TurnResult> {
     let execution = captureWork(this.o.store, this.o.botId, input.conversationId, input.workId);
+    this.o.validateWork?.(execution);
             const route = await this.routeFor(input.model);
         let s = await this.sessionFor(await this.ensure(input.model), execution);
             execution = Object.freeze({ ...execution, runtimeSessionId: s.id });
-        assertWork(this.o.store, execution);
+        this.guardWork(execution);
         // 在等进程 / 会话时就被中止了：消息还没交出去，不用动子进程
         if (input.signal?.aborted) throw stopReason(input.signal);
         if (!(await this.useRoute(s.id, route))) {
@@ -1663,12 +1680,12 @@ exec "$REAL" "$@"
       s = await this.sessionFor(await this.ensure(input.model), execution);
       if (!(await this.useRoute(s.id, route))) throw new Error(tr("agent.cantUseModel", { model: input.model }));
     }
-    assertWork(this.o.store, execution);
+    this.guardWork(execution);
         // 代理自己醒着的一轮（后台命令结束）还没完：等它完了再发这条（它的回复由跟踪它的那一轮发出）
     const woke = this.wakes.get(s.id);
     if (woke && !woke.ended) await withTimeoutOr(woke.done.catch(() => undefined), this.o.turnTimeoutMs ?? 30 * 60_000, undefined);
     if (input.signal?.aborted) throw stopReason(input.signal);
-    assertWork(this.o.store, execution);
+    this.guardWork(execution);
         this.active++;
     this.known.add(input.model);
     this.model = input.model;
@@ -2060,14 +2077,14 @@ exec "$REAL" "$@"
           if (!t || !this.canSteer(conversationId)) return false;
           if (execution.runtimeSessionId !== t.sessionId) throw new StaleWorkExecution();
           await withTimeoutOr(t.accepted, 5000, undefined);
-          assertWork(this.o.store, execution);
+          this.guardWork(execution);
           if (this.turns.get(conversationId) !== t || t.finishing || t.stopping) return false;
           const images = this.imageInput && acceptsImages(t.model) ? (msg.images ?? []) : [];
           for (let i = 0; i < 2 && this.control.connected; i++) {
                   try {
-                            assertWork(this.o.store, execution);
+                            this.guardWork(execution);
                             const r = await this.control.send<{ accepted?: boolean; reason?: string }>("steer", { sessionId: t.sessionId, messageId: msg.id, text: msg.text, images }, 15_000);
-                            assertWork(this.o.store, execution);
+                            this.guardWork(execution);
                             if (!r.accepted) log.info("steer refused; the message waits for the next turn", { bot: this.o.botId, reason: r.reason });
                             return !!r.accepted;
                   } catch (e) {
@@ -2142,3 +2159,4 @@ exec "$REAL" "$@"
     this.state = "stopped";
   }
 }
+
