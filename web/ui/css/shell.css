@@ -561,7 +561,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 }
 
 /* 抽屉打开时画笔工具退到遮罩后面（它的内联 z-index 很高） */
-body:has(.app:not(.side-off)) [data-dotg-brush-controls] { display: none; }
+body:has(.app:not(.side-off)) [data-dotg-brush-controls] { display: none !important; }
 
 /* 窄窗口（手机+小平板）：画笔工具收到顶栏下方，不盖住底部导航和浮动的输入框 */
 @layer app {
