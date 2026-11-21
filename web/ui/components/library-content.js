@@ -137,20 +137,26 @@ function TileCover({ item }) {
 }
 
 const TILE_WIDTH = 178;
-const TILE_STEP = 182;
-const FIRST_ROW_Y = 8;
+const TILE_STEP = 180;   // 2px 间隔的紧密拼贴（Midjourney 探索页式）
+const FIRST_ROW_Y = 2;
+const STAGGER = TILE_STEP / 2;   // 奇数列整体下移半格，形成错列马赛克
 
 export function libraryTileLayout(containerWidth, itemCount) {
   const columns = Math.max(1, Math.floor((containerWidth + 4) / TILE_STEP));
   const rows = Math.ceil(itemCount / columns);
+  const stagger = columns > 1 ? STAGGER : 0;
   return {
     columns,
-    height: itemCount ? FIRST_ROW_Y + (rows - 1) * TILE_STEP + TILE_WIDTH : 0,
-    position: index => ({
-      width: TILE_WIDTH + "px", height: TILE_WIDTH + "px",
-      transform: "translate(" + ((index % columns) * TILE_STEP) +
-        "px, " + (FIRST_ROW_Y + Math.floor(index / columns) * TILE_STEP) + "px)",
-    }),
+    height: itemCount ? FIRST_ROW_Y + (rows - 1) * TILE_STEP + TILE_WIDTH + stagger : 0,
+    position: index => {
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      return {
+        width: TILE_WIDTH + "px", height: TILE_WIDTH + "px",
+        transform: "translate(" + (col * TILE_STEP) +
+          "px, " + (FIRST_ROW_Y + row * TILE_STEP + (col % 2 ? stagger : 0)) + "px)",
+      };
+    },
   };
 }
 
@@ -178,9 +184,11 @@ export function AssetGrid({ items = [], onOpen, onFavorite }) {
   const layout = libraryTileLayout(width, items.length);
   return h("div", { ref, class: "lib-asset-layout",
     style: { height: layout.height + "px" }, role: "group", "aria-label": "Library assets" },
-    items.map((item, i) =>
-      h("div", {
-        key: item.id, class: "lib-tile", "data-asset-id": item.id,
+    items.map((item, i) => {
+      const row = Math.floor(i / layout.columns), col = i % layout.columns;
+      const corner = row === 0 && col === 0 ? " corner-tl" : row === 0 && col === layout.columns - 1 ? " corner-tr" : "";
+      return h("div", {
+        key: item.id, class: "lib-tile" + corner, "data-asset-id": item.id,
         draggable: true, style: layout.position(i),
         onDragStart: e => {
           e.dataTransfer.effectAllowed = "move";
@@ -197,6 +205,8 @@ export function AssetGrid({ items = [], onOpen, onFavorite }) {
             "aria-label": item.favorite ? "Remove from favorites" : "Add to favorites",
             "aria-pressed": !!item.favorite,
             onClick: () => onFavorite(item) }, h(Heart, { active: item.favorite }))),
-      ))
+      );
+      })
   );
 }
+
