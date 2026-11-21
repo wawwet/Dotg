@@ -35,8 +35,9 @@
   --r-mark: 4px;
   --mobile-bottom-nav-h: 58px;
   --mobile-bottom-nav-label: 10px;
-  --mobile-bottom-nav-fade-height: var(--space-4);
-  --mobile-bottom-nav-blur: blur(var(--blur-md));
+  --mobile-bottom-nav-fade-height: calc(var(--mobile-bottom-nav-h) + var(--space-12));
+  --mobile-bottom-nav-blur: blur(var(--blur-sm));
+  --mobile-bottom-nav-fade-surface: color-mix(in srgb, var(--bg) 92%, transparent);
   --r-well: var(--r-card);
   /* Site compatibility properties still consumed by Dotg components. */
   --site-grain: none;
