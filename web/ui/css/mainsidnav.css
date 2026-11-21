@@ -215,9 +215,40 @@
    Its capped viewport is stable while the Krea group moves through its
    auto margins during Show more/less. Blur remains behind the items. */
 @layer app {
-  .mainsidnav-screen { display: none; }
+  .mainsidnav-screen,
+  .mainsidnav-overlay { display: none; }
 
   @media (max-width: 700px) {
+    /* Vaul-reference overlay: viewport-wide black/10 dim + blur-xs (4px).
+       A distinct sibling BELOW mainsidnav (18) and Bottom Nav (19).
+       It must never dim or blur the icons, and it closes the menu on click. */
+    .mainsidnav-overlay {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: 17;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      appearance: none;
+      background: rgb(0 0 0 / 10%);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      cursor: default;
+      transition: opacity 200ms ease-out, visibility 0s linear 200ms;
+    }
+    .mainsidnav-overlay[data-state="open"] {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition-delay: 0s;
+    }
     .mainsidnav-screen {
       display: flex;
       position: fixed;
@@ -293,8 +324,10 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .mainsidnav-screen { transition: none; }
+    .mainsidnav-screen, .mainsidnav-overlay { transition: none; }
   }
   :root[data-motion="reduce"] .mainsidnav-screen,
-  :root[data-motion="off"] .mainsidnav-screen { transition: none; }
+  :root[data-motion="reduce"] .mainsidnav-overlay,
+  :root[data-motion="off"] .mainsidnav-screen,
+  :root[data-motion="off"] .mainsidnav-overlay { transition: none; }
 }
