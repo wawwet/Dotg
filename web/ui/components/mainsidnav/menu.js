@@ -2,9 +2,10 @@ import { useEffect, useRef } from "preact/hooks";
 import { html } from "../ui.js";
 import { mainsidnav } from "./index.js";
 
-// Mobile Menu is an unboxed, content-height navigation surface, NOT a sheet.
-// Layout, icons, order and Show more/less stay exclusively in mainsidnav;
-// Midjourney contributes background colors and graduated blur only.
+// Mobile Menu is an unboxed, capped scroll viewport, NOT a sheet.
+// It renders the same Krea mainsidnav component used in the desktop Sidebar:
+// the auto-centred group shifts upward when Show more expands its contents.
+// Midjourney contributes only background colors and blur behind the buttons.
 export function MainSidNavMenu({ open = false, selected = "", actions = {}, onClose }) {
   const navRoot = useRef(null);
 
