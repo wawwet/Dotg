@@ -1,3 +1,4 @@
+import { workBinding } from "../work-continuation.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -316,9 +317,11 @@ export class BotRuntime {
     }
     const bot = store.getBot(ev.botId);
     if (!bot) throw new Error(`unknown bot ${ev.botId}`);
-        const verified = this.opts.synapse?.(ev);
+        if (ev.workId !== undefined && /^\/(new|reset)(\s|$)/i.test(eventText(ev).trim())) throw new ResumeFailed("New/reset is not supported inside a saved work selection. Use the main chat.");
+    const verified = this.opts.synapse?.(ev);
         const conv = store.ensureConversation(bot.id, ev.channel, ev.conversation.id, ev.sender.name || ev.sender.id, ev.conversation.kind === "group" ? "group" : "dm");
         const work = captureWork(store, bot.id, conv.id, ev.workId);
+        this.opts.agent?.assertSavedWorkCompatible?.(conv.id);
             this.opts.session?.ensure(bot.id, conv.id);
         // 回复和之后的主动消息走这个账号
         if (ev.account && conv.account !== ev.account) store.setConversationAccount(conv.id, ev.account);
@@ -390,7 +393,7 @@ export class BotRuntime {
     const { store } = this.opts;
         const signal = run.abort.signal;
         const agent = this.opts.agent;
-        if (run.workId !== undefined) captureWork(store, bot.id, convId, run.workId);
+        if (run.workId !== undefined) { captureWork(store, bot.id, convId, run.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
         if (run.selectedWork && !agent?.available) throw new ResumeFailed("The original work requires its agent runtime. No plain-chat replacement was started.");
         // 代理模式：收到的图片/文件先进工作区，消息里写路径
         if (agent?.available) storeInbound(agent.host(bot.id).workspace, ev);
@@ -401,7 +404,7 @@ export class BotRuntime {
     const notice = takeNotice(store, convId);
         if (notice) await out.apply({ type: "text", text: notice }).catch((e) => log.warn("restart notice failed", { message: (e as Error).message.slice(0, 200) }));
 
-        if (run.workId !== undefined) captureWork(store, bot.id, convId, run.workId);
+        if (run.workId !== undefined) { captureWork(store, bot.id, convId, run.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
         // 技能库「复制安装指令」的固定格式：不经过模型，直接出安装卡片（也不并进进行中的回合）
         const installLinks = this.opts.skillInstalls ? installPromptLinks(text) : null;
         if (installLinks) return this.installFromPrompt(ev, out, bot.id, convId, text, installLinks, run);
@@ -419,7 +422,7 @@ export class BotRuntime {
       }
       await prior;
     }
-    if (run.workId !== undefined) captureWork(store, bot.id, convId, run.workId);
+    if (run.workId !== undefined) { captureWork(store, bot.id, convId, run.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
         // 前面的消息可能换了模型（/model）
     const conv = { id: convId, model: store.getConversation(convId)?.model ?? "" };
 
@@ -467,7 +470,7 @@ export class BotRuntime {
       return "";
     });
     if (!model) return;
-    if (run.workId !== undefined) captureWork(store, bot.id, convId, run.workId);
+    if (run.workId !== undefined) { captureWork(store, bot.id, convId, run.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
         const routed = this.opts.route ? this.opts.route(bot.id, model) : model;
     // 只有能看图的模型才收到图片本身；其余模型只看到文字里的“[图片 …]”
     const seen = acceptsImages(routed) ? images : [];
@@ -487,7 +490,7 @@ export class BotRuntime {
       if (handled === "starting") note = t("runtime.startingNote");
     }
 
-    if (run.workId !== undefined) captureWork(store, bot.id, convId, run.workId);
+    if (run.workId !== undefined) { captureWork(store, bot.id, convId, run.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
         if (!run.userStored) saveUserMessage(store, conv.id, text, run);
     run.userStored = true;
     const history = store.contextWindow(conv.id, this.opts.contextMessages, this.opts.contextChars);
@@ -780,7 +783,7 @@ export class BotRuntime {
       clearInterval(startup);
             log.info("message stopped before the agent took it", { bot: botId, conversationId: convId });
             const msg = stoppedText(Date.now() - inflight.since);
-            if (inflight.workId !== undefined) captureWork(store, botId, convId, inflight.workId);
+            if (inflight.workId !== undefined) { captureWork(store, botId, convId, inflight.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
             if (!inflight.userStored) saveUserMessage(store, convId, text, inflight);
             inflight.userStored = true;
             store.addMessage(convId, "assistant", msg);
@@ -811,7 +814,7 @@ export class BotRuntime {
       // 新对话的第一句：交接便条还在后台写就等一会儿（最多 8 秒，期间照常「思考中」/「正在输入」）
       if (!store.getAgentSession(convId)) await agent.seedReady?.(convId);
       if (signal.aborted) return await stoppedEarly();
-      if (inflight.workId !== undefined) captureWork(store, botId, convId, inflight.workId);
+      if (inflight.workId !== undefined) { captureWork(store, botId, convId, inflight.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
             const first = store.getAgentSession(convId) ? text : firstInput(agent, botId, convId, text, place);
       // 后台任务的结果发出去之后，下一条聊天消息带上那张便条：聊天代理知道发生了什么；
       // 关于我在这段开始之后变了（别的机器人刚记下的）：带上新的全文
@@ -834,7 +837,7 @@ export class BotRuntime {
             },
                         // 代理收下了这条消息：先存用户消息（之后并进来的消息排在它后面），再让出渠道队列，后来的消息可以并入这一轮
                         onStart: () => {
-                                        if (inflight.workId !== undefined) captureWork(store, botId, convId, inflight.workId);
+                                        if (inflight.workId !== undefined) { captureWork(store, botId, convId, inflight.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
                                         if (!inflight.userStored) saveUserMessage(store, convId, text, inflight);
                                         inflight.userStored = true;
                                         inflight.release?.();
@@ -857,7 +860,7 @@ export class BotRuntime {
                           return runOnce();
               })
               .finally(() => clearInterval(startup));
-            if (inflight.workId !== undefined) captureWork(store, botId, convId, inflight.workId);
+            if (inflight.workId !== undefined) { captureWork(store, botId, convId, inflight.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
             if (!inflight.userStored) saveUserMessage(store, convId, text, inflight);
             inflight.userStored = true;
             const reply = said.reply(r.text, t("runtime.doneNoText"));
@@ -888,7 +891,7 @@ export class BotRuntime {
     } catch (e) {
             const err = e as Error;
             if (err instanceof StaleWorkExecution || err instanceof ResumeFailed) throw err;
-            if (inflight.workId !== undefined) captureWork(store, botId, convId, inflight.workId);
+            if (inflight.workId !== undefined) { captureWork(store, botId, convId, inflight.workId); this.opts.agent?.assertSavedWorkCompatible?.(convId); }
             if (inflight.selectedWork && agent.host(botId).state !== "running") throw new ResumeFailed("The original runtime is unavailable. No replacement was started.");
             log.warn("agent turn failed", { message: err.message.slice(0, 300) });
             // 应用正在退出时代理进程被关掉：不回复（渠道也停了），下次启动告诉用户这条没处理完
@@ -1150,6 +1153,7 @@ export class BotRuntime {
    * （界面在回复进行中会先置灰按钮、把手动输入的 /new 排到回复结束后）。
    */
   async newConversation(botId: string, convId: string): Promise<NewConversation> {
+    if (workBinding(this.opts.store, convId)) throw new Error("Start new work from the main chat, not an archived session");
     const { store } = this.opts;
     const run: Inflight = { botId, since: Date.now(), abort: new AbortController(), release: KeyedQueue.releaser() };
     const done = this.enter(convId, run);
@@ -1179,6 +1183,7 @@ export class BotRuntime {
   private async command(text: string, convId: string, convModel: string, botModel: string, botId: string): Promise<string | null> {
     const [cmd, ...rest] = text.trim().split(/\s+/);
     const arg = rest.join(" ");
+    if (workBinding(this.opts.store, convId) && ["/reset", "/new"].includes(cmd.toLowerCase())) throw new ResumeFailed("New/reset is not supported inside saved work");
     switch (cmd.toLowerCase()) {
       case "/help":
         return help();
@@ -1297,3 +1302,4 @@ export function turnFailedText(err: Error, steps: ActivityStep[]): string {
   if (proxyHint) return `⚠️ ${proxyHint}`;
   return t("runtime.agentFailed", { error: err.message.slice(0, 300) });
 }
+
