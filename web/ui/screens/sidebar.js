@@ -244,7 +244,7 @@ export function SideRail(props) {
   return html`<div class="side-rail anim-fade-in"><${SideActions} collapsed ...${props} /></div>`;
 }
 
-export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenBoard, onOpenApps }) {
+export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenBoard, onOpenApps, onOpenSessions }) {
   const lang = useLang();
   const seen = useStore(catalogSeen);
   const removedNow = useStore(locallyRemoved);
@@ -518,8 +518,9 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
       </div>
       <div data-slot="sidebar-content" data-sidebar="content" class="side-reference-content">
         <${mainsidnav}
-          selected=${view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
+          selected=${view === "sessions" ? "sessions" : view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
           actions=${{
+            sessions: onOpenSessions,
             files: onOpenFiles,
             generations: onDiscover,
             motion: onOpenBoard,
@@ -629,3 +630,4 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
       ]} />`}
   </aside>`;
 }
+
