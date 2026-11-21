@@ -27,11 +27,13 @@ describe("source-based Composer replacement", () => {
     expect(composer).toContain('data-view-composer-send="true"');
     expect(composer).not.toContain("<textarea");
     expect(composer).toContain('const expanded = focused || !!(text || "").trim()');
+    expect(composer).toContain("setEditorHeight");
+    expect(composer).toContain('"--composer-next-extra-height"');
   });
 
   it("matches user-supplied initial and expanded geometry / surfaces", () => {
     for (const value of [
-      "max-width: 768px;", "height: 52px;", "height: 116px;",
+      "max-width: 768px;", "height: 52px;", "height: calc(116px + var(--composer-next-extra-height, 0px));",
       "padding: 8px;", "padding: 12px;",
       "border-radius: 32px;", "border: .5px solid oklch(.371 0 0);",
       "backdrop-filter: blur(40px);", "background: rgb(33, 33, 33);",
@@ -39,7 +41,7 @@ describe("source-based Composer replacement", () => {
       "0 8px 24px rgba(0, 0, 0, .24);",
       "cubic-bezier(.22, 1, .36, 1)", "420ms",
       "left: 52px;", "right: 52px;", "top: 8px;",
-      "left: 12px;", "right: 12px;", "top: 68px;",
+      "left: 12px;", "right: 12px;", "top: calc(68px + var(--composer-next-extra-height, 0px));",
       "bottom: 15px;", "width: 36px;", "width: 30px;",
       "font-size: 16px;", "line-height: 24px;",
     ]) expect(css).toContain(value);
