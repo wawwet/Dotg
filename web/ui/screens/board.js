@@ -9,7 +9,7 @@ import { libraryFileUrl } from "../lib/library.js";
 import { CodrawPreview } from "../components/codraw-preview.js";
 import { ThreeTestScene } from "../components/three-test-scene.js";
 import { paintStrokes, readStrokes } from "../lib/brush-core.js";
-import { beginPinch, movePinch, zoomBy, screenToWorld as boardScreenToWorld, worldToScreen } from "../lib/board-viewport.js";
+import { beginPinch, movePinch, zoomBy, zoomTo, panBy, screenToWorld as boardScreenToWorld, worldToScreen } from "../lib/board-viewport.js";
 import { beginBoardGesture, advanceBoardGesture, cancelBoardGesture, marqueeSelect, select } from "../lib/board-interaction.js";
 import { gridStyle, gridLevels } from "../lib/board-grid.js";
 import { frontendOnly } from "../lib/runtime.js";
@@ -127,6 +127,8 @@ export function BoardScreen({
   const fileMenuAnchor = useRef(null);
   const toolMenuAnchor = useRef(null);
   const addMenuAnchor = useRef(null);
+  // Held Space temporarily turns any empty-drag into panning (reference model).
+  const spaceHeld = useRef(false);
   // Keep the current default grid display; toolbar switches are hidden in canvas mode.
   const [showGrid, setShowGrid] = useState(true);
   const [assetQuery, setAssetQuery] = useState("");
@@ -266,9 +268,40 @@ export function BoardScreen({
     const rect = stage.current?.getBoundingClientRect();
     if (rect) zoom(factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
   };
+  const zoomToPercent = (percent) => {
+    const bounds = stage.current?.getBoundingClientRect();
+    if (!bounds) return;
+    changeView(zoomTo(viewLive.current, percent / 100,
+      { x: bounds.width / 2, y: bounds.height / 2 }));
+  };
+  // Shift+1 / zoom control: fit every placement on screen, like the reference.
+  const zoomToFit = () => {
+    const bounds = stage.current?.getBoundingClientRect();
+    const items = itemsLive.current;
+    if (!bounds || !items.length) return;
+    const pad = 64;
+    const minX = Math.min(...items.map(item => item.x));
+    const minY = Math.min(...items.map(item => item.y));
+    const maxX = Math.max(...items.map(item => item.x + item.width));
+    const maxY = Math.max(...items.map(item => item.y + item.height));
+    const w = Math.max(1, maxX - minX), hgt = Math.max(1, maxY - minY);
+    const nextZoom = Math.min(16, Math.max(0.05,
+      Math.min((bounds.width - pad * 2) / w, (bounds.height - pad * 2) / hgt)));
+    changeView({ zoom: nextZoom,
+      offsetX: bounds.width / 2 - (minX + w / 2) * nextZoom,
+      offsetY: bounds.height / 2 - (minY + hgt / 2) * nextZoom });
+  };
+  // Reference canvas model: scrolling pans the board, Shift scrolls sideways,
+  // and Ctrl/Cmd + scroll (or a trackpad pinch) zooms at the cursor.
   const onWheel = (event) => {
     event.preventDefault();
-    zoom(Math.exp(-event.deltaY * 0.001), event.clientX, event.clientY);
+    if (event.ctrlKey || event.metaKey) {
+      zoom(Math.exp(-event.deltaY * 0.001), event.clientX, event.clientY);
+      return;
+    }
+    const dx = event.shiftKey ? event.deltaY : event.deltaX;
+    const dy = event.shiftKey ? 0 : event.deltaY;
+    changeView(panBy(viewLive.current, -dx, -dy));
   };
 
   const stagePoint = (sample) => {
@@ -384,9 +417,12 @@ export function BoardScreen({
     if (pinch.current || (event.pointerType === "touch" && activeTouches.current.size >= 2)) return;
     if (event.target.closest?.(".board-node, .board-stage-controls")) return;
     if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
-    // The reference header does not change the Board's existing pan,
-    // touch or selection gestures. Select retains Shift+drag marquee.
-    start(event, toolMode === "select" && event.shiftKey ? "marquee" : "pan");
+    // Reference canvas model: the Select tool drag-selects on empty space,
+    // the Hand tool pans, and Space or the middle button pans from anywhere.
+    // One finger on touch keeps panning; Shift adds to a marquee selection.
+    const pans = toolMode === "pan" || event.button === 1 ||
+      spaceHeld.current || event.pointerType === "touch";
+    start(event, pans ? "pan" : "marquee");
   };
 
   const preview = (entry, sample) => {
@@ -705,6 +741,21 @@ export function BoardScreen({
   useEffect(() => {
     const key = (event) => {
       if (event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (event.code === "Space" && !event.repeat) {
+        spaceHeld.current = true;
+        event.preventDefault();
+        return;
+      }
+      // Reference canvas shortcuts: V selects, H pans, Shift+1 zooms to fit.
+      if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+        if (event.key === "v" || event.key === "V") { setToolMode("select"); return; }
+        if (event.key === "h" || event.key === "H") { setToolMode("pan"); return; }
+      }
+      if (event.shiftKey && event.code === "Digit1") {
+        event.preventDefault();
+        zoomToFit();
+        return;
+      }
       if (event.key === "Escape") {
         if (pointer.current) {
           if (renderFrame.current) cancelAnimationFrame(renderFrame.current);
@@ -731,8 +782,15 @@ export function BoardScreen({
         void nudgeSelected(axis[0] * step, axis[1] * step);
       }
     };
+    const keyUp = (event) => {
+      if (event.code === "Space") spaceHeld.current = false;
+    };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener("keyup", keyUp);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", keyUp);
+    };
   }, [selected, botId]);
 
   const shownAssets = assets.filter(item =>
@@ -771,8 +829,14 @@ export function BoardScreen({
       onSelect: () => setSelection(item.id),
     })),
   ] : openMenu === "tool" ? [
-    { label: "Select", cur: toolMode === "select", onSelect: () => setToolMode("select") },
-    { label: "Pan", cur: toolMode === "pan", onSelect: () => setToolMode("pan") },
+    { label: "Select", cur: toolMode === "select", kbd: "V", onSelect: () => setToolMode("select") },
+    { label: "Pan", cur: toolMode === "pan", kbd: "H", onSelect: () => setToolMode("pan") },
+    { sep: true },
+    { label: "Grid", cur: showGrid, onSelect: () => setShowGrid(value => !value) },
+    { label: "Snapping", cur: snapEnabled, onSelect: () => setSnapEnabled(value => !value) },
+    { sep: true },
+    { label: "Zoom to fit", kbd: "Shift+1", onSelect: zoomToFit },
+    { label: "Zoom to 100%", onSelect: () => zoomToPercent(100) },
   ] : openMenu === "add" ? [
     { label: "Frame", icon: "plus", disabled: busy || !botId, onSelect: addFrame },
     { label: "Three.js Test", disabled: busy || !botId, onSelect: addThreeTestScene },
@@ -868,4 +932,4 @@ export function BoardScreen({
       )
     )
   );
-}
+    }
