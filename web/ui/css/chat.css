@@ -598,7 +598,9 @@ button.task-origin:hover { color: var(--fg); }
       bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
       width: 100%;
       box-sizing: border-box;
-      padding: 0 0 var(--space-2);
+      /* Reference shows visible side gutters and breathing room above tabs.
+         Keep the whole Composer fixed; don't change its internal 52/116px state. */
+      padding: 0 var(--space-3) var(--space-4);
       flex: none;
       overflow: visible;
       scrollbar-gutter: auto;
