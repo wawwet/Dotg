@@ -244,6 +244,11 @@
     .app.mobile-menu-open .mobile-bottom-nav {
       z-index: 19;
     }
+    /* Board's original chrome can otherwise sit above the opened menu. */
+    .app.mobile-menu-open .board-chrome {
+      visibility: hidden;
+      pointer-events: none;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .mainsidnav-screen { transition: none; }
