@@ -48,6 +48,8 @@ describe("saved session history HTTP contract", () => {
       store.archiveSegment(conv.id, "old-runtime", "manual", "hidden handoff");
       store.addMessage(conv.id, "user", "new");
       const listed = await request("/sessions?bot=a");
+      expect(JSON.stringify(listed.body)).not.toContain("old-runtime");
+      expect(listed.body.sessions[1]).not.toHaveProperty("boundary");
       const old = listed.body.sessions[0];
       const query = "?bot=a&conversation=" + encodeURIComponent(conv.id);
       const detail = await request("/sessions/" + encodeURIComponent(old.id) + query);
