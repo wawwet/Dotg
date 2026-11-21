@@ -948,6 +948,8 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     }
     .mobile-bottom-nav {
       grid-area: 2 / 1;
+      position: relative;
+      isolation: isolate;
       z-index: var(--z-float);
       display: flex;
       align-items: flex-start;
@@ -957,6 +959,20 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
       background: transparent;
       box-shadow: none;
       backdrop-filter: none;
+    }
+    /* Gradient-masked glass behind the navigation: starts transparently
+       below the composer and grows softer toward the bottom edge. */
+    .mobile-bottom-nav::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: calc(-1 * var(--mobile-bottom-nav-fade-height)) 0 0;
+      pointer-events: none;
+      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 60%, transparent));
+      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
+      backdrop-filter: var(--mobile-bottom-nav-blur);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, var(--black) 65%);
+      mask-image: linear-gradient(to bottom, transparent, var(--black) 65%);
     }
     .mobile-bottom-nav-items {
       display: flex;
