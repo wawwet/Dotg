@@ -101,6 +101,48 @@ describe("saved session history HTTP contract", () => {
     } finally { store.close(); }
   });
 
+  it("uses the existing public message and file descriptor serializer", async () => {
+    const { store, conv, request } = setup();
+    try {
+      const mid = store.addMessage(conv.id, "assistant", "Visible failure", [], {
+        errorContext: { model: "model", groupId: "group", input: "PRIVATE_RETRY_SENTINEL" },
+        files: ["/missing-session-test/result.png"],
+      });
+      const list = await request("/sessions?bot=a");
+      const id = encodeURIComponent(list.body.sessions[0].id);
+      const result = await request("/sessions/" + id + "/messages?bot=a&conversation=" + encodeURIComponent(conv.id));
+      expect(result.body.messages[0]).toMatchObject({ id: mid, errorContext: { model: "model", groupId: "group" } });
+      expect(result.body.messages[0].errorContext).not.toHaveProperty("input");
+      expect(JSON.stringify(result.body)).not.toContain("PRIVATE_RETRY_SENTINEL");
+      expect(result.body.messages[0].files).toEqual([{ path: "/missing-session-test/result.png", name: "result.png", gone: true }]);
+    } finally { store.close(); }
+  });
+
+  it("does not expose per-agent group envelopes as complete human group history", async () => {
+    const { store, request } = setup();
+    try {
+      const group = store.createGroup("Real group", ["a", "b"]);
+      const one = store.ensureConversation("a", "web", "group:" + group.id, "Group", "group");
+      const two = store.ensureConversation("b", "web", "group:" + group.id, "Group", "group");
+      store.addMessage("group:" + group.id, "user", "REAL_HUMAN_TIMELINE");
+      store.addMessage(one.id, "user", "PRIVATE_AGENT_ENVELOPE");
+      store.addMessage(two.id, "user", "PRIVATE_OTHER_ENVELOPE");
+      store.addMessage(one.id, "assistant", "reply A");
+      store.archiveSegment(one.id, "old-group-runtime", "manual", "private handoff");
+      store.addMessage(one.id, "assistant", "new reply A");
+      const list = await request("/sessions?bot=a");
+      const rows = list.body.sessions.filter((row: { conversationId: string }) => row.conversationId === one.id);
+      expect(rows).toHaveLength(2);
+      for (const row of rows) {
+        expect(row).toMatchObject({ historyAvailable: false, historyUnavailableReason: "group-timeline" });
+        await expect(request("/sessions/" + encodeURIComponent(row.id) + "/messages?bot=a&conversation=" + encodeURIComponent(one.id)))
+          .rejects.toMatchObject({ status: 409 });
+      }
+      expect(JSON.stringify(list.body)).not.toContain("PRIVATE_");
+      expect(list.body.sessions.some((row: { conversationId: string }) => row.conversationId === two.id)).toBe(false);
+    } finally { store.close(); }
+  });
+
   it("does not handle unrelated routes", async () => {
     const { store, ctx } = setup();
     try {
