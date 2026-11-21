@@ -1,0 +1,169 @@
+/* mainsidnav — independent Krea-reference navigation primitives.
+   Uses Dotg theme tokens in place of the source's unresolved pill variables;
+   all observed dimensions, container-query breakpoint, row order and icons
+   are kept. The existing Sidebar remains the only navigation host. */
+@layer app {
+  .side-reference .mainsidnav {
+    --mainsidnav-pill-bg: var(--pill);
+    --mainsidnav-pill-shadow: var(--seg-edge);
+    --mainsidnav-interactive-bg: var(--pill-hover);
+    container: mainsidnav / inline-size;
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    max-height: min(65dvh, 640px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 16px;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+  .side-reference .mainsidnav::-webkit-scrollbar { display: none; }
+  .mainsidnav-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin: auto;
+  }
+  .mainsidnav-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+  .mainsidnav-item {
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    max-width: 400px;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    border: none;
+    border-radius: 8px;
+    padding: 0 12px;
+    background: var(--mainsidnav-pill-bg);
+    box-shadow: var(--mainsidnav-pill-shadow);
+    color: var(--fg);
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: 400;
+    line-height: 20px;
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: scale(1);
+    transition: background-color var(--t-fast), transform var(--t-fast);
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mainsidnav-item:disabled {
+    pointer-events: none;
+    opacity: .5;
+    cursor: not-allowed;
+  }
+  .mainsidnav-item:active:not(:disabled) { transform: scale(.99); }
+  .mainsidnav-item:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .mainsidnav-icon {
+    display: block;
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    margin-bottom: 2px;
+    color: currentColor;
+  }
+  .mainsidnav-media-icon {
+    display: block;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-bottom: 2px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+  .mainsidnav-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .mainsidnav-label {
+    display: none;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mainsidnav-hint {
+    display: none;
+    flex: none;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .mainsidnav-expand {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    margin-top: 4px;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    font-size: 12px;
+    font-weight: 400;
+    cursor: pointer;
+  }
+  .mainsidnav-expand:hover { color: var(--fg); }
+  .mainsidnav-extra {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    overflow: hidden;
+  }
+  @container mainsidnav (min-width: 150px) {
+    .mainsidnav-item {
+      width: 100%;
+      justify-content: flex-start;
+    }
+    .mainsidnav-label { display: block; }
+  }
+  @container mainsidnav (min-width: 240px) {
+    @media (pointer: fine) {
+      .mainsidnav-item:hover:not(:disabled) .mainsidnav-hint { display: block; }
+    }
+  }
+  @media (pointer: fine) {
+    .mainsidnav-item:hover:not(:disabled) {
+      background: var(--mainsidnav-interactive-bg);
+      transform: scale(1.02);
+    }
+    .mainsidnav-item:active:not(:disabled) { transform: scale(.99); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mainsidnav-item { transition: none; }
+  }
+}
