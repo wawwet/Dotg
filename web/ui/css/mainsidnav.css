@@ -35,7 +35,9 @@
       overflow-y: hidden;
     }
     .side-reference .side-reference-content > .mainsidnav {
-      flex: 1 1 auto;
+      /* A zero flex-basis keeps the desktop viewport height stable while
+         Show more/less animates its contents. */
+      flex: 1 1 0%;
       min-height: 0;
       height: auto;
       max-height: none;
@@ -44,7 +46,9 @@
       flex: 0 0 auto;
     }
     .side-reference .side-reference-content > .side-reference-history {
-      flex: 0 1 auto;
+      /* History scrolls separately; its height never changes when the
+         mainsidnav group opens. */
+      flex: 0 0 auto;
       max-height: min(30%, 280px);
       min-height: 0;
       overflow-x: hidden;
