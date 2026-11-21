@@ -12,6 +12,7 @@ export interface SavedSession {
   readonly afterMessageId: number | null;
   readonly throughMessageId: number | null;
   readonly historyAvailable: boolean;
+  readonly historyUnavailableReason?: "group-timeline" | "legacy-boundary";
 }
 interface Point { conversationId: string; segmentId: number }
 type Row = Record<string, unknown>;
@@ -56,7 +57,7 @@ export class SessionHistory {
       SELECT *, LEAD(cutoff) OVER (PARTITION BY conversation_id ORDER BY segment_id) AS upper_cutoff,
         LEAD(segment_id) OVER (PARTITION BY conversation_id ORDER BY segment_id) AS next_segment
       FROM boundaries
-    ) SELECT s.*, c.title, c.channel FROM scopes s JOIN conversations c ON c.id = s.conversation_id
+    ) SELECT s.*, c.title, c.channel, c.kind, c.peer_id FROM scopes s JOIN conversations c ON c.id = s.conversation_id
       WHERE (s.conversation_id > ? OR (s.conversation_id = ? AND s.segment_id > ?))
       ORDER BY s.conversation_id, s.segment_id LIMIT ?`).all(
         botId, botId, after?.conversationId ?? "", after?.conversationId ?? "", after?.segmentId ?? -1, limit + 1,
@@ -76,13 +77,17 @@ export class SessionHistory {
     const conversationId = String(row.conversation_id);
     const boundary = Number(row.segment_id) === 0 ? "initial" : "manual:" + String(row.runtime_id);
     const current = row.next_segment === null;
+    const group = row.kind === "group" || (row.channel === "web" && String(row.peer_id).startsWith("group:"));
     const lower = row.cutoff === null ? null : Number(row.cutoff);
     const upper = current ? null : row.upper_cutoff === null ? null : Number(row.upper_cutoff);
     return Object.freeze({
       id: sessionWorkId(conversationId, boundary), botId, conversationId,
       title: String(row.title), channel: String(row.channel), current,
       afterMessageId: lower, throughMessageId: upper,
-      historyAvailable: lower !== null && (current || (upper !== null && upper >= lower)),
+      historyAvailable: !group && lower !== null && (current || (upper !== null && upper >= lower)),
+      ...(group ? { historyUnavailableReason: "group-timeline" as const }
+        : lower === null || (!current && (upper === null || upper < lower))
+          ? { historyUnavailableReason: "legacy-boundary" as const } : {}),
     });
   }
 
@@ -99,6 +104,7 @@ export class SessionHistory {
       const next = rows[i + 1];
       const entry = this.descriptor(botId, {
         ...row, conversation_id: conversationId, title: conversation.title, channel: conversation.channel,
+        kind: conversation.kind, peer_id: conversation.peerId,
         next_segment: next?.segment_id ?? null, upper_cutoff: next?.cutoff ?? null,
       });
       if (entry.id === id) return entry;
@@ -114,7 +120,9 @@ export class SessionHistory {
     limit?: number; afterMessageId?: number; snapshotMessageId?: number;
   } = {}): { messages: readonly Message[]; nextMessageId: number | null; snapshotMessageId: number } {
     const scope = this.resolve(botId, conversationId, id);
-    if (!scope.historyAvailable) throw new Error("Session history: legacy boundary requires migration");
+    if (!scope.historyAvailable) throw new Error(scope.historyUnavailableReason === "group-timeline"
+      ? "Session history: scoped group timeline is not supported"
+      : "Session history: legacy boundary requires migration");
     const limit = size(options.limit ?? 50);
     const lower = scope.afterMessageId!;
     const latest = Number((this.store.db.prepare("SELECT COALESCE(MAX(id), 0) AS id FROM messages WHERE conversation_id = ?")
@@ -134,4 +142,4 @@ export class SessionHistory {
       snapshotMessageId: snapshot,
     };
   }
-      }
+}
