@@ -40,25 +40,24 @@ describe("reference sidebar replacement", () => {
     expect(sidebar).toContain('<${NeedsRow} count=');
   });
 
-  it("shows Studio in the former Custom apps slot with its EXACT existing icon", () => {
-    const nav = sidebar.slice(sidebar.indexOf('class="side-nav side-reference-extra"'));
-    const studio = sidebar.slice(sidebar.indexOf('view === "studio" ? " active"'), sidebar.indexOf('view === "studio" ? " active"') + 300);
-    expect(studio).toContain('onClick=${onDiscover}');
-    expect(studio).toContain('<${ReferenceSidebarIcon} kind="apps" /><span>Studio</span>');
-    expect(sidebar).toContain('  apps: [');
+  it("mounts mainsidnav exactly once in the existing sidebar", () => {
+    const nav = sidebar.slice(sidebar.indexOf('data-slot="sidebar-content"'));
+    expect(sidebar).toContain('import { mainsidnav } from "../components/mainsidnav/index.js";');
+    expect(nav).toContain("<${mainsidnav}");
+    expect(nav).toContain('selected=${view === "library" ? "files"');
+    expect(nav).not.toContain('<ul data-slot="sidebar-menu" data-sidebar="menu" class="side-reference-menu">');
+    expect(nav).toContain('<${ScheduledButton} active=');
+    expect(nav).toContain('<${NeedsRow} count=');
+    expect(nav).toContain('class="side-list side-reference-history"');
     expect(sidebar).not.toContain('>Custom apps</span>');
-    expect(nav).not.toContain('kind="discover" /><span class="label">');
-    expect(nav).toContain('<${ReferenceSidebarIcon} kind="chat" />');
-    expect(sidebar).toContain('  discover: ['); // Keep the old icon asset; don't delete graphics
   });
 
-  it("retains the four top destinations while preserving access to Custom apps elsewhere", () => {
-    for (const name of ["New session", "Files", "Skills & Integrations", "Studio"])
-      expect(sidebar).toContain(">" + name + "</span>");
-    expect(sidebar).toContain("onClick=${onNewSession}");
-    expect(sidebar).toContain("onClick=${onOpenFiles}");
-    expect(sidebar).toContain("onClick=${onOpenApps}");
-    expect(sidebar).toContain("onClick=${onDiscover}");
+  it("routes mainsidnav entries through existing Dotg handlers, with no parallel router", () => {
+    expect(sidebar).toContain("files: onOpenFiles");
+    expect(sidebar).toContain("generations: onDiscover");
+    expect(sidebar).toContain("motion: onOpenBoard");
+    expect(sidebar).toContain("skills: onOpenApps");
+    expect(sidebar).toContain('"node-editor": onOpenBoard');
     expect(main).toContain('tab === "custom" ? "/apps/custom"');
     expect(main).toContain('kind === "studio" || kind === "discover"');
     expect(main).toContain('go("/studio")');
