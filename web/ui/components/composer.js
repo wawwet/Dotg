@@ -300,8 +300,8 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
           title=${effective ? t("chat.composer.currentModel", { model: effective }) : t("chat.composer.pickModel")}
           aria-haspopup="dialog" aria-expanded=${menu === "model"} tabIndex=${expanded ? 0 : -1}
           onClick=${() => { setFocused(true); setMenu(menu === "model" ? null : "model"); }}>
-          <span>${convModel || botDefault ? shortModel(effective) : "Auto"}</span>
-          ${effective && html`<span class="composer-next-model-detail">${shortModel(effective)}</span>`}
+          <span>${convModel ? shortModel(effective) : "Auto"}</span>
+          ${!convModel && effective && html`<span class="composer-next-model-detail">${shortModel(effective)}</span>`}
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
             stroke="#959595" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="m6 9 6 6 6-6"></path>
