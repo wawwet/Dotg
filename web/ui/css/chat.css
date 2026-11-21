@@ -575,12 +575,8 @@ button.task-origin:hover { color: var(--fg); }
 @layer app {
   @media (max-width: 700px) {
     .chat { min-height: 0; }
-    /* The old 16px scroll mask created a visible cutoff above the composer.
-       Match the longer feathered footer fade on phones only. */
-    .chat-scroll {
-      mask-image: linear-gradient(to top, transparent 0%, var(--black) var(--mobile-bottom-nav-fade-height));
-      -webkit-mask-image: linear-gradient(to top, transparent 0%, var(--black) var(--mobile-bottom-nav-fade-height));
-    }
+    /* Only the original fixed footer handles mobile scroll fading. */
+    .chat-scroll { mask-image: none; -webkit-mask-image: none; }
     .chat-col {
       min-height: 100%;
       padding-top: calc(var(--head-h) + var(--space-3));
@@ -596,7 +592,9 @@ button.task-origin:hover { color: var(--fg); }
       right: auto;
       bottom: auto;
       flex: none;
-      padding: var(--space-2) 0 var(--dock-pb); /* Bottom navigation now reserves the safe area. */
+      /* The reference navbar overlays the viewport; keep the chat composer
+         above its real 58px control row and Android/iOS safe area. */
+      padding: var(--space-2) 0 calc(var(--dock-pb) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
     }
   }
 }
