@@ -192,7 +192,7 @@
       flex-direction: column;
       min-width: 0;
       min-height: 0;
-      overflow: hidden;
+      overflow: visible;
       border: 0;
       border-radius: 0;
       box-shadow: none;
@@ -207,6 +207,26 @@
       pointer-events: auto;
       transition-delay: 0s;
     }
+    /* Feather the SAME blur 144px above the first item: the page's welcome
+       text must fade behind the menu instead of appearing through its top.
+       The effect extends visually without adding layout height or a sheet. */
+    .mainsidnav-screen::before {
+      content: "";
+      position: absolute;
+      inset: -144px 0 auto;
+      height: 160px;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        transparent 0%,
+        color-mix(in srgb, var(--bg) 85%, transparent) 40%,
+        color-mix(in srgb, var(--bg) 90%, transparent) 100%
+      );
+      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
+      backdrop-filter: var(--mobile-bottom-nav-blur);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 100%);
+    }
     .mainsidnav-screen-tint,
     .mainsidnav-screen-blur {
       position: absolute;
@@ -220,8 +240,10 @@
       background: var(--mobile-bottom-nav-glass);
       -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
       backdrop-filter: var(--mobile-bottom-nav-blur);
-      -webkit-mask: var(--mobile-bottom-nav-mask);
-      mask: var(--mobile-bottom-nav-mask);
+      /* The original bottom-bar mask fades OUT at its top; that exposed the
+         page text under the first menu row. Blur the menu area fully. */
+      -webkit-mask: none;
+      mask: none;
     }
     .mainsidnav-screen-content {
       position: relative;
