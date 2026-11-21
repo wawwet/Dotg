@@ -132,7 +132,7 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).not.toContain(".mainsidnav-screen-tint {");
     expect(css).toContain(".mainsidnav-screen-content {");
     expect(css).toContain("z-index: 2;");
-    expect(css).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
+    expect(css).not.toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
     expect(css).not.toContain(".mainsidnav-screen::before {");
     expect(css).not.toContain("inset: -144px 0 auto;");
     expect(css).not.toContain('.mainsidnav-screen[data-scroll-top="true"]');
