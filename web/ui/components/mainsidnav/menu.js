@@ -3,7 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 import { html } from "../ui.js";
 import { mainsidnav } from "./index.js";
 
-// Mobile Menu is an unboxed, capped scroll viewport, NOT a sheet.
+// Mobile Menu uses a transparent full-height scroll viewport, NOT a sheet.
 // It renders the same Krea mainsidnav component used in the desktop Sidebar:
 // the auto-centred group shifts upward when Show more expands its contents.
 // The only dim/blur surface is the full-screen drawer overlay; no menu panel background.
@@ -41,7 +41,12 @@ export function MainSidNavMenu({ open = false, selected = "", actions = {}, onCl
     <div id="dotg-mainsidnav-menu" class="mainsidnav-screen" data-open=${open ? "true" : "false"}
       aria-hidden=${!open} inert=${!open || undefined}>
       <section class="mainsidnav-screen-content" role="dialog"
-        aria-modal=${open ? "true" : undefined} aria-label="Main menu" ref=${navRoot}>
+        aria-modal=${open ? "true" : undefined} aria-label="Main menu" ref=${navRoot}
+        onClick=${(event) => {
+          // The transparent scroll viewport now reaches the screen top.
+          // Close on empty space, but keep pill buttons and Show more interactive.
+          if (!event.target.closest?.(".mainsidnav-item, .mainsidnav-expand")) onClose?.();
+        }}>
         <${mainsidnav} selected=${selected} actions=${menuActions} />
       </section>
     </div>
