@@ -45,8 +45,8 @@
 
   .composer.composer-next[data-composer-state="expanded"],
   .discover-hero .composer.discover-composer.composer-next[data-composer-state="expanded"] {
-    height: 116px;
-    min-height: 116px;
+    height: calc(116px + var(--composer-next-extra-height, 0px));
+    min-height: calc(116px + var(--composer-next-extra-height, 0px));
     padding: 12px;
     border: 0 solid transparent;
     background: rgb(33, 33, 33);
@@ -61,8 +61,8 @@
      above the exact 116px expanded controls rather than overlap the editor. */
   .composer.composer-next[data-has-references="true"] {
     --composer-next-ref-height: 80px;
-    height: calc(116px + var(--composer-next-ref-height));
-    min-height: calc(116px + var(--composer-next-ref-height));
+    height: calc(116px + var(--composer-next-ref-height) + var(--composer-next-extra-height, 0px));
+    min-height: calc(116px + var(--composer-next-ref-height) + var(--composer-next-extra-height, 0px));
   }
 
   .composer-next-edit {
@@ -86,7 +86,7 @@
     top: 12px;
     left: 12px;
     right: 12px;
-    height: 48px;
+    height: calc(48px + var(--composer-next-extra-height, 0px));
   }
   .composer-next[data-has-references="true"] .composer-next-edit {
     top: calc(12px + var(--composer-next-ref-height));
@@ -200,7 +200,7 @@
   }
   .composer-next-add svg { display: block; flex: none; }
   .composer-next[data-composer-state="expanded"] .composer-next-add {
-    top: 68px;
+    top: calc(68px + var(--composer-next-extra-height, 0px));
     left: 12px;
     width: 36px;
     height: 36px;
@@ -208,7 +208,7 @@
     background: rgba(255, 255, 255, .05);
   }
   .composer-next-add:hover:not(:disabled) { background: rgba(255, 255, 255, .10); }
-  .composer-next[data-has-references="true"] .composer-next-add { top: calc(68px + var(--composer-next-ref-height)); }
+  .composer-next[data-has-references="true"] .composer-next-add { top: calc(68px + var(--composer-next-ref-height) + var(--composer-next-extra-height, 0px)); }
 
   .composer-next-controls {
     position: absolute;
