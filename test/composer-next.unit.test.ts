@@ -11,6 +11,7 @@ const page = read("index.html");
 const chat = read("screens/chat.js");
 const discover = read("components/discover-hero.js");
 const ui = read("components/ui.js");
+const midjourneyTokens = read("design/tokens/site-visual.css");
 
 describe("source-based Composer replacement", () => {
   it("replaces the old active DOM with one contenteditable and explicit states", () => {
@@ -35,10 +36,9 @@ describe("source-based Composer replacement", () => {
     for (const value of [
       "max-width: 768px;", "height: 52px;", "height: calc(116px + var(--composer-next-extra-height, 0px));",
       "padding: 8px;", "padding: 12px;",
-      "border-radius: 32px;", "border: .5px solid oklch(.371 0 0);",
-      "backdrop-filter: blur(40px);", "background: rgb(33, 33, 33);",
-      "box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .15),",
-      "0 8px 24px rgba(0, 0, 0, .24);",
+      "border-radius: 32px;", "border: .5px solid var(--glass-edge);",
+      "backdrop-filter: blur(40px);", "background: var(--glass-float);",
+      "box-shadow: inset 0 0 0 .5px var(--glass-edge), var(--drop-pop);",
       "cubic-bezier(.22, 1, .36, 1)", "420ms",
       "left: 52px;", "right: 52px;", "top: 8px;",
       "left: 12px;", "right: 12px;", "top: calc(68px + var(--composer-next-extra-height, 0px));",
@@ -47,6 +47,23 @@ describe("source-based Composer replacement", () => {
     ]) expect(css).toContain(value);
     expect(composer).toContain('"Create an animated story"');
     expect(composer).toContain('"Create anything..."');
+  });
+
+  it("follows actual Midjourney light and dark theme tokens in both states", () => {
+    expect(midjourneyTokens).toContain("--glass-float: #fcfcfc;");
+    expect(midjourneyTokens).toContain("--glass-float: #1e1f25;");
+    expect(midjourneyTokens).toContain("--fg: #2e3038;");
+    expect(midjourneyTokens).toContain("--fg: #ebecef;");
+    expect(css).toContain("--composer-next-ink: var(--fg);");
+    expect(css).toContain("--composer-next-control-muted: var(--muted);");
+    expect(css).toContain("color: var(--placeholder);");
+    expect(css).toContain("background: color-mix(in srgb, var(--glass-float) 80%, transparent);");
+    expect(css).toContain("background: var(--glass-float);");
+    expect(css).toContain("background: var(--send-bg);");
+    expect(css).toContain("color: var(--send-fg);");
+    expect(css).not.toContain("background: rgb(33, 33, 33);");
+    expect(css).not.toContain("--composer-next-ink: oklch(.97 0 0);");
+    expect(css).not.toContain("color: #fff;\n    background: #292929;");
   });
 
   it("preserves the real action paths, model picker, refs, commands and chat send", () => {
