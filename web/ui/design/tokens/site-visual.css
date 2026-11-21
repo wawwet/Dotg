@@ -35,9 +35,27 @@
   --r-mark: 4px;
   --mobile-bottom-nav-h: 58px;
   --mobile-bottom-nav-label: 10px;
-  --mobile-bottom-nav-fade-height: calc(var(--mobile-bottom-nav-h) + var(--space-12));
-  --mobile-bottom-nav-blur: blur(var(--blur-sm));
-  --mobile-bottom-nav-fade-surface: color-mix(in srgb, var(--bg) 92%, transparent);
+  /* Exact Midjourney navigation background and 16-stop mask.
+     Source: uploaded clientSideEntry-4tscqsg2.css + supplied footer DOM. */
+  --mobile-bottom-nav-spacer: 56px;
+  --mobile-bottom-nav-blur: blur(12px);
+  --mobile-bottom-nav-mask: linear-gradient(to top,
+    rgb(0, 0, 0) 0%,
+    rgba(0, 0, 0, .99) 14%,
+    rgba(0, 0, 0, .953) 26.2%,
+    rgba(0, 0, 0, .894) 36.8%,
+    rgba(0, 0, 0, .824) 45.9%,
+    rgba(0, 0, 0, .74) 53.7%,
+    rgba(0, 0, 0, .647) 60.4%,
+    rgba(0, 0, 0, .55) 66.2%,
+    rgba(0, 0, 0, .45) 71.2%,
+    rgba(0, 0, 0, .353) 75.6%,
+    rgba(0, 0, 0, .26) 79.6%,
+    rgba(0, 0, 0, .176) 83.4%,
+    rgba(0, 0, 0, .106) 87.2%,
+    rgba(0, 0, 0, .047) 91.1%,
+    rgba(0, 0, 0, .01) 95.3%,
+    rgba(0, 0, 0, 0) 100%);
   --r-well: var(--r-card);
   /* Site compatibility properties still consumed by Dotg components. */
   --site-grain: none;
@@ -103,6 +121,8 @@
   --ctl-fg: #5c6170;
   --placeholder: #8f94a3;
   --mobile-bottom-nav-idle: #454954;
+  --mobile-bottom-nav-gradient: linear-gradient(to top,#fcfcfd 0%,#fcfcfdfc 14%,#fcfcfdf3 26.2%,#fcfcfde4 36.8%,#fcfcfdd2 45.9%,#fcfcfdbd 53.7%,#fcfcfda5 60.4%,#fcfcfd8c 66.2%,#fcfcfd73 71.2%,#fcfcfd5a 75.6%,#fcfcfd42 79.6%,#fcfcfd2d 83.4%,#fcfcfd1b 87.2%,#fcfcfd0c 91.1%,#fcfcfd03 95.3%,#fcfcfd00 100%);
+  --mobile-bottom-nav-glass: color-mix(in oklab, #fcfcfd 50%, transparent);
   --primary: #2e3038;
   --primary-hover: #454954;
   --primary-press: #17181c;
@@ -187,6 +207,8 @@
   --ctl-fg: #aaaebb;
   --placeholder: #747a8b;
   --mobile-bottom-nav-idle: #8f94a3;
+  --mobile-bottom-nav-gradient: linear-gradient(to top,#0b0c0f 0%,#0b0c0ffc 14%,#0b0c0ff3 26.2%,#0b0c0fe4 36.8%,#0b0c0fd2 45.9%,#0b0c0fbd 53.7%,#0b0c0fa5 60.4%,#0b0c0f8c 66.2%,#0b0c0f73 71.2%,#0b0c0f5a 75.6%,#0b0c0f42 79.6%,#0b0c0f2d 83.4%,#0b0c0f1b 87.2%,#0b0c0f0c 91.1%,#0b0c0f03 95.3%,#0b0c0f00 100%);
+  --mobile-bottom-nav-glass: color-mix(in oklab, #0d0e12 70%, transparent);
   --primary: #ebecef;
   --primary-hover: #f1f1f4;
   --primary-press: #c6c9d2;
