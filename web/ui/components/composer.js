@@ -239,17 +239,18 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     setSlashOff(false);
     setSlashSel(0);
     const cursor = e.currentTarget.selectionStart ?? draft.length;
-    if (/(^|\\s)@$/.test(draft.slice(0, cursor))) setMenu("reference");
+    if (/(^|\s)@$/.test(draft.slice(0, cursor))) setMenu("reference");
     else if (menu === "reference") setMenu(null);
   };
+  useEffect(() => {
+    // Opening the Add/Model menu expands the shell, but closing a menu without
+    // editing should return to initial. Do not leave it stuck expanded.
+    if (!menu && !(text || "").trim() && promptRef.current !== document.activeElement) {
+      setFocused(false);
+    }
+  }, [menu, text, focused]);
   const expanded = focused || !!(text || "").trim() || !!menu || (hero && references.length > 0);
   const editorPlaceholder = expanded ? (hero ? placeholder || "Create anything..." : "Create anything...") : "Create an animated story";
-
-  // Keep the default chat Composer unchanged. Discover only supplies visual
-  // reference controls and a different arrangement of the same editor/actions.
-  useEffect(() => {
-    if (hero && ta.current) autoGrow(ta.current, 228);
-  }, [hero, text]);
   return html`<div class=${`composer composer-next${hero ? " discover-composer" : ""}`}
       data-view-composer="true" data-composer-state=${expanded ? "expanded" : "initial"}
       data-guide=${guide ? "composer" : undefined} data-has-references=${hero && references.length > 0 ? "true" : "false"}>
@@ -285,9 +286,8 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
         aria-label="Add" aria-haspopup=${hero ? undefined : "menu"} aria-expanded=${menu === "plus"}
         disabled=${hero && referenceBusy} ref=${plusRef}
         onClick=${() => {
-          setFocused(true);
           if (hero) fileRef.current?.click();
-          else if (plusItems) setMenu(menu === "plus" ? null : "plus");
+          else if (plusItems) { setFocused(true); setMenu(menu === "plus" ? null : "plus"); }
         }}>
         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
           <path d=${expanded ? "M12 5.5L12 18.5M5.5 12H18.5" : "M5 12h14M12 5v14"}
