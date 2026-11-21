@@ -8,21 +8,53 @@
     --mainsidnav-interactive-bg: var(--pill-hover);
     container: mainsidnav / inline-size;
     box-sizing: border-box;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
     width: 100%;
+    height: 100%;
     min-width: 0;
     min-height: 0;
-    max-height: min(65dvh, 640px);
+    max-height: none;
     overflow-x: hidden;
     overflow-y: auto;
     padding: 16px;
     scrollbar-width: none;
     overscroll-behavior: contain;
   }
-  .side-reference .mainsidnav::-webkit-scrollbar { display: none; }
+  .mainsidnav::-webkit-scrollbar { display: none; }
+
+  /* Krea's content panel is full-height and scrollable, while its item group
+     centres itself with auto margins. On desktop the same component fills
+     the available sidebar area; history remains a separately scrolling region.
+     No second sidebar or parallel navigation is introduced. */
+  @media (min-width: 701px) {
+    .side-reference .side-reference-content {
+      overflow-x: hidden;
+      overflow-y: hidden;
+    }
+    .side-reference .side-reference-content > .mainsidnav {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: auto;
+      max-height: none;
+    }
+    .side-reference .side-reference-content > .side-reference-extra {
+      flex: 0 0 auto;
+    }
+    .side-reference .side-reference-content > .side-reference-history {
+      flex: 0 1 auto;
+      max-height: min(30%, 280px);
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .side-reference .side-reference-history::-webkit-scrollbar {
+      display: none;
+    }
+  }
   .mainsidnav-inner {
     display: flex;
     flex-direction: column;
@@ -175,9 +207,9 @@
   }
 }
 
-/* Mobile menu stays unboxed and anchored above the 58px Bottom Nav.
-   Its height follows the visible Krea items, capped for small viewports.
-   Midjourney provides color and blur only, not a full-screen surface. */
+/* Mobile menu remains unboxed and sits above the 58px Bottom Nav.
+   Its capped viewport is stable while the Krea group moves through its
+   auto margins during Show more/less. Blur remains behind the items. */
 @layer app {
   .mainsidnav-screen { display: none; }
 
@@ -186,7 +218,7 @@
       display: flex;
       position: fixed;
       inset: auto 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-      height: max-content;
+      height: min(70dvh, 560px);
       max-height: min(70dvh, 560px);
       z-index: 18;
       flex-direction: column;
@@ -231,21 +263,18 @@
       z-index: 2;
       display: flex;
       flex-direction: column;
-      flex: 0 1 auto;
+      flex: 1 1 auto;
       min-height: 0;
       width: 100%;
       overflow: hidden;
     }
     .mainsidnav-screen .mainsidnav {
-      flex: 0 1 auto;
-      max-height: min(70dvh, 560px);
+      flex: 1 1 auto;
+      max-height: none;
       min-height: 0;
-      height: auto;
+      height: 100%;
       overflow-y: auto;
       padding: 16px;
-    }
-    .mainsidnav-screen .mainsidnav-inner {
-      margin: 0 auto;
     }
     .mainsidnav-screen .mainsidnav::-webkit-scrollbar { display: none; }
 
