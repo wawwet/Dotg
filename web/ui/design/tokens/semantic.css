@@ -16,7 +16,7 @@
   color-scheme: light;
 
   /* —— 环境：窗口底色是一层纯色的中性灰，不放光晕、不随机器人变色 —— */
-  --bg: #f5f5f6;              /* 窗口底色、引导页 */
+  --bg: #fcfcfd;              /* 窗口底色、引导页：Midjourney 式的近白 */
 
   /* —— 材质：页面保持实色，半透明只给浮件；下拉菜单用更通透的毛玻璃 —— */
   --surface: #ffffff;                        /* 主区：对话、设置 */
@@ -49,7 +49,7 @@
   --side-hover: rgba(0, 0, 0, .04);         /* 侧栏行：悬停一层淡灰 */
   --side-press: rgba(0, 0, 0, .07);
   --side-active: rgba(0, 0, 0, .065);       /* 选中：同一种灰深一级，没有投影、不浮起 */
-  --side-solid: #f5f5f6;      /* 侧栏的实色：压在侧栏头像上的状态点要挖一圈和底一样的缺口 */
+  --side-solid: #fcfcfd;      /* 侧栏的实色：压在侧栏头像上的状态点要挖一圈和底一样的缺口 */
   --side-solid-on: #e5e5e6;   /* 选中的行上的实色 */
   --bubble-user: rgba(0, 0, 0, .05);        /* 用户消息气泡；机器人回复不加气泡 */
   --bubble-ai: rgba(0, 0, 0, .035);         /* 信息面板里的会话记录等次要气泡 */
@@ -70,12 +70,12 @@
   --fill-field-hover: rgba(0, 0, 0, .07);
 
   /* —— 文字 —— */
-  --fg: #1a1a1a;
-  --fg-2: #4d4d4d;
-  --muted: #6b6b6b;          /* 玻璃上的次要文字，侧栏最浅处约 4:1 */
-  --faint: #b3b3b3;
-  --ctl-fg: #5e5e5e;          /* 静默控件上的图标与文字 */
-  --placeholder: #949494;
+  --fg: #2e3038;              /* 墨色带一点蓝（Midjourney 文本色） */
+  --fg-2: #454954;
+  --muted: #73798c;          /* 玻璃上的次要文字，侧栏最浅处约 4:1 */
+  --faint: #abafba;
+  --ctl-fg: #555b6b;          /* 静默控件上的图标与文字 */
+  --placeholder: #abafba;
 
   /* —— 品牌：常规操作用中性的墨色 / 近白；模型档位滑块用品牌渐变（用法见 README「品牌色」） —— */
   --primary: #1a1a1a;        /* 主按钮、打开的开关：浅色下是墨色 */
@@ -85,6 +85,8 @@
   --send-bg: #1a1a1a;        /* 发送 / 停止：墨色圆钮 + 黄绿箭头（墨色上的一点光） */
   --send-fg: var(--lime-500);
   --accent: #1a1a1a;         /* 焦点描边、勾选、链接 */
+  --active: #f2330d;         /* 「当前」态唯一的彩色强调（Midjourney 红橙）：导航激活、筛选激活，别处不用 */
+  --on-active: #ffffff;
   --signal: var(--blue-500); /* "有新东西 / 等你处理"的蓝点：侧栏待处理、上新、未读、回到底部。侧栏不用数字标签，只用这个点 */
   --brand: var(--lime-500);  /* 品牌填充：应用标志、模型档位滑块 */
   --on-brand: var(--olive-950);
@@ -251,14 +253,14 @@
 /* 字体：与主题无关。--font-system / --code-system 是各平台的系统字体；页面和组件只用 --font / --code，
    它们默认就是系统字体，设置 › 外观可以换成衬线或自定义字体（见下文「用户偏好」）。 */
 :root {
-  --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  --font-system: "DM Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
   --code-system: ui-monospace, "SF Mono", Menlo, Consolas, "Microsoft YaHei UI", monospace;
   --font-serif: ui-serif, "New York", Georgia, "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", "SimSun", serif;
   --font: var(--font-system);
   --code: var(--code-system);
 }
 :root.win {
-  --font-system: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-system: "DM Sans", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   --code-system: "Cascadia Mono", Consolas, "Microsoft YaHei UI", "Microsoft YaHei", monospace;
 }
 
@@ -353,6 +355,8 @@
   --send-bg: #ececec;
   --send-fg: #141414;
   --accent: #ececec;
+  --active: #ff5230;         /* 深色下的激活强调：同一色相提亮一档 */
+  --on-active: #ffffff;
   --signal: var(--blue-400);
   --brand-line: color-mix(in srgb, var(--lime-500) 30%, transparent);
   --accent-soft: rgba(255, 255, 255, .14);
@@ -451,4 +455,11 @@
   --onboard-col-w: 400px;
   --onboard-avatar: 120px;
   --thread-h: 64px;
+
+  /* —— 导航尺度（Midjourney 式）：桌面窄图标栏 + 移动底部导航 —— */
+  --nav-rail-w: 82px;        /* 桌面窄导航栏宽 */
+  --nav-label-fs: 10px;      /* 导航图标下的小标签（Midjourney 10px/600） */
+  --nav-hit: 48px;      /* 导航项的触控目标 */
+  --nav-icon: 24px;     /* 导航图标 */
+  --nav-h: 56px;         /* 移动端底部导航内容高度（不含安全区） */
 }
