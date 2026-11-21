@@ -97,8 +97,8 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(menu).toContain('<${mainsidnav} selected=${selected} actions=${menuActions} />');
     expect(menu).toContain('id="dotg-mainsidnav-menu"');
     expect(menu).toContain('class="mainsidnav-screen"');
-    expect(menu).toContain('class="mainsidnav-screen-tint"');
-    expect(menu).toContain('class="mainsidnav-screen-blur"');
+    expect(menu).not.toContain('class="mainsidnav-screen-tint"');
+    expect(menu).not.toContain('class="mainsidnav-screen-blur"');
     expect(menu).toContain('role="dialog"');
     expect(menu).toContain('event.key === "Escape"');
     expect(menu).toContain("onClose?.(); action();");
@@ -120,14 +120,16 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).not.toContain(".mainsidnav-screen .mainsidnav-inner {");
     expect(css).not.toContain("height: max-content;");
     expect(css).not.toContain("inset: 0 0 calc(var(--mobile-bottom-nav-h)");
-    expect(css).toContain("background: color-mix(in srgb, var(--bg) 90%, transparent);");
-    expect(css).toContain("background: var(--mobile-bottom-nav-glass);");
-    expect(css).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
+    expect(css).toContain(".mainsidnav-screen .mainsidnav {");
+    expect(css).toContain("background: transparent;");
+    expect(css).toContain("background-image: none;");
+    expect(css).toContain("-webkit-backdrop-filter: none;");
+    expect(css).toContain("backdrop-filter: none;");
+    expect(css).not.toContain("background: color-mix(in srgb, var(--bg) 90%, transparent);");
+    expect(css).not.toContain("background: var(--mobile-bottom-nav-glass);");
     expect(css).toContain("isolation: isolate;");
-    expect(css).toContain(".mainsidnav-screen-blur {");
-    expect(css).toContain("z-index: 0;");
-    expect(css).toContain(".mainsidnav-screen-tint {");
-    expect(css).toContain("z-index: 1;");
+    expect(css).not.toContain(".mainsidnav-screen-blur {");
+    expect(css).not.toContain(".mainsidnav-screen-tint {");
     expect(css).toContain(".mainsidnav-screen-content {");
     expect(css).toContain("z-index: 2;");
     expect(css).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
@@ -152,16 +154,31 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(menu).not.toContain('region.dataset.scrollTop');
     expect(menu).not.toContain('new ResizeObserver(updateEdges)');
     expect(css).toContain('isolation: isolate;');
-    expect(css).toContain('z-index: 0;');
-    expect(css).toContain('z-index: 1;');
     expect(css).toContain('z-index: 2;');
+    expect(css).toContain('background: transparent;');
+    expect(css).not.toContain(".mainsidnav-screen-blur");
+    expect(css).not.toContain(".mainsidnav-screen-tint");
     expect(css).not.toContain('.mainsidnav-screen::before');
     expect(css).not.toContain('inset: -144px 0 auto;');
     expect(css).not.toContain('[data-scroll-top="true"]');
     expect(css).not.toContain('[data-scroll-bottom="true"]');
-    expect(css).not.toContain('.mainsidnav-screen-blur {\n      z-index: 2;');
+    expect(menu).not.toContain("mainsidnav-screen-blur");
+    expect(menu).not.toContain("mainsidnav-screen-tint");
     expect(css).toContain('max-height: min(70dvh, 560px);');
     expect(css).not.toContain('translateY(105%)');
+  });
+
+  it("shows the Krea item pills directly above the overlay with no menu background", () => {
+    expect(menu).toContain('class="mainsidnav-overlay"');
+    expect(menu).not.toContain('mainsidnav-screen-tint');
+    expect(menu).not.toContain('mainsidnav-screen-blur');
+    expect(css).toContain('.mainsidnav-screen,\n    .mainsidnav-screen-content,\n    .mainsidnav-screen .mainsidnav {');
+    expect(css).toContain('background: transparent;');
+    expect(css).toContain('background-image: none;');
+    expect(css).toContain('backdrop-filter: none;');
+    expect(css).toContain('background: rgb(0 0 0 / 10%);');
+    expect(css).toContain('backdrop-filter: blur(4px);');
+    expect(css).toContain('background: var(--mainsidnav-pill-bg);');
   });
 
   it("dims and blurs the entire viewport behind the open mobile menu", () => {
