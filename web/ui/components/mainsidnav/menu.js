@@ -1,3 +1,4 @@
+import { Fragment } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { html } from "../ui.js";
 import { mainsidnav } from "./index.js";
@@ -32,13 +33,19 @@ export function MainSidNavMenu({ open = false, selected = "", actions = {}, onCl
     typeof action === "function" ? () => { onClose?.(); action(); } : undefined,
   ]));
 
-  return html`<div id="dotg-mainsidnav-menu" class="mainsidnav-screen" data-open=${open ? "true" : "false"}
-    aria-hidden=${!open} inert=${!open || undefined}>
-    <div class="mainsidnav-screen-tint" aria-hidden="true"></div>
-    <div class="mainsidnav-screen-blur" aria-hidden="true"></div>
-    <section class="mainsidnav-screen-content" role="dialog"
-      aria-modal=${open ? "true" : undefined} aria-label="Main menu" ref=${navRoot}>
-      <${mainsidnav} selected=${selected} actions=${menuActions} />
-    </section>
-  </div>`;
+  return html`<${Fragment}>
+    <button type="button" data-slot="drawer-overlay"
+      class="mainsidnav-overlay" data-state=${open ? "open" : "closed"}
+      aria-label="Close main menu" tabindex=${open ? 0 : -1}
+      inert=${!open || undefined} onClick=${() => onClose?.()}></button>
+    <div id="dotg-mainsidnav-menu" class="mainsidnav-screen" data-open=${open ? "true" : "false"}
+      aria-hidden=${!open} inert=${!open || undefined}>
+      <div class="mainsidnav-screen-tint" aria-hidden="true"></div>
+      <div class="mainsidnav-screen-blur" aria-hidden="true"></div>
+      <section class="mainsidnav-screen-content" role="dialog"
+        aria-modal=${open ? "true" : undefined} aria-label="Main menu" ref=${navRoot}>
+        <${mainsidnav} selected=${selected} actions=${menuActions} />
+      </section>
+    </div>
+  </${Fragment}>`;
 }
