@@ -275,23 +275,15 @@
       pointer-events: auto;
       transition-delay: 0s;
     }
-    .mainsidnav-screen-tint,
-    .mainsidnav-screen-blur {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-    }
-    /* The blur is a BACKGROUND layer, never a mask over the buttons.
-       Keep the menu's Krea icons and labels completely opaque. */
-    .mainsidnav-screen-blur {
-      z-index: 0;
-      background: var(--mobile-bottom-nav-glass);
-      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
-      backdrop-filter: var(--mobile-bottom-nav-blur);
-    }
-    .mainsidnav-screen-tint {
-      z-index: 1;
-      background: color-mix(in srgb, var(--bg) 90%, transparent);
+    /* The Menu has no background surface of its own. The full-screen
+       black/10 + blur-xs overlay is the only dim/blur behind these items. */
+    .mainsidnav-screen,
+    .mainsidnav-screen-content,
+    .mainsidnav-screen .mainsidnav {
+      background: transparent;
+      background-image: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
     .mainsidnav-screen-content {
       position: relative;
