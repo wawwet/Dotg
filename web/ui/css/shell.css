@@ -19,7 +19,7 @@
    列变窄时它往右滑出窗口，所以开合是"滑进来 / 滑出去"，面板里的内容不会被挤扁重排） */
 .app {
   --side-open: clamp(var(--side-w-min), var(--side-w-user, var(--side-w)), min(var(--side-w-max), var(--side-w-cap)));   /* 侧栏展开时的宽度 */
-  --side-col: var(--side-open);
+  --side-col: var(--nav-rail-w);
   --panel-col: clamp(var(--panel-w-min), var(--panel-w-user, var(--panel-w)), min(var(--panel-w-max), var(--panel-w-cap)));
   --panel-track: 0px;
   position: relative; overflow: hidden;
@@ -31,8 +31,20 @@
 .app > .side { grid-area: 1 / 1; }
 /* 侧栏收起（.side-off，顶部最左边的按钮）：那一列滑到 0。侧栏本身不跟着变窄（内容不挤扁），而是整块往左滑出窗口；
    列比展开宽度宽时（双击分隔条恢复默认宽度的过渡里）侧栏照旧跟着列宽变 */
-.app.side-off { --side-col: 0px; }
-.app > .side { --side-col: inherit; width: max(var(--side-col), var(--side-open)); margin-inline-start: min(0px, calc(var(--side-col) - var(--side-open))); }
+.app > .side {
+  position: absolute; z-index: calc(var(--z-drawer) + 2);
+  inset: 0 auto 0 var(--nav-rail-w);
+  width: min(var(--side-open), calc(100vw - var(--nav-rail-w)));
+  height: 100%; margin: 0;
+  box-shadow: var(--shadow-pop);
+  transition: translate var(--dur-moderate) var(--ease-out), visibility 0s;
+}
+.app.side-off > .side { translate: -105% 0; pointer-events: none; visibility: hidden; transition: translate var(--dur-moderate) var(--ease-out), visibility 0s var(--dur-moderate); }
+.mobile-side-scrim {
+  display: block; position: absolute; inset: 0 0 0 var(--nav-rail-w);
+  z-index: calc(var(--z-drawer) + 1);
+  background: var(--scrim-soft); cursor: default;
+}
 .app > .main { grid-area: 1 / 2; }
 .app > .panel { grid-area: 1 / 3; }
 .app.with-panel { --panel-track: var(--panel-col); }
@@ -57,8 +69,7 @@
 }
 /* 侧栏收起后：主区左边也离窗口 --pane-gap；左上角浮着顶部三个按钮（.side-rail），
    对话类页面的顶栏从按钮右边开始，设置类页面的大标题落到顶栏那一条下面，都不被盖住 */
-.app.side-off > .main { margin-left: var(--pane-gap); --page-top: var(--head-h); }
-.app.side-off > .main .chat-head { padding-left: calc(var(--rail-l) + var(--rail-w) - var(--pane-gap) + var(--space-2)); }
+
 .view { animation: fade-in var(--dur-base) var(--ease-out); }
 
 /* —— Sidebar（参考 Grok Bot）：顶部三个按钮（收起 | 搜索 · 新建）| 机器人行 | 账户。
@@ -96,13 +107,36 @@
 .side-new:hover:not(:disabled) { background: var(--pill-hover); }
 .side-new:is(:active, .on, [aria-expanded="true"]):not(:disabled) { background: var(--pill-press); }
 /* 侧栏收起后，同样三个按钮浮在窗口左上角，仍然连续排列。 */
-.app { --rail-l: var(--side-inset); --rail-w: calc(var(--side-row-px) - var(--ib-inset) + 3 * var(--ctl-md) + 2 * var(--bar-gap)); }
-:root.mac-app .app { --rail-l: var(--titlebar-inset); }
 .side-rail {
-  position: absolute; z-index: calc(var(--z-float) + 1); top: var(--pane-gap); left: var(--rail-l);
-  height: var(--head-h); display: flex; align-items: center; gap: var(--bar-gap);
+  grid-area: 1 / 1; z-index: calc(var(--z-float) + 1);
+  display: flex; flex-direction: column; align-items: center;
+  min-height: 0; padding: var(--pane-gap) 0; gap: var(--space-1);
+  background: var(--side-solid);
+  border-inline-end: var(--hairline) solid var(--line-2); /* 描边：导航栏和主区之间留半像素分隔线 */
+}
+:root.mac-app .side-rail { padding-top: var(--titlebar-inset); }
+.rail-top { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); -webkit-app-region: no-drag; }
+.rail-nav { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); margin-top: var(--space-3); }
+.rail-bottom { flex: none; display: flex; flex-direction: column; align-items: center; }
+.rail-link {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-0-5);
+  width: var(--nav-hit); height: var(--nav-hit); padding: 0;
+  border-radius: var(--r-ctl); background: transparent; color: var(--muted);
+  transition: background var(--t-fast), color var(--t-fast);
   -webkit-app-region: no-drag;
 }
+.rail-link:hover { background: var(--side-hover); color: var(--fg); }
+.rail-link:active { background: var(--side-press); }
+.rail-link.active { color: var(--active); }
+.rail-label { font-size: var(--nav-label-fs); font-weight: 600; line-height: 1; }
+.side-rail .icon-btn { --ib-size: var(--nav-hit); }
+.side-rail .account-stack { display: flex; flex-direction: column; align-items: center; }
+.side-rail .side-reference-user-text, .side-rail .account-menu-toggle { display: none; }
+.bottom-nav { display: none; }
+.bottom-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-0-5); background: transparent; color: var(--muted); }
+.bottom-nav-item.active { color: var(--active); }
+.bottom-nav-new { color: var(--fg); }
+.bottom-nav-label { font-size: var(--nav-label-fs); font-weight: 600; line-height: 1; }
 /* 搜索框（设置页的查找设置、发现页）：和行同宽、和返回按钮同高；搜索图标 14 + 间隙 12 = 导航图标 16 + 间隙 10，搜索文字和导航文字对齐 */
 .side-search {
   flex: none; display: flex; align-items: center; gap: var(--space-3); height: var(--ctl-lg); margin: 0 var(--side-inset) var(--side-inset); padding: 0 var(--side-row-px);
@@ -410,7 +444,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 
 /* 展开工作台：保留对话与 iframe 的挂载和状态，内容占满窗口；退出后恢复原先列宽。 */
 .app.panel-expanded { grid-template-columns: minmax(0, 1fr); transition: none; }
-.app.panel-expanded > :is(.side, .side-rail, .main, .splitter, .panel-scrim) { display: none; }
+.app.panel-expanded > :is(.side, .side-rail, .main, .splitter, .panel-scrim, .bottom-nav) { display: none; }
 .app.panel-expanded > .panel { grid-area: 1 / 1; position: relative; inset: auto; width: auto; margin: var(--pane-gap); animation: none; }
 .work-expand { flex: none; white-space: nowrap; }
 :root.mac-app .app.panel-expanded .panel-head { padding-left: calc(var(--space-16) + var(--space-6)); }
@@ -526,14 +560,24 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   .account-menu > button:disabled:has(.update-disabled-reason) { opacity: 1; color: var(--muted); }
 }
 
+/* 抽屉打开时画笔工具退到遮罩后面（它的内联 z-index 很高） */
+body:has(.app:not(.side-off)) [data-dotg-brush-controls] { display: none; }
+
+/* 窄窗口（手机+小平板）：画笔工具收到顶栏下方，不盖住底部导航和浮动的输入框 */
+@layer app {
+  @media (max-width: 900px) {
+    [data-dotg-brush-controls] { top: calc(var(--head-h) + var(--space-3)) !important; bottom: auto !important; }
+  }
+}
+
 /* Phones: existing Sidebar becomes an overlay drawer, preserving all its
    navigation and actions without compressing the original chat UI. */
 @layer app {
   @media (max-width: 700px) {
     .app {
       --side-col: 0px;
-      --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-md));
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
       height: 100dvh;
     }
     .app > .main { grid-area: 1 / 1; margin: var(--pane-gap); }
@@ -541,7 +585,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
       position: absolute;
       inset: 0 auto 0 0;
       z-index: calc(var(--z-drawer) + 2);
-      width: min(320px, calc(100vw - 48px));
+      width: min(320px, calc(100vw - var(--space-12)));
       height: 100%;
       margin: 0;
       box-shadow: var(--shadow-pop);
@@ -557,8 +601,17 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
       background: var(--scrim-soft);
       cursor: default;
     }
-    /* Search and compose already exist in the chat header on mobile. */
-    .side-rail :is(.side-search-btn, .side-new) { display: none; }
+    .side-rail { display: none; }
+    .mobile-side-scrim { inset: 0; }
+    .bottom-nav {
+      grid-area: 2 / 1; z-index: var(--z-raised);
+      display: flex; align-items: stretch; justify-content: space-around;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: var(--side-solid);
+      border-top: var(--hairline) solid var(--line-2); /* 描边：底部导航和内容之间留半像素分隔线 */
+      -webkit-app-region: no-drag;
+    }
   }
 }
 
@@ -906,10 +959,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     background: transparent;
     box-shadow: none;
   }
-  /* After collapsing the sidebar its floating trigger belongs to the header
-     band, no longer to the page panel. Do not reserve room for it twice. */
-  .app.side-off > .main { --page-top: var(--space-12); }
-  .app.side-off > .main .chat-head { padding-left: var(--head-px); }
+
 
   /* Windows caption buttons stay in the independent top band. The old native
      titlebar corner override must not pull the page back to the screen edge. */
