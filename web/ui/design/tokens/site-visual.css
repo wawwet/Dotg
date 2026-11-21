@@ -33,6 +33,8 @@
   --r-bubble: 12px;
   --r-composer: 12px;
   --r-mark: 4px;
+  --mobile-bottom-nav-h: 58px;
+  --mobile-bottom-nav-label: 10px;
   --r-well: var(--r-card);
   /* Site compatibility properties still consumed by Dotg components. */
   --site-grain: none;
@@ -97,6 +99,7 @@
   --faint: #abafba;
   --ctl-fg: #5c6170;
   --placeholder: #8f94a3;
+  --mobile-bottom-nav-idle: #454954;
   --primary: #2e3038;
   --primary-hover: #454954;
   --primary-press: #17181c;
@@ -180,6 +183,7 @@
   --faint: #5c6170;
   --ctl-fg: #aaaebb;
   --placeholder: #747a8b;
+  --mobile-bottom-nav-idle: #8f94a3;
   --primary: #ebecef;
   --primary-hover: #f1f1f4;
   --primary-press: #c6c9d2;
