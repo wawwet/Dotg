@@ -936,10 +936,9 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   }
 }
 
-/* Midjourney reference bottom navigation: original three icons, 58px row,
-   12px horizontal insets, 6px gaps, 24px SVGs and 10px labels.
-   No background, artificial underlay or additional blur. The existing
-   Sidebar and router own every action. */
+/* Midjourney mobile navigation: the original 58px row and icons, with
+   a long feathered glass fade behind page content, not a sharp blur band.
+   The real Sidebar/router continue to own navigation. */
 @layer app {
   .mobile-bottom-nav { display: none; }
   @media (max-width: 700px) {
@@ -960,19 +959,34 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
       box-shadow: none;
       backdrop-filter: none;
     }
-    /* Gradient-masked glass behind the navigation: starts transparently
-       below the composer and grows softer toward the bottom edge. */
+    /* The soft haze starts well above the bar. It lives below the
+       z-indexed composer and controls, keeping their text sharp. */
+    .app:not(.board-fullscreen) > .main::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--mobile-bottom-nav-fade-height);
+      z-index: calc(var(--z-float) - 1);
+      pointer-events: none;
+      background: linear-gradient(to bottom, transparent, var(--mobile-bottom-nav-fade-surface));
+      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
+      backdrop-filter: var(--mobile-bottom-nav-blur);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 12%, var(--black) 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, transparent 12%, var(--black) 100%);
+    }
+    /* Continue the same soft surface beneath the crisp icon/label row.
+       Do not put a second strong blur over the composer. */
     .mobile-bottom-nav::before {
       content: "";
       position: absolute;
       z-index: -1;
-      inset: calc(-1 * var(--mobile-bottom-nav-fade-height)) 0 0;
+      inset: 0;
       pointer-events: none;
-      background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 60%, transparent));
+      background: var(--mobile-bottom-nav-fade-surface);
       -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
       backdrop-filter: var(--mobile-bottom-nav-blur);
-      -webkit-mask-image: linear-gradient(to bottom, transparent, var(--black) 65%);
-      mask-image: linear-gradient(to bottom, transparent, var(--black) 65%);
     }
     .mobile-bottom-nav-items {
       display: flex;
