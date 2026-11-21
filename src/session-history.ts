@@ -1,3 +1,4 @@
+import { readWorkBinding } from "./work-continuation.js";
 import type { Store, Message } from "./meta/Store.js";
 import { sessionWorkId } from "./session-identity.js";
 
@@ -49,10 +50,12 @@ export class SessionHistory {
     const rows = this.store.db.prepare(`WITH boundaries AS (
       SELECT c.id AS conversation_id, 0 AS segment_id, NULL AS runtime_id,
         0 AS cutoff FROM conversations c WHERE c.bot_id = ?
+        AND NOT (c.channel = 'web' AND c.peer_id LIKE 'saved:%')
       UNION ALL
       SELECT s.conversation_id, s.id, s.session_id, s.after_message_id
         FROM agent_segments s JOIN conversations c ON c.id = s.conversation_id
         WHERE c.bot_id = ? AND s.reason = 'manual'
+        AND NOT (c.channel = 'web' AND c.peer_id LIKE 'saved:%')
     ), scopes AS (
       SELECT *, LEAD(cutoff) OVER (PARTITION BY conversation_id ORDER BY segment_id) AS upper_cutoff,
         LEAD(segment_id) OVER (PARTITION BY conversation_id ORDER BY segment_id) AS next_segment
@@ -80,9 +83,12 @@ export class SessionHistory {
     const group = row.kind === "group" || (row.channel === "web" && String(row.peer_id).startsWith("group:"));
     const lower = row.cutoff === null ? null : Number(row.cutoff);
     const upper = current ? null : row.upper_cutoff === null ? null : Number(row.upper_cutoff);
+    const first = !group && lower !== null && (current || upper !== null) ? this.store.db.prepare(`SELECT content FROM messages
+      WHERE conversation_id = ? AND role = 'user' AND id > ? AND (? IS NULL OR id <= ?) ORDER BY id LIMIT 1`)
+      .get(conversationId, lower, upper, upper) as { content: string } | undefined : undefined;
     return Object.freeze({
       id: sessionWorkId(conversationId, boundary), botId, conversationId,
-      title: String(row.title), channel: String(row.channel), current,
+      title: first?.content.trim().replace(/\s+/g, " ").slice(0, 100) || String(row.title), channel: String(row.channel), current,
       afterMessageId: lower, throughMessageId: upper,
       historyAvailable: !group && lower !== null && (current || (upper !== null && upper >= lower)),
       ...(group ? { historyUnavailableReason: "group-timeline" as const }
@@ -125,16 +131,22 @@ export class SessionHistory {
       : "Session history: legacy boundary requires migration");
     const limit = size(options.limit ?? 50);
     const lower = scope.afterMessageId!;
-    const latest = Number((this.store.db.prepare("SELECT COALESCE(MAX(id), 0) AS id FROM messages WHERE conversation_id = ?")
+    const laneId = `${botId}:web:saved:${id}`;
+    const binding = readWorkBinding(this.store, laneId);
+    const lane = binding?.sourceConversationId === conversationId && binding.workId === id ? laneId : "";
+    const sourceMax = scope.throughMessageId ?? Number((this.store.db.prepare("SELECT COALESCE(MAX(id), 0) AS id FROM messages WHERE conversation_id = ?")
       .get(conversationId) as Row).id);
-    const ceiling = scope.throughMessageId ?? latest;
+    const laneMax = lane ? Number((this.store.db.prepare("SELECT COALESCE(MAX(id), 0) AS id FROM messages WHERE conversation_id = ?")
+      .get(lane) as Row).id) : 0;
+    const ceiling = Math.max(sourceMax, laneMax);
     const snapshot = options.snapshotMessageId ?? ceiling;
     const after = options.afterMessageId ?? lower;
     if (!Number.isSafeInteger(snapshot) || snapshot < lower || snapshot > ceiling ||
         !Number.isSafeInteger(after) || after < lower || after > snapshot) throw new Error("Session history: invalid message cursor");
-    const rows = this.store.db.prepare(`SELECT id FROM messages WHERE conversation_id = ?
+    const rows = this.store.db.prepare(`SELECT id FROM messages WHERE
+      ((conversation_id = ? AND id > ? AND id <= ?) OR conversation_id = ?)
       AND id > ? AND id <= ? AND role IN ('user', 'assistant') ORDER BY id LIMIT ?`)
-      .all(conversationId, after, snapshot, limit + 1) as Row[];
+      .all(conversationId, lower, sourceMax, lane, after, snapshot, limit + 1) as Row[];
     const messages = rows.slice(0, limit).map(row => this.store.getMessage(Number(row.id))!);
     return {
       messages: Object.freeze(messages),
@@ -143,3 +155,4 @@ export class SessionHistory {
     };
   }
 }
+
