@@ -1,5 +1,5 @@
 import { SessionHistory } from "../../../src/session-history.js";
-import { HttpError, send, type Route, type WebContext } from "../http.js";
+import { HttpError, publicMessage, send, type Route, type WebContext } from "../http.js";
 
 /** Read-only foundation contract. Deliberately no activate/resume endpoint yet. */
 export function sessionHistoryRoutes(ctx: WebContext): Route {
@@ -47,13 +47,14 @@ export function sessionHistoryRoutes(ctx: WebContext): Route {
     try { session = history.resolve(botId, conversationId, id); }
     catch { throw new HttpError(404, "Session not found"); }
     if (seg.length === 2) return send(res, 200, { session, capabilities: { resume: false } });
-    if (!session.historyAvailable) throw new HttpError(409, "Exact legacy session history requires recovery");
+    if (!session.historyAvailable) throw new HttpError(409, session.historyUnavailableReason === "group-timeline"
+      ? "Scoped group session history is not available" : "Exact legacy session history requires recovery");
     const afterMessageId = number("after");
     const snapshotMessageId = number("snapshot");
     try {
       const page = history.messages(botId, conversationId, id, { limit, afterMessageId, snapshotMessageId });
       // No runtime session ID, seed, activity body or handoff is exposed by this API.
-      return send(res, 200, { ...page, messages: page.messages.map(({ steps: _steps, used: _used, ...message }) => message) });
+      return send(res, 200, { ...page, messages: page.messages.map(publicMessage) });
     } catch { throw new HttpError(400, "Invalid session message cursor"); }
   };
-                   }
+      }
