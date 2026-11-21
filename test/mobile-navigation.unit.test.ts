@@ -41,15 +41,15 @@ describe("mobile bottom navigation", () => {
     expect(shell).toContain(".mobile-bottom-nav { display: none; }");
     expect(chat).toContain(".composer-dock {");
     expect(chat).toContain("position: fixed;");
-    expect(chat).toContain("bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
+    expect(chat).toContain("bottom: calc(var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + env(safe-area-inset-bottom, 0px));");
   });
 
   it("pins the Composer above the mobile tabs while it grows upward", () => {
     expect(chat).toContain("position: fixed;");
     expect(chat).toContain("left: 0;");
     expect(chat).toContain("right: 0;");
-    expect(chat).toContain("bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
-    expect(chat).toContain("padding: 0 var(--space-3) var(--space-4);");
+    expect(chat).toContain("bottom: calc(var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + env(safe-area-inset-bottom, 0px));");
+    expect(chat).toContain("padding: 0 var(--space-3);");
     expect(chat).toContain("position: fixed;");
     expect(chat).toContain("overflow: visible;");
     expect(chat).toContain("pointer-events: none;");
@@ -57,6 +57,16 @@ describe("mobile bottom navigation", () => {
     expect(chat).toContain("z-index: calc(var(--mobile-bottom-nav-z) + 1);");
     expect(shell).toContain("height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
     expect(shell).toContain(".mobile-bottom-nav-item {");
+  });
+
+  it("keeps an explicit 24px physical gap between the Composer border and nav row", () => {
+    expect(theme).toContain("--mobile-bottom-nav-h: 58px;");
+    expect(theme).toContain("--mobile-composer-nav-gap: 24px;");
+    expect(chat).toContain("bottom: calc(var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + env(safe-area-inset-bottom, 0px));");
+    expect(chat).toContain("padding: 0 var(--space-3);");
+    expect(chat).toContain("padding-bottom: calc(var(--composer-h) + var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + var(--space-12) + env(safe-area-inset-bottom, 0px));");
+    expect(chat).not.toContain("padding: 0 var(--space-3) var(--space-4);");
+    expect(chat).not.toContain("bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
   });
 
   it("extends the same full-width soft footer up behind the composer, without a second blur", () => {
