@@ -153,7 +153,7 @@ export function SessionsScreen({ bots = [] }) {
       if (token === selection.current) setSending(false);
     }
   }
-  return html`<section class="sessions-screen" style="height:100%;overflow:auto;padding:24px;box-sizing:border-box">
+  return html`<section class="sessions-screen" style="height:100%;overflow:auto;padding:24px 24px calc(128px + env(safe-area-inset-bottom));box-sizing:border-box">
     <header style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:24px">
       <h1>Sessions</h1>
       <select aria-label="Session agent" value=${botId} onChange=${e => setBot(e.target.value)}>
