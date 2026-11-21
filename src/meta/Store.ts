@@ -643,6 +643,8 @@ CREATE TABLE IF NOT EXISTS bot_groups (
 
 /** 旧库补列（CREATE TABLE IF NOT EXISTS 不会改已有表）。 */
 const COLUMNS: Array<[string, string, string]> = [
+  // NULL preserves uncertainty for legacy rows. Never infer an exact cutoff from time.
+  ["agent_segments", "after_message_id", "INTEGER"],
   ["bots", "settings", "TEXT NOT NULL DEFAULT '{}'"],
   // 目录 Bot（botkit/）
   ["bots", "origin", "TEXT NOT NULL DEFAULT 'user'"],
@@ -1249,8 +1251,8 @@ export class Store {
    */
   archiveSegment(conversationId: string, sessionId: string, reason: string, handoff: string, endedAt = Date.now()): number {
     const r = this.db
-      .prepare("INSERT INTO agent_segments(conversation_id, session_id, reason, handoff, ended_at) VALUES(?, ?, ?, ?, ?)")
-      .run(conversationId, sessionId, reason, handoff, endedAt);
+      .prepare("INSERT INTO agent_segments(conversation_id, session_id, reason, handoff, ended_at, after_message_id) SELECT ?, ?, ?, ?, ?, COALESCE(MAX(id), 0) FROM messages WHERE conversation_id = ?")
+      .run(conversationId, sessionId, reason, handoff, endedAt, conversationId);
     return Number(r.lastInsertRowid);
   }
   /** 后台写好的交接便条替换归档时先存的兜底原文 */
@@ -1901,4 +1903,4 @@ function parseSettings(v: unknown): BotSettings {
   } catch {
     return normalizeSettings({});
   }
-}
+  }
