@@ -590,7 +590,7 @@ button.task-origin:hover { color: var(--fg); }
       right: auto;
       bottom: auto;
       flex: none;
-      padding: var(--space-2) 0 calc(var(--dock-pb) + env(safe-area-inset-bottom, 0px));
+      padding: var(--space-2) 0 var(--dock-pb); /* Bottom navigation now reserves the safe area. */
     }
   }
 }
