@@ -54,3 +54,24 @@ describe("actual Sessions submit handler race boundaries", () => {
   });
 });
 
+
+describe("actual Sessions stream completion handling", () => {
+  async function run(outcome: "done" | "error" | "eof") {
+    const source = fs.readFileSync(new URL("../web/ui/screens/sessions.js", import.meta.url), "utf8");
+    const body = source.slice(source.indexOf("  async function follow("), source.indexOf("  async function send("));
+    const session = { id: "A" };
+    const d = { selection: { current: 1 }, connection: { current: null }, setSending: vi.fn(), setError: vi.fn(), setTurn: vi.fn(), setPrompts: vi.fn(), setDraft: vi.fn(), sessionPath: () => "stream", refreshTail: vi.fn(async () => {}), drafts: { current: new Map([["A", "keep me"]]) }, submissions: { current: new Map([["A", "receipt"]]) }, streamWork: vi.fn(async (_path: unknown, _text: unknown, handlers: any) => { if (outcome !== "eof") handlers[outcome]({ message: "resume failed" }); }) };
+    const follow = new Function("d", "const {" + Object.keys(d).join(",") + "}=d;" + body + ";return follow;")(d);
+    await follow(session, "keep me", 1, "request-id"); return d;
+  }
+  it("keeps the draft and receipt and explains reconnect on bare EOF", async () => {
+    const d = await run("eof"); expect(d.drafts.current.get("A")).toBe("keep me"); expect(d.submissions.current.has("A")).toBe(true); expect(d.setDraft).not.toHaveBeenCalled(); expect(d.setError).toHaveBeenLastCalledWith(expect.stringContaining("before completion was confirmed"));
+  });
+  it("clears the draft only after a confirmed terminal done", async () => {
+    const d = await run("done"); expect(d.drafts.current.has("A")).toBe(false); expect(d.submissions.current.has("A")).toBe(false); expect(d.setDraft).toHaveBeenCalledWith("");
+  });
+  it("keeps failed draft and explains that an unchanged resend reconnects to the same failure", async () => {
+    const d = await run("error"); expect(d.drafts.current.get("A")).toBe("keep me"); expect(d.setError).toHaveBeenLastCalledWith(expect.stringContaining("Edit the message to start a new attempt"));
+  });
+});
+
