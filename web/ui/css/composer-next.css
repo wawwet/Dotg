@@ -7,8 +7,9 @@
   .discover-hero .composer.discover-composer.composer-next {
     --composer-next-ease: cubic-bezier(.22, 1, .36, 1);
     --composer-next-motion: 420ms var(--composer-next-ease);
-    --composer-next-ink: oklch(.97 0 0);
-    --composer-next-control-muted: #959595;
+    /* Theme authority: values come from site-visual.css, not a dark-only skin. */
+    --composer-next-ink: var(--fg);
+    --composer-next-control-muted: var(--muted);
     position: relative;
     box-sizing: border-box;
     display: flex;
@@ -20,9 +21,9 @@
     min-height: 52px;
     padding: 8px;
     margin-inline: auto;
-    border: .5px solid oklch(.371 0 0);
+    border: .5px solid var(--glass-edge);
     border-radius: 32px;
-    background: color-mix(in srgb, oklch(.269 0 0) 80%, transparent 20%);
+    background: color-mix(in srgb, var(--glass-float) 80%, transparent);
     color: var(--composer-next-ink);
     -webkit-backdrop-filter: blur(40px);
     backdrop-filter: blur(40px);
@@ -49,12 +50,11 @@
     min-height: calc(116px + var(--composer-next-extra-height, 0px));
     padding: 12px;
     border: 0 solid transparent;
-    background: rgb(33, 33, 33);
+    background: var(--glass-float);
     color: var(--composer-next-ink);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .15),
-      0 8px 24px rgba(0, 0, 0, .24);
+    box-shadow: inset 0 0 0 .5px var(--glass-edge), var(--drop-pop);
   }
 
   /* Reference images are a real Discover integration. Reserve their height
@@ -104,7 +104,7 @@
     font-weight: 400;
     line-height: 24px;
     letter-spacing: -.14px;
-    caret-color: oklch(.579 .2497 257.07);
+    caret-color: var(--fg);
     transition: font-size var(--composer-next-motion), max-height var(--composer-next-motion);
   }
   .composer-next[data-composer-state="expanded"] .composer-next-edit-shell {
@@ -112,7 +112,7 @@
     max-height: 192px;
     overflow-y: auto;
     letter-spacing: -.16px;
-    caret-color: #fff;
+    caret-color: var(--fg);
   }
   .composer-next-editor {
     box-sizing: border-box;
@@ -155,11 +155,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     user-select: none;
-    color: oklch(.87 0 0);
+    color: var(--placeholder);
     transition: color var(--composer-next-motion), font-size var(--composer-next-motion);
   }
   .composer-next[data-composer-state="expanded"] .composer-next-placeholder {
-    color: rgb(145, 145, 145);
+    color: var(--placeholder);
   }
   .composer-next-example-wrap {
     display: inline-flex;
@@ -191,7 +191,7 @@
     padding: 0;
     border: 0;
     border-radius: 9999px;
-    color: oklch(.708 0 0);
+    color: var(--muted);
     background: transparent;
     cursor: pointer;
     transition: top var(--composer-next-motion), left var(--composer-next-motion),
@@ -205,9 +205,9 @@
     width: 36px;
     height: 36px;
     color: var(--composer-next-ink);
-    background: rgba(255, 255, 255, .05);
+    background: var(--pill);
   }
-  .composer-next-add:hover:not(:disabled) { background: rgba(255, 255, 255, .10); }
+  .composer-next-add:hover:not(:disabled) { background: var(--pill-hover); }
   .composer-next[data-has-references="true"] .composer-next-add { top: calc(68px + var(--composer-next-ref-height) + var(--composer-next-extra-height, 0px)); }
 
   .composer-next-controls {
@@ -309,8 +309,8 @@
     width: 36px;
     height: 36px;
     border-radius: 9999px;
-    background: oklch(.97 0 0);
-    color: oklch(.145 0 0);
+    background: var(--send-bg);
+    color: var(--send-fg);
     transition: width var(--composer-next-motion), height var(--composer-next-motion),
       transform var(--composer-next-motion), background-color var(--composer-next-motion),
       color var(--composer-next-motion), opacity var(--composer-next-motion);
@@ -319,12 +319,13 @@
   .composer-next[data-composer-state="expanded"] .composer-next-send-circle {
     width: 30px;
     height: 30px;
-    background: oklch(.371 0 0);
-    color: oklch(.97 0 0);
+    background: var(--send-bg);
+    color: var(--send-fg);
   }
   .composer-next[data-composer-state="expanded"] .composer-next-send:disabled .composer-next-send-circle {
     opacity: 1;
-    color: oklch(.556 0 0);
+    background: var(--pill);
+    color: var(--faint);
   }
   .composer-next-arrow, .composer-next-spark {
     position: absolute;
@@ -346,7 +347,7 @@
     display: grid;
     place-items: center;
     color: var(--composer-next-ink);
-    background: rgba(255, 255, 255, .09);
+    background: var(--pill);
     border-radius: 9999px;
   }
 
@@ -394,19 +395,19 @@
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    color: #fff;
-    background: #292929;
+    color: var(--fg);
+    background: var(--card);
   }
   .composer-next-ref-add {
     display: grid;
     place-items: center;
-    border: 1px dashed rgba(255, 255, 255, .35);
-    color: #fff;
+    border: 1px dashed var(--line);
+    color: var(--fg);
     cursor: pointer;
   }
 
   .composer-next :is(button, [contenteditable]):focus-visible {
-    outline: 2px solid #90b6ff;
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .composer-next [contenteditable]:focus-visible { outline: none; }
