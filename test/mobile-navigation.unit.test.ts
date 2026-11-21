@@ -36,11 +36,25 @@ describe("mobile bottom navigation", () => {
     expect(theme).toContain("--mobile-bottom-nav-idle: #454954;");
     expect(theme).toContain("--mobile-bottom-nav-idle: #8f94a3;");
     expect(shell).toContain("position: fixed;");
-    expect(shell).toContain("height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
+    expect(shell).toContain("height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
     expect(shell).toContain("background: transparent;");
     expect(shell).toContain(".mobile-bottom-nav { display: none; }");
     expect(chat).toContain(".composer-dock {");
     expect(chat).toContain("position: relative;");
+  });
+
+  it("extends the same full-width soft footer up behind the composer, without a second blur", () => {
+    expect(theme).toContain("--mobile-bottom-nav-spacer: 56px;");
+    expect(theme).toContain("--mobile-bottom-nav-fade-overlap: var(--space-16);");
+    expect(theme).toContain("--mobile-bottom-nav-h: 58px;");
+    expect(shell).toContain("inset: auto 0 0;");
+    expect(shell).toContain("width: 100%;");
+    expect(shell).toContain("flex: 0 0 calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));");
+    expect(shell).toContain("height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));");
+    expect(shell).toContain("background-image: var(--mobile-bottom-nav-gradient);");
+    expect(shell).toContain("mask: var(--mobile-bottom-nav-mask);");
+    expect(shell).not.toContain(".app:not(.board-fullscreen) > .main::after");
+    expect(chat).toContain("z-index: calc(var(--mobile-bottom-nav-z) + 1);");
   });
 
   it("never paints a rectangular background on selected or touched nav items", () => {
