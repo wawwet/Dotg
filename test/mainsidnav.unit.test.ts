@@ -64,6 +64,25 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(nav).toContain('data-component="mainsidnav"');
   });
 
+  it("animates Show more and Show less instead of mounting/unmounting the extra items", () => {
+    expect(nav).toContain('aria-expanded=${expanded}');
+    expect(nav).toContain('data-expanded=${expanded ? "true" : "false"}');
+    expect(nav).toContain('aria-hidden=${!expanded}');
+    expect(nav).toContain('inert=${!expanded || undefined}');
+    expect(nav).toContain('items=${mainSidNavExtra}');
+    expect(nav).not.toContain('expanded && html`<div id="mainsidnav-extra"');
+    expect(css).toContain("grid-template-rows: 1fr;");
+    expect(css).toContain('grid-template-rows: 0fr;');
+    expect(css).toContain('.mainsidnav-extra[data-expanded="false"]');
+    expect(css).toContain("opacity: 0;");
+    expect(css).toContain("transform: translateY(-8px);");
+    expect(css).toContain("overflow: hidden;");
+    expect(css).toContain("grid-template-rows 320ms cubic-bezier(.22, 1, .36, 1)");
+    expect(css).toContain("opacity 220ms ease-in-out");
+    expect(css).toContain(".mainsidnav-extra > .mainsidnav-group {");
+    expect(css).toContain(".mainsidnav-item, .mainsidnav-extra { transition: none; }");
+  });
+
   it("renders the only mobile Menu as an upward-animated mainsidnav bottom sheet", () => {
     expect(sheet).toContain("export function MainSidNavSheet");
     expect(sheet).toContain('<${mainsidnav} selected=${selected} actions=${sheetActions} />');
