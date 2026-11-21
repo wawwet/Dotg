@@ -305,7 +305,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
             onFocus=${() => setFocused(true)} onBlur=${() => setFocused(false)}></div>
           ${!text?.trim() && html`<span class="composer-next-placeholder" data-view-composer-placeholder="true" aria-hidden="true">
             ${expanded ? editorPlaceholder : html`<span class="composer-next-example-wrap">
-              <span>Create&nbsp;</span><span data-view-composer-example="true">${editorPlaceholder.slice(7)}</span>
+              <span>${"Create\u00a0"}</span><span data-view-composer-example="true">${editorPlaceholder.slice(7)}</span>
             </span>`}
           </span>`}
         </div>
