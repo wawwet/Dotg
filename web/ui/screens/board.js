@@ -88,8 +88,14 @@ function BoardNode({ item, asset, selected, onSelect, onDrag, onResize, botId, c
     style: { left: item.x + "px", top: item.y + "px",
       width: item.width + "px", height: item.height + "px", zIndex: item.zIndex },
     onClick: (event) => { event.stopPropagation(); onSelect(item.id, event); },
+    // The whole frame is draggable, not only its header; embedded interactive
+    // content (canvas, media, links, controls) keeps its own pointer behavior.
+    onPointerDown: (event) => {
+      if (event.target.closest?.("canvas, video, audio, iframe, object, embed, input, textarea, select, button, a, [contenteditable]")) return;
+      onDrag(event, item);
+    },
   },
-    h("div", { class: "board-node-header", onPointerDown: (event) => onDrag(event, item) },
+    h("div", { class: "board-node-header" },
       h("span", { class: "board-node-symbol" }, h(Icon, { name: "file", size: "sm" })),
       h("span", { class: "board-node-name", title: asset?.name || item.resourceUnitId },
         asset?.name || "Unavailable asset"),
@@ -417,11 +423,11 @@ export function BoardScreen({
     if (pinch.current || (event.pointerType === "touch" && activeTouches.current.size >= 2)) return;
     if (event.target.closest?.(".board-node, .board-stage-controls")) return;
     if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 1) return;
-    // Reference canvas model: the Select tool drag-selects on empty space,
-    // the Hand tool pans, and Space or the middle button pans from anywhere.
-    // One finger on touch keeps panning; Shift adds to a marquee selection.
+    // Dotg canvas model: dragging empty space pans the board, and Shift+drag
+    // draws a marquee selection. The Hand tool, Space or the middle button
+    // always pan; one finger on touch keeps panning.
     const pans = toolMode === "pan" || event.button === 1 ||
-      spaceHeld.current || event.pointerType === "touch";
+      spaceHeld.current || event.pointerType === "touch" || !event.shiftKey;
     start(event, pans ? "pan" : "marquee");
   };
 
