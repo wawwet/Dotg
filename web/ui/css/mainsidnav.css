@@ -1,7 +1,6 @@
-/* mainsidnav — independent Krea-reference navigation primitives.
-   Uses Dotg theme tokens in place of the source's unresolved pill variables;
-   all observed dimensions, container-query breakpoint, row order and icons
-   are kept. Desktop uses the Sidebar; mobile uses the same nav in a sheet. */
+/* mainsidnav — Krea layout, original icons, original Show more/less.
+   Midjourney contributes ONLY its existing palette and graduated blur tokens.
+   Desktop uses the Sidebar; mobile renders the same items as an unboxed menu. */
 @layer app {
   .mainsidnav {
     --mainsidnav-pill-bg: var(--pill);
@@ -176,114 +175,79 @@
   }
 }
 
-/* Mobile: one real Bottom Sheet, independent of the retired side drawer.
-   The Krea item component and icons are shared with the desktop nav. */
+/* Mobile menu is an unboxed full-height navigation overlay — never a sheet.
+   It sits UNDER the existing 58px Bottom Nav; no rounded container, handle,
+   close button, border, panel shadow or panel-translation animation.
+   Only Midjourney palette (90% tint) and 16-stop graduated blur are applied. */
 @layer app {
-  .mainsidnav-sheet-layer {
-    display: none;
-  }
+  .mainsidnav-screen { display: none; }
+
   @media (max-width: 700px) {
-    .mainsidnav-sheet-layer {
-      display: block;
+    .mainsidnav-screen {
+      display: flex;
       position: fixed;
-      inset: 0;
-      z-index: 80;
-      pointer-events: none;
+      inset: 0 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      z-index: 18;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      opacity: 0;
       visibility: hidden;
-      transition: visibility 0s linear 320ms;
+      pointer-events: none;
+      transition: opacity 300ms ease-out, visibility 0s linear 300ms;
     }
-    .mainsidnav-sheet-layer[data-open="true"] {
-      pointer-events: auto;
+    .mainsidnav-screen[data-open="true"] {
+      opacity: 1;
       visibility: visible;
+      pointer-events: auto;
       transition-delay: 0s;
     }
-    .mainsidnav-sheet-backdrop {
+    .mainsidnav-screen-tint,
+    .mainsidnav-screen-blur {
       position: absolute;
       inset: 0;
-      display: block;
-      width: 100%;
-      height: 100%;
-      padding: 0;
-      margin: 0;
-      border: 0;
-      background: var(--scrim-soft);
-      opacity: 0;
-      cursor: default;
-      transition: opacity 300ms ease-out;
+      pointer-events: none;
     }
-    .mainsidnav-sheet-layer[data-open="true"] .mainsidnav-sheet-backdrop {
-      opacity: 1;
+    .mainsidnav-screen-tint {
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
     }
-    .mainsidnav-sheet {
-      position: absolute;
-      inset: auto 0 0;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      max-height: min(86dvh, 780px);
-      min-height: 0;
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      overflow: hidden;
-      background: var(--glass-float);
-      color: var(--fg);
-      border: 1px solid var(--glass-edge);
-      border-bottom: 0;
-      border-radius: 20px 20px 0 0;
-      box-shadow: var(--drop-pop);
-      transform: translateY(105%);
-      transition: transform 320ms cubic-bezier(.22, 1, .36, 1);
-      will-change: transform;
+    .mainsidnav-screen-blur {
+      background: var(--mobile-bottom-nav-glass);
+      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
+      backdrop-filter: var(--mobile-bottom-nav-blur);
+      -webkit-mask: var(--mobile-bottom-nav-mask);
+      mask: var(--mobile-bottom-nav-mask);
     }
-    .mainsidnav-sheet-layer[data-open="true"] .mainsidnav-sheet {
-      transform: translateY(0);
-    }
-    .mainsidnav-sheet-head {
+    .mainsidnav-screen-content {
       position: relative;
       display: flex;
-      justify-content: center;
-      align-items: center;
-      flex: 0 0 44px;
-      min-height: 44px;
-      padding: 0 16px;
+      flex-direction: column;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
     }
-    .mainsidnav-sheet-handle {
-      width: 36px;
-      height: 4px;
-      border-radius: 999px;
-      background: var(--muted);
-      opacity: .45;
-    }
-    .mainsidnav-sheet-close {
-      position: absolute;
-      right: 12px;
-      top: 6px;
-      width: 32px;
-      height: 32px;
-      border: 0;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .mainsidnav-sheet-close:hover { background: var(--pill-hover); color: var(--fg); }
-    .mainsidnav-sheet-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .mainsidnav-sheet .mainsidnav {
+    .mainsidnav-screen .mainsidnav {
+      flex: 1 1 auto;
       max-height: none;
       min-height: 0;
-      flex: 1 1 auto;
+      height: 100%;
       overflow-y: auto;
-      padding: 8px 16px 20px;
+      padding: 16px;
     }
-    .mainsidnav-sheet .mainsidnav-inner {
-      margin: 0 auto;
+    .mainsidnav-screen .mainsidnav::-webkit-scrollbar { display: none; }
+    /* Keep Midjourney's original three-button rail fully usable and above menu. */
+    .app.mobile-menu-open .mobile-bottom-nav {
+      z-index: 19;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .mainsidnav-sheet-layer,
-    .mainsidnav-sheet-backdrop,
-    .mainsidnav-sheet { transition-duration: 0ms; }
+    .mainsidnav-screen { transition: none; }
   }
+  :root[data-motion="reduce"] .mainsidnav-screen,
+  :root[data-motion="off"] .mainsidnav-screen { transition: none; }
 }
