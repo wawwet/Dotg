@@ -4,7 +4,7 @@ import { render } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, DialogHost, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
-import { MainSidNavSheet } from "./components/mainsidnav/sheet.js";
+import { MainSidNavMenu } from "./components/mainsidnav/menu.js";
 import { ChatScreen } from "./screens/chat.js";
 import { ScheduledPage, ScheduledSync, NewRuleHost, newRule } from "./screens/scheduled.js";
 import { openScheduled } from "./lib/scheduled.js";
@@ -176,7 +176,7 @@ function Palette({ commands, onClose }) {
 
 
 /** The three items and SVG paths come from the supplied Midjourney mobile bar.
- *  Menu opens mainsidnav as a bottom sheet; route actions remain in Dotg. */
+ *  Menu opens mainsidnav as a full-screen menu; route actions remain in Dotg. */
 function MobileBottomNav({ view, menuOpen, onMenu, onExplore, onAccount }) {
   const explore = view === "studio";
   const account = view === "settings";
@@ -184,9 +184,11 @@ function MobileBottomNav({ view, menuOpen, onMenu, onExplore, onAccount }) {
     <div class="mobile-bottom-nav-spacer" aria-hidden="true"></div>
     <div class="mobile-bottom-nav-items">
       <button type="button" draggable="false" class="mobile-bottom-nav-item"
-        aria-label="Menu" aria-controls="dotg-mainsidnav-sheet" aria-haspopup="dialog" aria-expanded=${menuOpen} onClick=${onMenu}>
+        aria-label="Menu" aria-controls="dotg-mainsidnav-menu" aria-haspopup="dialog" aria-expanded=${menuOpen} onClick=${onMenu}>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" height="24">
-          <path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path>
+          ${menuOpen
+            ? html`<path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>`
+            : html`<path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path>`}
         </svg>
         <span>Menu</span>
       </button>
@@ -214,13 +216,13 @@ function App() {
   // 订阅界面语言：切换语言时整棵树跟着重渲染（子组件里的 t() 都在渲染时取）
   const lang = useLang();
   const [route, setRoute] = useState(parseHash);
-  // Mobile Menu opens only mainsidnav as a bottom sheet. The legacy sidebar
+  // Mobile Menu opens only mainsidnav as an unboxed full-screen menu. The legacy sidebar
   // is desktop-only and must never be rendered as the mobile Menu.
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px)").matches);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
   // Desktop Board retains its original site-menu state; mobile Board uses
-  // the same mainsidnav bottom sheet as every other route.
+  // the same mainsidnav menu as every other route.
   const [boardSiteMenuOpen, setBoardSiteMenuOpen] = useState(false);
   useEffect(() => { if (route.view !== "board") setBoardSiteMenuOpen(false); }, [route.view]);
   useEffect(() => {
@@ -825,7 +827,7 @@ function App() {
   const sideOff = mobile ? true : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
-  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${view === "board" ? " board-fullscreen" : ""}${view === "board" && boardSiteMenuOpen ? " board-site-menu-open" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
+  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${mobile && mobileMenuOpen ? " mobile-menu-open" : ""}${sideOff ? " side-off" : ""}${view === "board" ? " board-fullscreen" : ""}${view === "board" && boardSiteMenuOpen ? " board-site-menu-open" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
     ${!mobile && (view === "settings"
       ? html`<${SettingsSide} tab=${route.tab} query=${settingsQ} onQuery=${setSettingsQ} onTab=${(t) => openSettings(t)} onBack=${() => openChat()}
           nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openSearch, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
@@ -886,7 +888,7 @@ function App() {
       <${Toasts} />
     </main>
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
-    ${mobile && html`<${MainSidNavSheet} open=${mobileMenuOpen} onClose=${closeMobileMenu}
+    ${mobile && html`<${MainSidNavMenu} open=${mobileMenuOpen} onClose=${closeMobileMenu}
       selected=${view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
       actions=${{
         files: sidebarFiles,
