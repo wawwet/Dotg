@@ -3,7 +3,7 @@
  * input dispatch; this module only proposes pan/move/resize results.
  * No Meta writes during a drag and no renderer-specific behavior.
  */
-import { panBy, type Point, type Rect, type Viewport } from "./viewport.js";
+import { panBy, point, type Point, type Rect, type Viewport } from "./viewport.js";
 
 export type ResizeHandle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 export type Hit =
@@ -326,4 +326,4 @@ export function cancelBoardGesture(gesture: BoardGesture): {
   readonly viewport: Viewport; readonly rects: readonly Positioned[];
 } {
   return { viewport: gesture.view, rects: gesture.origins };
-}
+      }
