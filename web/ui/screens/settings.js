@@ -202,7 +202,7 @@ function NoticesSheet({ onClose }) {
 /** 设置时的侧栏：返回应用 | 查找设置 | 分页 | 账户 */
 export function SettingsSide({ tab, query, onQuery, onTab, onBack, username, account, update, onUpdateChanged, nav }) {
   const searching = !!query.trim();
-  return html`<aside class="side" aria-label=${t("settings.side.label")}>
+  return html`<aside id="dotg-sidebar" class="side" aria-label=${t("settings.side.label")}>
     <div class="side-top start">
       ${nav && html`<${SideActions} ...${nav}><span class="grow"></span><//>`}
     </div><div class="settings-back-row">
