@@ -67,7 +67,7 @@
     all: unset;
     box-sizing: border-box;
     position: relative;
-    z-index: 1;
+    z-index: var(--z-raised);
     display: inline-flex;
     flex: 0 0 auto;
     align-items: center;
@@ -120,3 +120,4 @@
     .standalone-tabs__active { transition: none; }
   }
 }
+
