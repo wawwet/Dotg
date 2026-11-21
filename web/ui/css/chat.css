@@ -575,6 +575,12 @@ button.task-origin:hover { color: var(--fg); }
 @layer app {
   @media (max-width: 700px) {
     .chat { min-height: 0; }
+    /* The old 16px scroll mask created a visible cutoff above the composer.
+       Match the longer feathered footer fade on phones only. */
+    .chat-scroll {
+      mask-image: linear-gradient(to top, transparent 0%, var(--black) var(--mobile-bottom-nav-fade-height));
+      -webkit-mask-image: linear-gradient(to top, transparent 0%, var(--black) var(--mobile-bottom-nav-fade-height));
+    }
     .chat-col {
       min-height: 100%;
       padding-top: calc(var(--head-h) + var(--space-3));
