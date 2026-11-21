@@ -11,6 +11,7 @@
  */
 import { createHash } from "node:crypto";
 import { sessionWorkId } from "./session-identity.js";
+import { readWorkBinding } from "./work-continuation.js";
 import type { Store } from "./meta/Store.js";
 import { createFacet } from "./meta/Facet.js";
 import { createSessionLink, SESSION_RELATIONS } from "./meta/Link.js";
@@ -66,7 +67,7 @@ export class Session {
     const boundary = lastManual ? manualBoundary(lastManual) : "initial";
     const runtimeSessionId = this.store.getAgentSession(conversationId);
     return Object.freeze({
-      id: sessionWorkId(conversationId, boundary),
+      id: readWorkBinding(this.store, conversationId)?.workId ?? sessionWorkId(conversationId, boundary),
       botId, conversationId, scope: actor.scopes[0], boundary,
       ...(runtimeSessionId ? { runtimeSessionId } : {}),
     });
@@ -82,15 +83,16 @@ export class Session {
     const actor = synapseActor(botId);
     const found = this.store.graph.unit(current.id, actor);
     if (found) {
-      this.assertActive(found);
+      this.assertActive(found, !!readWorkBinding(this.store, conversationId));
       return current;
     }
     this.store.transaction(() => this.ensureAt(current, actor));
     return current;
   }
 
-  private assertActive(unit: Unit): void {
-    if (!isSession(unit) || (unit.facets[SESSION_FACET].data as { status?: string }).status !== "active") {
+  private assertActive(unit: Unit, continuation = false): void {
+    const status = (unit.facets[SESSION_FACET]?.data as { status?: string } | undefined)?.status;
+    if (!isSession(unit) || (status !== "active" && !(continuation && status === "archived"))) {
       throw new Error("Session: invalid active session Unit");
     }
   }
@@ -100,7 +102,7 @@ export class Session {
     this.archivePrevious(current, actor);
     const found = this.store.graph.unit(current.id, actor);
     if (found) {
-      this.assertActive(found);
+      this.assertActive(found, !!readWorkBinding(this.store, current.conversationId));
       return;
     }
     const title = this.store.getConversation(current.conversationId)?.title.trim().slice(0, 160) || "Session";
@@ -178,3 +180,4 @@ export class Session {
     }
   }
 }
+
