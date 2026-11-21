@@ -136,7 +136,7 @@ export function AccountButton({ account, onSettings, update, onUpdateChanged }) 
         ${updating || updateWorking ? html`<${Spinner} />` : html`<${Icon} name=${ready ? "refresh" : "down"} size="md" />`}
       </button>${blockedHint && html`<${Popover} class="update-reason-pop" anchor=${updateRef.current} prefer="up" align="right" width=${300} keepFocus label=${t("updates.busy")} onClose=${() => setBlockedHint(false)}><div id="update-busy-hint" class="update-busy-hint" role="status">${t("updates.busy")}</div><//>`}</div>`}
     </div>
-    ${open && html`<${Popover} class="account-popover" anchor=${stackRef.current} trigger=${ref.current} prefer="up" width=${stackRef.current?.offsetWidth || 280} label=${t("sidebar.account")} onClose=${() => setOpen(false)}>
+    ${open && html`<${Popover} class="account-popover" anchor=${stackRef.current} trigger=${ref.current} prefer="up" width=${Math.max(stackRef.current?.offsetWidth || 0, 280)} label=${t("sidebar.account")} onClose=${() => setOpen(false)}>
       <div class="account-menu-head">
         <${UserAvatar} name=${me} tone=${id.key} src=${id.avatar} fallback=${id.logo} loading=${profileLoading} class="account-menu-avatar" />
         <div class="account-menu-identity"><span class="name" title=${me}>${me}</span><span class="hint" title=${id.sub}>${id.sub}</span></div>
@@ -197,9 +197,9 @@ const SIDEBAR_REFERENCE_PATHS = {
     "M21 17.5C21 19.433 19.433 21 17.5 21C15.567 21 14 19.433 14 17.5C14 15.567 15.567 14 17.5 14C19.433 14 21 15.567 21 17.5Z",
   ],
 };
-function ReferenceSidebarIcon({ kind }) {
+function ReferenceSidebarIcon({ kind, size = 20 }) {
   const menuIcon = kind === "chat" || kind === "discover";
-  return html`<svg viewBox="0 0 24 24" fill="none" width="20" height="20"
+  return html`<svg viewBox="0 0 24 24" fill="none" width=${size} height=${size}
     class=${menuIcon ? "ic ic-lg" : undefined} aria-hidden="true">
     ${(SIDEBAR_REFERENCE_PATHS[kind] || []).map((d) => html`<path d=${d} stroke="currentColor" stroke-width="1.5"
       stroke-linecap=${kind === "discover" ? "square" : "round"} stroke-linejoin="round" />`)}
@@ -238,9 +238,46 @@ export function SideActions({ collapsed, bots, onToggleSide, onOpenSearch, onNew
       ]} />`}`;
 }
 
-/** 侧栏收起后：三个按钮浮在主区左上角，保持展开、搜索、新建的顺序。 */
+/**
+ * 常驻细导航栏（桌面，参考 Midjourney 的窄图标栏）：收起/搜索/新建 + 主导航 + 底部账户。
+ * 完整侧栏收进浮层抽屉（shell.css 的 .side-off）；导航目标全部是 Dotg 现有视图。
+ */
 export function SideRail(props) {
-  return html`<div class="side-rail anim-fade-in"><${SideActions} collapsed ...${props} /></div>`;
+  const { view, onSelect, onDiscover, onOpenFiles, onOpenBoard, onOpenApps, onNewSession, account, onOpenSettings, update, onUpdateChanged } = props;
+  const link = (kind, label, on, onClick, disabled) => html`<button type="button"
+    class=${`rail-link${on ? " active" : ""}`} title=${label} aria-label=${label} aria-current=${on ? "page" : undefined}
+    disabled=${disabled || undefined} onClick=${onClick}>
+    <${ReferenceSidebarIcon} kind=${kind} size=${24} /><span class="rail-label">${label}</span>
+  </button>`;
+  return html`<nav class="side-rail anim-fade-in" aria-label=${t("sidebar.bots")}>
+    <div class="rail-top"><${SideActions} collapsed ...${props} /></div>
+    <div class="rail-nav">
+      ${link("new", "New", false, onNewSession)}
+      ${link("chat", "Chats", ["chat", "conversation", "group"].includes(view), onSelect)}
+      ${link("apps", "Studio", view === "studio", onDiscover)}
+      ${link("files", "Files", view === "library", onOpenFiles, !onOpenFiles)}
+      ${link("board", "Board", view === "board", onOpenBoard)}
+      ${link("integrations", "Skills", view === "apps", onOpenApps)}
+    </div>
+    <div class="rail-bottom">${account && account.state === "signed_in" && html`<${AccountButton} account=${account} onSettings=${onOpenSettings} update=${update} onUpdateChanged=${onUpdateChanged} />`}</div>
+  </nav>`;
+}
+
+/** 手机底部导航（参考 Midjourney：图标 + 10px 标签，当前页用 --active 色）：抽屉、Studio、新建、Board、Files。 */
+export function BottomNav({ view, onOpenMenu, onDiscover, onNewSession, onOpenBoard, onOpenFiles }) {
+  const item = (kind, label, on, onClick) => html`<button type="button"
+    class=${`bottom-nav-item${on ? " active" : ""}`} aria-label=${label} aria-current=${on ? "page" : undefined} onClick=${onClick}>
+    <${ReferenceSidebarIcon} kind=${kind} size=${24} /><span class="bottom-nav-label">${label}</span>
+  </button>`;
+  return html`<nav class="bottom-nav" aria-label="Navigation">
+    ${item("chat", "Chats", ["chat", "conversation", "group", "new"].includes(view), onOpenMenu)}
+    ${item("apps", "Studio", view === "studio", onDiscover)}
+    <button type="button" class="bottom-nav-item bottom-nav-new" aria-label="New session" onClick=${onNewSession}>
+      <${ReferenceSidebarIcon} kind="new" size=${24} /><span class="bottom-nav-label">New</span>
+    </button>
+    ${item("board", "Board", view === "board", onOpenBoard)}
+    ${item("files", "Files", view === "library", onOpenFiles)}
+  </nav>`;
 }
 
 export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenBoard, onOpenApps }) {
