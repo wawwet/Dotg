@@ -6,7 +6,7 @@ import { mainsidnav } from "./index.js";
 // Mobile Menu is an unboxed, capped scroll viewport, NOT a sheet.
 // It renders the same Krea mainsidnav component used in the desktop Sidebar:
 // the auto-centred group shifts upward when Show more expands its contents.
-// Midjourney contributes only background colors and blur behind the buttons.
+// The only dim/blur surface is the full-screen drawer overlay; no menu panel background.
 export function MainSidNavMenu({ open = false, selected = "", actions = {}, onClose }) {
   const navRoot = useRef(null);
 
@@ -40,8 +40,6 @@ export function MainSidNavMenu({ open = false, selected = "", actions = {}, onCl
       inert=${!open || undefined} onClick=${() => onClose?.()}></button>
     <div id="dotg-mainsidnav-menu" class="mainsidnav-screen" data-open=${open ? "true" : "false"}
       aria-hidden=${!open} inert=${!open || undefined}>
-      <div class="mainsidnav-screen-tint" aria-hidden="true"></div>
-      <div class="mainsidnav-screen-blur" aria-hidden="true"></div>
       <section class="mainsidnav-screen-content" role="dialog"
         aria-modal=${open ? "true" : undefined} aria-label="Main menu" ref=${navRoot}>
         <${mainsidnav} selected=${selected} actions=${menuActions} />
