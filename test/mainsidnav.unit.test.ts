@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const root = path.resolve(import.meta.dirname, "../web/ui");
+const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
+const nav = read("components/mainsidnav/index.js");
+const item = read("components/mainsidnav/item.js");
+const icons = read("components/mainsidnav/icons.js");
+const css = read("css/mainsidnav.css");
+const sidebar = read("screens/sidebar.js");
+const html = read("index.html");
+
+describe("mainsidnav source-faithful navigation", () => {
+  it("owns exactly the five primary and eight extended reference labels in order", () => {
+    const primary = ["Files", "Generations", "Motion", "Skills", "New side chat"];
+    const extended = ["Image", "Video", "Enhancer", "Realtime", "Edit", "Node Editor", "Pinterest", "Are.na"];
+    for (const [label, group] of [...primary.map((x) => [x, "primary"]), ...extended.map((x) => [x, "extra"])]) {
+      expect(nav).toContain('label: "' + label + '"');
+      expect(nav).toContain('mainSidNav' + (group === "primary" ? "Primary" : "Extra"));
+    }
+    expect(nav).toContain('id: "new-side-chat", label: "New side chat", disabled: true');
+    expect(nav).toContain('id: "pinterest", label: "Pinterest", hint: "Connect"');
+    expect(nav).toContain('id: "are-na", label: "Are.na", hint: "Connect"');
+    expect(nav).toContain("useState(true)");
+    expect(nav).toContain('"Show less" : "Show more"');
+    const position = [...primary, ...extended].map((label) => nav.indexOf('label: "' + label + '"'));
+    for (let i = 1; i < position.length; i++) expect(position[i]).toBeGreaterThan(position[i - 1]);
+  });
+
+  it("keeps its own icon and item components, including supplied source SVGs", () => {
+    expect(icons).toContain('export function MainSidNavIcon');
+    expect(item).toContain('export function MainSidNavItem');
+    expect(icons).toContain("M8 7H16.75C18.8567");
+    expect(icons).toContain("M3 16L7.46967 11.5303");
+    expect(icons).toContain("M19 5C8.89 5 15.11 19 5 19");
+    expect(icons).toContain("M7.99988 4.98096H6");
+    expect(icons).toContain("M21.5 12C21.5 17.2467");
+    expect(icons).toContain("M148.93 62.356l-20.847-16.384");
+    for (const file of ["imageV4", "videoV2", "Enhance", "realtimeV2", "Edit", "NodeEditor", "Pinterest-iOS"])
+      expect(icons).toContain(file);
+    expect(icons).toContain('width="15" height="15"');
+    expect(icons).toContain('width="16" height="16"');
+  });
+
+  it("matches source geometry and container behavior without cloning the sidebar", () => {
+    expect(css).toContain("container: mainsidnav / inline-size;");
+    expect(css).toContain("@container mainsidnav (min-width: 150px)");
+    expect(css).toContain("@container mainsidnav (min-width: 240px)");
+    expect(css).toContain("width: 40px;");
+    expect(css).toContain("height: 40px;");
+    expect(css).toContain("gap: 16px;");
+    expect(css).toContain("border-radius: 8px;");
+    expect(css).toContain("width: 15px;");
+    expect(css).toContain("padding: 16px;");
+    expect(css).toContain("transform: scale(1.02);");
+    expect(css).toContain("transform: scale(.99);");
+    expect(css).toContain("overflow-y: auto;");
+    expect(css).toContain("--mainsidnav-pill-bg: var(--pill);");
+    expect(item).toContain('class="mainsidnav-item"');
+    expect(item).toContain("disabled=${disabled}");
+    expect(nav).toContain('data-component="mainsidnav"');
+  });
+
+  it("mounts once inside Dotg's current Sidebar with existing routes and history intact", () => {
+    expect(sidebar).toContain('import { mainsidnav } from "../components/mainsidnav/index.js";');
+    expect(sidebar.match(/<\$\{mainsidnav\}/g)).toHaveLength(1);
+    expect(sidebar).toContain("files: onOpenFiles");
+    expect(sidebar).toContain("generations: onDiscover");
+    expect(sidebar).toContain("motion: onOpenBoard");
+    expect(sidebar).toContain("skills: onOpenApps");
+    expect(sidebar).toContain('class="side-list side-reference-history"');
+    expect(sidebar).toContain("AccountButton");
+    expect(sidebar).toContain("onSelectGroup");
+    expect(html).toContain('/amb/static/css/mainsidnav.css');
+  });
+});
