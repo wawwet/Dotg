@@ -2,6 +2,14 @@
    对话里的技能安装卡片（components/skill-install-card.js），机器人设置里技能的来源一行（components/skills.js）。
    胶囊：选中是墨色实心白字，没选是灰字无底（「全部 / 已连接」和分类用同一种）。标签可点，圆角、细描边；标记不可点，方角、浅灰底。 */
 @layer app {
+/* 一次性度量：先起名再用 */
+:root {
+  --skill-top-off: -20px;    /* 吸顶关闭钮抵消正文上 padding */
+  --skill-top-off-sm: -16px;
+  --skill-close-m: -8px -12px -18px 0;   /* 关闭钮的光学对齐 */
+  --skill-head-clear: 26px;  /* 标题给关闭钮让位 */
+  --skill-names-space: 5px;    /* 名称行内的极小间距 */
+}
 .apps-tabs { display: flex; align-items: center; min-width: 0; }
 .apps .discover-head .apps-search { margin-top: var(--space-2); }
 
@@ -100,8 +108,8 @@
    keyboard dismissal remain in components/skill-library.js, unchanged. —— */
 .scrim:has(> .sheet.skill-drawer) {
   place-items: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, .4);
+  padding: var(--space-4);
+  background: var(--scrim);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
 }
@@ -109,7 +117,7 @@
   --sheet-w: 640px;
   box-sizing: border-box;
   width: min(640px, 100%);
-  max-height: min(760px, calc(100dvh - 32px));
+  max-height: min(760px, calc(100dvh - var(--space-8)));
   height: auto;
   min-width: 0;
   display: flex;
@@ -117,13 +125,13 @@
   padding: 0;
   gap: 0;
   overflow: hidden;
-  border: .5px solid var(--line);
-  border-radius: 20px;
+  border: .5px solid var(--line);   /* 描边：浮层玻璃的边 */
+  border-radius: var(--r-card-lg);
   background: var(--surface-solid);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: var(--shadow-modal);
-  animation: skill-detail-dialog-in 200ms ease-out both;
+  animation: skill-detail-dialog-in var(--dur-moderate) var(--ease-out) both;
 }
 @keyframes skill-detail-dialog-in {
   from { opacity: 0; transform: translateY(8px) scale(.98); }
@@ -133,8 +141,8 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 20px 24px 24px;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6) var(--space-6);
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
@@ -144,12 +152,12 @@
 }
 .skill-drawer-top {
   position: sticky;
-  z-index: 2;
-  top: -20px;
+  z-index: calc(var(--z-raised) + 1);
+  top: var(--skill-top-off);
   display: flex;
   justify-content: flex-end;
-  margin: -8px -12px -18px 0;
-  padding: 0 0 4px;
+  margin: var(--skill-close-m);
+  padding: 0 0 var(--space-1);
   pointer-events: none;
 }
 .skill-drawer-close {
@@ -163,20 +171,20 @@
 .skill-detail-head {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding-right: 26px;
+  gap: var(--space-3);
+  padding-right: var(--skill-head-clear);
   min-width: 0;
 }
 .skill-detail-head > .skill-avatar {
   --skill-avatar: 48px;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 .5px var(--line);
+  border-radius: var(--r-item-sm);
+  box-shadow: inset 0 0 0 .5px var(--line);   /* 描边：头像底的细边 */
 }
-.skill-detail-names { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; flex: 1; }
+.skill-detail-names { display: flex; flex-direction: column; align-items: flex-start; gap: var(--skill-names-space); min-width: 0; flex: 1; }
 .sheet .skill-detail-names h2 {
   margin: 0;
   font-family: inherit;
-  font-size: 20px;
+  font-size: var(--fs-2xl);
   font-weight: 500;
   line-height: 26px;
   letter-spacing: -.02em;
@@ -185,79 +193,79 @@
 .sheet .skill-detail-names p {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--fs-sm);
   line-height: 20px;
   overflow-wrap: anywhere;
 }
-.skill-detail-names .skill-tags { gap: 6px; margin-top: 6px; }
+.skill-detail-names .skill-tags { gap: var(--space-1-5); margin-top: var(--space-1-5); }
 .skill-detail-names .skill-tag, .skill-detail-names .skill-mark {
   min-height: 22px;
-  border-radius: 7px;
-  padding-inline: 8px;
-  font-size: 12px;
+  border-radius: var(--r-tile-sm);
+  padding-inline: var(--space-2);
+  font-size: var(--fs-2xs);
 }
-.skill-detail-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.skill-detail-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
 .skill-detail-actions .btn {
   min-height: 36px;
-  border-radius: 10px;
-  padding: 0 14px;
-  gap: 7px;
-  font-size: 14px;
+  border-radius: var(--r-item-sm);
+  padding: 0 var(--space-3-5);
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
   font-weight: 400;
 }
 .field.skill-prompt {
   box-sizing: border-box;
   width: 100%;
   min-height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 9px 12px;
+  border: 1px solid var(--line);   /* 描边：提示词展示框的边 */
+  border-radius: var(--r-item-sm);
+  padding: var(--space-2) var(--space-3);
   background: var(--well);
   color: var(--fg-2);
   font-family: var(--code);
-  font-size: 12px;
+  font-size: var(--fs-2xs);
   line-height: 18px;
 }
 .field.skill-prompt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px; }
-.sheet .skill-prompt-note { margin: -12px 0 0; font-size: 12px; line-height: 18px; }
+.sheet .skill-prompt-note { margin: calc(-1 * var(--space-3)) 0 0; font-size: var(--fs-2xs); line-height: 18px; }
 .skill-detail-sec {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
   min-width: 0;
-  padding: 0 0 18px;
+  padding: 0 0 var(--space-4);
   border-bottom: 1px solid var(--line-2);
 }
-.skill-detail-sec h3 { margin: 0; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--fg); }
-.sheet .skill-detail-sec p { margin: 0; color: var(--fg-2); font-size: 14px; line-height: 21px; overflow-wrap: anywhere; }
-.skill-detail-marks { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.skill-detail-marks li { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: var(--fg-2); line-height: 20px; }
+.skill-detail-sec h3 { margin: 0; font-size: var(--fs-sm); font-weight: 500; line-height: 20px; color: var(--fg); }
+.sheet .skill-detail-sec p { margin: 0; color: var(--fg-2); font-size: var(--fs-sm); line-height: 21px; overflow-wrap: anywhere; }
+.skill-detail-marks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2-5); }
+.skill-detail-marks li { display: flex; align-items: flex-start; gap: var(--space-2-5); font-size: var(--fs-xs); color: var(--fg-2); line-height: 20px; }
 .skill-author-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px 12px;
+  gap: var(--space-2-5) var(--space-3);
   align-items: center;
-  padding: 14px;
+  padding: var(--space-3-5);
   background: var(--well);
-  border-radius: 12px;
+  border-radius: var(--r-field);
 }
 .skill-author-card > :not(.skill-avatar):not(.skill-author-names) { grid-column: 1 / -1; }
-.skill-author-card .skill-author-names strong { font-size: 14px; font-weight: 500; }
-.skill-source { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; margin: 0; font-size: 13px; line-height: 20px; }
+.skill-author-card .skill-author-names strong { font-size: var(--fs-sm); font-weight: 500; }
+.skill-source { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; font-size: var(--fs-xs); line-height: 20px; }
 .skill-source > div { display: contents; }
 .skill-source dt { color: var(--muted); }
 .skill-source dd { margin: 0; color: var(--fg-2); overflow-wrap: anywhere; }
-.skill-source .mono { font-family: var(--code); font-size: 12px; }
-.skill-license-note { margin: 0; padding: 12px 14px; background: var(--well); border-radius: 10px; font-size: 13px; color: var(--fg-2); line-height: 20px; }
-.sheet.skill-drawer .skill-notice { font-size: 12px; line-height: 18px; }
+.skill-source .mono { font-family: var(--code); font-size: var(--fs-2xs); }
+.skill-license-note { margin: 0; padding: var(--space-3) var(--space-3-5); background: var(--well); border-radius: var(--r-item-sm); font-size: var(--fs-xs); color: var(--fg-2); line-height: 20px; }
+.sheet.skill-drawer .skill-notice { font-size: var(--fs-2xs); line-height: 18px; }
 @media (max-width: 560px) {
-  .scrim:has(> .sheet.skill-drawer) { padding: 12px; }
-  .sheet.skill-drawer { max-height: calc(100dvh - 24px); border-radius: 16px; }
-  .skill-drawer-body { gap: 18px; padding: 16px; }
-  .skill-drawer-top { top: -16px; margin-right: -4px; }
+  .scrim:has(> .sheet.skill-drawer) { padding: var(--space-3); }
+  .sheet.skill-drawer { max-height: calc(100dvh - var(--space-6)); border-radius: var(--r-card); }
+  .skill-drawer-body { gap: var(--space-4); padding: var(--space-4); }
+  .skill-drawer-top { top: var(--skill-top-off-sm); margin-right: calc(-1 * var(--space-1)); }
   .skill-detail-head > .skill-avatar { --skill-avatar: 42px; }
-  .sheet .skill-detail-names h2 { font-size: 18px; line-height: 24px; }
+  .sheet .skill-detail-names h2 { font-size: var(--fs-2xl); line-height: 24px; }
   .skill-detail-actions .btn { flex: 1 1 auto; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -298,10 +306,10 @@ textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px;
     flex: none;
     width: var(--skill-avatar, 42px);
     height: var(--skill-avatar, 42px);
-    border-radius: 10px;
+    border-radius: var(--r-item-sm);
     overflow: hidden;
     background: linear-gradient(135deg, var(--cover-a) 0%, var(--cover-b) 55%, var(--cover-c) 100%);
-    box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14);
+    box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--white) 14%, transparent);   /* 描边：封面插画的高光边 */
   }
   .skill-cover::before {
     content: "";
@@ -316,7 +324,7 @@ textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px;
   }
   .skill-cover svg {
     position: absolute;
-    z-index: 1;
+    z-index: var(--z-raised);
     inset: 0;
     display: block;
     width: 100%;
@@ -326,11 +334,11 @@ textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px;
   .skill-cover::after {
     content: "";
     position: absolute;
-    z-index: 2;
+    z-index: calc(var(--z-raised) + 1);
     inset: 0;
     background:
-      linear-gradient(135deg, rgba(255, 255, 255, .29), transparent 38%, rgba(0, 0, 0, .07)),
-      radial-gradient(ellipse at 73% 17%, rgba(255, 255, 255, .22), transparent 35%);
+      linear-gradient(135deg, color-mix(in srgb, var(--white) 29%, transparent), transparent 38%, color-mix(in srgb, var(--black) 7%, transparent)),
+      radial-gradient(ellipse at 73% 17%, color-mix(in srgb, var(--white) 22%, transparent), transparent 35%);
     pointer-events: none;
   }
   .skill-row-avatar .skill-cover { width: 100%; height: 100%; border-radius: inherit; }
@@ -339,3 +347,4 @@ textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px;
     .skill-detail-head > .skill-cover { --skill-avatar: 42px; }
   }
 }
+
