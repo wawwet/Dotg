@@ -459,19 +459,14 @@
 
 }
 
-/* The shared bottom navigation reserves its own row on phones, including
-   full-screen Board. All desktop canvas and panel geometry stays unchanged. */
+/* The mobile reference bar overlays Board too; it never reallocates
+   the canvas grid. Keep native canvas controls above the fixed tab row. */
 @layer app {
   @media (max-width: 700px) {
-    .app.board-fullscreen:not(.panel-expanded) {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: minmax(0, 1fr) calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-    }
-    .app.board-fullscreen > .main,
-    :root.win-app .app.board-fullscreen > .main { grid-area: 1 / 1; }
-    .app.board-fullscreen > .mobile-bottom-nav { grid-area: 2 / 1; }
-    /* Menu lives in the bottom bar; don't draw the top trigger twice. */
     .app.board-fullscreen .board-chrome .side-ref-toggle,
     .app.board-fullscreen .board-chrome-divider { display: none; }
+    .app.board-fullscreen .board-stage-controls {
+      bottom: calc(var(--mobile-bottom-nav-h) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    }
   }
 }
