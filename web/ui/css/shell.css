@@ -526,8 +526,8 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   .account-menu > button:disabled:has(.update-disabled-reason) { opacity: 1; color: var(--muted); }
 }
 
-/* Phones: existing Sidebar becomes an overlay drawer, preserving all its
-   navigation and actions without compressing the original chat UI. */
+/* Phones: the old side drawer is retired. Main occupies the full width;
+   the Menu button opens the standalone mainsidnav bottom sheet instead. */
 @layer app {
   @media (max-width: 700px) {
     .app {
@@ -537,27 +537,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
       height: 100dvh;
     }
     .app > .main { grid-area: 1 / 1; margin: var(--pane-gap); }
-    .app > .side {
-      position: absolute;
-      inset: 0 auto 0 0;
-      z-index: calc(var(--z-drawer) + 2);
-      width: min(320px, calc(100vw - 48px));
-      height: 100%;
-      margin: 0;
-      box-shadow: var(--shadow-pop);
-      transition: translate var(--dur-moderate) var(--ease-out);
-    }
-    .app.side-off > .side { translate: -105% 0; pointer-events: none; }
     .app > .split-side { display: none; }
-    .mobile-side-scrim {
-      display: block;
-      position: absolute;
-      inset: 0;
-      z-index: calc(var(--z-drawer) + 1);
-      background: var(--scrim-soft);
-      cursor: default;
-    }
-    /* Search and compose already exist in the chat header on mobile. */
     .side-rail :is(.side-search-btn, .side-new) { display: none; }
   }
 }
