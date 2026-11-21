@@ -1,4 +1,6 @@
 import type { ReasoningEffort } from "../config.js";
+import { assertWork, captureWork, openWorkRuntime, ResumeFailed, type WorkExecution } from "../session-execution.js";
+export { ResumeFailed } from "../session-execution.js";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -185,7 +187,7 @@ export class ApiRejected extends Error {
 }
 
 /** 后台任务的会话记录恢复不了（DSH 主目录里没有了或坏了）：任务服务换一个新会话、重新交代 */
-export class ResumeFailed extends Error {}
+ 
 
 /** 设置变了、后台任务又一直在跑：最多等这么久就重启代理进程（任务随后恢复） */
 export const TASK_RESTART_WAIT_MS = 10 * 60_000;
@@ -487,7 +489,9 @@ export interface TurnImage {
 
 export interface TurnInput {
   conversationId: string;
-  /** 可信渠道入站的操作者，供宿主判断跨会话规则权限；不从模型工具参数读取。 */
+  /** Stable work selected by the trusted request, checked again after process startup. */
+    workId?: string;
+    /** 可信渠道入站的操作者，供宿主判断跨会话规则权限；不从模型工具参数读取。 */
   senderId?: string;
   text: string;
   model: string;
@@ -1546,23 +1550,10 @@ exec "$REAL" "$@"
     }
   }
 
-  /** 会话 → DSH session（重启后从 sqlite resume；resume 失败则开新 session）。 */
-  private async sessionFor(h: SdkHarness, conversationId: string): Promise<SdkSession> {
-    const stored = this.o.store.getAgentSession(conversationId);
-    if (stored && this.opened.has(stored)) return h.session(stored);
-    if (stored) {
-      try {
-        const s = await h.resumeSession(stored);
-        this.opened.add(stored);
-        return s;
-      } catch (e) {
-        log.warn("session resume failed, starting new", { message: (e as Error).message.slice(0, 200) });
-      }
-    }
-    const s = h.session();
-    this.o.store.setAgentSession(conversationId, this.o.botId, s.id);
-    this.opened.add(s.id);
-    return s;
+  /** Resume only the exact request-owned work; failures never replace its context. */
+  private sessionFor(h: SdkHarness, execution: WorkExecution): Promise<SdkSession> {
+        return openWorkRuntime(this.o.store, execution, h, this.opened);
+    
   }
 
   resetConversation(conversationId: string): void {
@@ -1655,8 +1646,10 @@ exec "$REAL" "$@"
   }
 
   private async runClaimed(input: TurnInput): Promise<TurnResult> {
-    const route = await this.routeFor(input.model);
-    let s = await this.sessionFor(await this.ensure(input.model), input.conversationId);
+    let execution = captureWork(this.o.store, this.o.botId, input.conversationId, input.workId);
+        const route = await this.routeFor(input.model);
+    let s = await this.sessionFor(await this.ensure(input.model), execution);
+        execution = captureWork(this.o.store, this.o.botId, input.conversationId, execution.workId);
     // 在等进程 / 会话时就被中止了：消息还没交出去，不用动子进程
     if (input.signal?.aborted) throw stopReason(input.signal);
     if (!(await this.useRoute(s.id, route))) {
@@ -1666,14 +1659,16 @@ exec "$REAL" "$@"
       this.known.add(input.model);
       await this.closeHarness();
       this.state = "stopped";
-      s = await this.sessionFor(await this.ensure(input.model), input.conversationId);
+      s = await this.sessionFor(await this.ensure(input.model), execution);
       if (!(await this.useRoute(s.id, route))) throw new Error(tr("agent.cantUseModel", { model: input.model }));
     }
-    // 代理自己醒着的一轮（后台命令结束）还没完：等它完了再发这条（它的回复由跟踪它的那一轮发出）
+    assertWork(this.o.store, execution);
+        // 代理自己醒着的一轮（后台命令结束）还没完：等它完了再发这条（它的回复由跟踪它的那一轮发出）
     const woke = this.wakes.get(s.id);
     if (woke && !woke.ended) await withTimeoutOr(woke.done.catch(() => undefined), this.o.turnTimeoutMs ?? 30 * 60_000, undefined);
     if (input.signal?.aborted) throw stopReason(input.signal);
-    this.active++;
+    assertWork(this.o.store, execution);
+        this.active++;
     this.known.add(input.model);
     this.model = input.model;
     this.api = route.api;
