@@ -178,6 +178,23 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     ta.current?.focus();
   };
 
+  const insertNewline = () => {
+    const el = ta.current;
+    const draft = el?.value ?? text;
+    const start = el?.selectionStart ?? draft.length;
+    const end = el?.selectionEnd ?? start;
+    const next = draft.slice(0, start) + "\n" + draft.slice(end);
+    if (el) { el.value = next; el.setSelectionRange(start + 1); }
+    setText(next);
+  };
+  const onBeforeEdit = (e) => {
+    // Mobile keyboards can emit beforeinput without a keydown. Plaintext
+    // newlines must use the same real prompt state as desktop Shift+Enter.
+    if (e.isComposing || !["insertParagraph", "insertLineBreak"].includes(e.inputType)) return;
+    e.preventDefault();
+    if (sendKey !== "mod" && e.inputType === "insertParagraph") onSend();
+    else insertNewline();
+  };
   const onKey = (e) => {
     if (e.isComposing || e.keyCode === 229) return;
     if (slashOpen) {
@@ -203,15 +220,9 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
       e.preventDefault();
       onSend();
     } else if (e.key === "Enter") {
-      // A real newline in the plaintext contenteditable; do not let the
-      // browser add nested divs that break @ selection or legacy offsets.
+      // Avoid browser-generated nested divs inside plaintext contenteditable.
       e.preventDefault();
-      const el = ta.current;
-      const start = el?.selectionStart ?? text.length;
-      const end = el?.selectionEnd ?? start;
-      const next = text.slice(0, start) + "\n" + text.slice(end);
-      if (el) { el.value = next; el.setSelectionRange(start + 1); }
-      setText(next);
+      insertNewline();
     } else if (e.key === "Escape" && generating) {
       e.preventDefault();
       onStop();
@@ -290,7 +301,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
           <div data-view-composer-editor="true" class="composer-next-editor" ref=${bindEditor}
             contentEditable="plaintext-only" role="textbox" aria-label=${expanded ? "Create prompt" : "AI prompt"}
             aria-multiline=${expanded} spellcheck="true" translate="no" data-empty=${!text?.trim()}
-            tabIndex="0" onInput=${onEditorInput} onKeyDown=${onKey}
+            tabIndex="0" onBeforeInput=${onBeforeEdit} onInput=${onEditorInput} onKeyDown=${onKey}
             onFocus=${() => setFocused(true)} onBlur=${() => setFocused(false)}></div>
           ${!text?.trim() && html`<span class="composer-next-placeholder" data-view-composer-placeholder="true" aria-hidden="true">
             ${expanded ? editorPlaceholder : html`<span class="composer-next-example-wrap">
