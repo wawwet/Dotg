@@ -122,7 +122,15 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).toContain("background: color-mix(in srgb, var(--bg) 90%, transparent);");
     expect(css).toContain("background: var(--mobile-bottom-nav-glass);");
     expect(css).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
-    expect(css).toContain("mask: var(--mobile-bottom-nav-mask);");
+    expect(css).toContain(".mainsidnav-screen::before {");
+    expect(css).toContain("inset: -144px 0 auto;");
+    expect(css).toContain("height: 160px;");
+    expect(css).toContain("color-mix(in srgb, var(--bg) 85%, transparent) 40%");
+    expect(css).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
+    expect(css).toContain("mask-image: linear-gradient(to bottom, transparent 0%, #000 38%, #000 100%);");
+    expect(css).toContain("-webkit-mask: none;");
+    expect(css).toContain("mask: none;");
+    expect(css).toContain("overflow: visible;");
     expect(css).toContain("z-index: 18;");
     expect(css).toContain(".app.mobile-menu-open .mobile-bottom-nav");
     expect(css).toContain("z-index: 19;");
