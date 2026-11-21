@@ -11,6 +11,7 @@ import { describeStep, fmtSecs, type ActivityStep } from "../agent/activity.js";
 import type { Store } from "../store/db.js";
 import type { VerifiedInput } from "../synapse/Integration.js";
 import type { Session } from "../session.js";
+import { captureWork } from "../session-execution.js";
 import { logger } from "../log.js";
 import type { AgentManager } from "../agent/manager.js";
 import { promptButtons, promptText, questionsOf } from "../agent/approvals.js";
@@ -131,7 +132,8 @@ const help = () => t("runtime.help");
 /** 一条正在处理的消息（各渠道都有）：/stop、网页的停止按钮经 abort 中止它 */
 interface Inflight {
   botId: string;
-  synapse?: VerifiedInput;
+  workId?: string;
+    synapse?: VerifiedInput;
   since: number;
   abort: AbortController;
   /** 被应用退出打断：不回复，标记留着，下次启动时告诉用户（recovery.ts） */
@@ -315,10 +317,11 @@ export class BotRuntime {
     if (!bot) throw new Error(`unknown bot ${ev.botId}`);
     const verified = this.opts.synapse?.(ev);
     const conv = store.ensureConversation(bot.id, ev.channel, ev.conversation.id, ev.sender.name || ev.sender.id, ev.conversation.kind === "group" ? "group" : "dm");
-    this.opts.session?.ensure(bot.id, conv.id);
+    if (ev.workId !== undefined) captureWork(store, bot.id, conv.id, ev.workId);
+        this.opts.session?.ensure(bot.id, conv.id);
     // 回复和之后的主动消息走这个账号
     if (ev.account && conv.account !== ev.account) store.setConversationAccount(conv.id, ev.account);
-    const t: Inflight = { botId: bot.id, since: Date.now(), abort: new AbortController(), release: KeyedQueue.releaser(), synapse: verified };
+    const t: Inflight = { botId: bot.id, since: Date.now(), abort: new AbortController(), release: KeyedQueue.releaser(), synapse: verified, workId: ev.workId };
     const link = () => t.abort.abort();
     if (opts.signal?.aborted) link();
     else opts.signal?.addEventListener("abort", link, { once: true });
@@ -412,7 +415,8 @@ export class BotRuntime {
       }
       await prior;
     }
-    // 前面的消息可能换了模型（/model）
+    if (run.workId !== undefined) captureWork(store, bot.id, convId, run.workId);
+        // 前面的消息可能换了模型（/model）
     const conv = { id: convId, model: store.getConversation(convId)?.model ?? "" };
 
     // 排队时就被停止了：不再处理（命令也不执行），留一句"已中止"
@@ -459,7 +463,8 @@ export class BotRuntime {
       return "";
     });
     if (!model) return;
-    const routed = this.opts.route ? this.opts.route(bot.id, model) : model;
+    if (run.workId !== undefined) captureWork(store, bot.id, convId, run.workId);
+        const routed = this.opts.route ? this.opts.route(bot.id, model) : model;
     // 只有能看图的模型才收到图片本身；其余模型只看到文字里的“[图片 …]”
     const seen = acceptsImages(routed) ? images : [];
 
@@ -477,7 +482,8 @@ export class BotRuntime {
       if (handled === "starting") note = t("runtime.startingNote");
     }
 
-    if (!run.userStored) saveUserMessage(store, conv.id, text, run);
+    if (run.workId !== undefined) captureWork(store, bot.id, convId, run.workId);
+        if (!run.userStored) saveUserMessage(store, conv.id, text, run);
     run.userStored = true;
     const history = store.contextWindow(conv.id, this.opts.contextMessages, this.opts.contextChars);
     const messages: ChatMessage[] = [];
@@ -799,7 +805,8 @@ export class BotRuntime {
       // 新对话的第一句：交接便条还在后台写就等一会儿（最多 8 秒，期间照常「思考中」/「正在输入」）
       if (!store.getAgentSession(convId)) await agent.seedReady?.(convId);
       if (signal.aborted) return await stoppedEarly();
-      const first = store.getAgentSession(convId) ? text : firstInput(agent, botId, convId, text, place);
+      if (inflight.workId !== undefined) captureWork(store, botId, convId, inflight.workId);
+            const first = store.getAgentSession(convId) ? text : firstInput(agent, botId, convId, text, place);
       // 后台任务的结果发出去之后，下一条聊天消息带上那张便条：聊天代理知道发生了什么；
       // 关于我在这段开始之后变了（别的机器人刚记下的）：带上新的全文
       const notes = [takeTaskNotes(store, convId), store.getAgentSession(convId) ? (agent.aboutMeUpdate?.(botId, convId) ?? "") : "", agent.collab?.chatNote(botId, convId) ?? ""].filter(Boolean).join("\n\n");
@@ -808,7 +815,8 @@ export class BotRuntime {
         // runTurn 同步登记回合，之后的停止交给代理（TurnStopped，会重启代理进程）
         const turn = agent.runTurn(botId, {
           conversationId: convId,
-          senderId,
+          workId: inflight.workId,
+                    senderId,
           text: input,
           model,
           ...(images.length ? { images } : {}),
