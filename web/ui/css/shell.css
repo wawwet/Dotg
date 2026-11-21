@@ -936,64 +936,71 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   }
 }
 
-/* Midjourney mobile navigation: the original 58px row and icons, with
-   a long feathered glass fade behind page content, not a sharp blur band.
-   The real Sidebar/router continue to own navigation. */
+/* Midjourney footer from the supplied DOM/CSS: one fixed 56px spacer and
+   58px tab row. The only frosted element is the original full-size masked
+   backdrop behind the tabs. No main::after or independent blur band. */
 @layer app {
   .mobile-bottom-nav { display: none; }
+
   @media (max-width: 700px) {
-    .app:not(.panel-expanded) {
-      grid-template-rows: minmax(0, 1fr) calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-    }
+    /* The footer overlays the page, exactly as the original fixed navbar.
+       Keep the application content on its original one-row grid. */
+    .app:not(.panel-expanded) { grid-template-rows: minmax(0, 1fr); }
+
     .mobile-bottom-nav {
-      grid-area: 2 / 1;
-      position: relative;
-      isolation: isolate;
-      z-index: var(--z-float);
+      position: fixed;
+      inset: auto 0 0;
+      z-index: var(--mobile-bottom-nav-z);
       display: flex;
-      align-items: flex-start;
-      min-width: 0;
-      height: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-      padding: 0 var(--space-3) env(safe-area-inset-bottom, 0px);
-      background: transparent;
-      box-shadow: none;
-      backdrop-filter: none;
-    }
-    /* The soft haze starts well above the bar. It lives below the
-       z-indexed composer and controls, keeping their text sharp. */
-    .app:not(.board-fullscreen) > .main::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: var(--mobile-bottom-nav-fade-height);
-      z-index: calc(var(--z-float) - 1);
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      border-radius: var(--r-card-lg) var(--r-card-lg) 0 0;
+      background-image: var(--mobile-bottom-nav-gradient);
+      background-clip: padding-box;
+      background-origin: padding-box;
+      background-size: cover;
+      isolation: isolate;
       pointer-events: none;
-      background: linear-gradient(to bottom, transparent, var(--mobile-bottom-nav-fade-surface));
-      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
-      backdrop-filter: var(--mobile-bottom-nav-blur);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, transparent 12%, var(--black) 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, transparent 12%, var(--black) 100%);
+      user-select: none;
+      transition: var(--mobile-bottom-nav-transition);
     }
-    /* Continue the same soft surface beneath the crisp icon/label row.
-       Do not put a second strong blur over the composer. */
+
+    /* Exact 16-stop alpha mask from the supplied HTML.
+       The original backdrop-blur-md is 12px (verified in uploaded CSS). */
     .mobile-bottom-nav::before {
       content: "";
       position: absolute;
       z-index: -1;
       inset: 0;
       pointer-events: none;
-      background: var(--mobile-bottom-nav-fade-surface);
+      background: var(--mobile-bottom-nav-glass);
       -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
       backdrop-filter: var(--mobile-bottom-nav-blur);
+      -webkit-mask: var(--mobile-bottom-nav-mask);
+      mask: var(--mobile-bottom-nav-mask);
     }
+
+    .mobile-bottom-nav-spacer {
+      flex: 0 0 var(--mobile-bottom-nav-spacer);
+      height: var(--mobile-bottom-nav-spacer);
+      pointer-events: none;
+    }
+
     .mobile-bottom-nav-items {
+      position: relative;
+      z-index: 1;
       display: flex;
       width: 100%;
       height: var(--mobile-bottom-nav-h);
+      flex: 0 0 var(--mobile-bottom-nav-h);
       gap: var(--space-1-5);
+      padding: 0 var(--space-3);
+      pointer-events: auto;
     }
+
     .mobile-bottom-nav-item {
       display: flex;
       flex: 1 1 0;
@@ -1015,6 +1022,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
       cursor: pointer;
       transition: color var(--t-fast), background var(--t-fast);
     }
+
     .mobile-bottom-nav-item svg {
       width: var(--space-6);
       height: var(--space-6);
@@ -1027,9 +1035,9 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     .mobile-bottom-nav-item.active { color: var(--accent); }
     .mobile-bottom-nav-item.active span { opacity: .9; }
     .mobile-bottom-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    /* The bottom Menu is the sole collapsed-sidebar trigger on phones. */
+
+    /* The bottom Menu is the only mobile drawer trigger. */
     .app.side-off > .main .chat-head { padding-left: var(--head-px); }
-    .app.panel-expanded { grid-template-rows: minmax(0, 1fr); }
     .app.panel-expanded .mobile-bottom-nav { display: none; }
   }
 }
