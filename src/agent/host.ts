@@ -1,5 +1,5 @@
 import type { ReasoningEffort } from "../config.js";
-import { assertWork, captureWork, openWorkRuntime, ResumeFailed, type WorkExecution } from "../session-execution.js";
+import { assertWork, captureWork, openWorkRuntime, ResumeFailed, StaleWorkExecution, type WorkExecution } from "../session-execution.js";
 export { ResumeFailed } from "../session-execution.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -1647,12 +1647,13 @@ exec "$REAL" "$@"
 
   private async runClaimed(input: TurnInput): Promise<TurnResult> {
     let execution = captureWork(this.o.store, this.o.botId, input.conversationId, input.workId);
-        const route = await this.routeFor(input.model);
-    let s = await this.sessionFor(await this.ensure(input.model), execution);
-        execution = captureWork(this.o.store, this.o.botId, input.conversationId, execution.workId);
-    // 在等进程 / 会话时就被中止了：消息还没交出去，不用动子进程
-    if (input.signal?.aborted) throw stopReason(input.signal);
-    if (!(await this.useRoute(s.id, route))) {
+            const route = await this.routeFor(input.model);
+        let s = await this.sessionFor(await this.ensure(input.model), execution);
+            execution = Object.freeze({ ...execution, runtimeSessionId: s.id });
+        assertWork(this.o.store, execution);
+        // 在等进程 / 会话时就被中止了：消息还没交出去，不用动子进程
+        if (input.signal?.aborted) throw stopReason(input.signal);
+        if (!(await this.useRoute(s.id, route))) {
       // 指令通道不通、或补不进这个模型：没有别的回合在跑时，带上这个模型重启子进程；忙的时候不能让这个会话悄悄用错模型
       if (this.active > 0 || this.taskBusy.size > 0) throw new Error(tr("agent.cantSwitchBusy", { model: input.model }));
       log.warn("restarting dsh to use a model it could not add at runtime", { bot: this.o.botId, model: input.model });
@@ -2051,23 +2052,29 @@ exec "$REAL" "$@"
 
   /**
    * 把一条新消息并入这个会话正在进行的回合（agent.steer：模型在下一步看到它）。代理已经空闲或正在收尾时插件拒绝，
-   * 返回 false，调用方照常排队。同一个 id 重发是幂等的（结果没收到时再问一次）。
-   */
-  async steer(conversationId: string, msg: { id: string; text: string; images?: TurnImage[] }): Promise<boolean> {
-    const t = this.turns.get(conversationId);
-    if (!t || !this.canSteer(conversationId)) return false;
-    await withTimeoutOr(t.accepted, 5000, undefined);
-    if (this.turns.get(conversationId) !== t || t.finishing || t.stopping) return false;
-    const images = this.imageInput && acceptsImages(t.model) ? (msg.images ?? []) : [];
-    for (let i = 0; i < 2 && this.control.connected; i++) {
-      try {
-        const r = await this.control.send<{ accepted?: boolean; reason?: string }>("steer", { sessionId: t.sessionId, messageId: msg.id, text: msg.text, images }, 15_000);
-        if (!r.accepted) log.info("steer refused; the message waits for the next turn", { bot: this.o.botId, reason: r.reason });
-        return !!r.accepted;
-      } catch (e) {
-        log.warn("steer failed", { bot: this.o.botId, attempt: i + 1, message: (e as Error).message.slice(0, 200) });
-      }
-    }
+      * 返回 false，调用方照常排队。同一个 id 重发是幂等的（结果没收到时再问一次）。
+         */
+    async steer(conversationId: string, msg: { id: string; text: string; images?: TurnImage[]; workId?: string }): Promise<boolean> {
+          const execution = captureWork(this.o.store, this.o.botId, conversationId, msg.workId);
+          const t = this.turns.get(conversationId);
+          if (!t || !this.canSteer(conversationId)) return false;
+          if (execution.runtimeSessionId !== t.sessionId) throw new StaleWorkExecution();
+          await withTimeoutOr(t.accepted, 5000, undefined);
+          assertWork(this.o.store, execution);
+          if (this.turns.get(conversationId) !== t || t.finishing || t.stopping) return false;
+          const images = this.imageInput && acceptsImages(t.model) ? (msg.images ?? []) : [];
+          for (let i = 0; i < 2 && this.control.connected; i++) {
+                  try {
+                            assertWork(this.o.store, execution);
+                            const r = await this.control.send<{ accepted?: boolean; reason?: string }>("steer", { sessionId: t.sessionId, messageId: msg.id, text: msg.text, images }, 15_000);
+                            assertWork(this.o.store, execution);
+                            if (!r.accepted) log.info("steer refused; the message waits for the next turn", { bot: this.o.botId, reason: r.reason });
+                            return !!r.accepted;
+                  } catch (e) {
+                            if (e instanceof StaleWorkExecution || e instanceof ResumeFailed) throw e;
+                            log.warn("steer failed", { bot: this.o.botId, attempt: i + 1, message: (e as Error).message.slice(0, 200) });
+                  }
+          }
     return false;
   }
 
