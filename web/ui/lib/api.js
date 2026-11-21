@@ -141,12 +141,3 @@ export function attachChat(botId, turnId, handlers, signal) {
   return readEvents(fetch(`/amb/api/bots/${encodeURIComponent(botId)}/chat/live?turn=${encodeURIComponent(turnId)}`, { headers: { "x-amb-lang": getLang() }, signal }), handlers);
 }
 
-/** Saved work always carries its canonical owner/work path, never a global UI pointer. */
-export function streamWork(path, text, handlers, signal, requestId) {
-  return readEvents(fetch("/amb/api" + path, {
-    method: text === undefined ? "GET" : "POST",
-    headers: { "x-amb-lang": getLang(), ...(text === undefined ? {} : { "content-type": "application/json" }) },
-    body: text === undefined ? undefined : JSON.stringify({ text, requestId }), signal,
-  }), handlers);
-}
-
