@@ -33,10 +33,11 @@ function MainSidNavGroup({ items, actions, selected }) {
   </div>`;
 }
 
-// A single sidebar navigation, inserted in the existing Dotg Sidebar.
-// Only the Show more/less display state is local; routes belong to the caller.
+// One Krea-structured navigation for the desktop Sidebar and the mobile Menu.
+// The viewport scrolls; the group retains its auto margins so it centres
+// when short and naturally starts at the top when expanded beyond the viewport.
 export function mainsidnav({ actions, selected = "" }) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const extraRef = useMainSidNavSlide(expanded);
   return html`<nav class="mainsidnav" data-component="mainsidnav" aria-label="Main navigation">
     <div class="mainsidnav-inner">
