@@ -52,6 +52,8 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
   const permRef = useRef(null);
   const [menu, setMenu] = useState(null); // "plus" | "reference" | "perm" | "model" | null
   const [focused, setFocused] = useState(false);
+  const [editorHeight, setEditorHeight] = useState(48);
+  const shellRef = useRef(null);
   const fileRef = useRef(null);
   const promptRef = useRef(null);
   const [perm, setPerm] = useState("");
@@ -251,7 +253,23 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
   }, [menu, text, focused]);
   const expanded = focused || !!(text || "").trim() || !!menu || (hero && references.length > 0);
   const editorPlaceholder = expanded ? (hero ? placeholder || "Create anything..." : "Create anything...") : "Create an animated story";
+  useEffect(() => {
+    const editor = ta.current;
+    if (!editor) return;
+    const height = Math.min(192, Math.max(48, editor.scrollHeight));
+    setEditorHeight((current) => current === height ? current : height);
+  }, [text, focused, menu, references.length]);
+  useEffect(() => {
+    // The host's existing scroll-to-bottom control uses --composer-h.
+    // Match it to the actual animated shell so longer prompts don't cover
+    // messages; keep the source's 116px baseline for a normal prompt.
+    const container = shellRef.current?.closest(".chat");
+    if (!container) return;
+    container.style.setProperty("--composer-h", (expanded ? 116 + editorHeight - 48 : 52) + "px");
+    return () => container.style.removeProperty("--composer-h");
+  }, [expanded, editorHeight]);
   return html`<div class=${`composer composer-next${hero ? " discover-composer" : ""}`}
+      ref=${shellRef} style=${{ "--composer-next-extra-height": (editorHeight - 48) + "px" }}
       data-view-composer="true" data-composer-state=${expanded ? "expanded" : "initial"}
       data-guide=${guide ? "composer" : undefined} data-has-references=${hero && references.length > 0 ? "true" : "false"}>
       <input ref=${fileRef} type="file" multiple accept=${hero ? "image/*" : "*/*"} hidden
