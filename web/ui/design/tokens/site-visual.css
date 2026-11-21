@@ -11,18 +11,19 @@
   --glass-filter-lg: blur(36px) saturate(180%);
 }
 
-/* Website light theme: neutral white/gray glass with dark-ink actions. */
+/* Website light theme: neutral white/gray glass with dark-ink actions.
+   2026-11 视觉更新：中性色取 Midjourney 产品页的实测值（近白底、带一点蓝的墨字、灰蓝次要字）。 */
 :root, [data-theme="light"] {
-  --bg: #f4f5f7;
+  --bg: #fcfcfd;
   --surface: #ffffff;
   --surface-solid: #ffffff;
   --glass-panel: #ffffff;
-  --side-solid: #f4f5f7;
+  --side-solid: #fcfcfd;
   --side-solid-on: #e6e7e9;
-  --fg: #161a00;
-  --fg-2: #52525b;
-  --muted: #52525b;
-  --ctl-fg: #52525b;
+  --fg: #2e3038;
+  --fg-2: #454954;
+  --muted: #73798c;
+  --ctl-fg: #555b6b;
   --line: rgba(17, 24, 39, .09);
   --line-strong: rgba(17, 24, 39, .16);
   --site-glass-bg: rgba(255, 255, 255, .62);
@@ -43,13 +44,13 @@
   --glass-menu-edge: var(--site-glass-edge);
   --glass-settings: var(--site-glass-strong);
   --glass-settings-edge: var(--site-glass-edge);
-  --primary: #161a00;
-  --primary-hover: color-mix(in oklch, #161a00 86%, white);
-  --primary-press: color-mix(in oklch, #161a00 76%, white);
+  --primary: #2e3038;
+  --primary-hover: color-mix(in oklch, #2e3038 86%, white);
+  --primary-press: color-mix(in oklch, #2e3038 76%, white);
   --on-primary: #ffffff;
-  --accent: #5f711c;
-  --accent-soft: #eff7d7;
-  --send-bg: #161a00;
+  --accent: #2e3038;                                  /* 焦点与链接用中性墨；彩色强调只给 --active（semantic.css） */
+  --accent-soft: color-mix(in srgb, #2e3038 12%, transparent);
+  --send-bg: #2e3038;
   --send-fg: #d7ff00;
   --drop-float: 0 1px 2px rgba(17, 24, 39, .04);
   --drop-pop: 0 16px 40px -16px rgba(17, 24, 39, .12);
@@ -64,10 +65,10 @@
   --glass-panel: #0b0b10;
   --side-solid: #060706;
   --side-solid-on: #181a17;
-  --fg: #fafaf7;
-  --fg-2: #a1a1aa;
-  --muted: #a1a1aa;
-  --ctl-fg: #a1a1aa;
+  --fg: #ececf1;
+  --fg-2: #b4b4be;
+  --muted: #8e8e9a;
+  --ctl-fg: #a3a3ad;
   --line: rgba(255, 255, 255, .10);
   --line-strong: rgba(255, 255, 255, .18);
   --site-glass-bg: rgba(18, 19, 18, .58);
@@ -88,17 +89,31 @@
   --glass-menu-edge: var(--site-glass-edge);
   --glass-settings: var(--site-glass-strong);
   --glass-settings-edge: var(--site-glass-edge);
-  --primary: #d7ff00;
-  --primary-hover: #e6ff4d;
-  --primary-press: #c7ef00;
-  --on-primary: #161a00;
-  --accent: #d7ff00;
-  --accent-soft: rgba(215, 255, 0, .14);
-  --send-bg: #d7ff00;
+  --primary: #ececf1;        /* 深色下主操作是近白，不用品牌黄绿 */
+  --primary-hover: #f7f7fa;
+  --primary-press: #d9d9e0;
+  --on-primary: #141414;
+  --accent: #ececf1;         /* 焦点与链接用近白；彩色强调只给 --active */
+  --accent-soft: rgba(255, 255, 255, .14);
+  --send-bg: #d7ff00;        /* 发送钮保留唯一的品牌黄绿 */
   --send-fg: #161a00;
   --drop-float: 0 1px 3px rgba(0, 0, 0, .3);
   --drop-pop: 0 18px 48px -12px rgba(0, 0, 0, .5);
   --drop-modal: 0 18px 48px -12px rgba(0, 0, 0, .6);
+}
+
+/* Studio「什么是机器人」页的调色板：整页是一个深色展示面，不参与上面的主题切换。
+   原始值只能住在 tokens/ 里，所以页面自己的色板也放这里（页面文件里只引用）。 */
+:root {
+  --bot-def-bg: #121212;
+  --bot-def-ink: #f7f7f7;
+  --bot-def-muted: #626262;
+  --bot-def-blue: #528eee;
+  --bot-def-dots: #4c4c4c;
+  --bot-def-done-bg: #143b23;
+  --bot-def-done-ink: #23aa56;
+  --bot-def-check-bg: #23c66d;
+  --bot-def-ring: rgba(195, 169, 236, .6);
 }
 
 /* Respect the app's existing reduced-transparency setting.
@@ -120,3 +135,4 @@
   --glass-pop: #0b0b10;
   --glass-sheet: #0b0b10;
 }
+
