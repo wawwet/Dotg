@@ -298,6 +298,13 @@
       background: transparent;
       box-shadow: none;
     }
+    /* Slightly larger row icons on the full-screen mobile menu;
+       row height, label size and touch targets stay unchanged. */
+    .mainsidnav-screen .mainsidnav-icon,
+    .mainsidnav-screen .mainsidnav-media-icon {
+      width: 18px;
+      height: 18px;
+    }
     /* Keep the existing Menu-to-X rail. While open it shares the screen's
        background, with no gradient, glass, or masked blur over the last rows. */
     .app.mobile-menu-open .mobile-bottom-nav {
