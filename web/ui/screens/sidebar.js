@@ -33,6 +33,7 @@ import { appsStore } from "../lib/apps.js";
 import { openFeedback } from "../lib/feedback.js";
 import { ScheduledButton } from "./scheduled.js";
 import { GroupAvatars } from "./group.js";
+import { mainsidnav } from "../components/mainsidnav/index.js";
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -250,7 +251,7 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
   catalog = catalog.map((e) => removedNow.includes(e.id) ? { ...e, userRemoved: true, instanceId: undefined } : e);
   const fold = useStore(sideFold);
   const stored = useStore(sideLayout);
-  const hasNew = catalog.some((e) => !e.instanceId && !e.userRemoved && !seen.includes(e.id));
+
   const [ctx, setCtx] = useState(null); // 行的操作菜单：右键 { bot, x, y }，或者"更多"按钮 { bot, el }
   const [groupCtx, setGroupCtx] = useState(null); // 群聊行的操作菜单：{ group, x, y } 或 { group, el }
   const [secCtx, setSecCtx] = useState(null); // 分组标题的操作菜单：{ sec, x, y } 或 { sec, el }
@@ -516,34 +517,22 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
         </div>
       </div>
       <div data-slot="sidebar-content" data-sidebar="content" class="side-reference-content">
-        <div data-slot="sidebar-group" data-sidebar="group" class="side-reference-group">
-          <ul data-slot="sidebar-menu" data-sidebar="menu" class="side-reference-menu">
-            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
-              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class="side-reference-link"
-                onClick=${onNewSession}><${ReferenceSidebarIcon} kind="new" /><span>New session</span></button>
-            </li>
-            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
-              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class=${`side-reference-link${view === "library" ? " active" : ""}`}
-                aria-current=${view === "library" ? "page" : undefined} disabled=${!onOpenFiles} onClick=${onOpenFiles}><${ReferenceSidebarIcon} kind="files" /><span>Files</span></button>
-            </li>
-            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
-              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
-                class=${`side-reference-link${view === "board" ? " active" : ""}`}
-                aria-current=${view === "board" ? "page" : undefined} onClick=${onOpenBoard}>
-                <${ReferenceSidebarIcon} kind="board" /><span>Board</span></button>
-            </li>
-            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
-              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
-                class=${`side-reference-link${view === "apps" && !location.hash.includes("/custom") ? " active" : ""}`}
-                onClick=${onOpenApps}><${ReferenceSidebarIcon} kind="integrations" /><span>Skills & Integrations</span></button>
-            </li>
-            <li data-slot="sidebar-menu-item" data-sidebar="menu-item">
-              <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button"
-                class=${`side-reference-link${view === "studio" ? " active" : ""}`} aria-current=${view === "studio" ? "page" : undefined}
-                onClick=${onDiscover}><${ReferenceSidebarIcon} kind="apps" /><span>Studio</span>${hasNew && html`<span class="thread-new-dot" title=${t("botapp.sidebar.new")}></span>`}</button>
-            </li>
-          </ul>
-        </div>
+        <${mainsidnav}
+          selected=${view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
+          actions=${{
+            files: onOpenFiles,
+            generations: onDiscover,
+            motion: onOpenBoard,
+            skills: onOpenApps,
+            image: onDiscover,
+            video: onDiscover,
+            enhancer: onDiscover,
+            realtime: onDiscover,
+            edit: onOpenBoard,
+            "node-editor": onOpenBoard,
+            pinterest: onOpenApps,
+            "are-na": onOpenApps,
+          }} />
         <div class="side-nav side-reference-extra" data-slot="sidebar-group" data-sidebar="group">
       ${frontendOnly && html`<button type="button" class=${`nav-item${view === "chat" ? " sel" : ""}`} aria-current=${view === "chat" ? "page" : undefined} onClick=${() => onSelect()}>
         <${ReferenceSidebarIcon} kind="chat" /><span class="label">${t("sidebar.chat")}</span>
