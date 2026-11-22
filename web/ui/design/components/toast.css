@@ -1,26 +1,29 @@
 /* Dotg toast renderer, styled from Krea's deployed Sonner CSS (2026-11-22).
    Source: krea.ai/_app/070335872102a239/immutable/assets/sonner.B1R1-tJQ.css
-   Card geometry/type/shadow and compact controls follow that source. Neutral
-   colors use Dotg's Krea-mapped theme tokens. Existing status dot/text, top-center
-   placement, width limits, actions, queue and fade timing remain Dotg's own.
-   No Sonner dependency or stacking/swipe behavior is imported. */
+   Card geometry/type and compact controls follow that source. The surface is
+   Dotg's shared floating glass: --glass-pop + backdrop blur + --shadow-float
+   (hairline ring included), so toasts track theme, hiDPI and the reduced-
+   transparency setting like menus and popovers. Existing status dot/text,
+   top-center placement, width limits, actions, queue and fade timing remain
+   Dotg's own. No Sonner dependency or stacking/swipe behavior is imported. */
 .toasts {
   position: fixed; z-index: var(--z-toast); left: var(--float-inset); right: var(--float-inset); top: var(--float-inset);
   display: grid; align-content: start; gap: var(--space-1-5); justify-items: center; pointer-events: none;
 }
 .toast {
-  --toast-bg: var(--surface-solid);
+  --toast-bg: var(--glass-pop);
   --toast-fg: var(--fg);
   position: relative; box-sizing: border-box;
   pointer-events: auto; font-size: 13px; line-height: 1.5; font-weight: 500;
-  padding: 16px; border: 1px solid var(--glass-edge); border-radius: 8px;
+  padding: 16px; border-radius: 8px;
   max-width: min(480px, 100%); overflow-wrap: anywhere;
   background: var(--toast-bg); color: var(--toast-fg);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+  -webkit-backdrop-filter: var(--glass-filter-sm); backdrop-filter: var(--glass-filter-sm);
+  box-shadow: var(--shadow-float);
   display: flex; gap: 6px; align-items: center;
   animation: fade-in var(--dur-base) var(--ease-out);
 }
-/* Keep Dotg's status cues, with the same neutral card surface for every kind. */
+/* Keep Dotg's status cues, with the same glass surface for every kind. */
 .toast.ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--green); }
 .toast.err { --toast-fg: var(--red); }
 .toast.warn { --toast-fg: var(--amber); }
