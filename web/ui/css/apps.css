@@ -570,12 +570,13 @@
 @layer app { .apps-krea-dialog-scroll.expanded { height: 415px; flex-basis: 415px; } }
 
 /* Transport method tabs live INSIDE the original Krea-styled dialog.
-   Match its 36px/10px controls; do not change the shared Tabs primitive. */
+   Keep the instance sizing (36px high, 4px padding, 12px side padding);
+   the shape follows the shared Tabs primitive (fully rounded pill rail,
+   per the user's horizontal rail reference). Do not change the shared Tabs primitive. */
 @layer app {
   .apps-krea-transport-tabs {
     --tabs-h: 36px;
     --tabs-pad: 4px;
-    --tabs-r: 10px;
     --tabs-px: 12px;
     --tabs-fs: 14px;
     width: 100%;
@@ -586,7 +587,6 @@
   .apps-krea-transport-tabs > [role="tab"] {
     flex: 1 1 0;
     min-width: 0;
-    border-radius: 8px;
     font-size: 14px;
     font-weight: 400;
   }
