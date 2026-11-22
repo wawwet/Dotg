@@ -6,6 +6,7 @@ const root = path.resolve(import.meta.dirname, "../web/ui");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const nav = read("components/mainsidnav/index.js");
 const motion = read("components/mainsidnav/motion.js");
+const sessions = read("components/mainsidnav/sessions.js");
 const menu = read("components/mainsidnav/menu.js");
 const main = read("main.js");
 const item = read("components/mainsidnav/item.js");
@@ -15,20 +16,38 @@ const sidebar = read("screens/sidebar.js");
 const html = read("index.html");
 
 describe("mainsidnav source-faithful navigation", () => {
-  it("owns exactly the five primary and eight extended reference labels in order", () => {
+  it("keeps the five primary tools and replaces Show more icons with Sessions", () => {
     const primary = ["Files", "Generations", "Motion", "Skills", "New side chat"];
-    const extended = ["Image", "Video", "Enhancer", "Realtime", "Edit", "Node Editor", "Pinterest", "Are.na"];
-    for (const [label, group] of [...primary.map((x) => [x, "primary"]), ...extended.map((x) => [x, "extra"])]) {
-      expect(nav).toContain('label: "' + label + '"');
-      expect(nav).toContain('mainSidNav' + (group === "primary" ? "Primary" : "Extra"));
-    }
+    for (const label of primary) expect(nav).toContain('label: "' + label + '"');
     expect(nav).toContain('id: "new-side-chat", label: "New side chat", disabled: true');
-    expect(nav).toContain('id: "pinterest", label: "Pinterest", hint: "Connect"');
-    expect(nav).toContain('id: "are-na", label: "Are.na", hint: "Connect"');
+    expect(nav).toContain("mainSidNavPrimary");
+    expect(nav).not.toContain("mainSidNavExtra");
+    expect(nav).not.toContain('label: "Pinterest"');
+    expect(nav).not.toContain('label: "Video"');
+    expect(nav).toContain('import { MainSidNavSessions } from "./sessions.js";');
+    expect(nav).toContain("<${MainSidNavSessions}");
     expect(nav).toContain("useState(false)");
     expect(nav).toContain('"Show less" : "Show more"');
-    const position = [...primary, ...extended].map((label) => nav.indexOf('label: "' + label + '"'));
-    for (let i = 1; i < position.length; i++) expect(position[i]).toBeGreaterThan(position[i - 1]);
+  });
+
+  it("shows real session rows with search, thumbnails, types and active state", () => {
+    expect(sessions).toContain('data-slot="sidebar-group"');
+    expect(sessions).toContain('class="mainsidnav-sessions-toggle"');
+    expect(sessions).toContain("aria-expanded=${!folded}");
+    expect(sessions).toContain("Search sessions");
+    expect(sessions).toContain('data-slot="sidebar-menu"');
+    expect(sessions).toContain('data-size="lg"');
+    expect(sessions).toContain("updatedAt");
+    expect(sessions).toContain("session.title");
+    expect(sessions).toContain("BotAvatar");
+    expect(sessions).toContain('data-active=${session.id === selectedSession ? "true" : "false"}');
+    expect(sessions).toContain("onSession?.(session)");
+    expect(sessions).not.toContain("Sneaker Campaign");
+    expect(css).toContain("height: 48px;");
+    expect(css).toContain("width: 36px;");
+    expect(css).toContain("font-size: 14px;");
+    expect(css).toContain("font-size: 12px;");
+    expect(css).toContain(".mainsidnav-sessions-list[hidden] { display: none; }");
   });
 
   it("keeps its own icon and item components, including supplied source SVGs", () => {
@@ -72,7 +91,8 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(nav).toContain('data-expanded=${expanded ? "true" : "false"}');
     expect(nav).toContain('aria-hidden=${!expanded}');
     expect(nav).toContain('inert=${!expanded || undefined}');
-    expect(nav).toContain('items=${mainSidNavExtra}');
+    expect(nav).toContain('sessions=${sessions} bots=${bots}');
+    expect(nav).toContain('selectedSession=${selectedSession} onSession=${onSession}');
     expect(nav).not.toContain('expanded && html`<div id="mainsidnav-extra"');
     expect(motion).toContain('const DURATION = 400;');
     expect(motion).toContain('const GAP = 8;');
@@ -94,7 +114,8 @@ describe("mainsidnav source-faithful navigation", () => {
 
   it("renders a transparent full-height mobile scroll viewport without an upper seam", () => {
     expect(menu).toContain("export function MainSidNavMenu");
-    expect(menu).toContain('<${mainsidnav} selected=${selected} actions=${menuActions} />');
+    expect(menu).toContain('<${mainsidnav} selected=${selected} actions=${menuActions}');
+    expect(menu).toContain('onSession=${selectSession}');
     expect(menu).toContain('id="dotg-mainsidnav-menu"');
     expect(menu).toContain('class="mainsidnav-screen"');
     expect(menu).not.toContain('class="mainsidnav-screen-tint"');
@@ -194,7 +215,7 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(css).toContain("margin: auto;");
     expect(css).toContain("background: rgb(0 0 0 / 10%);");
     expect(css).toContain("backdrop-filter: blur(4px);");
-    expect(menu).toContain('event.target.closest?.(".mainsidnav-item, .mainsidnav-expand")');
+    expect(menu).toContain("mainsidnav-sessions");
     expect(menu).toContain("onClose?.();");
   });
 
@@ -248,6 +269,9 @@ describe("mainsidnav source-faithful navigation", () => {
     expect(sidebar).toContain("motion: onOpenBoard");
     expect(sidebar).toContain("skills: onOpenApps");
     expect(sidebar).toContain('class="side-list side-reference-history"');
+    expect(sidebar).toContain('sessions=${sessions} bots=${bots || []}');
+    expect(main).toContain('setSessions((d.conversations || []).filter');
+    expect(main).toContain('onSession=${openSidebarSession}');
     expect(sidebar).toContain("AccountButton");
     expect(sidebar).toContain("onSelectGroup");
     expect(html).toContain('/amb/static/css/mainsidnav.css');
