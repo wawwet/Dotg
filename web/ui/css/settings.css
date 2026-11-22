@@ -523,7 +523,7 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
       --item-px: 8px;
       max-width: calc(100vw - 24px);
       border: .5px solid var(--line);
-      background: var(--glass-menu);
+      background: color-mix(in srgb, var(--glass-menu) 94%, transparent);
       -webkit-backdrop-filter: blur(40px);
       backdrop-filter: blur(40px);
       box-shadow: var(--shadow-menu);
