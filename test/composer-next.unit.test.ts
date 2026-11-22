@@ -59,13 +59,13 @@ describe("source-based Composer replacement", () => {
     expect(css).toContain(".discover-hero .composer.discover-composer.composer-next[data-composer-state=\"expanded\"]");
   });
 
-  it("matches the supplied dark 52px glass and 116px solid Composer surfaces", () => {
+  it("keeps the same transparent glass surface in initial and expanded Composer", () => {
     expect(css).toContain('[data-theme="dark"] .composer.composer-next');
     expect(css).toContain("--composer-next-ink: oklch(.97 0 0);");
     expect(css).toContain("--composer-next-border: oklch(.371 0 0);");
     expect(css).toContain("--composer-next-initial-bg: rgba(33, 33, 33, .28);");
-    expect(css).toContain("--composer-next-expanded-bg: rgb(33, 33, 33);");
-    expect(css).toContain("--composer-next-expanded-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .15), 0 8px 24px rgba(0, 0, 0, .24);");
+    expect(css).toContain("--composer-next-expanded-bg: var(--composer-next-initial-bg);");
+    expect(css).toContain("--composer-next-expanded-shadow: none;");
     expect(css).toContain("--composer-next-initial-placeholder: oklch(.87 0 0);");
     expect(css).toContain("--composer-next-expanded-placeholder: rgb(145, 145, 145);");
     expect(css).toContain("--composer-next-disabled-bg: oklch(.371 0 0);");
@@ -74,6 +74,15 @@ describe("source-based Composer replacement", () => {
     expect(css).toContain("color: var(--composer-next-expanded-placeholder);");
     expect(css).toContain("background: var(--composer-next-initial-bg);");
     expect(css).toContain("background: var(--composer-next-expanded-bg);");
+    const expandedSurface = css.split('  .composer.composer-next[data-composer-state="expanded"],')[1]
+      ?.split("  /* Reference images")[0];
+    expect(expandedSurface).toBeDefined();
+    expect(expandedSurface).toContain("border: .5px solid var(--composer-next-border);");
+    expect(expandedSurface).toContain("-webkit-backdrop-filter: blur(40px);");
+    expect(expandedSurface).toContain("backdrop-filter: blur(40px);");
+    expect(expandedSurface).toContain("box-shadow: var(--composer-next-expanded-shadow);");
+    expect(expandedSurface).not.toContain("backdrop-filter: none;");
+    expect(css).not.toContain("--composer-next-expanded-bg: rgb(33, 33, 33);");
     expect(css).not.toContain("rgba(255, 0, 0");
     expect(css).not.toContain("outline: rgb(255, 0, 0)");
     expect(midjourneyTokens).toContain("--fg: #2e3038;");
