@@ -126,9 +126,9 @@
     --avatar-aura: 52%; --avatar-shadow: rgba(0, 0, 0, .5);
     --chip-on-bg: rgba(215, 255, 0, .14);
     --code-bg: #0e0f0e;
-    --glass: #202020;          /* 浮在内容上的小件：胶囊、标签、舞台上的卡片 */
+    --glass: #171717;          /* 浮在内容上的小件：胶囊、标签、舞台上的卡片 */
     --glass-strong: rgba(22, 23, 22, .8);    /* 菜单、下拉、对话框、抽屉、Toast */
-    --glass-edge: rgba(255, 255, 255, .10);
+    --glass-edge: rgba(255, 255, 255, .15);
     --glass-hi: rgba(255, 255, 255, .07);
     --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E");
 
@@ -215,6 +215,6 @@
 
   /* 由上面的玻璃颜色推导：每个主题作用域都重算，局部 data-theme 的子树才拿得到自己的值 */
   :root, [data-theme] {
-    --glass-ring: inset 0 0 0 .5px var(--glass-edge);
+    --glass-ring: inset 0 0 0 1px var(--glass-edge);
   }
 }
