@@ -162,6 +162,7 @@ export default {
     search: "查找设置",
     nav: "设置分页",
   },
+  mobileNav: { workspace: "我的工作区", developer: "开发者" },
   groups: {
     theme: "主题",
     text: "文字",
