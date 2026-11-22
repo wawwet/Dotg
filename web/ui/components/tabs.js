@@ -4,8 +4,11 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import htm from "htm";
 const html = htm.bind(h);
 
-/** One keyboard/selection owner for default, bare, glass and document variants.
- * items: { value, label, disabled?, id?, panelId? }. Parents own panel mounting.
+/** One keyboard/selection owner for default, bare, chips and document variants.
+ * default: rail with a track; bare: trackless strip; both get a measured sliding
+ * indicator. chips: separate wrapping pills with a static selected fill (Skills
+ * categories). document: closable file tabs. Parents own panel mounting.
+ * items: { value, label, disabled?, id?, panelId? }.
  * renderItem(item, tabProps) supports document close/context actions without
  * nesting buttons. listRef exposes the DOM strip for parent layout measurement.
  */
@@ -13,11 +16,12 @@ export function Tabs({ items, value, onChange, label, panelId, idPrefix,
   variant = "default", class: cls = "", listRef, renderItem, ...rest }) {
   const ref = useRef(null);
   const [active, setActive] = useState(null);
+  const sliding = variant === "default" || variant === "bare";
   const enabled = items.filter((item) => !item.disabled);
   const selected = enabled.find((item) => item.value === value) || enabled[0];
   const signature = items.map((item) => `${item.value}:${item.label}:${!!item.disabled}`).join("|");
   useLayoutEffect(() => {
-    if (variant !== "glass") return;
+    if (!sliding) return;
     const list = ref.current;
     if (!list) return;
     let stopped = false;
@@ -36,7 +40,7 @@ export function Tabs({ items, value, onChange, label, panelId, idPrefix,
     window.addEventListener("resize", measure);
     document.fonts?.ready?.then(measure);
     return () => { stopped = true; observer?.disconnect(); window.removeEventListener("resize", measure); };
-  }, [variant, value, signature]);
+  }, [sliding, value, signature]);
   const select = (item) => {
     if (!item.disabled && item.value !== value) onChange(item.value);
   };
@@ -58,13 +62,13 @@ export function Tabs({ items, value, onChange, label, panelId, idPrefix,
     select(next);
   };
   const classes = [variant === "document" ? "tabs-document" : "tabs", variant === "bare" && "bare",
-    variant === "glass" && "tabs-glass", cls].filter(Boolean).join(" ");
+    variant === "chips" && "tabs-chips", cls].filter(Boolean).join(" ");
   return html`<div ...${rest} class=${classes} ref=${(node) => {
     ref.current = node;
     if (typeof listRef === "function") listRef(node); else if (listRef) listRef.current = node;
   }} role="tablist" aria-label=${label} onKeyDown=${onKeyDown}
-    data-active-ready=${active && variant === "glass" ? "true" : "false"}>
-    ${variant === "glass" && active && html`<span class="tabs__active" aria-hidden="true"
+    data-active-ready=${active && sliding ? "true" : "false"}>
+    ${sliding && active && html`<span class="tabs__active" aria-hidden="true"
       style=${{ transform: `translate3d(${active.x}px, ${active.y}px, 0)`, width: `${active.width}px`, height: `${active.height}px` }}></span>`}
     ${items.map((item) => {
       const props = { type: "button", role: "tab", id: item.id || (idPrefix || panelId ? `${idPrefix || panelId}-${item.value}` : undefined),
@@ -74,4 +78,4 @@ export function Tabs({ items, value, onChange, label, panelId, idPrefix,
         : html`<button key=${item.value} ...${props}>${item.label}</button>`;
     })}
   </div>`;
-    }
+}
