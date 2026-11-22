@@ -15,7 +15,7 @@
 .board-heading-sub { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .board-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .board-header-actions .btn, .board-bot-picker {
-  height: 32px; min-height: 32px; border-radius: var(--r-full) /* shape: pill action family, not a field */; padding: 0 12px;
+  height: 32px; min-height: 32px; border-radius: var(--r-full) /* 形状：action pill family, not a field */; padding: 0 12px;
   font-size: 13px; line-height: 18px;
 }
 .board-header-actions [aria-pressed="true"] {
@@ -469,4 +469,4 @@
       bottom: calc(var(--mobile-bottom-nav-h) + var(--space-2) + env(safe-area-inset-bottom, 0px));
     }
   }
-                           }
+   }
