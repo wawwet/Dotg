@@ -4,9 +4,9 @@
 /* 分类用 Seg；窄窗口里俄文、西文放不下时让 Seg 自己横向滚动（滑块不能折行）。滚动放在 Seg 上而不是外层：外层是 .discover 网格的一项，网格里的滚动容器高度会被压成 0 */
 .template-categories > .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .template-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); padding: 0; }
-.template-card { position: relative; display: flex; flex-direction: column; min-width: 0; gap: var(--stack-gap); padding: var(--card-pad); background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring); -webkit-backdrop-filter: var(--site-surface-blur); backdrop-filter: var(--site-surface-blur); border-radius: var(--r-card-lg); transition: background var(--t-feedback); } /* 描边：PRD 二第 7 项用细边区分模板卡片 */
-.template-card:hover { background: var(--site-grain), var(--well-hover); }
-.template-card:active { background: var(--site-grain), var(--well-press); }
+.template-card { position: relative; display: flex; flex-direction: column; min-width: 0; gap: var(--stack-gap); padding: var(--card-pad); background: var(--site-surface-bg); box-shadow: var(--site-card-ring); -webkit-backdrop-filter: var(--site-card-blur); backdrop-filter: var(--site-card-blur); border-radius: var(--r-card-lg); transition: background var(--t-feedback); } /* 描边：PRD 二第 7 项用细边区分模板卡片 */
+.template-card:hover { background: var(--well-hover); }
+.template-card:active { background: var(--well-press); }
 .template-card-open { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 .template-card-heading { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-height: var(--ctl-2xl); pointer-events: none; }
 /* 名称最窄到最长的一个词：中文照常逐字折行；俄文、西文放不下「头像 + 一个词 + 添加」时，「添加」换到下一行靠右，不把词从中间断开 */
@@ -19,7 +19,7 @@
 .template-sample { color: var(--muted); padding: var(--space-2) var(--space-3); background: var(--well); border-radius: var(--r-tile); }
 .template-meta { display: grid; gap: var(--space-1); margin-top: auto; padding-top: var(--space-3); border-top: 1px solid var(--line-2); color: var(--muted); font-size: var(--fs-2xs); }
 .template-meta > span { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.template-entry { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; padding: var(--card-pad); border-radius: var(--r-card-lg); text-align: left; background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring); color: var(--fg); }
+.template-entry { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; padding: var(--card-pad); border-radius: var(--r-card-lg); text-align: left; background: var(--site-surface-bg); box-shadow: var(--site-card-ring); color: var(--fg); }
 .template-entry:hover { background: var(--well); }
 .template-entry:active { background: var(--well); }
 .template-entry b { display: block; font-size: var(--fs-md); font-weight: var(--fw-medium); }
