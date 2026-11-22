@@ -32,7 +32,7 @@ describe("Appearance theme reference", () => {
     expect(css).toContain("grid-template-columns: repeat(3, minmax(0, 1fr));");
     expect(css).toContain("gap: 6px;");
     expect(css).toContain(".theme-cards { gap: 12px; }");
-    expect(css).toContain("border-radius: 12px;");
+    expect(css).toContain("border-radius: var(--r-card);");
     expect(css).toContain("width: 16px;");
     expect(css).toContain("height: 16px;");
     expect(css).toContain("width: 6px;");
