@@ -9,7 +9,7 @@ import { Store, type Bot, type ChannelAccount } from "./store/db.js";
 import { Meta } from "./meta/Meta.js";
 import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
-import { Session } from "./session.js";
+import { Session } from "./session/session.js";
 import { CodrawProjects } from "./codraw/project.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Board, boardFormationOwner } from "./workspace/board/board.js";

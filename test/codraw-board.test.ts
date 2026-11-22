@@ -10,7 +10,7 @@ import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Library } from "../src/library/Library.js";
-import { Session } from "../src/session.js";
+import { Session } from "../src/session/session.js";
 import { Board } from "../src/workspace/board/board.js";
 import { Frames, frameToolSources } from "../src/workspace/frames.js";
 import { drawingTools } from "../src/tools/drawing/index.js";

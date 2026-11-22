@@ -128,10 +128,10 @@
   --checker-b: #e4e4e7;
 
   /* —— 投影：只有浮在内容上的东西才有，而且很淡。窗口、面板、组、选中项都没有（见 README「容器与层次」） —— */
-  --drop-float: 0 1px 3px rgba(0, 0, 0, .05);     /* 常驻的浮件：输入框、回到底部、提示胶囊 */
-  --drop-pop: 0 4px 16px rgba(0, 0, 0, .08);      /* 临时弹出：菜单、引导卡片、抽屉 */
-  --drop-modal: 0 12px 40px rgba(0, 0, 0, .14);   /* 模态：对话框、命令面板 */
-  --seg-edge: 0 1px 2px rgba(0, 0, 0, .1);        /* 分段 thumb、开关圆钮：白色小件放在灰底上要一点点影子 */
+  --drop-float: 0 1px 3px 0 rgba(0, 0, 0, .1), 0 1px 2px -1px rgba(0, 0, 0, .1);   /* 常驻的浮件（Krea shadow-sm，2026-11-22 对齐） */
+  --drop-pop: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1);   /* 临时弹出（Krea shadow-lg） */
+  --drop-modal: 0 20px 25px -5px rgba(0, 0, 0, .1), 0 8px 10px -6px rgba(0, 0, 0, .1);   /* 模态（Krea shadow-xl） */
+  --seg-edge: 0 1px 2px 0 rgba(0, 0, 0, .05);     /* 分段 thumb、开关圆钮（Krea shadow-xs） */
 
   /* —— 机器人头像：角色颜色在 primitives 的 --bot-*，这里只给随主题变的光晕和影子 —— */
   --avatar-aura: 30%;         /* 工作中头像背后的辉光（角色辉光色的混合比例） */
@@ -385,10 +385,10 @@
   --checker-a: #3a3a3c;
   --checker-b: #2c2c2e;
 
-  --drop-float: 0 1px 3px rgba(0, 0, 0, .25);
-  --drop-pop: 0 4px 16px rgba(0, 0, 0, .35);
-  --drop-modal: 0 12px 40px rgba(0, 0, 0, .5);
-  --seg-edge: none;
+  --drop-float: 0 1px 3px 0 rgba(0, 0, 0, .3), 0 1px 2px -1px rgba(0, 0, 0, .3);
+  --drop-pop: 0 10px 15px -3px rgba(0, 0, 0, .45), 0 4px 6px -4px rgba(0, 0, 0, .45);
+  --drop-modal: 0 20px 25px -5px rgba(0, 0, 0, .55), 0 8px 10px -6px rgba(0, 0, 0, .55);
+  --seg-edge: 0 1px 2px 0 rgba(0, 0, 0, .3);
 
   --avatar-aura: 52%;
   --avatar-shadow: rgba(0, 0, 0, .5);

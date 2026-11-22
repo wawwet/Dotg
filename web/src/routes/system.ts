@@ -9,7 +9,7 @@ import { logger, logFilePath, readLogTail } from "../../../src/log.js";
 import { diagnosticsReport, safeStatus, testAgent, testModel } from "../../../src/diagnostics.js";
 import { saveConfigFile } from "../../../src/config.js";
 import { GUIDE_STEPS, guideComplete, deriveGuide, isGuideChannel, isGuideStep, mergeGuide, normalizeGuide, type GuideState } from "../../../src/guide.js";
-import { lang, t } from "../../../src/i18n/index.js";
+import { t } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import { SkillAvatars } from "../skill-avatars.js";
 
@@ -98,9 +98,7 @@ export function systemRoutes(ctx: WebContext): Route {
           return "";
         }
       };
-      const locale = lang();
-      const notices = locale === "zh-CN" ? "THIRD_PARTY_NOTICES.md" : `THIRD_PARTY_NOTICES_${locale}.md`;
-      return send(res, 200, { license: read("LICENSE"), notices: read(notices) || read("THIRD_PARTY_NOTICES.md") });
+      return send(res, 200, { license: read("LICENSE"), notices: read("site/src/data/third-party.en.md") });
     }
     if (p === "/desktop/open-data-dir" && m === "POST") {
       if (!app.desktop) throw new HttpError(400, t("web.desktopOnly"));

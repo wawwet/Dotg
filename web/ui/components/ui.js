@@ -10,6 +10,8 @@ import { usePresence } from "../design/motion.js";
 import { has, t } from "../lib/i18n.js";
 
 export const html = htm.bind(h);
+import { Tabs } from "./tabs.js";
+export { Tabs } from "./tabs.js";
 
 // 通用图标用 Heroicons；左右侧栏使用原来的 Lucide 分栏图形，共用尺寸与线宽。
 const ICON_SHAPES = { ...HEROICONS, ...LUCIDE_ICONS };
@@ -88,37 +90,12 @@ export function Switch({ value, onChange, disabled, label, size }) {
 }
 
 // —— 分段控件：滑动的 thumb ——
+/** Seg（设置取值、Usage 区间、定时策略、模型档位）：radiogroup 语义的取值选择器。
+ *  外观、滑动指示块和键盘行为全部来自共享 Tabs（radio 语义，.tabs.seg 紧凑尺寸，样式只在 tabs.css 一处）；
+ *  这里只把 [value, text, title] 选项映射成 Tabs items。保留 seg class，页面侧的布局调整（宽度/对齐）不受影响。 */
 export function Seg({ options, value, onChange, disabled, label }) {
-  const ref = useRef(null);
-  const thumb = useRef(null);
-  const first = useRef(true);
-  const place = useCallback(() => {
-    const on = ref.current?.querySelector("button.on");
-    const t = thumb.current;
-    if (!t) return;
-    if (!on) {
-      t.style.opacity = "0";
-      return;
-    }
-    t.style.opacity = "1";
-    t.style.width = on.offsetWidth + "px";
-    t.style.transform = `translateX(${on.offsetLeft}px)`;
-  }, []);
-  useLayoutEffect(() => {
-    place();
-    if (first.current) {
-      first.current = false;
-      requestAnimationFrame(() => thumb.current?.classList.remove("still"));
-    }
-  }, [value, options.length]);
-  useEffect(() => {
-    document.fonts?.ready?.then(place);
-  }, []);
-  return html`<div class=${`seg${disabled ? " disabled" : ""}`} ref=${ref} role="radiogroup" aria-label=${label}>
-    <span class="thumb still" ref=${thumb} aria-hidden="true"></span>
-    ${options.map(([v, text, title]) => html`<button type="button" role="radio" aria-checked=${v === value} class=${v === value ? "on" : ""}
-      disabled=${disabled} title=${title} onClick=${() => v !== value && onChange(v)}>${text}</button>`)}
-  </div>`;
+  const items = options.map(([v, text, title]) => ({ value: v, label: text, title, disabled: !!disabled }));
+  return html`<${Tabs} semantics="radio" class=${`seg${disabled ? " disabled" : ""}`} items=${items} value=${value} onChange=${onChange} label=${label} />`;
 }
 
 // —— 档位滑块：几档离散的值（模型选择器里的性价比、模型智能）——
@@ -630,4 +607,4 @@ export function autoGrow(el, maxPx) {
   if (!el || el.isContentEditable) return; // Composer v2 sizes its editable region via state/CSS.
   el.style.height = "auto";
   el.style.height = Math.min(el.scrollHeight, maxPx || 9999) + "px";
-}
+        }

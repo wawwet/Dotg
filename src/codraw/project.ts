@@ -10,7 +10,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { Library } from "../library/Library.js";
 import type { Asset } from "../library/Asset.js";
-import type { Session } from "../session.js";
+import type { Session } from "../session/session.js";
 import type { Board } from "../workspace/board/board.js";
 import { codrawKit } from "../skills/codraw.js";
 

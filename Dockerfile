@@ -56,7 +56,8 @@ COPY dsh-runtime/package.json ./dsh-runtime/
 COPY dsh-runtime/plugins ./dsh-runtime/plugins
 # 语雀官方 MCP 的固定版本（单文件，scripts/vendor-yuque-mcp.mjs 生成）：连接应用 › 语雀 用它
 COPY vendor/yuque-mcp ./vendor/yuque-mcp
-COPY LICENSE THIRD_PARTY_NOTICES*.md CHANGELOG*.md ./
+COPY LICENSE CHANGELOG*.md ./
+COPY site/src/data/third-party.en.md ./site/src/data/third-party.en.md
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME ["/data"]

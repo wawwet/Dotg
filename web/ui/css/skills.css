@@ -118,7 +118,7 @@
   gap: 0;
   overflow: hidden;
   border: .5px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r-card-lg);
   background: var(--surface-solid);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -169,7 +169,7 @@
 }
 .skill-detail-head > .skill-avatar {
   --skill-avatar: 48px;
-  border-radius: 10px;
+  border-radius: var(--r-ctl);
   box-shadow: inset 0 0 0 .5px var(--line);
 }
 .skill-detail-names { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; flex: 1; }
@@ -192,14 +192,15 @@
 .skill-detail-names .skill-tags { gap: 6px; margin-top: 6px; }
 .skill-detail-names .skill-tag, .skill-detail-names .skill-mark {
   min-height: 22px;
-  border-radius: 7px;
+  border-radius: var(--r-item);
   padding-inline: 8px;
   font-size: 12px;
 }
 .skill-detail-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .skill-detail-actions .btn {
+  --skill-action-radius: var(--r-full); /* shape: action pills, not fields */
   min-height: 36px;
-  border-radius: 10px;
+  border-radius: var(--skill-action-radius);
   padding: 0 14px;
   gap: 7px;
   font-size: 14px;
@@ -210,7 +211,7 @@
   width: 100%;
   min-height: 38px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-ctl);
   padding: 9px 12px;
   background: var(--well);
   color: var(--fg-2);
@@ -240,7 +241,7 @@ textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px;
   align-items: center;
   padding: 14px;
   background: var(--well);
-  border-radius: 12px;
+  border-radius: var(--r-card);
 }
 .skill-author-card > :not(.skill-avatar):not(.skill-author-names) { grid-column: 1 / -1; }
 .skill-author-card .skill-author-names strong { font-size: 14px; font-weight: 500; }
@@ -249,16 +250,17 @@ textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px;
 .skill-source dt { color: var(--muted); }
 .skill-source dd { margin: 0; color: var(--fg-2); overflow-wrap: anywhere; }
 .skill-source .mono { font-family: var(--code); font-size: 12px; }
-.skill-license-note { margin: 0; padding: 12px 14px; background: var(--well); border-radius: 10px; font-size: 13px; color: var(--fg-2); line-height: 20px; }
+.skill-license-note { margin: 0; padding: 12px 14px; background: var(--well); border-radius: var(--r-ctl); font-size: 13px; color: var(--fg-2); line-height: 20px; }
 .sheet.skill-drawer .skill-notice { font-size: 12px; line-height: 18px; }
 @media (max-width: 560px) {
   .scrim:has(> .sheet.skill-drawer) { padding: 12px; }
-  .sheet.skill-drawer { max-height: calc(100dvh - 24px); border-radius: 16px; }
+  .sheet.skill-drawer { max-height: calc(100dvh - 24px); border-radius: var(--r-card); }
   .skill-drawer-body { gap: 18px; padding: 16px; }
   .skill-drawer-top { top: -16px; margin-right: -4px; }
   .skill-detail-head > .skill-avatar { --skill-avatar: 42px; }
   .sheet .skill-detail-names h2 { font-size: 18px; line-height: 24px; }
-  .skill-detail-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .skill-detail-actions .btn {
+  --skill-action-radius: var(--r-full); /* shape: action pills, not fields */ flex: 1 1 auto; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sheet.skill-drawer { animation: none; }
@@ -298,7 +300,7 @@ textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px;
     flex: none;
     width: var(--skill-avatar, 42px);
     height: var(--skill-avatar, 42px);
-    border-radius: 10px;
+    border-radius: var(--r-ctl);
     overflow: hidden;
     background: linear-gradient(135deg, var(--cover-a) 0%, var(--cover-b) 55%, var(--cover-c) 100%);
     box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14);
@@ -338,4 +340,4 @@ textarea.field.skill-prompt { resize: none; min-height: 72px; line-height: 18px;
   @media (max-width: 560px) {
     .skill-detail-head > .skill-cover { --skill-avatar: 42px; }
   }
-}
+   }

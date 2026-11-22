@@ -105,7 +105,7 @@
       "package.json",
       "!**/*.map",
       "LICENSE",
-      "THIRD_PARTY_NOTICES*.md",
+      "site/src/data/third-party.en.md",
       "CHANGELOG*.md",
       "LICENSES/**",
       "!dist/*-unpacked{,/**}",

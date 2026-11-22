@@ -15,7 +15,7 @@ const icons = read("web/ui/components/mainsidnav/icons.js");
 const css = read("web/ui/css/mainsidnav.css");
 const sidebar = read("web/ui/screens/sidebar.js");
 const route = read("web/src/routes/session-history.ts");
-const model = read("src/session-history.ts");
+const model = read("src/session/history.ts");
 
 describe("mainsidnav Sessions replacement in existing UI", () => {
   it("retains the five primary tools and replaces the eight Show more icons", () => {

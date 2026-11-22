@@ -1,4 +1,4 @@
-import { workBinding } from "../../src/work-continuation.js";
+import { workBinding } from "../../src/session/continuation.js";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";

@@ -2,7 +2,7 @@
 // 点一行开右侧半屏的详情，悬停头像或作者标签出作者浮层。文案在 ui/locales/<语言>/skills.js，清单见 lib/skill-library.js。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Button, Icon, Popover, Sheet, Spinner } from "./ui.js";
-import { StandaloneTabs } from "./standalone-tabs.js";
+import { Tabs } from "./tabs.js";
 import { toast } from "../lib/store.js";
 import { t, useLang } from "../lib/i18n.js";
 import {
@@ -297,7 +297,7 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
     <div class="skill-category-controls">
       ${authorObj && html`<span class="skill-author-chip">${t("skills.authorFilter", { name: authorName(authorObj) })}
         <button type="button" class="icon-btn xs" aria-label=${t("skills.clearAuthor")} title=${t("skills.clearAuthor")} onClick=${() => onAuthor("")}><${Icon} name="close" size="xs" /></button></span>`}
-      <${StandaloneTabs} label=${t("skills.categoryLabel")}
+      <${Tabs} variant="chips" label=${t("skills.categoryLabel")}
         panelId="skill-category-results" value=${category} onChange=${onCategory}
         items=${[{ value: "all", label: t("skills.allCategories") }, ...lib.categories.map((value) => ({ value, label: categoryName(value) }))]} />
     </div>
@@ -388,4 +388,4 @@ function SkillDetail({ s, lib, manual, nonce, copied, onCopy, onAuthor, onClose 
       <p class="skill-notice">${t("skills.notice.detail")}</p>
     </div>
   <//>`;
-}
+    }

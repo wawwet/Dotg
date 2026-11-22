@@ -24,9 +24,9 @@
   --discover-hero-arrow-hover: rgba(255, 255, 255, .52);
   --discover-hero-title-shadow: 0 1px 6px rgba(0, 0, 0, .20);
   --discover-hero-subtitle-shadow: 0 1px 5px rgba(0, 0, 0, .18);
-  --discover-hero-prompt-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+  --discover-hero-prompt-shadow: var(--drop-pop);
   --discover-hero-prompt-focus: 0 0 0 3px rgb(55, 55, 55);
-  --discover-hero-send-shadow: 0 1px 4px rgba(0, 0, 0, .12);
+  --discover-hero-send-shadow: var(--drop-float);
   --discover-hero-example-hover-shadow: 0 0 0 2px rgba(255, 255, 255, .20);
   --discover-hero-example-selected-shadow: 0 0 0 2px #ffffff;
 
@@ -69,11 +69,11 @@
   --discover-hero-example-h-xs: 64px;
   --discover-hero-arrow-size: 56px;
   --discover-hero-prompt-radius: 32px;
-  --discover-hero-thumb-radius: 3px;
+  --discover-hero-thumb-radius: var(--r-item-sm);
   --discover-hero-reveal-duration: 260ms;
-  --discover-hero-control-transition: 200ms var(--ease-out);
+  --discover-hero-control-transition: var(--t-base);
   --discover-hero-arrow-transition: 300ms var(--ease-out);
-  --discover-hero-short-transition: 150ms var(--ease-out);
+  --discover-hero-short-transition: var(--t-base);
   --discover-hero-title-spacing: -2.5px;
   --discover-hero-title-spacing-sm: -.9px;
   --discover-hero-subtitle-spacing: -.5px;
@@ -91,7 +91,7 @@
   --discover-edit-reference-bg: var(--discover-hero-tile-bg);
   --discover-edit-ref-size: 56px;
   --discover-edit-ref-size-lg: 64px;
-  --discover-edit-ref-radius: 12px;
+  --discover-edit-ref-radius: var(--r-card);
   --discover-edit-index-bg: rgba(0, 0, 0, .55);
   --discover-edit-remove-bg: rgba(0, 0, 0, .6);
   --discover-edit-remove-hover: rgba(0, 0, 0, .75);
@@ -105,5 +105,5 @@
   --discover-edit-send-hover: var(--discover-hero-ink-90);
   --discover-edit-send-fg: var(--discover-hero-button-ink);
   --discover-edit-inactive-fg: var(--discover-hero-ink-50);
-  --discover-edit-ref-shadow: 0 1px 2px rgba(0, 0, 0, .08);
-}
+  --discover-edit-ref-shadow: var(--seg-edge);
+   }

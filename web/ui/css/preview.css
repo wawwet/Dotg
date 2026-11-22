@@ -8,29 +8,7 @@
 
   /* —— 标签行：放不下时左右滑动、两端渐隐；「+」固定在最右 —— */
   .pv-tabs { --pv-fade: 32px; flex: none; display: flex; align-items: center; gap: var(--bar-gap); padding: 0 var(--head-px) var(--space-2) calc(var(--pane-px) - var(--ctl-px-sm)); }
-  .pv-tab-strip { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-0-5); overflow-x: auto; scrollbar-width: none; min-height: var(--ctl-md); }
-  .pv-tab-strip::-webkit-scrollbar { display: none; }
-  .pv-tab-strip.fade-r { mask-image: linear-gradient(to right, var(--black) calc(100% - var(--pv-fade)), transparent); }
-  .pv-tab-strip.fade-l { mask-image: linear-gradient(to left, var(--black) calc(100% - var(--pv-fade)), transparent); }
-  .pv-tab-strip.fade-l.fade-r { mask-image: linear-gradient(to right, transparent, var(--black) var(--pv-fade), var(--black) calc(100% - var(--pv-fade)), transparent); }
-  .pv-tab {
-    flex: none; display: inline-flex; align-items: center; max-width: 150px; height: var(--ctl-md); border-radius: var(--r-ctl);
-    color: var(--ctl-fg); transition: background var(--t-fast), color var(--t-fast);
-  }
-  .pv-tab:hover { background: var(--pill); color: var(--fg); }
-  .pv-tab.on { background: var(--pill-hover); color: var(--fg); }
-  .pv-tab-main { --focus-offset: -2px; display: inline-flex; align-items: center; gap: var(--space-1-5); min-width: 0; height: 100%; padding: 0 var(--space-1) 0 var(--ctl-px-sm); border-radius: var(--r-ctl); font-size: var(--fs-sm); color: inherit; }
-  .pv-tab-main .ic { flex: none; color: var(--muted); }
-  .pv-tab.on .pv-tab-main .ic { color: var(--fg-2); }
-  .pv-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pv-tab-x {
-    flex: none; display: inline-grid; place-items: center; width: var(--ctl-xs); height: var(--ctl-xs); margin-right: var(--space-1); border-radius: 50%;
-    color: var(--muted); visibility: hidden; transition: background var(--t-fast), color var(--t-fast);
-  }
-  .pv-tab:is(.on, :hover, .gone, :focus-within) .pv-tab-x { visibility: visible; }
-  .pv-tab-x:hover { background: var(--pill-hover); color: var(--fg); }
-  .pv-tab.gone .pv-tab-name { text-decoration: line-through; color: var(--muted); }
-  .pv-tab.gone .pv-tab-main .ic { opacity: var(--o-disabled); }
+  /* Document tab styling lives with the shared Tabs variants. */
   .pv-plus { flex: none; --ib-size: var(--ctl-md); }
 
   /* —— 文件信息行：44 高，内容滚动时不动 —— */
@@ -259,4 +237,4 @@
   /* 预览里能点的东西指针变手形（PRD R1；应用其余地方的按钮仍是默认指针） */
   :is(.pv-tab-main, .pv-tab-x, .pv-plus, .pv-reveal, .pv-enc, .pv-more, .pv-recent-row, .csv-sort, .iv-btn, .pv-zoom-ctl button, .pv-outline-list button, .pv-files-foot button, .pv-note .link):not(:disabled),
   .pv-files li[role="menuitem"]:not(.disabled), .panel-head .pv-expand { cursor: pointer; }
-}
+   }

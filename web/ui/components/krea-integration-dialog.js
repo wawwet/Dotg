@@ -1,7 +1,7 @@
 // Krea-styled New integration dialog: URL, local Command and JSON import share
 // one form and a single backend. Existing connections still use the original editor.
 import { useMemo, useRef, useState } from "preact/hooks";
-import { html, Icon, MenuButton, Sheet, Spinner } from "./ui.js";
+import { html, Icon, MenuButton, Sheet, Spinner, Tabs } from "./ui.js";
 import { api } from "../lib/api.js";
 import { appsStore, setApps, stateText } from "../lib/apps.js";
 import { autoName, draftProblem, draftsFromJson, emptyDraft, shellSplit } from "../lib/connector-config.js";
@@ -105,15 +105,6 @@ export function KreaIntegrationDialog({ full, chatBot, onClose }) {
     setPicked(list.map((_, i) => i));
     setError("");
   };
-  const onTabKey = (e, index) => {
-    const offset = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    const next = e.key === "Home" ? 0 : e.key === "End" ? TRANSPORT_TABS.length - 1 : offset ? (index + offset + TRANSPORT_TABS.length) % TRANSPORT_TABS.length : -1;
-    if (next < 0) return;
-    e.preventDefault();
-    setMode(TRANSPORT_TABS[next][0]);
-    setError("");
-    e.currentTarget.parentElement?.querySelectorAll('[role="tab"]')[next]?.focus();
-  };
   const submit = async (e) => {
     e.preventDefault();
     if (!ready) return;
@@ -194,11 +185,10 @@ export function KreaIntegrationDialog({ full, chatBot, onClose }) {
           <input id="custom-integration-description" placeholder="A brief description of your connector" maxlength="500" value=${description} onInput=${(e) => setDescription(e.currentTarget.value)} />
         </label>
 
-        <div class="tabs apps-krea-transport-tabs" role="tablist" aria-label="MCP connection method">
-          ${TRANSPORT_TABS.map(([value, label], index) => html`<button type="button" id=${"apps-krea-tab-" + value} role="tab"
-            aria-selected=${mode === value} aria-controls="apps-krea-transport-panel" tabindex=${mode === value ? 0 : -1}
-            onKeyDown=${(e) => onTabKey(e, index)} onClick=${() => { setMode(value); setError(""); }}>${label}</button>`)}
-        </div>
+        <${Tabs} class="apps-krea-transport-tabs" label="MCP connection method"
+          value=${mode} onChange=${(value) => { setMode(value); setError(""); }}
+          idPrefix="apps-krea-tab" panelId="apps-krea-transport-panel"
+          items=${TRANSPORT_TABS.map(([value, label]) => ({ value, label }))} />
         <div role="tabpanel" class="apps-krea-transport-panel" id="apps-krea-transport-panel" aria-labelledby=${"apps-krea-tab-" + mode}>
           ${mode === "url" && html`<div class="apps-krea-transport-fields">
             <label class="apps-krea-field" for="custom-integration-url">

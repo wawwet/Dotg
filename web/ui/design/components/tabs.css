@@ -1,31 +1,98 @@
-/* 标签页 .tabs [bare]：顶栏、面板里切换"看法"的一排胶囊（参考 Grok 顶部的切换）。
-   结构：<div class="tabs" role="tablist"> 里放 <button role="tab" aria-selected="true|false">。
-   和 Seg 的区别：Seg 是设置里的取值（thumb 跟着值滑动）；标签页切换的是一整块内容，选中的一格是静止的白色胶囊。
-   圆角同心：轨道和标签都是胶囊（--r-ctl），标签高 = 轨道高 − 2 × 内边距 = 28（和 Seg 里的项一样），左右 --ctl-px-sm。
-   .bare：没有轨道，选中的一格是一层 --pill 填充，用在已经有底色的地方（信息面板顶栏、卡片里）。
+/* 标签页 + 分段取值 .tabs [bare] [tabs-chips] [seg]：一个组件，几种外形、两种语义。
+   结构：<div class="tabs" role="tablist|radiogroup"> 里放 <button role="tab|radio" aria-selected|aria-checked="true|false">。
+   tabs 语义切换一整块内容；radio 语义（.tabs.seg）是设置里的取值（滑块跟着值走）。
+   原 seg.css 的外形并入本文件（改编自 yetone/magpie internal/gui/assets/app.css 的 .seg，MIT，© 2026 yetone），页面不再另写 seg 样式。
+   默认外形：带底色的轨道，里面一块白色指示块（.tabs__active）跟着选中的标签滑动；一行放不下就横向滚动，不换行。
+   .bare：没有轨道，同样有滑动指示块，用在已经有底色的地方（信息面板顶栏、卡片里）。
+   .tabs-chips：没有轨道也没有滑动块，每个标签是独立的一枚胶囊，排不下就换行（Skills 分类）。
+   .tabs.seg：同一轨道的紧凑尺寸（设置行、Usage 区间、定时策略、模型档位），radio 语义。
    状态：未选中的悬停字变深并叠一层；按下深一级；键盘焦点描边往里收；禁用变淡。
    定制：覆盖 --tabs-h / --tabs-pad / --tabs-px / --tabs-r / --tabs-fs。 */
 .tabs {
   --tabs-h: var(--ctl-lg);
   --tabs-pad: var(--space-1);
   --tabs-px: var(--ctl-px-sm);
-  --tabs-r: var(--r-ctl);
+  --tabs-r: var(--r-full);   /* 形状：全圆胶囊轨道（用户参考的横向 pill 轨道）；指示块和标签随 --tabs-r 同样全圆 */
   --tabs-fs: var(--fs-sm);
   --tabs-track: var(--seg-track);
   --tabs-on: var(--seg-thumb-bg);
   --tabs-on-edge: var(--seg-edge);
+  position: relative;
   flex: none; display: inline-flex; align-items: center; gap: var(--space-0-5);
   height: var(--tabs-h); padding: var(--tabs-pad); border-radius: var(--tabs-r); background: var(--tabs-track);
+  max-width: 100%; overflow-x: auto; scrollbar-width: none;
 }
-.tabs > [role="tab"] {
+.tabs::-webkit-scrollbar { display: none; }
+.tabs > [role="tab"], .tabs > [role="radio"] {
   --focus-offset: -2px;
+  position: relative; z-index: var(--z-raised);
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
-  height: calc(var(--tabs-h) - 2 * var(--tabs-pad)); padding: 0 var(--tabs-px); border-radius: var(--tabs-r);
+  height: calc(var(--tabs-h) - 2 * var(--tabs-pad)); padding: 0 var(--tabs-px); border-radius: calc(var(--tabs-r) - var(--tabs-pad));
   font-size: var(--tabs-fs); color: var(--ctl-fg); white-space: nowrap;
   transition: color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
 }
-.tabs > [role="tab"]:hover:not([aria-selected="true"]):not(:disabled) { color: var(--fg); background: var(--pill); }
-.tabs > [role="tab"]:active:not([aria-selected="true"]):not(:disabled) { background: var(--pill-hover); }
-.tabs > [role="tab"][aria-selected="true"] { background: var(--tabs-on); box-shadow: var(--tabs-on-edge); color: var(--fg); font-weight: var(--fw-medium); }
-.tabs > [role="tab"]:disabled { opacity: var(--o-disabled); }
+.tabs > [role="tab"]:hover:not([aria-selected="true"]):not(:disabled),
+.tabs > [role="radio"]:hover:not([aria-checked="true"]):not(:disabled) { color: var(--fg); background: var(--pill); }
+.tabs > [role="tab"]:active:not([aria-selected="true"]):not(:disabled),
+.tabs > [role="radio"]:active:not([aria-checked="true"]):not(:disabled) { background: var(--pill-hover); }
+.tabs > [role="tab"][aria-selected="true"], .tabs > [role="radio"][aria-checked="true"] { color: var(--fg); font-weight: var(--fw-medium); }
+.tabs > [role="tab"]:disabled, .tabs > [role="radio"]:disabled { opacity: var(--o-disabled); }
+
+/* 滑动指示块：默认、.bare 和 .seg 共用。选中变化、换行或尺寸变化时由组件重新测量定位。 */
+.tabs__active {
+  position: absolute; z-index: 0; top: 0; left: 0; pointer-events: none;
+  border-radius: calc(var(--tabs-r) - var(--tabs-pad));
+  background: var(--tabs-on); box-shadow: var(--tabs-on-edge);
+  transition: transform var(--t-moderate), width var(--t-moderate), height var(--t-moderate);
+}
+/* 指示块量好之前的静止选中态（首帧或脚本不可用时选中仍可见） */
+.tabs[data-active-ready="false"] > [role="tab"][aria-selected="true"],
+.tabs[data-active-ready="false"] > [role="radio"][aria-checked="true"] { background: var(--tabs-on); box-shadow: var(--tabs-on-edge); }
+
 .tabs.bare { --tabs-pad: 0px; --tabs-track: transparent; --tabs-on: var(--pill-hover); --tabs-on-edge: none; --tabs-h: var(--ctl-md); --tabs-px: var(--ctl-px-md); }
+
+/* Seg variant（设置取值、Usage 区间、定时/规则策略、模型档位）：同一滑块轨道的紧凑尺寸，radio 语义。
+   形状随共享轨道（全圆胶囊）；这里只收尺寸，页面侧只允许布局调整（宽度/对齐），不允许重写外形。 */
+.tabs.seg { --tabs-h: var(--ctl-md); --tabs-pad: var(--space-0-5); --tabs-px: var(--ctl-px-sm); }
+.tabs.seg.disabled .tabs__active { opacity: .5; }
+
+/* Chips variant（Skills 分类）：每个标签是独立的一枚胶囊，没有轨道，排不下就换行。 */
+.tabs.tabs-chips {
+  height: auto; padding: 0; background: none; border-radius: 0; overflow: visible;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); width: 100%;
+}
+.tabs.tabs-chips > [role="tab"], .tabs.tabs-chips > [role="radio"] {
+  height: var(--ctl-md); padding: 0 var(--ctl-px-md); border-radius: var(--r-full); /* 形状：全圆胶囊 chip */
+  background: var(--pill); font-weight: var(--fw-medium);
+}
+.tabs.tabs-chips > [role="tab"]:hover:not([aria-selected="true"]):not(:disabled),
+.tabs.tabs-chips > [role="radio"]:hover:not([aria-checked="true"]):not(:disabled) { background: var(--pill-hover); }
+.tabs.tabs-chips > [role="tab"][aria-selected="true"], .tabs.tabs-chips > [role="radio"][aria-checked="true"] { background: var(--tabs-on); box-shadow: var(--tabs-on-edge); color: var(--fg); }
+@media (prefers-reduced-motion: reduce) {
+  .tabs__active { transition: none; }
+}
+
+/* Document variant. Close and context actions remain consumer-owned. */
+  .pv-tab-strip { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-0-5); overflow-x: auto; scrollbar-width: none; min-height: var(--ctl-md); }
+  .pv-tab-strip::-webkit-scrollbar { display: none; }
+  .pv-tab-strip.fade-r { mask-image: linear-gradient(to right, var(--black) calc(100% - var(--pv-fade)), transparent); }
+  .pv-tab-strip.fade-l { mask-image: linear-gradient(to left, var(--black) calc(100% - var(--pv-fade)), transparent); }
+  .pv-tab-strip.fade-l.fade-r { mask-image: linear-gradient(to right, transparent, var(--black) var(--pv-fade), var(--black) calc(100% - var(--pv-fade)), transparent); }
+  .pv-tab {
+    flex: none; display: inline-flex; align-items: center; max-width: 150px; height: var(--ctl-md); border-radius: var(--r-ctl);
+    color: var(--ctl-fg); transition: background var(--t-fast), color var(--t-fast);
+  }
+  .pv-tab:hover { background: var(--pill); color: var(--fg); }
+  .pv-tab.on { background: var(--pill-hover); color: var(--fg); }
+  .pv-tab-main { --focus-offset: -2px; display: inline-flex; align-items: center; gap: var(--space-1-5); min-width: 0; height: 100%; padding: 0 var(--space-1) 0 var(--ctl-px-sm); border-radius: var(--r-ctl); font-size: var(--fs-sm); color: inherit; }
+  .pv-tab-main .ic { flex: none; color: var(--muted); }
+  .pv-tab.on .pv-tab-main .ic { color: var(--fg-2); }
+  .pv-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pv-tab-x {
+    flex: none; display: inline-grid; place-items: center; width: var(--ctl-xs); height: var(--ctl-xs); margin-right: var(--space-1); border-radius: 50%;
+    color: var(--muted); visibility: hidden; transition: background var(--t-fast), color var(--t-fast);
+  }
+  .pv-tab:is(.on, :hover, .gone, :focus-within) .pv-tab-x { visibility: visible; }
+  .pv-tab-x:hover { background: var(--pill-hover); color: var(--fg); }
+  .pv-tab.gone .pv-tab-name { text-decoration: line-through; color: var(--muted); }
+  .pv-tab.gone .pv-tab-main .ic { opacity: var(--o-disabled); }

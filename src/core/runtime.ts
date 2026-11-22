@@ -1,4 +1,4 @@
-import { workBinding } from "../work-continuation.js";
+import { workBinding } from "../session/continuation.js";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -11,8 +11,8 @@ import { TurnStopped, type TurnImage } from "../agent/host.js";
 import { describeStep, fmtSecs, type ActivityStep } from "../agent/activity.js";
 import type { Store } from "../store/db.js";
 import type { VerifiedInput } from "../synapse/Integration.js";
-import type { Session } from "../session.js";
-import { captureWork, ResumeFailed, StaleWorkExecution } from "../session-execution.js";
+import type { Session } from "../session/session.js";
+import { captureWork, ResumeFailed, StaleWorkExecution } from "../session/execution.js";
 import { logger } from "../log.js";
 import type { AgentManager } from "../agent/manager.js";
 import { promptButtons, promptText, questionsOf } from "../agent/approvals.js";

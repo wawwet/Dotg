@@ -87,8 +87,8 @@ describe("source-based Composer replacement", () => {
     expect(css).not.toContain("--composer-next-expanded-bg: rgb(33, 33, 33);");
     expect(css).not.toContain("rgba(255, 0, 0");
     expect(css).not.toContain("outline: rgb(255, 0, 0)");
-    expect(midjourneyTokens).toContain("--fg: #2e3038;");
-    expect(midjourneyTokens).toContain("--fg: #ebecef;");
+    expect(midjourneyTokens).toContain("--fg: #0a0a0a;");
+    expect(midjourneyTokens).toContain("--fg: #fafafa;");
   });
 
   it("preserves the real action paths, model picker, refs, commands and chat send", () => {

@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
-import { continueWork, readWorkBinding } from "../../../src/work-continuation.js";
+import { readWorkBinding } from "../../../src/session/continuation.js";
 import { SseReply } from "../sse-reply.js";
-import { SessionHistory } from "../../../src/session-history.js";
 import { HttpError, publicMessage, readJson, send, webEvent, publicApproval, type Route, type WebContext } from "../http.js";
 
 /** Read-only foundation contract. Deliberately no activate/resume endpoint yet. */
 export function sessionHistoryRoutes(ctx: WebContext): Route {
-  const history = new SessionHistory(ctx.app.store);
+  const history = ctx.app.session.history;
   return async (_req, res, url, seg, _path, method) => {
     if (seg[0] !== "sessions") return false;
     if (method !== "GET" && method !== "POST") throw new HttpError(405, "Unsupported session operation");
@@ -61,7 +60,7 @@ export function sessionHistoryRoutes(ctx: WebContext): Route {
       let binding;
       try {
         ctx.app.agent.assertSavedWorkCompatible(`${botId}:web:saved:${id}`, session.current ? undefined : conversationId);
-        binding = continueWork(ctx.app.store, botId, conversationId, id);
+        binding = ctx.app.session.continue(botId, conversationId, id);
       }
       catch (error) { throw new HttpError(409, (error as Error).message); }
       if (seg[2] === "prepare") return send(res, 200, { conversationId: binding.conversationId, state: "prepared", runtimeResumed: false });

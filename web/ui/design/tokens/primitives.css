@@ -117,7 +117,7 @@
   --fs-xl: calc(16px * var(--fs-scale));     /* 对话正文、对话框标题 */
   --fs-2xl: calc(20px * var(--fs-scale));    /* 空状态标题 */
   --fs-3xl: calc(24px * var(--fs-scale));    /* 引导页标题 */
-  --fs-4xl: calc(28px * var(--fs-scale));    /* 页面大标题（设置、机器人设置、新建页、发现页）：标题有分量，页面才有"封面感" */
+  --fs-4xl: calc(30px * var(--fs-scale));    /* 页面大标题（设置、机器人设置、新建页、发现页）：对齐 Krea 字阶 3xl 30px（2026-11-22） */
 
   /* —— 字重、行高、字距 —— */
   --fw-regular: 400;
@@ -130,8 +130,8 @@
   --lh-relaxed: 1.55;
   --lh-prose: 1.7;   /* 机器人回复的正文：整列长文，中文要多一点行距才不累 */
 
-  --tracking-tighter: -.015em;   /* 大标题。中文字形本来就排得满，收得太紧会挤在一起 */
-  --tracking-tight: -.01em;      /* 只收紧大字；不给小标签加字距，也不用全大写 */
+  --tracking-tighter: -.025em;   /* 大标题，对齐 Krea tight。中文字形本来就排得满，Krea tighter -.05 不用 */
+  --tracking-tight: -.015em;     /* 只收紧大字，对齐 Krea snug；不给小标签加字距，也不用全大写 */
 
   /* —— 圆角：整体偏圆润（参考 Grok）。嵌套时内层 = 外层 − 内边距（.pop 16 → 列表项 12） —— */
   --r-xs: 6px;

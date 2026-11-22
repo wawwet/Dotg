@@ -118,7 +118,7 @@
   gap: 6px;
   min-width: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--r-item-sm);
   font-size: 14px;
   line-height: 1;
   font-weight: 500;
@@ -128,7 +128,7 @@
 .theme-thumb {
   width: 100%;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--r-card);
 }
 .theme-image {
   display: block;
@@ -157,7 +157,7 @@
   border: .5px solid color-mix(in srgb, var(--fg) 15%, transparent);
   border-radius: 50%;
   background: var(--bg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+  box-shadow: var(--seg-edge);
   cursor: pointer;
   transition: color 200ms ease-out, box-shadow 200ms ease-out;
 }
@@ -546,7 +546,7 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
       min-width: 0;
       padding: 0 12px;
       border: .5px solid var(--line);
-      border-radius: 6px;
+      border-radius: var(--r-item-sm);
       background: transparent;
       color: var(--fg);
       font-size: 14px;
@@ -605,7 +605,7 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
     .pop.menu-pop.settings-mobile-select-pop li:not(.group):not(.sep) {
       min-height: 32px;
       padding: 4px 8px;
-      border-radius: 4px;
+      border-radius: var(--r-item-sm);
       font-size: 14px;
       cursor: pointer;
     }
@@ -645,4 +645,4 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
       border-radius: 0;
     }
   }
-}
+   }

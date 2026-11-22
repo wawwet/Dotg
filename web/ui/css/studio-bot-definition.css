@@ -1,17 +1,17 @@
 /* "What is a bot?" on Studio. Mobile reference screenshot, 2026-11-19:
-   background #121212, blue sentence-case eyebrow, large white multiline copy,
-   underlined FACE and job phrase, muted gray second sentence, green DONE pill.
+   shared theme surface, brand sentence-case eyebrow, large multiline copy,
+   underlined FACE and job phrase, muted second sentence, semantic green DONE pill.
    Scoped below Studio only; no styling for the shared Composer. */
 @layer app {
   .studio-bot-definition {
-    --bot-def-bg: #121212;
-    --bot-def-ink: #f7f7f7;
-    --bot-def-muted: #626262;
-    --bot-def-blue: #528eee;
-    --bot-def-dots: #4c4c4c;
-    --bot-def-done-bg: #143b23;
-    --bot-def-done-ink: #23aa56;
-    --bot-def-check-bg: #23c66d;
+    --bot-def-bg: var(--bg);
+    --bot-def-ink: var(--fg);
+    --bot-def-muted: var(--muted);
+    --bot-def-blue: var(--accent);
+    --bot-def-dots: var(--faint);
+    --bot-def-done-bg: var(--green-soft);
+    --bot-def-done-ink: var(--green);
+    --bot-def-check-bg: var(--green);
     position: relative;
     display: block;
     width: 100%;
@@ -33,7 +33,7 @@
     text-align: center;
     opacity: 0;
     transform: translateY(22px);
-    transition: opacity 750ms ease-out, transform 750ms cubic-bezier(.2, .8, .2, 1);
+    transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out);
   }
   .studio-bot-definition .rise[data-in] {
     opacity: 1;
@@ -81,6 +81,7 @@
     min-height: 0;
     padding: 0;
     margin: 0;
+    margin-inline-start: .2em;
     border: 0;
     border-radius: 0;
     color: inherit;
@@ -95,7 +96,7 @@
   .studio-bot-definition .swap.face:focus-visible {
     outline: 2px solid var(--bot-def-blue);
     outline-offset: 4px;
-    border-radius: 3px;
+    border-radius: var(--r-mark);
   }
   .studio-bot-definition .swap.face .word {
     display: inline;
@@ -148,7 +149,7 @@
     inset: 5%;
     border-radius: 50%;
     opacity: 0;
-    box-shadow: 0 0 0 1px rgba(195, 169, 236, .6);
+    box-shadow: 0 0 0 1px var(--line-strong);
     transition: opacity 300ms ease;
   }
   .studio-bot-definition .swap.face.showing-bot .ring-border { opacity: 1; }
@@ -173,9 +174,10 @@
     display: inline-block;
     position: relative;
     min-height: 1em;
+    margin-inline-start: .2em;
     vertical-align: baseline;
     white-space: nowrap;
-    transition: width 480ms cubic-bezier(.2, .8, .2, 1);
+    transition: width 200ms var(--ease-out);
   }
   .studio-bot-definition .task .phrase {
     position: absolute;
@@ -190,7 +192,7 @@
     opacity: 0;
     pointer-events: none;
     transform: translateY(.25em);
-    transition: opacity 380ms ease, transform 480ms cubic-bezier(.2, .8, .2, 1);
+    transition: opacity 380ms ease, transform 200ms var(--ease-out);
   }
   .studio-bot-definition .task .phrase.current {
     opacity: 1;
@@ -203,7 +205,7 @@
     font: inherit;
     color: var(--bot-def-muted);
   }
-  .studio-bot-definition .rest .end { white-space: nowrap; }
+  .studio-bot-definition .rest .end { white-space: nowrap; margin-inline-start: .2em; }
   /* Original screenshot shows a GREEN PILL containing both the check and
      the word done, not a black word preceded by a thin outlined ring. */
   .studio-bot-definition .rest .done {
@@ -298,6 +300,9 @@
   @media (max-width: 370px) {
     .studio-bot-definition .definition { font-size: clamp(26px, 7.8vw, 30px); }
   }
+  :root:is([data-motion="reduce"], [data-motion="off"]) .studio-bot-definition * { animation: none !important; transition: none !important; }
+  :root:is([data-motion="reduce"], [data-motion="off"]) .studio-bot-definition .rise { opacity: 1; transform: none; }
+  :root:is([data-motion="reduce"], [data-motion="off"]) .studio-bot-definition .rest .ring svg path { stroke-dashoffset: 0; }
   @media (prefers-reduced-motion: reduce) {
     .studio-bot-definition .rise,
     .studio-bot-definition .task .slot,

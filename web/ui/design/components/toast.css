@@ -1,5 +1,11 @@
-/* 提示胶囊（"已保存"）：.toasts > .toast [ok | err | warn] [leaving]。
-   改编自 yetone/magpie internal/gui/assets/app.css 的状态胶囊（MIT，© 2026 yetone）。 */
+/* Dotg toast renderer, styled from Krea's deployed Sonner CSS (2026-11-22).
+   Source: krea.ai/_app/070335872102a239/immutable/assets/sonner.B1R1-tJQ.css
+   Card geometry/type and compact controls follow that source. The surface is
+   Dotg's shared floating glass: --glass-pop + backdrop blur + --shadow-float
+   (hairline ring included), so toasts track theme, hiDPI and the reduced-
+   transparency setting like menus and popovers. Existing status dot/text,
+   top-center placement, width limits, actions, queue and fade timing remain
+   Dotg's own. No Sonner dependency or stacking/swipe behavior is imported. */
 .toasts {
   position: fixed; z-index: var(--z-toast); left: var(--float-inset); right: var(--float-inset); top: var(--float-inset);
   display: grid; align-content: start; gap: var(--space-1-5); justify-items: center; pointer-events: none;
@@ -7,33 +13,41 @@
 .toast {
   --toast-bg: var(--glass-pop);
   --toast-fg: var(--fg);
-  pointer-events: auto; font-size: var(--fs-sm); line-height: var(--lh-normal); font-weight: var(--fw-medium);
-  padding: var(--space-1-5) var(--ctl-px-md); border-radius: var(--r-ctl);   /* 20 的行高 + 上下 6 = 32 高的胶囊 */
+  position: relative; box-sizing: border-box;
+  pointer-events: auto; font-size: 13px; line-height: 1.5; font-weight: 500;
+  padding: 16px; border-radius: 8px;
   max-width: min(480px, 100%); overflow-wrap: anywhere;
-  background: var(--toast-bg); color: var(--toast-fg); backdrop-filter: var(--glass-filter-sm);
+  background: var(--toast-bg); color: var(--toast-fg);
+  -webkit-backdrop-filter: var(--glass-filter-sm); backdrop-filter: var(--glass-filter-sm);
   box-shadow: var(--shadow-float);
-  display: flex; gap: var(--space-2); align-items: center;
+  display: flex; gap: 6px; align-items: center;
   animation: fade-in var(--dur-base) var(--ease-out);
 }
-/* "已保存"：普通的玻璃胶囊，前面一个绿点 */
+/* Keep Dotg's status cues, with the same glass surface for every kind. */
 .toast.ok::before { content: ""; width: 6px; height: 6px; border-radius: 50%; flex: none; background: var(--green); }
-/* 出错 / 注意：只换底色，边仍是中性的玻璃细边（不要"淡红底 + 红边"两层都染色） */
-.toast.err { --toast-bg: color-mix(in srgb, var(--red-soft) 88%, transparent); --toast-fg: var(--red); }
-.toast.warn { --toast-bg: color-mix(in srgb, var(--amber-soft) 88%, transparent); --toast-fg: var(--amber); }
+.toast.err { --toast-fg: var(--red); }
+.toast.warn { --toast-fg: var(--amber); }
 .toast.leaving { animation: fade-out var(--dur-base) var(--ease-in) forwards; }
-.toast .icon-btn {
-  --ib-fg: currentColor; --ib-fg-hover: currentColor;
-  --ib-bg-hover: color-mix(in srgb, currentColor 12%, transparent); --ib-bg-press: color-mix(in srgb, currentColor 20%, transparent);
+.toast > .icon-btn {
+  --ib-size: 20px; --ib-r: 50%;
+  --ib-fg: var(--fg); --ib-fg-hover: var(--fg);
+  --ib-bg-hover: var(--pill); --ib-bg-press: var(--pill-hover);
+  position: absolute; inset-block-start: 0; inset-inline-start: 0;
+  transform: translate(-35%, -35%);
+  background: var(--toast-bg); border: 1px solid var(--glass-edge);
 }
-
+[dir="rtl"] .toast > .icon-btn, .toast[dir="rtl"] > .icon-btn { transform: translate(35%, -35%); }
 .main > .toasts { position: absolute; top: calc(var(--head-h) + var(--space-2)); }
 .toast > span { min-width: 0; }
-
-/* 带示例和按钮的成功提示（successToast）：结果一句、「试试这样说」一行、按钮一行；不自动淡出，右上角关闭。
-   多行内容用卡片圆角，宽度跟着内容、最宽 480 */
-.toast.rich { align-items: flex-start; padding: var(--space-2-5) var(--space-2) var(--space-3) var(--ctl-px-md); border-radius: var(--r-card); }
-.toast.rich::before { margin-top: 7px; }   /* 微调：绿点对齐第一行文字（20 行高 − 6 的点）/ 2 */
-.toast-body { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
-.toast-sub { font-weight: var(--fw-regular); color: var(--fg-2); font-size: var(--fs-sm); line-height: var(--lh-snug); }
-.toast-actions { display: flex; flex-wrap: wrap; gap: var(--ctl-gap); margin-top: var(--space-1-5); }
-.toast.rich > .icon-btn { margin-top: -2px; }   /* 微调：关闭钮和第一行文字居中 */
+.toast.rich { align-items: flex-start; }
+.toast.rich::before { margin-top: calc((13px * 1.5 - 6px) / 2); }
+.toast-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.toast-sub { font-weight: 400; color: var(--fg-2); font-size: 13px; line-height: 1.4; }
+.toast-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.toast-actions .btn {
+  --btn-h: 24px; --btn-px: 8px; --btn-r: 4px; --btn-fs: 12px;
+}
+/* Krea's action-secondary class is flat, without the global glass button ring. */
+.toast-actions .btn:not(.primary):not(.danger):not(.ghost) { background: var(--btn-bg); box-shadow: none; }
+.toast-actions .btn:not(.primary):not(.danger):not(.ghost):hover:not(:disabled) { background: var(--btn-bg-hover); }
+.toast-actions .btn:not(.primary):not(.danger):not(.ghost):active:not(:disabled) { background: var(--btn-bg-press); }
