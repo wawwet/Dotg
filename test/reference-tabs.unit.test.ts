@@ -1,6 +1,6 @@
 /** Shared Tabs ownership guards. Browser/DOM interaction tests are separate. */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 const root = join(import.meta.dirname, "..", "web", "ui");
 const read = (file: string) => readFileSync(join(root, file), "utf8");
@@ -33,7 +33,8 @@ describe("shared UI Tabs", () => {
   });
   it("owns variant styling in the design primitive: rail indicator, trackless and chips shapes", () => {
     for (const token of [".tabs {", ".tabs.bare", ".tabs.tabs-chips", ".tabs__active", ".pv-tab-strip", "overflow-x: auto", "prefers-reduced-motion"]) expect(css).toContain(token);
-    expect(read("css/standalone-tabs.css")).not.toContain("@layer");
+    expect(existsSync(join(root, "css/standalone-tabs.css"))).toBe(false);
+    expect(read("index.html")).not.toContain("css/standalone-tabs.css");
     expect(read("css/preview.css")).not.toContain(".pv-tab-strip {");
   });
   it("retains document actions and keeps value selectors separate", () => {
