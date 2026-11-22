@@ -162,6 +162,7 @@ export default {
     search: "Ayarlarda ara",
     nav: "Ayar bölümleri",
   },
+  mobileNav: { workspace: "Çalışma Alanım", developer: "Geliştirici" },
   groups: {
     theme: "Tema",
     text: "Metin",
