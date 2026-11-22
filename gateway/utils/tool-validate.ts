@@ -1,6 +1,6 @@
 import Ajv2020 from 'ajv/dist/2020.js';
 import type { ValidateFunction } from 'ajv';
-import { getSetting } from '../db/index.js';
+import { getSetting } from '../settings.js';
 
 // A verdict on whether a tool call's arguments actually satisfy the schema the
 // caller declared for that tool.
@@ -177,3 +177,4 @@ export function invalidToolCallReasons(
   }
   return reasons;
 }
+

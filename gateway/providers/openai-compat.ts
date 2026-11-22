@@ -4,7 +4,7 @@ import type {
   ChatCompletionChunk,
   ChatToolCall,
   Platform,
-} from '@freellmapi/shared/types.js';
+} from '../types.js';
 import { BaseProvider, providerHttpError, type CompletionOptions, type KeyValidationResult } from './base.js';
 import { extendedBodyParams, resolveMaxTokens } from '../utils/sampling-params.js';
 import { rescueInlineToolCalls } from '../utils/tool-call-rescue.js';
@@ -12,7 +12,7 @@ import { extractThinkFromMessage } from '../utils/think-tags.js';
 import { repairToolArguments, toolSchemaMap } from '../utils/tool-args.js';
 import { invalidToolCallReasons, isToolArgumentValidationEnabled } from '../utils/tool-validate.js';
 import { recordQuotaObservation, recordQuotaObservationsFromResponse, type QuotaObservationContext } from '../services/provider-quota.js';
-import type { QuotaMetric } from '@freellmapi/shared/types.js';
+import type { QuotaMetric } from '../types.js';
 import { providerTimeoutMs } from '../utils/provider-timeout.js';
 import { isAbortLikeError } from '../utils/error-classify.js';
 import { contentToString } from '../utils/content.js';
@@ -804,3 +804,4 @@ function normalizeChoices(data: ChatCompletionResponse): void {
     }
   }
                                                        }
+

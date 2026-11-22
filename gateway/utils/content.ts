@@ -1,4 +1,4 @@
-import type { ChatMessage } from '@freellmapi/shared/types.js';
+import type { ChatMessage } from '../types.js';
 
 // OpenAI-spec message content can be one of:
 //   - string                        (plain text)
@@ -141,3 +141,4 @@ export function normalizeOutboundContent<T>(payload: T): T {
   }
   return payload;
   }
+

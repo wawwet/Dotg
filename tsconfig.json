@@ -19,6 +19,7 @@
     "src/**/*.ts",
     "electron/**/*.ts",
     "test/**/*.ts",
-    "web/src/**/*.ts"
+    "web/src/**/*.ts",
+    "gateway/**/*.ts"
   ]
 }

@@ -5,7 +5,7 @@ import type {
   ChatToolDefinition,
   ChatToolChoice,
   Platform,
-} from '@freellmapi/shared/types.js';
+} from '../types.js';
 import type { QuotaObservationContext } from '../services/provider-quota.js';
 import type { ExtendedSamplingOptions } from '../utils/sampling-params.js';
 import { proxyFetch } from '../utils/proxy.js';
@@ -572,3 +572,4 @@ export abstract class BaseProvider {
     }
   }
 }
+

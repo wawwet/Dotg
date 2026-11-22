@@ -21,8 +21,8 @@
 // droplist entry is one line to add.
 
 import { z } from 'zod';
-import type { Platform } from '@freellmapi/shared/types.js';
-import { getSetting } from '../db/index.js';
+import type { Platform } from '../types.js';
+import { getSetting } from '../settings.js';
 
 // OpenAI's request-side reasoning knob. Wire values as of the current OpenAI
 // API: 'minimal'|'low'|'medium'|'high', plus 'none' (gpt-5.1). Forwarded
@@ -462,3 +462,4 @@ export function supportedParametersForPlatforms(platforms: string[], caps: { too
   const restSets = rest.map(list => new Set(list));
   return first.filter(param => restSets.every(s => s.has(param)));
 }
+
