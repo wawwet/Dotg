@@ -10,7 +10,7 @@
   --tabs-h: var(--ctl-lg);
   --tabs-pad: var(--space-1);
   --tabs-px: var(--ctl-px-sm);
-  --tabs-r: var(--r-ctl);
+  --tabs-r: var(--r-full);   /* 形状：全圆胶囊轨道（用户参考的横向 pill 轨道）；指示块和标签随 --tabs-r 同样全圆 */
   --tabs-fs: var(--fs-sm);
   --tabs-track: var(--seg-track);
   --tabs-on: var(--seg-thumb-bg);
