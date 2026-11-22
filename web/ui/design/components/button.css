@@ -173,3 +173,16 @@
 [data-glass="off"] :is(.btn, .icon-btn).glass {
   background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+
+/* A base button hover uses the background shorthand: restore the glass
+   highlight layers explicitly for that opt-in family. */
+:is(.btn, .icon-btn).glass:is(:hover, :active):not(:disabled) {
+  background-image: radial-gradient(85% 45% at 42% 0, #ffffffd9, transparent 100%),
+    radial-gradient(82% 42% at 55% 100%, #ffffffd9, transparent 100%),
+    radial-gradient(closest-side, transparent 25%, #00000008 70%, transparent 100%);
+}
+[data-theme="dark"] :is(.btn, .icon-btn).glass:is(:hover, :active):not(:disabled) { background-image: none; }
+[data-glass="off"] :is(.btn, .icon-btn).glass:is(:hover, :active):not(:disabled) { background: var(--surface-solid); }
+[data-motion="off"] :is(.btn, .icon-btn).glass:active,
+[data-motion="reduce"] :is(.btn, .icon-btn).glass:active { scale: none; }
+@media (prefers-reduced-motion: reduce) { :is(.btn, .icon-btn).glass:active { scale: none; } }
