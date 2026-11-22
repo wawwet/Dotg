@@ -7,7 +7,7 @@ import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
-import { Session } from "../src/session.js";
+import { Session } from "../src/session/session.js";
 import { Library } from "../src/library/Library.js";
 import { Board } from "../src/workspace/board/board.js";
 import { worldToScreen, screenToWorld, viewport, panBy, zoomTo, zoomBy, visibleBounds, intersects } from "../src/workspace/board/viewport.js";

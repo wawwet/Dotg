@@ -7,7 +7,7 @@ import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
-import { Session } from "../src/session.js";
+import { Session } from "../src/session/session.js";
 import { Library, libraryFormationOwner } from "../src/library/Library.js";
 import { Board, boardFormationOwner } from "../src/workspace/board/board.js";
 import { Formation } from "../src/formation/formation.js";

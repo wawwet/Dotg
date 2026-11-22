@@ -38,6 +38,9 @@ describe("one Session package and canonical work identity", () => {
       "test/session.unit.test.ts", "test/session-history.unit.test.ts",
       "test/session-execution.unit.test.ts", "test/work-continuation.unit.test.ts",
       "test/work-continuation-web.unit.test.ts", "test/mainsidnav.unit.test.ts",
+      "test/board-web.unit.test.ts", "test/board.unit.test.ts", "test/brush.test.ts",
+      "test/codraw-board.test.ts", "test/codraw-project.test.ts",
+      "test/formation.test.ts", "test/frames.test.ts",
     ];
     for (const file of paths) {
       const content = read(file);
