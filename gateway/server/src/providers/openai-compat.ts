@@ -803,4 +803,4 @@ function normalizeChoices(data: ChatCompletionResponse): void {
       if (fold !== null) msg.content = fold;
     }
   }
-  }
+                                                       }
