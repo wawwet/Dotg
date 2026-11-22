@@ -12,12 +12,14 @@ const dark = tokens.split('[data-theme="dark"] {')[1]?.split("/* Keep reduced-tr
 describe("Reach glass surface shared across Dotg", () => {
   it("keeps one canonical lighter Reach material for both site and app", () => {
     const marketing = site("src/styles/tokens.css");
-    expect(marketing).toContain("--glass: rgba(38, 38, 38, .72);");
-    expect(marketing).toContain("--glass: rgba(245, 245, 245, .70);");
+    expect(marketing).toContain("--glass: #262626;");
+    expect(marketing).toContain("--glass: #f5f5f5;");
     expect(dark).toContain("--bg: #060706;");
-    expect(dark).toContain("--site-surface-bg: rgba(38, 38, 38, .72);");
+    expect(dark).toContain("--site-surface-bg: #262626;");
     expect(light).toContain("--bg: #f4f5f7;");
-    expect(light).toContain("--site-surface-bg: rgba(245, 245, 245, .70);");
+    expect(light).toContain("--site-surface-bg: #f5f5f5;");
+    expect(light).toContain("--glass-settings: var(--bg);");
+    expect(dark).toContain("--glass-settings: var(--bg);");
     expect(tokens).toContain("--site-surface-blur: blur(20px) saturate(170%);");
     expect(tokens).toContain("--glass-filter-lg: blur(36px) saturate(180%);");
     expect(tokens).toContain("--site-glass-ring: inset 0 1px 0 var(--site-glass-hi), inset 0 0 0 1px var(--site-glass-edge);");
