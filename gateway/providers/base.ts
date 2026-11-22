@@ -7,11 +7,11 @@ import type {
   Platform,
 } from '@freellmapi/shared/types.js';
 import type { QuotaObservationContext } from '../services/provider-quota.js';
-import type { ExtendedSamplingOptions } from '../lib/sampling-params.js';
-import { proxyFetch } from '../lib/proxy.js';
-import { providerTimeoutMs, streamStallTimeoutMs } from '../lib/provider-timeout.js';
-import { currentUpstreamWatch } from '../lib/upstream-watch.js';
-import { extractThinkTagsFromStream } from '../lib/think-tags.js';
+import type { ExtendedSamplingOptions } from '../utils/sampling-params.js';
+import { proxyFetch } from '../utils/proxy.js';
+import { providerTimeoutMs, streamStallTimeoutMs } from '../utils/provider-timeout.js';
+import { currentUpstreamWatch } from '../utils/upstream-watch.js';
+import { extractThinkTagsFromStream } from '../utils/think-tags.js';
 
 /** A provider HTTP error carrying the upstream status and, when the provider
  *  stated one, the parsed back-off so the router can bench the key for at least

@@ -6,22 +6,22 @@ import type {
   Platform,
 } from '@freellmapi/shared/types.js';
 import { BaseProvider, providerHttpError, type CompletionOptions, type KeyValidationResult } from './base.js';
-import { extendedBodyParams, resolveMaxTokens } from '../lib/sampling-params.js';
-import { rescueInlineToolCalls } from '../lib/tool-call-rescue.js';
-import { extractThinkFromMessage } from '../lib/think-tags.js';
-import { repairToolArguments, toolSchemaMap } from '../lib/tool-args.js';
-import { invalidToolCallReasons, isToolArgumentValidationEnabled } from '../lib/tool-validate.js';
+import { extendedBodyParams, resolveMaxTokens } from '../utils/sampling-params.js';
+import { rescueInlineToolCalls } from '../utils/tool-call-rescue.js';
+import { extractThinkFromMessage } from '../utils/think-tags.js';
+import { repairToolArguments, toolSchemaMap } from '../utils/tool-args.js';
+import { invalidToolCallReasons, isToolArgumentValidationEnabled } from '../utils/tool-validate.js';
 import { recordQuotaObservation, recordQuotaObservationsFromResponse, type QuotaObservationContext } from '../services/provider-quota.js';
 import type { QuotaMetric } from '@freellmapi/shared/types.js';
-import { providerTimeoutMs } from '../lib/provider-timeout.js';
-import { isAbortLikeError } from '../lib/error-classify.js';
-import { contentToString } from '../lib/content.js';
-import { bearerAuthHeader } from '../lib/credential.js';
+import { providerTimeoutMs } from '../utils/provider-timeout.js';
+import { isAbortLikeError } from '../utils/error-classify.js';
+import { contentToString } from '../utils/content.js';
+import { bearerAuthHeader } from '../utils/credential.js';
 import { createHash } from 'node:crypto';
 
 // Shared with the media/embeddings custom-endpoint paths; re-exported so
 // existing imports keep working (#1331).
-export { isAnonymousCredential } from '../lib/credential.js';
+export { isAnonymousCredential } from '../utils/credential.js';
 
 /** Hosts that ARE Moonshot's OpenAI-compatible API (api.moonshot.ai,
  * api.moonshot.cn, api.kimi.com and their subdomains). */
