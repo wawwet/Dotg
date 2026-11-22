@@ -87,15 +87,15 @@ describe("mobile bottom navigation", () => {
     expect(chat).not.toContain("bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
   });
 
-  it("extends the same full-width soft footer up behind the composer, without a second blur", () => {
-    expect(theme).toContain("--mobile-bottom-nav-spacer: 56px;");
-    expect(theme).toContain("--mobile-bottom-nav-fade-overlap: var(--space-16);");
+  it("keeps a shorter translucent blur behind the composer without a second layer", () => {
+    expect(theme).toContain("--mobile-bottom-nav-spacer: 48px;");
+    expect(theme).toContain("--mobile-bottom-nav-fade-overlap: var(--space-12);");
     expect(theme).toContain("--mobile-bottom-nav-h: 58px;");
     expect(shell).toContain("inset: auto 0 0;");
     expect(shell).toContain("width: 100%;");
     expect(shell).toContain("flex: 0 0 calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));");
     expect(shell).toContain("height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));");
-    expect(shell).toContain("background-image: var(--mobile-bottom-nav-gradient);");
+    expect(shell).toContain("background: transparent;");
     expect(shell).toContain("mask: var(--mobile-bottom-nav-mask);");
     expect(shell).not.toContain(".app:not(.board-fullscreen) > .main::after");
     expect(chat).toContain("z-index: calc(var(--mobile-bottom-nav-z) + 1);");
@@ -119,18 +119,17 @@ describe("mobile bottom navigation", () => {
     expect(shell).toContain("mask: var(--mobile-bottom-nav-mask);");
   });
 
-  it("uses only the exact reference glass, background gradients and 16-stop mask", () => {
-    expect(theme).toContain("--mobile-bottom-nav-spacer: 56px;");
-    expect(theme).toContain("--mobile-bottom-nav-blur: blur(12px);");
-    expect(theme).toContain("--mobile-bottom-nav-glass: color-mix(in oklab, #fcfcfd 50%, transparent);");
-    expect(theme).toContain("--mobile-bottom-nav-glass: color-mix(in oklab, #0d0e12 70%, transparent);");
-    expect(theme).toContain("--mobile-bottom-nav-gradient: linear-gradient(to top,#fcfcfd 0%,#fcfcfdfc 14%");
-    expect(theme).toContain("--mobile-bottom-nav-gradient: linear-gradient(to top,#0b0c0f 0%,#0b0c0ffc 14%");
+  it("uses transparent glass and the original 16-stop fade without an opaque background gradient", () => {
+    expect(theme).toContain("--mobile-bottom-nav-spacer: 48px;");
+    expect(theme).toContain("--mobile-bottom-nav-blur: blur(20px);");
+    expect(theme).toContain("--mobile-bottom-nav-glass: color-mix(in oklab, #fcfcfd 22%, transparent);");
+    expect(theme).toContain("--mobile-bottom-nav-glass: color-mix(in oklab, #0d0e12 26%, transparent);");
+    expect(theme).not.toContain("--mobile-bottom-nav-gradient:");
     const mask = theme.split("--mobile-bottom-nav-mask: linear-gradient(")[1]?.split(");")[0] || "";
     expect(mask.match(/rgba?\(/g)).toHaveLength(16);
     expect(mask).toContain("rgba(0, 0, 0, .01) 95.3%");
     expect(mask).toContain("rgba(0, 0, 0, 0) 100%");
-    expect(shell).toContain("background-image: var(--mobile-bottom-nav-gradient);");
+    expect(shell).not.toContain("background-image: var(--mobile-bottom-nav-gradient);");
     expect(shell).toContain("background: var(--mobile-bottom-nav-glass);");
     expect(shell).toContain("-webkit-mask: var(--mobile-bottom-nav-mask);");
     expect(shell).toContain("mask: var(--mobile-bottom-nav-mask);");
