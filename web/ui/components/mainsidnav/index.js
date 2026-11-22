@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { html } from "../ui.js";
 import { MainSidNavItem } from "./item.js";
+import { MainSidNavSessions } from "./sessions.js";
 import { useMainSidNavSlide } from "./motion.js";
 
 // Order and wording are exactly the provided navigation snapshot.
@@ -14,17 +15,6 @@ export const mainSidNavPrimary = Object.freeze([
   { id: "new-side-chat", label: "New side chat", disabled: true },
 ]);
 
-export const mainSidNavExtra = Object.freeze([
-  { id: "image", label: "Image" },
-  { id: "video", label: "Video" },
-  { id: "enhancer", label: "Enhancer" },
-  { id: "realtime", label: "Realtime" },
-  { id: "edit", label: "Edit" },
-  { id: "node-editor", label: "Node Editor" },
-  { id: "pinterest", label: "Pinterest", hint: "Connect" },
-  { id: "are-na", label: "Are.na", hint: "Connect" },
-]);
-
 function MainSidNavGroup({ items, actions, selected }) {
   return html`<div class="mainsidnav-group">
     ${items.map((item) => html`<${MainSidNavItem} key=${item.id} item=${item}
@@ -36,7 +26,7 @@ function MainSidNavGroup({ items, actions, selected }) {
 // One Krea-structured navigation for the desktop Sidebar and the mobile Menu.
 // The viewport scrolls; the group retains its auto margins so it centres
 // when short and naturally starts at the top when expanded beyond the viewport.
-export function mainsidnav({ actions, selected = "" }) {
+export function mainsidnav({ actions, selected = "", bots = [], selectedSession = "", onSession }) {
   const [expanded, setExpanded] = useState(false);
   const extraRef = useMainSidNavSlide(expanded);
   return html`<nav class="mainsidnav" data-component="mainsidnav" aria-label="Main navigation">
@@ -49,7 +39,8 @@ export function mainsidnav({ actions, selected = "" }) {
       <div id="mainsidnav-extra" class="mainsidnav-extra" ref=${extraRef}
         data-expanded=${expanded ? "true" : "false"} aria-hidden=${!expanded}
         inert=${!expanded || undefined}>
-        <${MainSidNavGroup} items=${mainSidNavExtra} actions=${actions} selected=${selected} />
+        <${MainSidNavSessions} expanded=${expanded} bots=${bots}
+          selectedSession=${selectedSession} onSession=${onSession} />
       </div>
     </div>
   </nav>`;
