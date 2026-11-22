@@ -10,7 +10,7 @@
     --composer-next-ink: #212121;
     --composer-next-control-muted: #6c6c6c;
     --composer-next-border: rgba(33, 33, 33, .22);
-    --composer-next-initial-bg: rgba(255, 255, 255, .36);
+    --composer-next-initial-bg: var(--composer-next-surface-bg);
     --composer-next-expanded-bg: var(--composer-next-initial-bg);
     --composer-next-initial-placeholder: #6c6c6c;
     --composer-next-expanded-placeholder: #777;
@@ -61,7 +61,7 @@
     --composer-next-ink: oklch(.97 0 0);
     --composer-next-control-muted: rgb(149, 149, 149);
     --composer-next-border: oklch(.371 0 0);
-    --composer-next-initial-bg: rgba(33, 33, 33, .28);
+    --composer-next-initial-bg: var(--composer-next-surface-bg);
     --composer-next-initial-placeholder: oklch(.87 0 0);
     --composer-next-expanded-placeholder: rgb(145, 145, 145);
     --composer-next-initial-caret: oklch(.579 .2497 257.07);
