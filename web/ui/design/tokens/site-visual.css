@@ -37,14 +37,12 @@
   /* Exact gap between Composer outer border and the top edge of nav controls. */
   --mobile-composer-nav-gap: 24px;
   --mobile-bottom-nav-label: 10px;
-  /* Exact Midjourney navigation background and 16-stop mask.
-     Source: uploaded clientSideEntry-4tscqsg2.css + supplied footer DOM. */
-  --mobile-bottom-nav-spacer: 56px;
-  /* Extra coverage behind the mobile composer; the 58px controls do not move. */
-  --mobile-bottom-nav-fade-overlap: var(--space-16);
+  /* Shorter transparent blur coverage; the 58px controls remain fixed. */
+  --mobile-bottom-nav-spacer: 48px;
+  --mobile-bottom-nav-fade-overlap: var(--space-12);
   --mobile-bottom-nav-z: 7;
   --mobile-bottom-nav-transition: height .3s ease-out;
-  --mobile-bottom-nav-blur: blur(12px);
+  --mobile-bottom-nav-blur: blur(20px);
   --mobile-bottom-nav-mask: linear-gradient(to top,
     rgb(0, 0, 0) 0%,
     rgba(0, 0, 0, .99) 14%,
@@ -127,8 +125,7 @@
   --ctl-fg: #5c6170;
   --placeholder: #8f94a3;
   --mobile-bottom-nav-idle: #454954;
-  --mobile-bottom-nav-gradient: linear-gradient(to top,#fcfcfd 0%,#fcfcfdfc 14%,#fcfcfdf3 26.2%,#fcfcfde4 36.8%,#fcfcfdd2 45.9%,#fcfcfdbd 53.7%,#fcfcfda5 60.4%,#fcfcfd8c 66.2%,#fcfcfd73 71.2%,#fcfcfd5a 75.6%,#fcfcfd42 79.6%,#fcfcfd2d 83.4%,#fcfcfd1b 87.2%,#fcfcfd0c 91.1%,#fcfcfd03 95.3%,#fcfcfd00 100%);
-  --mobile-bottom-nav-glass: color-mix(in oklab, #fcfcfd 50%, transparent);
+  --mobile-bottom-nav-glass: color-mix(in oklab, #fcfcfd 22%, transparent);
   --primary: #2e3038;
   --primary-hover: #454954;
   --primary-press: #17181c;
@@ -213,8 +210,7 @@
   --ctl-fg: #aaaebb;
   --placeholder: #747a8b;
   --mobile-bottom-nav-idle: #8f94a3;
-  --mobile-bottom-nav-gradient: linear-gradient(to top,#0b0c0f 0%,#0b0c0ffc 14%,#0b0c0ff3 26.2%,#0b0c0fe4 36.8%,#0b0c0fd2 45.9%,#0b0c0fbd 53.7%,#0b0c0fa5 60.4%,#0b0c0f8c 66.2%,#0b0c0f73 71.2%,#0b0c0f5a 75.6%,#0b0c0f42 79.6%,#0b0c0f2d 83.4%,#0b0c0f1b 87.2%,#0b0c0f0c 91.1%,#0b0c0f03 95.3%,#0b0c0f00 100%);
-  --mobile-bottom-nav-glass: color-mix(in oklab, #0d0e12 70%, transparent);
+  --mobile-bottom-nav-glass: color-mix(in oklab, #0d0e12 26%, transparent);
   --primary: #ebecef;
   --primary-hover: #f1f1f4;
   --primary-press: #c6c9d2;
