@@ -24,7 +24,7 @@
   .rule-destination-option > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
   .rule-form details > .rule-form { margin-top: var(--space-4); }
   .rule-form select { max-width: 100%; }
-  .rule-chat-card { border-radius: var(--r-card-lg); background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring); padding: var(--group-pad); max-width: 540px; margin: var(--space-3) 0; font-size: var(--fs-xs); }
+  .rule-chat-card { border-radius: var(--r-card-lg); background: var(--site-surface-bg); box-shadow: var(--site-card-ring); padding: var(--group-pad); max-width: 540px; margin: var(--space-3) 0; font-size: var(--fs-xs); }
   .rule-chat-card p { margin: var(--space-2) 0; }
   .rule-chat-card.muted > p, .rule-chat-card.muted s { color: var(--muted); }
   .rule-chat-card > .actions > b { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-md); font-weight: var(--fw-medium); }
@@ -35,7 +35,7 @@
   .rules-section-head > .text { gap: var(--space-1-5); }
   .rule-locate { background: var(--amber-wash); border-radius: var(--r-row); }
   .rule-bot-picker { display: grid; max-height: 55vh; overflow: auto; }
-  .cu-permission-card { --permission-inset: calc(var(--ic-md) * 1px + var(--space-2-5)); background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring); border-radius: var(--r-card-lg); padding: var(--card-pad); margin: var(--stack-gap) 0; font-size: var(--fs-md); line-height: var(--lh-normal); }
+  .cu-permission-card { --permission-inset: calc(var(--ic-md) * 1px + var(--space-2-5)); background: var(--site-surface-bg); box-shadow: var(--site-card-ring); border-radius: var(--r-card-lg); padding: var(--card-pad); margin: var(--stack-gap) 0; font-size: var(--fs-md); line-height: var(--lh-normal); }
   .cu-permission-card > .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ctl-gap); }
   .cu-permission-card > .actions:first-child { flex-wrap: nowrap; align-items: flex-start; gap: var(--space-2-5); }
   .cu-permission-card > .actions > b { min-width: 0; font-weight: var(--fw-semibold); overflow-wrap: anywhere; }
@@ -56,7 +56,7 @@
 @layer app {
   .scheduled-page { display: flex; flex-direction: column; }
   .scheduled-page > .seg { align-self: flex-start; flex: none; }
-  .rule-card { min-width: 0; background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring); border-radius: var(--r-card-lg); }
+  .rule-card { min-width: 0; background: var(--site-surface-bg); box-shadow: var(--site-card-ring); border-radius: var(--r-card-lg); }
   .rule-card + .rule-card { margin-top: var(--space-2); }
   .rule-full-head { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: 52px; padding: var(--space-1) var(--group-pad); border-radius: inherit; cursor: pointer; }
   .rule-full-head:hover { background: var(--pill); }
@@ -171,8 +171,8 @@
   .routine-grid { display: grid; gap: var(--space-3); width: 100%; text-align: start; }
   .routine-grid.suggest, .routine-grid.try { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .routine-grid.library { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .routine-card { display: grid; align-content: start; gap: var(--space-1-5); min-width: 0; padding: var(--card-pad); background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring); -webkit-backdrop-filter: var(--site-surface-blur); backdrop-filter: var(--site-surface-blur); border-radius: var(--r-card-lg); color: var(--fg); text-align: start; cursor: pointer; transition: background var(--t-feedback); } /* 描边：和模板卡片一样用细边区分卡片 */
-  .routine-card:hover { background: var(--site-grain), var(--well-hover); }
+  .routine-card { display: grid; align-content: start; gap: var(--space-1-5); min-width: 0; padding: var(--card-pad); background: var(--site-surface-bg); box-shadow: var(--site-card-ring); -webkit-backdrop-filter: var(--site-card-blur); backdrop-filter: var(--site-card-blur); border-radius: var(--r-card-lg); color: var(--fg); text-align: start; cursor: pointer; transition: background var(--t-feedback); } /* 描边：和模板卡片一样用细边区分卡片 */
+  .routine-card:hover { background: var(--well-hover); }
   .routine-card:active { background: var(--pill-hover); }
   .routine-card-head { display: flex; align-items: center; gap: var(--space-2-5); min-width: 0; }
   .routine-icon { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-tile-sm); background: var(--well); color: var(--fg-2); }
