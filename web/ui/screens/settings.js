@@ -149,18 +149,49 @@ function SaveInput({ id, value = "", secret, label, placeholder, onSave }) {
     onKeyDown=${(e) => e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && (e.preventDefault(), e.currentTarget.blur())} />`;
 }
 
-/** 主题的缩略图：一扇小窗口，局部 data-theme 让它用那个主题的真实颜色 */
-const ThemeSketch = ({ theme }) => html`<span class="tsk" data-theme=${theme}><i class="tsk-side"></i><span class="tsk-main"><i class="tsk-bubble"></i><i class="tsk-line"></i><i class="tsk-line short"></i><i class="tsk-box"></i></span></span>`;
+/** Appearance theme selector: the supplied three-image, radio-group reference. */
+const THEME_PREVIEW_IMAGES = {
+  system: "https://optim-images.krea.ai/https---s-krea-ai-ThemeSystem-png-512.webp",
+  light: "https://optim-images.krea.ai/https---s-krea-ai-ThemeLight-png-512.webp",
+  dark: "https://optim-images.krea.ai/https---s-krea-ai-ThemeDark-png-512.webp",
+};
 
-/** 外观分页顶部：三张主题缩略图。跟随系统那张左半浅、右半深 */
 function ThemeCards({ value, flash, onChange }) {
-  return html`<div class=${`theme-cards${flash ? " flash" : ""}`} id="set-theme" role="group" aria-label=${t("settings.rows.theme.name")}>
-    ${THEMES().map(([v, label]) => html`<button type="button" key=${v} class=${`theme-card${value === v ? " on" : ""}`} aria-pressed=${value === v} onClick=${() => onChange(v)}>
-      <span class=${`theme-thumb${v === "system" ? " split" : ""}`} aria-hidden="true">
-        ${v === "system" ? html`<${ThemeSketch} theme="light" /><${ThemeSketch} theme="dark" />` : html`<${ThemeSketch} theme=${v} />`}
-      </span>
-      <span class="theme-name">${label}</span>
-    </button>`)}
+  const options = THEMES();
+  const onRadioKeyDown = (e, index) => {
+    let next = -1;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (index + 1) % options.length;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (index - 1 + options.length) % options.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = options.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    const id = options[next][0];
+    onChange(id);
+    document.getElementById(`theme-${id}`)?.focus();
+  };
+  return html`<div data-slot="radio-group" class=${`theme-cards${flash ? " flash" : ""}`}
+    id="set-theme" role="radiogroup" aria-label=${t("settings.rows.theme.name")}
+    aria-required="false" aria-disabled="false" data-orientation="vertical" data-radio-group-root>
+    ${options.map(([v, label], index) => html`<label data-slot="label" class="theme-card"
+      key=${v} id=${`theme-label-${v}`} data-label-root for=${`theme-${v}`}>
+      <div class="theme-thumb">
+        <img class="theme-image" draggable="false" src=${THEME_PREVIEW_IMAGES[v]}
+          alt=${`${v[0].toUpperCase() + v.slice(1)} Theme Preview`} />
+      </div>
+      <div class="theme-choice">
+        <button data-slot="radio-group-item" type="button" role="radio" id=${`theme-${v}`}
+          class="theme-radio" data-value=${v} data-orientation="vertical"
+          data-state=${value === v ? "checked" : "unchecked"}
+          aria-checked=${value === v ? "true" : "false"}
+          data-radio-group-item tabindex=${value === v ? 0 : -1}
+          onClick=${() => v !== value && onChange(v)}
+          onKeyDown=${(e) => onRadioKeyDown(e, index)}>
+          ${value === v && html`<span data-slot="radio-group-indicator" class="theme-radio-indicator"></span>`}
+        </button>
+        ${label}
+      </div>
+    </label>`)}
   </div>`;
 }
 
