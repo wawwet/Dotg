@@ -62,15 +62,15 @@
 /* 这一组共同的说明：贴着标题，不进组里 */
 .set-note { margin: calc(-1 * var(--space-1)) 0 var(--heading-gap); font-size: var(--fs-xs); color: var(--muted); line-height: var(--lh-normal); }
 .settings .list + .list { margin-top: var(--stack-gap); }
-/* Krea settings-card: a restrained, solid group with one true hairline border.
-   Override the old shared .list inset box-shadow; never stack two borders. */
+/* Settings groups reuse the active Composer's exact translucent surface.
+   Keep the existing single hairline border; never stack the former glass ring. */
 .settings .list {
   background: var(--site-surface-bg);
-  border: 1px solid var(--site-card-border); /* 描边：Krea settings-card outer hairline, replaces the old inset ring */
+  border: 1px solid var(--site-card-border); /* 描边：existing single hairline */
   border-radius: var(--r-card);
   box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  -webkit-backdrop-filter: var(--site-card-blur);
+  backdrop-filter: var(--site-card-blur);
 }
 .settings .settings-card-rows > .row + .row {
   border-top: var(--hairline) solid var(--site-card-border); /* 描边：subtle Krea settings-card-rows row separator */
