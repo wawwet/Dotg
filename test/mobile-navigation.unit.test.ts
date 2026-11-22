@@ -86,8 +86,8 @@ describe("mobile bottom navigation", () => {
   it("keeps the 58px bar unboxed and the chat composer above it", () => {
     expect(theme).toContain("--mobile-bottom-nav-h: 58px;");
     expect(theme).toContain("--mobile-bottom-nav-label: 10px;");
-    expect(theme).toContain("--mobile-bottom-nav-idle: #454954;");
-    expect(theme).toContain("--mobile-bottom-nav-idle: #8f94a3;");
+    expect(theme).toContain("--mobile-bottom-nav-idle: #404040;");
+    expect(theme).toContain("--mobile-bottom-nav-idle: #a1a1a1;");
     expect(shell).toContain("position: fixed;");
     expect(shell).toContain("height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));");
     expect(shell).toContain("background: transparent;");
@@ -157,8 +157,8 @@ describe("mobile bottom navigation", () => {
   it("uses transparent glass and the original 16-stop fade without an opaque background gradient", () => {
     expect(theme).toContain("--mobile-bottom-nav-spacer: 48px;");
     expect(theme).toContain("--mobile-bottom-nav-blur: blur(20px);");
-    expect(theme).toContain("--mobile-bottom-nav-glass: color-mix(in oklab, #fcfcfd 22%, transparent);");
-    expect(theme).toContain("--mobile-bottom-nav-glass: color-mix(in oklab, #0d0e12 26%, transparent);");
+    expect(theme).toContain("--mobile-bottom-nav-glass: color-mix(in oklab, #fafafa 22%, transparent);");
+    expect(theme).toContain("--mobile-bottom-nav-glass: color-mix(in oklab, #0a0a0a 26%, transparent);");
     expect(theme).not.toContain("--mobile-bottom-nav-gradient:");
     const mask = theme.split("--mobile-bottom-nav-mask: linear-gradient(")[1]?.split(");")[0] || "";
     expect(mask.match(/rgba?\(/g)).toHaveLength(16);
