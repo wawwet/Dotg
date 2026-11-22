@@ -23,14 +23,14 @@ describe("mobile bottom navigation", () => {
   });
 
   it("opens only the unboxed mainsidnav menu on mobile, never the old sidebar or a bottom sheet", () => {
-    expect(main).toContain('import { MainSidNavMenu } from "./components/mainsidnav/menu.js";');
+    expect(main).toContain('import { MenuScreen } from "./screens/menu.js";');
     expect(main).toContain('const [mobileMenuOpen, setMobileMenuOpen] = useState(false);');
     expect(main).toContain('!mobile && (view === "settings"');
     expect(main).toContain('open=${mobileMenuOpen} onClose=${closeMobileMenu}');
     expect(main).toContain('onMenu=${toggleSide}');
     expect(main).toContain('onMenu=${toggleSide}');
     expect(main).toContain('siteMenuOpen=${!mobile && boardSiteMenuOpen}');
-    expect(main).toContain('<${MainSidNavMenu} open=${mobileMenuOpen}');
+    expect(main).toContain('<${MenuScreen} open=${mobileMenuOpen}');
     expect(main).toContain('mobile && mobileMenuOpen ? " mobile-menu-open" : ""');
     expect(main).toContain('M4.293 4.293a1 1 0 011.414 0');
     expect(main).not.toContain("MainSidNavSheet");
