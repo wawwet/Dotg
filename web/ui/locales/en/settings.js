@@ -162,6 +162,7 @@ export default {
     search: "Search settings",
     nav: "Settings sections",
   },
+  mobileNav: { workspace: "My Workspace", developer: "Developer" },
   groups: {
     theme: "Theme",
     text: "Text",
