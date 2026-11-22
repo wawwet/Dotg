@@ -30,6 +30,7 @@ import { setKnownBots } from "./lib/collab.js";
 import { appsStore, loadApps } from "./lib/apps.js";
 import { GroupScreen, GroupSheet } from "./screens/group.js";
 import { MessageSearchScreen, ConversationHistoryScreen } from "./screens/message-search.js";
+import { SavedSessionScreen } from "./screens/saved-session.js";
 import { BotAvatar, MAIN_CHAR } from "./components/avatar.js";
 import { Onboarding } from "./screens/onboarding.js";
 import { CoachMark } from "./components/guide.js";
@@ -61,6 +62,10 @@ function parseHash() {
   if (kind === "bot" && a && b === "settings") return { view: "bot-settings", botId: a, section: c || "" };
   if (kind === "group" && a) return { view: "group", groupId: a, ...focus };
   if (kind === "conversation" && a && focus.messageId) return { view: "conversation", conversationId: a, ...focus };
+  if (kind === "session" && a && b) {
+    const conversationId = new URLSearchParams(query).get("conversation") || "";
+    if (conversationId) return { view: "saved-session", botId: a, sessionId: b, conversationId };
+  }
   if (kind === "new") return { view: "new", query };
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
@@ -581,6 +586,16 @@ function App() {
     const target = id || (bot && bot.id) || "";
     go(`/${isAppBot((bots || []).find((b) => b.id === target)) ? "app" : "chat"}/${encodeURIComponent(target)}`);
   };
+  const openSidebarSession = (session) => {
+    if (!session?.id || !session.botId || !session.conversationId) return;
+    // The current console work already has a live Chat. Other saved scopes
+    // must open their exact history, never the unscoped conversation view.
+    if (session.current && session.conversationId === session.botId + ":web:console") return openChat(session.botId);
+    setSearchOpen(false);
+    setFromSearch(false);
+    go("/session/" + encodeURIComponent(session.botId) + "/" + encodeURIComponent(session.id)
+      + "?conversation=" + encodeURIComponent(session.conversationId));
+  };
   const openDiscover = () => {
     setSearchOpen(false);
     setFromSearch(false);
@@ -836,6 +851,7 @@ function App() {
           onNew=${newBot} onTemplates=${() => openTemplates()} onSelect=${openChat} onNeeds=${openNeeds} onDeleted=${onDeleted} onOpenSettings=${(tab) => openSettings(tab)} onBotSettings=${openBotSettings} onGuide=${startGuide}
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
+          selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSelectSession=${openSidebarSession}
           onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenBoard=${sidebarBoard} onOpenApps=${() => openApps()} />`)}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     ${!mobile && view === "board" && boardSiteMenuOpen && html`<button type="button"
@@ -866,6 +882,7 @@ function App() {
       ${view === "group" && routedGroup && bots && html`<${GroupScreen} key=${routedGroup.id} group=${routedGroup} bots=${bots} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel} account=${managed ? account : null} onEdit=${() => setGroupSheet({ group: routedGroup })} onOpenSettings=${openSettings} onChanged=${reloadGroups}
         initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBackToSearch=${fromSearch ? () => openSearch() : undefined} />`}
       ${view === "conversation" && html`<${ConversationHistoryScreen} key=${route.conversationId} conversationId=${route.conversationId} initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBack=${() => openSearch()} onBot=${openChat} bots=${bots || []} />`}
+      ${view === "saved-session" && html`<${SavedSessionScreen} key=${route.sessionId} botId=${route.botId} sessionId=${route.sessionId} conversationId=${route.conversationId} onBack=${() => openChat(route.botId)} />`}
       ${view === "group" && groupsData && !routedGroup && html`<div class="empty-state"><b>${t("app.groupMissing")}</b><button type="button" class="text" onClick=${() => openChat()}>${t("app.backToChat")}</button></div>`}
       ${(view === "new" || (!frontendOnly && view === "chat" && bots && !bots.length)) && html`<${NewBotScreen} key=${route.query || ""} first=${!!bots && !bots.length}
         models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings && settings.defaultModel}
@@ -887,20 +904,13 @@ function App() {
     </main>
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
     ${mobile && html`<${MainSidNavMenu} open=${mobileMenuOpen} onClose=${closeMobileMenu}
+      bots=${bots || []} selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSession=${openSidebarSession}
       selected=${view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
       actions=${{
         files: sidebarFiles,
         generations: openDiscover,
         motion: sidebarBoard,
         skills: () => openApps(),
-        image: openDiscover,
-        video: openDiscover,
-        enhancer: openDiscover,
-        realtime: openDiscover,
-        edit: sidebarBoard,
-        "node-editor": sidebarBoard,
-        pinterest: () => openApps(),
-        "are-na": () => openApps(),
       }} />`}
     <${MobileBottomNav} view=${view} menuOpen=${mobileMenuOpen}
       onMenu=${toggleSide}
