@@ -161,6 +161,7 @@ export default {
     search: "Поиск настроек",
     nav: "Разделы настроек",
   },
+  mobileNav: { workspace: "Моё рабочее пространство", developer: "Разработчик" },
   groups: {
     theme: "Тема",
     text: "Текст",
