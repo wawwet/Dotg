@@ -20,7 +20,7 @@ describe("Dotg Midjourney theme integration", () => {
       "--fg: #2e3038;", "--accent: #f2330d;",
     ]) expect(light).toContain(fragment);
     for (const fragment of [
-      "--bg: #060706;", "--site-surface-bg: #202020;",
+      "--bg: #060706;", "--site-surface-bg: #171717;",
       "--fg: #ebecef;", "--accent: #f2330d;",
     ]) expect(dark).toContain(fragment);
   });
