@@ -170,7 +170,7 @@
   .apps[data-screen="apps"] .btn.primary.apps-krea-create {
     --btn-h: 32px;
     --btn-px: 12px;
-    --btn-r: var(--r-full) /* shape: pill action family */;
+    --btn-r: var(--r-full) /* 形状：action pill family */;
     --btn-fs: 14px;
     --btn-bg: var(--primary);
     --btn-bg-hover: var(--primary-hover);
@@ -231,7 +231,7 @@
   .apps-krea-nav a:focus-visible,
   .apps-krea-search:focus-within {
     outline: none;
-    box-shadow: 0 0 0 3px var(--ring, color-mix(in srgb, var(--fg) 16%, transparent));
+    box-shadow: var(--ring);
   }
   .apps-krea-search {
     position: relative;
