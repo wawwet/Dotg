@@ -1,6 +1,7 @@
 // Discover landing hero: the supplied visual reference is expressed as one stateful
 // gallery + one variant of Dotg's EXISTING Composer, not a second prompt runtime.
 import { h } from "preact";
+import { Portal } from "./ui.js";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { uploadComposerAttachment } from "../lib/composer-attachments.js";
 import { failed } from "../lib/store.js";
@@ -45,6 +46,14 @@ const promptWithReferences = (prompt, references) => {
 
 export function DiscoverHero({ title, subtitle, bot, models, modelsError, reloadModels, defaultModel, onGenerate, onExplore }) {
   const [active, setActive] = useState(0);
+  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 700px)");
+    const sync = () => setMobile(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
   const [prompt, setPrompt] = useState("");
   const [references, setReferences] = useState(() => [exampleReference(discoverExamples[0])]);
   const [uploading, setUploading] = useState(false);
@@ -125,6 +134,19 @@ export function DiscoverHero({ title, subtitle, bot, models, modelsError, reload
     strip.scrollBy({ left: step * ((item?.getBoundingClientRect().width || 190) + 12) * 2, behavior: "smooth" });
   };
 
+  // Keep one shared Composer. On phones, portal it above the fixed nav so
+  // the hero's clipping/stacking context cannot hide the editor behind the fade.
+  const composer = el(Composer, {
+    variant: "discover-hero", bot,
+    models, modelsError, reloadModels, defaultModel,
+    references, onAddReferences: uploadReferences,
+    onRemoveReference: removeReference, referenceBusy: uploading,
+    text: prompt, setText: setPrompt,
+    placeholder: "Describe an edit…",
+    label: "Prompt", showPerm: false,
+    onSend: () => !uploading && onGenerate?.(promptWithReferences(prompt.trim() || current.prompt, references)),
+  });
+
   return el("section", { class: "discover-hero", "data-slot": "discover-hero", "aria-label": "Discover creative ideas" },
     el("div", { class: "discover-hero-background", "aria-hidden": "true" },
       el("img", { key: current.id, src: current.image, alt: "", loading: "eager", draggable: false, referrerPolicy: "no-referrer" })),
@@ -135,17 +157,7 @@ export function DiscoverHero({ title, subtitle, bot, models, modelsError, reload
         el("h2", { class: "discover-hero-subtitle" }, subtitle),
         el("p", { class: "discover-hero-byline" }, "Dotg | Create anything"),
         el("p", { class: "discover-hero-caption" }, "Choose an example or describe your own creative idea.")),
-      el("div", { class: "discover-hero-prompt" },
-        el(Composer, {
-          variant: "discover-hero", bot,
-          models, modelsError, reloadModels, defaultModel,
-          references, onAddReferences: uploadReferences,
-          onRemoveReference: removeReference, referenceBusy: uploading,
-          text: prompt, setText: setPrompt,
-          placeholder: "Describe an edit…",
-          label: "Prompt", showPerm: false,
-          onSend: () => !uploading && onGenerate?.(promptWithReferences(prompt.trim() || current.prompt, references)),
-        })),
+      !mobile && el("div", { class: "discover-hero-prompt" }, composer),
       el(LearnMore, { onClick: onExplore })),
     el("div", { class: "discover-hero-bottom" },
       el("div", { class: "discover-hero-examples-head" },
@@ -164,5 +176,8 @@ export function DiscoverHero({ title, subtitle, bot, models, modelsError, reload
           onClick: () => scrollGallery(-1) }, el(Outline, { paths: ["m15 18-6-6 6-6"], size: 24 })),
         el("button", { class: "discover-hero-arrow next", type: "button", "aria-label": "Next examples",
           onClick: () => scrollGallery(1) }, el(Outline, { paths: ["m9 18 6-6-6-6"], size: 24 }))),
-      el(LearnMore, { onClick: onExplore, mobile: true })));
+      el(LearnMore, { onClick: onExplore, mobile: true })),
+    mobile && el(Portal, null,
+      el("div", { class: "discover-mobile-composer-dock" },
+        el("div", { class: "discover-hero-prompt" }, composer))));
 }
