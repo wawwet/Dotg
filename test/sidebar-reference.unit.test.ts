@@ -57,7 +57,9 @@ describe("reference sidebar replacement", () => {
     expect(sidebar).toContain("generations: onDiscover");
     expect(sidebar).toContain("motion: onOpenBoard");
     expect(sidebar).toContain("skills: onOpenApps");
-    expect(sidebar).toContain('"node-editor": onOpenBoard');
+    expect(sidebar).toContain("sessions=${sessions} bots=${bots || []}");
+    expect(sidebar).toContain("onSession=${onSelectSession}");
+    expect(main).toContain('onSelectSession=${openSidebarSession}');
     expect(main).toContain('tab === "custom" ? "/apps/custom"');
     expect(main).toContain('kind === "studio" || kind === "discover"');
     expect(main).toContain('go("/studio")');
