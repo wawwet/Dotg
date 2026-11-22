@@ -29,3 +29,150 @@
 .tabs > [role="tab"][aria-selected="true"] { background: var(--tabs-on); box-shadow: var(--tabs-on-edge); color: var(--fg); font-weight: var(--fw-medium); }
 .tabs > [role="tab"]:disabled { opacity: var(--o-disabled); }
 .tabs.bare { --tabs-pad: 0px; --tabs-track: transparent; --tabs-on: var(--pill-hover); --tabs-on-edge: none; --tabs-h: var(--ctl-md); --tabs-px: var(--ctl-px-md); }
+
+/* Glass variant, previously owned by Skills. Appearance preserved. */
+
+  .tabs.tabs-glass {
+    --st-tab-color: white;
+    --st-tab-hover: color-mix(in srgb, white 80%, transparent);
+    --st-tab-horizontal: 12px;
+    --st-tab-vertical: 8px;
+    --st-tab-internal-spacing: 6px;
+    --st-tab-type-size: 12px;
+    --st-tab-type-line: 16px;
+    --st-tab-curve: 9999px;
+    --st-tab-time: 200ms;
+    --st-tab-easing: ease-out;
+    --st-tab-downscale: .97;
+    --st-track-padding: 4px;
+    --st-track-radius: 22px;
+    --st-track-surface: color-mix(in srgb, black 66%, transparent);
+    --st-active-surface: white;
+    --st-active-text: black;
+    --st-active-text-hover: color-mix(in srgb, black 80%, transparent);
+    --st-track-stroke: color-mix(in srgb, white 12%, transparent);
+    --st-active-stroke: color-mix(in srgb, white 32%, transparent);
+    --st-shadow: color-mix(in srgb, black 12%, transparent);
+
+    height: auto;
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    align-items: center;
+    gap: 0;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: var(--st-track-padding);
+    border: 1px solid var(--st-track-stroke); /* 描边：glass rail perimeter */
+    border-radius: var(--st-track-radius);
+    background: var(--st-track-surface);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: 0 10px 28px var(--st-shadow);
+  }
+
+  /* One active highlight follows the selected button, including wrap/resize.
+     The pointer and keyboard events stay on the actual semantic buttons. */
+  .tabs__active {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    border-radius: var(--st-tab-curve);
+    background: var(--st-active-surface);
+    box-shadow: inset 0 0 0 1px var(--st-active-stroke), /* 描边：selected glass pill perimeter */
+                0 1px 6px var(--st-shadow);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: transform var(--st-tab-time) var(--st-tab-easing),
+                width var(--st-tab-time) var(--st-tab-easing),
+                height var(--st-tab-time) var(--st-tab-easing);
+  }
+
+  .tabs.tabs-glass > [role="tab"] {
+    all: unset;
+    height: auto;
+    box-sizing: border-box;
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--st-tab-internal-spacing);
+    padding: var(--st-tab-vertical) var(--st-tab-horizontal);
+    border-radius: var(--st-tab-curve);
+    background: transparent;
+    box-shadow: none;
+    transform-origin: center;
+    scale: 1;
+    font-family: inherit;
+    font-size: var(--st-tab-type-size);
+    font-weight: 500;
+    line-height: var(--st-tab-type-line);
+    letter-spacing: normal;
+    white-space: nowrap;
+    color: var(--st-tab-color);
+    cursor: pointer;
+    transition: color var(--st-tab-time) var(--st-tab-easing),
+                scale var(--st-tab-time) var(--st-tab-easing);
+  }
+  /* Visible selected state even before the measured moving pill is ready. */
+  .tabs.tabs-glass[data-active-ready="false"] > [role="tab"][aria-selected="true"] {
+    background: var(--st-active-surface);
+    box-shadow: inset 0 0 0 1px var(--st-active-stroke); /* 描边：initial selected glass pill */
+  }
+  .tabs.tabs-glass > [role="tab"]:hover:not([aria-selected="true"]):not(:disabled) {
+    color: var(--st-tab-hover);
+  }
+  .tabs.tabs-glass > [role="tab"][aria-selected="true"] {
+    color: var(--st-active-text);
+  }
+  .tabs.tabs-glass > [role="tab"][aria-selected="true"]:hover:not(:disabled) {
+    color: var(--st-active-text-hover);
+  }
+  .tabs.tabs-glass > [role="tab"]:active:not(:disabled) {
+    scale: var(--st-tab-downscale);
+  }
+  .tabs.tabs-glass > [role="tab"]:focus-visible {
+    outline: 2px solid white;
+    outline-offset: -2px;
+  }
+  .tabs.tabs-glass > [role="tab"]:disabled {
+    cursor: default;
+    opacity: .5;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tabs.tabs-glass > [role="tab"],
+    .tabs__active { transition: none; }
+  }
+
+/* Document variant. Close and context actions remain consumer-owned. */
+  .pv-tab-strip { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-0-5); overflow-x: auto; scrollbar-width: none; min-height: var(--ctl-md); }
+  .pv-tab-strip::-webkit-scrollbar { display: none; }
+  .pv-tab-strip.fade-r { mask-image: linear-gradient(to right, var(--black) calc(100% - var(--pv-fade)), transparent); }
+  .pv-tab-strip.fade-l { mask-image: linear-gradient(to left, var(--black) calc(100% - var(--pv-fade)), transparent); }
+  .pv-tab-strip.fade-l.fade-r { mask-image: linear-gradient(to right, transparent, var(--black) var(--pv-fade), var(--black) calc(100% - var(--pv-fade)), transparent); }
+  .pv-tab {
+    flex: none; display: inline-flex; align-items: center; max-width: 150px; height: var(--ctl-md); border-radius: var(--r-ctl);
+    color: var(--ctl-fg); transition: background var(--t-fast), color var(--t-fast);
+  }
+  .pv-tab:hover { background: var(--pill); color: var(--fg); }
+  .pv-tab.on { background: var(--pill-hover); color: var(--fg); }
+  .pv-tab-main { --focus-offset: -2px; display: inline-flex; align-items: center; gap: var(--space-1-5); min-width: 0; height: 100%; padding: 0 var(--space-1) 0 var(--ctl-px-sm); border-radius: var(--r-ctl); font-size: var(--fs-sm); color: inherit; }
+  .pv-tab-main .ic { flex: none; color: var(--muted); }
+  .pv-tab.on .pv-tab-main .ic { color: var(--fg-2); }
+  .pv-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pv-tab-x {
+    flex: none; display: inline-grid; place-items: center; width: var(--ctl-xs); height: var(--ctl-xs); margin-right: var(--space-1); border-radius: 50%;
+    color: var(--muted); visibility: hidden; transition: background var(--t-fast), color var(--t-fast);
+  }
+  .pv-tab:is(.on, :hover, .gone, :focus-within) .pv-tab-x { visibility: visible; }
+  .pv-tab-x:hover { background: var(--pill-hover); color: var(--fg); }
+  .pv-tab.gone .pv-tab-name { text-decoration: line-through; color: var(--muted); }
+  .pv-tab.gone .pv-tab-main .ic { opacity: var(--o-disabled); }
