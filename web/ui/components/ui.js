@@ -10,6 +10,7 @@ import { usePresence } from "../design/motion.js";
 import { has, t } from "../lib/i18n.js";
 
 export const html = htm.bind(h);
+export { Tabs } from "./tabs.js";
 
 // 通用图标用 Heroicons；左右侧栏使用原来的 Lucide 分栏图形，共用尺寸与线宽。
 const ICON_SHAPES = { ...HEROICONS, ...LUCIDE_ICONS };
@@ -630,4 +631,4 @@ export function autoGrow(el, maxPx) {
   if (!el || el.isContentEditable) return; // Composer v2 sizes its editable region via state/CSS.
   el.style.height = "auto";
   el.style.height = Math.min(el.scrollHeight, maxPx || 9999) + "px";
-}
+        }
