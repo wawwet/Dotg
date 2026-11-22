@@ -36,6 +36,7 @@ describe("mobile bottom navigation", () => {
     expect(settings).toContain('class="settings-mobile-select-pop"');
     expect(settings).toContain('<${Menu} anchor=${trigger.current}');
     expect(settings).toContain('width=${trigger.current?.offsetWidth || 280} align="left"');
+    expect(settings).toContain('align="left" maxHeight=${600}');
     expect(settings).toContain('cur: id === tab');
     expect(settings).toContain('onSelect: () => { onQuery(""); if (id !== tab) onTab(id); }');
     const groups = settings.split("const MOBILE_SETTINGS_GROUPS = [")[1]?.split("];")[0] || "";
@@ -50,6 +51,9 @@ describe("mobile bottom navigation", () => {
     expect(settingsCss).toContain('height: 36px;');
     expect(settingsCss).toContain('--pop-r: 12px;');
     expect(settingsCss).toContain('backdrop-filter: blur(40px);');
+    expect(settingsCss).toContain("background: color-mix(in srgb, var(--glass-menu) 94%, transparent);");
+    expect(settingsCss).toContain("--ic-size: 20;");
+    expect(settingsCss).not.toContain("--ic-size: 20px;");
     expect(settingsCss).toContain('.settings[data-screen="settings"] > .set-head { display: none; }');
   });
 
