@@ -4,7 +4,15 @@
    定制：覆盖 --row-h / --row-py / --row-pl / --row-pr / --row-gap。
    默认的上下内边距（8）让"标题 + 说明"两行的行也是 --row-h 高，一行、两行的行一样高。
    左右是组的内容线 --group-pad（16）：行文字、展开编辑区、组里的说明都在这条线上。设置分组是大卡片（--r-card-lg）。 */
-.list { background: var(--well); border-radius: var(--r-card-lg); overflow: hidden; flex: none; }
+.list {
+  background: var(--site-grain), var(--site-surface-bg);
+  border-radius: var(--r-card-lg);
+  box-shadow: var(--site-glass-ring);
+  -webkit-backdrop-filter: var(--site-surface-blur);
+  backdrop-filter: var(--site-surface-blur);
+  overflow: hidden;
+  flex: none;
+}
 .list + .list, .list-head + .list { margin-top: var(--space-2); }
 .list-head {
   display: flex; align-items: center; gap: var(--space-2); margin: var(--section-gap-sm) var(--space-0-5) var(--space-1-5);
