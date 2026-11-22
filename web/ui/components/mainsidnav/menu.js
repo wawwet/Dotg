@@ -7,7 +7,7 @@ import { mainsidnav } from "./index.js";
 // It renders the same Krea mainsidnav component used in the desktop Sidebar:
 // the auto-centred group shifts upward when Show more expands its contents.
 // The only dim/blur surface is the full-screen drawer overlay; no menu panel background.
-export function MainSidNavMenu({ open = false, selected = "", actions = {}, onClose }) {
+export function MainSidNavMenu({ open = false, selected = "", actions = {}, bots = [], selectedSession = "", onSession, onClose }) {
   const navRoot = useRef(null);
 
   useEffect(() => {
@@ -33,6 +33,8 @@ export function MainSidNavMenu({ open = false, selected = "", actions = {}, onCl
     typeof action === "function" ? () => { onClose?.(); action(); } : undefined,
   ]));
 
+  const pickSession = (session) => { onClose?.(); onSession?.(session); };
+
   return html`<${Fragment}>
     <button type="button" data-slot="drawer-overlay"
       class="mainsidnav-overlay" data-state=${open ? "open" : "closed"}
@@ -44,10 +46,11 @@ export function MainSidNavMenu({ open = false, selected = "", actions = {}, onCl
         aria-modal=${open ? "true" : undefined} aria-label="Main menu" ref=${navRoot}
         onClick=${(event) => {
           // The transparent scroll viewport now reaches the screen top.
-          // Close on empty space, but keep pill buttons and Show more interactive.
-          if (!event.target.closest?.(".mainsidnav-item, .mainsidnav-expand")) onClose?.();
+          // Close only on empty space; let the Sessions list and its search handle clicks.
+          if (!event.target.closest?.(".mainsidnav-item, .mainsidnav-expand, .mainsidnav-sessions")) onClose?.();
         }}>
-        <${mainsidnav} selected=${selected} actions=${menuActions} />
+        <${mainsidnav} selected=${selected} actions=${menuActions} bots=${bots}
+          selectedSession=${selectedSession} onSession=${pickSession} />
       </section>
     </div>
   </${Fragment}>`;
