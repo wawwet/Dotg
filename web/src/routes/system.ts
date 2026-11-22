@@ -9,7 +9,7 @@ import { logger, logFilePath, readLogTail } from "../../../src/log.js";
 import { diagnosticsReport, safeStatus, testAgent, testModel } from "../../../src/diagnostics.js";
 import { saveConfigFile } from "../../../src/config.js";
 import { GUIDE_STEPS, guideComplete, deriveGuide, isGuideChannel, isGuideStep, mergeGuide, normalizeGuide, type GuideState } from "../../../src/guide.js";
-import { lang, t } from "../../../src/i18n/index.js";
+import { t } from "../../../src/i18n/index.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import { SkillAvatars } from "../skill-avatars.js";
 
