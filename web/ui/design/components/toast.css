@@ -45,6 +45,6 @@
   --btn-h: 24px; --btn-px: 8px; --btn-r: 4px; --btn-fs: 12px;
 }
 /* Krea's action-secondary class is flat, without the global glass button ring. */
-.toast-actions .btn:not(.primary) { background: var(--btn-bg); box-shadow: none; }
-.toast-actions .btn:not(.primary):hover:not(:disabled) { background: var(--btn-bg-hover); }
-.toast-actions .btn:not(.primary):active:not(:disabled) { background: var(--btn-bg-press); }
+.toast-actions .btn:not(.primary):not(.danger):not(.ghost) { background: var(--btn-bg); box-shadow: none; }
+.toast-actions .btn:not(.primary):not(.danger):not(.ghost):hover:not(:disabled) { background: var(--btn-bg-hover); }
+.toast-actions .btn:not(.primary):not(.danger):not(.ghost):active:not(:disabled) { background: var(--btn-bg-press); }
