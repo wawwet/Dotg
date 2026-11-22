@@ -3,3 +3,12 @@ dist
 .astro
 deploy/.env
 deploy/downloads
+# Generated from root CHANGELOG*.md by site/scripts/sync-from-app.ts;
+# keep one committed copy per language in the repository root.
+src/data/changelog.md
+src/data/changelog.es.md
+src/data/changelog.ja.md
+src/data/changelog.ko.md
+src/data/changelog.pt.md
+src/data/changelog.ru.md
+src/data/changelog.tr.md

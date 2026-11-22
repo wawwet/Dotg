@@ -23,8 +23,15 @@ fs.copyFileSync(path.join(app, "THIRD_PARTY_NOTICES.md"), path.join(site, "src/d
 fs.copyFileSync(path.join(app, "THIRD_PARTY_NOTICES_en.md"), path.join(site, "src/data/third-party.en.md"));
 // 更新日志页：英文页不出现微信、飞书（用户 2026-11-01 定的），提到它们的行不带过去
 fs.copyFileSync(path.join(app, "CHANGELOG.md"), path.join(site, "src/data/changelog.md"));
-const changelogEn = fs.readFileSync(path.join(app, "CHANGELOG_en.md"), "utf8").split("\n").filter((line) => !/wechat|weixin|feishu/i.test(line)).join("\n");
-fs.writeFileSync(path.join(site, "src/data/changelog.en.md"), changelogEn);
+const englishSource = path.join(app, "CHANGELOG_en.md");
+const englishTarget = path.join(site, "src/data/changelog.en.md");
+// English is a separately maintained site file until the canonical source exists.
+if (fs.existsSync(englishSource)) {
+  const changelogEn = fs.readFileSync(englishSource, "utf8").split("\n").filter((line) => !/wechat|weixin|feishu/i.test(line)).join("\n");
+  fs.writeFileSync(englishTarget, changelogEn);
+} else if (!fs.existsSync(englishTarget)) {
+  throw new Error("Missing English changelog source and site fallback");
+}
 
 // Additional languages are independently authored; only the English channel policy filters its own changelog.
 for (const lang of ["ja", "ko", "ru", "es", "pt", "tr"]) {

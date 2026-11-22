@@ -8,12 +8,12 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "astro dev",
+    "dev": "tsx scripts/sync-from-app.ts && astro dev",
     "sync": "tsx scripts/sync-from-app.ts",
     "fetch:pricing": "tsx scripts/fetch-pricing.ts",
     "fetch:github": "tsx scripts/fetch-github-stars.ts",
-    "check": "tsx scripts/check-i18n.ts && tsx scripts/banned.ts && tsx scripts/check-images.ts",
-    "test": "vitest run",
+    "check": "tsx scripts/sync-from-app.ts && tsx scripts/check-i18n.ts && tsx scripts/banned.ts && tsx scripts/check-images.ts",
+    "test": "tsx scripts/sync-from-app.ts && vitest run",
     "build": "tsx scripts/sync-from-app.ts && tsx scripts/check-i18n.ts --release && tsx scripts/fetch-pricing.ts --lenient && tsx scripts/fetch-github-stars.ts && tsx scripts/check-images.ts && astro build && tsx scripts/banned.ts --dist && tsx scripts/check-links.ts && tsx scripts/check-placeholders.ts",
     "build:draft": "tsx scripts/sync-from-app.ts && tsx scripts/check-images.ts && astro build && tsx scripts/banned.ts --dist && tsx scripts/check-links.ts && tsx scripts/check-placeholders.ts --warn",
     "preview": "astro preview",
