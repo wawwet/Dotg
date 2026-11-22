@@ -263,7 +263,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     }
   }, [menu, text, focused]);
   const expanded = focused || !!(text || "").trim() || !!menu || (hero && references.length > 0);
-  const editorPlaceholder = expanded ? (hero ? placeholder || "Create anything..." : "Create anything...") : "Create an animated story";
+  const editorPlaceholder = expanded ? (hero ? placeholder || "Create anything..." : "Create anything...") : "Create a visual identity";
   useEffect(() => {
     const editor = ta.current;
     if (!editor) return;
