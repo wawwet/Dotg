@@ -16,11 +16,11 @@ const dark = tokens.split('[data-theme="dark"] {')[1]?.split('/* Keep reduced-tr
 describe("Dotg Midjourney theme integration", () => {
   it("keeps Midjourney typography and accent while adopting Reach surface palette", () => {
     for (const fragment of [
-      "--bg: #f4f5f7;", "--site-surface-bg: #f5f5f5;",
+      "--bg: #f4f5f7;", "--site-surface-bg: #ffffff;",
       "--fg: #2e3038;", "--accent: #f2330d;",
     ]) expect(light).toContain(fragment);
     for (const fragment of [
-      "--bg: #060706;", "--site-surface-bg: #262626;",
+      "--bg: #060706;", "--site-surface-bg: #202020;",
       "--fg: #ebecef;", "--accent: #f2330d;",
     ]) expect(dark).toContain(fragment);
   });
