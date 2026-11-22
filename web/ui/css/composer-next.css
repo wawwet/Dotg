@@ -4,23 +4,23 @@
 @layer app {
   .composer.composer-next,
   .discover-hero .composer.discover-composer.composer-next {
-    --composer-next-ease: cubic-bezier(.22, 1, .36, 1);
-    --composer-next-motion: 420ms var(--composer-next-ease);
+    --composer-next-ease: var(--ease-out);
+    --composer-next-motion: 200ms var(--composer-next-ease);
     /* Light-theme complements; dark-theme overrides below match the reference. */
-    --composer-next-ink: #212121;
-    --composer-next-control-muted: #6c6c6c;
-    --composer-next-border: rgba(33, 33, 33, .22);
+    --composer-next-ink: var(--fg);
+    --composer-next-control-muted: var(--muted);
+    --composer-next-border: var(--line-strong);
     --composer-next-initial-bg: var(--composer-next-surface-bg);
     --composer-next-expanded-bg: var(--composer-next-initial-bg);
-    --composer-next-initial-placeholder: #6c6c6c;
-    --composer-next-expanded-placeholder: #777;
-    --composer-next-initial-caret: oklch(.579 .2497 257.07);
-    --composer-next-expanded-caret: #212121;
-    --composer-next-pill: rgba(0, 0, 0, .05);
-    --composer-next-send-bg: #212121;
-    --composer-next-send-fg: #fff;
-    --composer-next-disabled-bg: #e5e5e5;
-    --composer-next-disabled-fg: #8e8e8e;
+    --composer-next-initial-placeholder: var(--placeholder);
+    --composer-next-expanded-placeholder: var(--placeholder);
+    --composer-next-initial-caret: var(--accent);
+    --composer-next-expanded-caret: var(--fg);
+    --composer-next-pill: var(--pill);
+    --composer-next-send-bg: var(--primary);
+    --composer-next-send-fg: var(--on-primary);
+    --composer-next-disabled-bg: var(--pill-hover);
+    --composer-next-disabled-fg: var(--faint);
     --composer-next-expanded-shadow: none;
     position: relative;
     box-sizing: border-box;
@@ -34,11 +34,11 @@
     padding: 8px;
     margin-inline: auto;
     border: .5px solid var(--composer-next-border);
-    border-radius: 32px;
+    border-radius: var(--r-composer);
     background: var(--composer-next-initial-bg);
     color: var(--composer-next-ink);
-    -webkit-backdrop-filter: blur(40px);
-    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: var(--site-card-blur);
+    backdrop-filter: var(--site-card-blur);
     box-shadow: none;
     isolation: isolate;
     overflow: visible;
@@ -58,19 +58,19 @@
   /* Shared dark glass surface for both initial and expanded states. */
   [data-theme="dark"] .composer.composer-next,
   [data-theme="dark"] .discover-hero .composer.discover-composer.composer-next {
-    --composer-next-ink: oklch(.97 0 0);
-    --composer-next-control-muted: rgb(149, 149, 149);
-    --composer-next-border: oklch(.371 0 0);
+    --composer-next-ink: var(--fg);
+    --composer-next-control-muted: var(--muted);
+    --composer-next-border: var(--line-strong);
     --composer-next-initial-bg: var(--composer-next-surface-bg);
-    --composer-next-initial-placeholder: oklch(.87 0 0);
-    --composer-next-expanded-placeholder: rgb(145, 145, 145);
-    --composer-next-initial-caret: oklch(.579 .2497 257.07);
-    --composer-next-expanded-caret: rgb(255, 255, 255);
-    --composer-next-pill: rgba(255, 255, 255, .05);
-    --composer-next-send-bg: oklch(.97 0 0);
-    --composer-next-send-fg: oklch(.145 0 0);
-    --composer-next-disabled-bg: oklch(.371 0 0);
-    --composer-next-disabled-fg: oklch(.556 0 0);
+    --composer-next-initial-placeholder: var(--placeholder);
+    --composer-next-expanded-placeholder: var(--placeholder);
+    --composer-next-initial-caret: var(--accent);
+    --composer-next-expanded-caret: var(--fg);
+    --composer-next-pill: var(--pill);
+    --composer-next-send-bg: var(--primary);
+    --composer-next-send-fg: var(--on-primary);
+    --composer-next-disabled-bg: var(--pill-hover);
+    --composer-next-disabled-fg: var(--faint);
   }
 
   .composer.composer-next[data-composer-state="expanded"],
@@ -81,14 +81,15 @@
     border: .5px solid var(--composer-next-border);
     background: var(--composer-next-expanded-bg);
     color: var(--composer-next-ink);
-    -webkit-backdrop-filter: blur(40px);
-    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: var(--site-card-blur);
+    backdrop-filter: var(--site-card-blur);
     box-shadow: var(--composer-next-expanded-shadow);
   }
 
   /* Reference images are a real Discover integration. Reserve their height
      above the exact 116px expanded controls rather than overlap the editor. */
-  .composer.composer-next[data-has-references="true"] {
+  .composer.composer-next[data-has-references="true"],
+  .discover-hero .composer.discover-composer.composer-next[data-has-references="true"] {
     --composer-next-ref-height: 80px;
     height: calc(116px + var(--composer-next-ref-height) + var(--composer-next-extra-height, 0px));
     min-height: calc(116px + var(--composer-next-ref-height) + var(--composer-next-extra-height, 0px));
@@ -397,7 +398,7 @@
     width: 60px;
     height: 60px;
     flex: 0 0 60px;
-    border-radius: 8px;
+    border-radius: var(--r-tile);
     overflow: visible;
   }
   .composer-next-ref > img {
@@ -405,7 +406,7 @@
     height: 100%;
     display: block;
     object-fit: cover;
-    border-radius: 8px;
+    border-radius: var(--r-tile);
   }
   .composer-next-ref-index {
     position: absolute;
@@ -507,4 +508,4 @@
     .composer-next :is(.composer-next-add, .composer-next-send):enabled:is(:hover, :active, [aria-expanded="true"]) { translate: none; transform: none; }
     .composer-next .composer-next-add:enabled:is(:hover, [aria-expanded="true"]) > svg:first-child { transform: none; }
   }
-}
+  }
