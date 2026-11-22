@@ -1,6 +1,6 @@
-import type { Store } from "./meta/Store.js";
-import { SessionHistory } from "./session-history.js";
-import { sessionWorkId } from "./session-identity.js";
+import type { Store } from "../meta/Store.js";
+import { SessionHistory } from "./history.js";
+import { sessionWorkId } from "./identity.js";
 
 export interface WorkBinding {
   readonly botId: string;

@@ -3,7 +3,7 @@ import { AgentManager } from "../src/agent/manager.js";
 import { AgentHost } from "../src/agent/host.js";
 import { BotRuntime } from "../src/core/runtime.js";
 import { Store } from "../src/meta/Store.js";
-import { assertWork, captureWork, openWorkRuntime, ResumeFailed, StaleWorkExecution } from "../src/session-execution.js";
+import { assertWork, captureWork, openWorkRuntime, ResumeFailed, StaleWorkExecution } from "../src/session/execution.js";
 
 function fixture() {
   const store = new Store(":memory:");

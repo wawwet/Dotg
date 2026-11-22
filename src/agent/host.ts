@@ -1,7 +1,7 @@
-import { workBinding } from "../work-continuation.js";
+import { workBinding } from "../session/continuation.js";
 import type { ReasoningEffort } from "../config.js";
-import { assertWork, captureWork, openWorkRuntime, ResumeFailed, StaleWorkExecution, type WorkExecution } from "../session-execution.js";
-export { ResumeFailed } from "../session-execution.js";
+import { assertWork, captureWork, openWorkRuntime, ResumeFailed, StaleWorkExecution, type WorkExecution } from "../session/execution.js";
+export { ResumeFailed } from "../session/execution.js";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";

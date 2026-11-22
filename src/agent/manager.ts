@@ -1,6 +1,6 @@
-import { recentWorkMessages, readWorkBinding, workBinding } from "../work-continuation.js";
+import { recentWorkMessages, readWorkBinding, workBinding } from "../session/continuation.js";
 import type { ReasoningEffort } from "../config.js";
-import { assertWork, captureWork, ResumeFailed } from "../session-execution.js";
+import { assertWork, captureWork, ResumeFailed } from "../session/execution.js";
 import crypto from "node:crypto";
 import { resolveComputerUse } from "../tools/computer-use/index.js";
 import type { Store } from "../store/db.js";
@@ -15,7 +15,7 @@ import { ActivityLog, promotedJob, type ActivityStep } from "./activity.js";
 import { ApiFallbacks, type ApiFallback } from "./api-fallback.js";
 import type { MediaModel, MediaPlan, MediaService } from "../tools/media/index.js";
 import type { LibraryTools } from "../tools/library/index.js";
-import type { Session } from "../session.js";
+import type { Session } from "../session/session.js";
 import type { CodrawProjects } from "../codraw/project.js";
 import type { Frames } from "../workspace/frames.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";

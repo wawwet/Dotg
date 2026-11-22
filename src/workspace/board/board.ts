@@ -15,7 +15,7 @@ import { createResourceUnit, resourceOf } from "../../meta/Resource.js";
 import { changeFacet, createUnit, type Unit } from "../../meta/Unit.js";
 import type { Synapse } from "../../synapse/Synapse.js";
 import { resourceNodeId, synapseActor } from "../../synapse/Integration.js";
-import type { Session } from "../../session.js";
+import type { Session } from "../../session/session.js";
 import type { Library } from "../../library/Library.js";
 import type { Rect } from "./viewport.js";
 import type { FormationOwner, FormationIntent } from "../../formation/contracts.js";

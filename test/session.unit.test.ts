@@ -6,7 +6,7 @@ import { Store } from "../src/meta/Store.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { synapseActor } from "../src/synapse/Integration.js";
-import { Session } from "../src/session.js";
+import { Session } from "../src/session/session.js";
 import { BotRuntime } from "../src/core/runtime.js";
 import { AgentManager } from "../src/agent/manager.js";
 import type { InboundEvent, OutboundOp } from "../src/core/types.js";
@@ -32,7 +32,7 @@ function fixture() {
   return { store, conversation, synapse, readable, session: new Session(store, synapse) };
 }
 
-describe("root Session coordinator", () => {
+describe("unified Session coordinator", () => {
   it("reuses canonical Meta and isolates /new from automatic DSH rotation", () => {
     const { store, conversation, session } = fixture();
     try {

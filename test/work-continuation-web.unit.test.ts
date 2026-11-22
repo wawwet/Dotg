@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import http from "node:http";
 import { Store } from "../src/meta/Store.js";
-import { SessionHistory } from "../src/session-history.js";
-import { Session } from "../src/session.js";
+import { SessionHistory } from "../src/session/history.js";
+import { Session } from "../src/session/session.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { sessionHistoryRoutes } from "../web/src/routes/session-history.js";
 import { LiveTurns } from "../web/src/live.js";
-import { captureWork, openWorkRuntime } from "../src/session-execution.js";
+import { captureWork, openWorkRuntime } from "../src/session/execution.js";
 
 async function fixture(failResume = false) {
   const store = new Store(":memory:"); store.createBot({ id: "owner", name: "Owner" });

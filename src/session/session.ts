@@ -10,17 +10,18 @@
  * Codraw renderers and UI belong elsewhere and are never loaded here.
  */
 import { createHash } from "node:crypto";
-import { sessionWorkId } from "./session-identity.js";
-import { readWorkBinding } from "./work-continuation.js";
-import type { Store } from "./meta/Store.js";
-import { createFacet } from "./meta/Facet.js";
-import { createSessionLink, SESSION_RELATIONS } from "./meta/Link.js";
-import { changeFacet, createSession, isSession, SESSION_FACET } from "./meta/Unit.js";
-import { resourceOf, type ResourceRef } from "./meta/Resource.js";
-import type { Unit } from "./meta/Unit.js";
-import type { Synapse } from "./synapse/Synapse.js";
-import { synapseActor } from "./synapse/Integration.js";
-import type { SelectedReference } from "./synapse/References.js";
+import { sessionWorkId } from "./identity.js";
+import { continueWork as continueSavedWork, readWorkBinding, type WorkBinding } from "./continuation.js";
+import { SessionHistory } from "./history.js";
+import type { Store } from "../meta/Store.js";
+import { createFacet } from "../meta/Facet.js";
+import { createSessionLink, SESSION_RELATIONS } from "../meta/Link.js";
+import { changeFacet, createSession, isSession, SESSION_FACET } from "../meta/Unit.js";
+import { resourceOf, type ResourceRef } from "../meta/Resource.js";
+import type { Unit } from "../meta/Unit.js";
+import type { Synapse } from "../synapse/Synapse.js";
+import { synapseActor } from "../synapse/Integration.js";
+import type { SelectedReference } from "../synapse/References.js";
 
 /** Stable work scope; runtimeSessionId is informative, never its identity. */
 export interface SessionScope {
@@ -50,10 +51,19 @@ const manualBoundary = (sessionId: string): string => "manual:" + sessionId;
  * Never accept a botId from unverified client input.
  */
 export class Session {
+  /** One canonical history reader using the existing Meta Store. */
+  readonly history: SessionHistory;
+
   constructor(readonly store: Store, readonly synapse: Synapse) {
     if (synapse.meta.store !== store || synapse.meta.graph !== store.graph) {
       throw new Error("Session: Meta and Synapse must use the same Dotg Store");
     }
+    this.history = new SessionHistory(store);
+  }
+
+  /** Prepare a saved work continuation through the canonical work binding. */
+  continue(botId: string, conversationId: string, workId: string): WorkBinding {
+    return continueSavedWork(this.store, botId, conversationId, workId);
   }
 
   /** Read-only lookup: opening a session never creates a duplicate record. */

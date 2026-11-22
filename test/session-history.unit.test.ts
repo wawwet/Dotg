@@ -3,8 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Store } from "../src/meta/Store.js";
-import { SessionHistory } from "../src/session-history.js";
-import { sessionWorkId } from "../src/session-identity.js";
+import { SessionHistory } from "../src/session/history.js";
+import { sessionWorkId } from "../src/session/identity.js";
 
 function fixture() {
   const store = new Store(":memory:");

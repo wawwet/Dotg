@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Store } from "../src/meta/Store.js";
-import { SessionHistory } from "../src/session-history.js";
-import { continueWork, recentWorkMessages, workBinding } from "../src/work-continuation.js";
+import { SessionHistory } from "../src/session/history.js";
+import { continueWork, recentWorkMessages, workBinding } from "../src/session/continuation.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,8 +12,8 @@ import { BotRuntime, firstInput } from "../src/core/runtime.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { synapseActor } from "../src/synapse/Integration.js";
-import { Session } from "../src/session.js";
-import { captureWork, openWorkRuntime } from "../src/session-execution.js";
+import { Session } from "../src/session/session.js";
+import { captureWork, openWorkRuntime } from "../src/session/execution.js";
 
 function fixture(filename = ":memory:") {
   const store = new Store(filename);

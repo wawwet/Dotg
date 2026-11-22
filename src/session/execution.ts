@@ -1,6 +1,6 @@
-import type { Store } from "./meta/Store.js";
-import { sessionWorkId } from "./session-identity.js";
-import { workBinding } from "./work-continuation.js";
+import type { Store } from "../meta/Store.js";
+import { sessionWorkId } from "./identity.js";
+import { workBinding } from "./continuation.js";
 
 /** A request owns this snapshot, never a mutable UI selection or runtime pointer. */
 export interface WorkExecution {

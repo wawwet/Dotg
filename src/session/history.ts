@@ -1,6 +1,6 @@
-import { readWorkBinding } from "./work-continuation.js";
-import type { Store, Message } from "./meta/Store.js";
-import { sessionWorkId } from "./session-identity.js";
+import { readWorkBinding } from "./continuation.js";
+import type { Store, Message } from "../meta/Store.js";
+import { sessionWorkId } from "./identity.js";
 
 export interface SavedSession {
   readonly id: string;

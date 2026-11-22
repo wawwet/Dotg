@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Store } from "../src/meta/Store.js";
+import { Meta } from "../src/meta/Meta.js";
+import { Synapse } from "../src/synapse/Synapse.js";
+import { Session } from "../src/session/session.js";
 import { sessionHistoryRoutes } from "../web/src/routes/session-history.js";
 import { chatRoutes } from "../web/src/routes/chat.js";
 import type { WebContext } from "../web/src/http.js";
@@ -10,7 +13,7 @@ function setup() {
   store.createBot({ id: "a", name: "A" });
   store.createBot({ id: "b", name: "B" });
   const conv = store.ensureConversation("a", "web", "console", "Saved work");
-  const ctx = { app: { store } } as unknown as WebContext;
+  const ctx = { app: { store, session: new Session(store, new Synapse(new Meta(store))) } } as unknown as WebContext;
   const route = chatRoutes(ctx);
   async function request(path: string, method = "GET") {
     const url = new URL("http://localhost/amb/api" + path);
