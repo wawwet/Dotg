@@ -1,21 +1,27 @@
-// Shared controlled content tabs. Seg values and route links are separate controls.
+// Shared controlled tabs/segmented control: one owner for content tabs and value selectors.
 import { h } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import htm from "htm";
 const html = htm.bind(h);
 
-/** One keyboard/selection owner for default, bare, chips and document variants.
+/** One keyboard/selection owner for the default, bare, chips and document variants, in two semantics:
+ * tabs (default): role=tablist/tab, switches a whole panel. radio: role=radiogroup/radio, picks a
+ * value (Settings Seg, usage ranges, schedule policies); same rail, sliding indicator and keyboard
+ * support, without panel wiring. Visuals for both live only in design/components/tabs.css.
  * default: rail with a track; bare: trackless strip; both get a measured sliding
  * indicator. chips: separate wrapping pills with a static selected fill (Skills
  * categories). document: closable file tabs. Parents own panel mounting.
- * items: { value, label, disabled?, id?, panelId? }.
+ * items: { value, label, disabled?, title?, id?, panelId? }.
  * renderItem(item, tabProps) supports document close/context actions without
  * nesting buttons. listRef exposes the DOM strip for parent layout measurement.
  */
 export function Tabs({ items, value, onChange, label, panelId, idPrefix,
-  variant = "default", class: cls = "", listRef, renderItem, ...rest }) {
+  variant = "default", semantics = "tabs", class: cls = "", listRef, renderItem, ...rest }) {
   const ref = useRef(null);
   const [active, setActive] = useState(null);
+  const radio = semantics === "radio";
+  const itemSel = radio ? '[role="radio"]' : '[role="tab"]';
+  const onSel = radio ? '[role="radio"][aria-checked="true"]' : '[role="tab"][aria-selected="true"]';
   const sliding = variant === "default" || variant === "bare";
   const enabled = items.filter((item) => !item.disabled);
   const selected = enabled.find((item) => item.value === value) || enabled[0];
@@ -27,7 +33,7 @@ export function Tabs({ items, value, onChange, label, panelId, idPrefix,
     let stopped = false;
     const measure = () => {
       if (stopped) return;
-      const selected = list.querySelector('[role="tab"][aria-selected="true"]');
+      const selected = list.querySelector(onSel);
       if (!selected) { setActive(null); return; }
       const next = { x: selected.offsetLeft, y: selected.offsetTop,
         width: selected.offsetWidth, height: selected.offsetHeight };
@@ -36,18 +42,18 @@ export function Tabs({ items, value, onChange, label, panelId, idPrefix,
     measure();
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(list);
-    list.querySelectorAll('[role="tab"]').forEach((tab) => observer?.observe(tab));
+    list.querySelectorAll(itemSel).forEach((tab) => observer?.observe(tab));
     window.addEventListener("resize", measure);
     document.fonts?.ready?.then(measure);
     return () => { stopped = true; observer?.disconnect(); window.removeEventListener("resize", measure); };
-  }, [sliding, value, signature]);
+  }, [sliding, value, signature, itemSel, onSel]);
   const select = (item) => {
     if (!item.disabled && item.value !== value) onChange(item.value);
   };
   const onKeyDown = (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.isComposing || !enabled.length) return;
-    const tabs = [...event.currentTarget.querySelectorAll('[role="tab"]')];
-    const focused = tabs.indexOf(event.target.closest('[role="tab"]'));
+    const tabs = [...event.currentTarget.querySelectorAll(itemSel)];
+    const focused = tabs.indexOf(event.target.closest(itemSel));
     if (focused < 0) return;
     const current = enabled.indexOf(items[focused]);
     const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
@@ -66,14 +72,17 @@ export function Tabs({ items, value, onChange, label, panelId, idPrefix,
   return html`<div ...${rest} class=${classes} ref=${(node) => {
     ref.current = node;
     if (typeof listRef === "function") listRef(node); else if (listRef) listRef.current = node;
-  }} role="tablist" aria-label=${label} onKeyDown=${onKeyDown}
+  }} role=${radio ? "radiogroup" : "tablist"} aria-label=${label} onKeyDown=${onKeyDown}
     data-active-ready=${active && sliding ? "true" : "false"}>
     ${sliding && active && html`<span class="tabs__active" aria-hidden="true"
       style=${{ transform: `translate3d(${active.x}px, ${active.y}px, 0)`, width: `${active.width}px`, height: `${active.height}px` }}></span>`}
     ${items.map((item) => {
-      const props = { type: "button", role: "tab", id: item.id || (idPrefix || panelId ? `${idPrefix || panelId}-${item.value}` : undefined),
-        "aria-selected": item === selected, "aria-controls": item.panelId || panelId,
-        tabIndex: item === selected ? 0 : -1, disabled: !!item.disabled, onClick: () => select(item) };
+      const props = radio
+        ? { type: "button", role: "radio", "aria-checked": item === selected, title: item.title,
+          tabIndex: item === selected ? 0 : -1, disabled: !!item.disabled, onClick: () => select(item) }
+        : { type: "button", role: "tab", id: item.id || (idPrefix || panelId ? `${idPrefix || panelId}-${item.value}` : undefined),
+          "aria-selected": item === selected, "aria-controls": item.panelId || panelId, title: item.title,
+          tabIndex: item === selected ? 0 : -1, disabled: !!item.disabled, onClick: () => select(item) };
       return renderItem ? renderItem(item, props)
         : html`<button key=${item.value} ...${props}>${item.label}</button>`;
     })}
