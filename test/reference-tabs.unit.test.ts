@@ -11,7 +11,7 @@ describe("shared UI Tabs", () => {
     expect(read("components/ui.js")).toContain('export { Tabs } from "./tabs.js"');
     expect(component).toContain("export function Tabs(");
     const shim = read("components/standalone-tabs.js");
-    expect(shim).toContain('variant: "glass"');
+    expect(shim).toContain('variant: "chips"');
     expect(shim).not.toContain("onKeyDown");
     expect(shim).not.toContain("useLayoutEffect");
   });
@@ -28,11 +28,11 @@ describe("shared UI Tabs", () => {
       expect(text).not.toContain("const onTabKey =");
     }
     expect(read("screens/work-panel.js")).toContain('variant="bare"');
-    expect(read("components/skill-library.js")).toContain('variant="glass"');
+    expect(read("components/skill-library.js")).toContain('variant="chips"');
     expect(read("screens/resource-preview.js")).toContain('variant="document"');
   });
-  it("owns variant styling in the design primitive, retaining current geometry", () => {
-    for (const token of [".tabs {", ".tabs.bare", ".tabs.tabs-glass", ".tabs__active", ".pv-tab-strip", "--st-track-radius: 22px;", "blur(20px) saturate(150%)", "prefers-reduced-motion"]) expect(css).toContain(token);
+  it("owns variant styling in the design primitive: rail indicator, trackless and chips shapes", () => {
+    for (const token of [".tabs {", ".tabs.bare", ".tabs.tabs-chips", ".tabs__active", ".pv-tab-strip", "overflow-x: auto", "prefers-reduced-motion"]) expect(css).toContain(token);
     expect(read("css/standalone-tabs.css")).not.toContain("@layer");
     expect(read("css/preview.css")).not.toContain(".pv-tab-strip {");
   });
