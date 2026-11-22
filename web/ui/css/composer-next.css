@@ -475,6 +475,8 @@
     color: var(--fg);
   }
   .composer-next-model { gap: 8px; }
+  .composer-next[data-composer-state="expanded"] .composer-next-add { top: auto; bottom: 12px; }
+  .composer-next[data-composer-state="expanded"] .composer-next-send-wrap { bottom: 12px; }
   .composer-next[data-composer-state="expanded"] .composer-next-add { background: var(--bg); color: var(--fg); }
   [data-theme="dark"] .composer-next :is(.composer-next-add, .composer-next-model) {
     background: rgb(255 255 255 / 5%);
@@ -497,6 +499,10 @@
   .composer-next[data-composer-state="expanded"] .composer-next-send:disabled .composer-next-send-circle {
     opacity: .5; background: var(--primary); color: var(--on-primary);
   }
+  [data-motion="off"] .composer-next :is(.composer-next-add, .composer-next-model, .composer-next-send):enabled:is(:hover, :active, [aria-expanded="true"]),
+  [data-motion="reduce"] .composer-next :is(.composer-next-add, .composer-next-model, .composer-next-send):enabled:is(:hover, :active, [aria-expanded="true"]) { translate: none; transform: none; }
+  [data-motion="off"] .composer-next :is(.composer-next-add, .composer-next-model):enabled:is(:hover, [aria-expanded="true"]) > svg:first-child,
+  [data-motion="reduce"] .composer-next :is(.composer-next-add, .composer-next-model):enabled:is(:hover, [aria-expanded="true"]) > svg:first-child { transform: none; }
   @media (prefers-reduced-motion: reduce) {
     .composer-next :is(.composer-next-add, .composer-next-model, .composer-next-send):enabled:is(:hover, :active, [aria-expanded="true"]) { translate: none; transform: none; }
     .composer-next :is(.composer-next-add, .composer-next-model):enabled:is(:hover, [aria-expanded="true"]) > svg:first-child { transform: none; }
