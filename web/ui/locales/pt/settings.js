@@ -162,6 +162,7 @@ export default {
     search: "Pesquisar configurações",
     nav: "Seções das configurações",
   },
+  mobileNav: { workspace: "Meu espaço de trabalho", developer: "Desenvolvedor" },
   groups: {
     theme: "Tema",
     text: "Texto",
