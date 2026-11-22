@@ -25,11 +25,11 @@ describe("Dotg Midjourney theme integration", () => {
     ]) expect(dark).toContain(fragment);
   });
 
-  it("uses the original font names and compact rounded rectangle controls", () => {
+  it("keeps the current font names while controls use Krea-scale radii", () => {
     expect(tokens).toContain('font-family: "DM Sans"');
     expect(tokens).toContain('font-family: "JetBrains Mono"');
-    expect(tokens).toContain("--r-ctl: 8px;");
-    expect(tokens).toContain("--r-composer: 12px;");
+    expect(tokens).toContain("--r-ctl: 10px;");
+    expect(tokens).toContain("--r-composer: 32px;");
     expect(tokens).toContain("--glass-filter: blur(20px) saturate(170%);");
   });
 
