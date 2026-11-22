@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { html, Button, Icon, Sheet, Switch, Skeleton } from "./ui.js";
+import { html, Button, Icon, Sheet, Switch, Skeleton, Tabs } from "./ui.js";
 import { openGithub } from "./skill-library.js";
 import { api, uploadSkillZip } from "../lib/api.js";
 import { confirmSheet, failed, saved } from "../lib/store.js";
@@ -160,9 +160,9 @@ export function Skills({ botId, botName = "", onBrowse }) {
         <input type="search" value=${q} placeholder=${t("mySkills.list.search")} aria-label=${t("mySkills.list.search")} onInput=${(e) => setQ(e.target.value)} />
         ${q && html`<button type="button" class="text" onClick=${() => setQ("")}>${t("mySkills.list.clear")}</button>`}
       </div>
-      <div class="skill-chips" role="radiogroup" aria-label=${t("mySkills.list.search")}>
-        ${CHIPS.filter((c) => c === "all" || counts[c] > 0).map((c) => html`<button type="button" role="radio" aria-checked=${cur === c} class=${`chip${cur === c ? " on" : ""}`} onClick=${() => setChip(c)}>${t(`mySkills.list.chips.${c}`, { count: counts[c] })}</button>`)}
-      </div>
+      <${Tabs} variant="chips" semantics="radio" class="skill-chips" label=${t("mySkills.list.search")}
+        items=${CHIPS.filter((c) => c === "all" || counts[c] > 0).map((c) => ({ value: c, label: t(`mySkills.list.chips.${c}`, { count: counts[c] }) }))}
+        value=${cur} onChange=${setChip} />
     </div>`}
     <div class="list skill-list" aria-busy=${busy}>
       <div class="row">
