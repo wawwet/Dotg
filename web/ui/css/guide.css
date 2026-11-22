@@ -16,7 +16,7 @@
 .guide-card {
   width: min(540px, 100%); margin-top: var(--space-2); padding: var(--card-pad);
   display: grid; gap: var(--stack-gap); text-align: left; color: var(--fg);
-  background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring); border-radius: var(--r-card-lg);
+  background: var(--site-surface-bg); box-shadow: var(--site-card-ring); border-radius: var(--r-card-lg);
 }
 .guide-card-head { display: flex; align-items: baseline; gap: var(--space-2); }
 .guide-count { font-size: var(--fs-xs); color: var(--muted); }
@@ -126,10 +126,10 @@ button.guide-step > .ic { color: var(--muted); }
 .chat-empty.with-guide h2 { max-width: var(--empty-w); font-size: var(--fs-2xl); font-weight: var(--fw-semibold); line-height: var(--lh-tight); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .chat-empty.with-guide > p { max-width: var(--empty-w); margin-top: var(--space-2); font-size: var(--fs-sm); color: var(--muted); line-height: var(--lh-normal); }
 .welcome-examples { display: grid; gap: var(--ctl-gap); width: min(var(--empty-w), 100%); margin-block: var(--space-4); }
-.example-card, .guide-template { background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring); border-radius: var(--r-card); padding: var(--group-pad); color: var(--muted); text-align: left; line-height: var(--lh-normal); font-size: var(--fs-xs); transition: background var(--t-fast), color var(--t-fast); }
+.example-card, .guide-template { background: var(--site-surface-bg); box-shadow: var(--site-card-ring); border-radius: var(--r-card); padding: var(--group-pad); color: var(--muted); text-align: left; line-height: var(--lh-normal); font-size: var(--fs-xs); transition: background var(--t-fast), color var(--t-fast); }
 .example-card:hover, .guide-template:hover { background: var(--pill); color: var(--fg); }
 .example-card:active, .guide-template:active { background: var(--side-press); color: var(--fg); }
-.guide-card { width: min(var(--empty-w), 100%); background: var(--site-grain), var(--site-surface-bg); }
+.guide-card { width: min(var(--empty-w), 100%); background: var(--site-surface-bg); }
 .guide-step-title { display: block; text-align: left; font: inherit; color: inherit; }
 .guide-step.done .guide-step-title { text-decoration: line-through; color: var(--muted); opacity: 1; }
 .guide-step.open { background: var(--well); }
