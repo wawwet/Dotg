@@ -67,6 +67,10 @@
   --glass-filter: blur(20px) saturate(170%);
   --glass-filter-lg: blur(36px) saturate(180%);
   --glass-filter-sm: blur(12px) saturate(160%);
+  /* Flat settings-card material; separate from glass used by menus/composer. */
+  --site-card-grain: none;
+  --site-card-blur: none;
+  --site-card-ring: inset 0 0 0 .5px var(--site-card-border);
   --site-surface-blur: blur(20px) saturate(170%);
   --shadow-menu: var(--site-glass-ring), var(--drop-pop);
   --shadow-pane: none;
@@ -94,7 +98,8 @@
   --glass-sheet: rgba(255, 255, 255, .94);
   --glass-edge: rgba(17, 24, 39, .07);
   --settings-canvas: var(--bg);
-  --site-surface-bg: #f5f5f5;
+  --site-surface-bg: #ffffff;
+  --site-card-border: rgba(0, 0, 0, .10);
   --site-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.035'/%3E%3C/svg%3E");
   --card: var(--site-surface-bg);
   --well: var(--site-surface-bg);
@@ -181,7 +186,8 @@
   --glass-sheet: rgba(26, 28, 27, .94);
   --glass-edge: rgba(255, 255, 255, .09);
   --settings-canvas: var(--bg);
-  --site-surface-bg: #262626;
+  --site-surface-bg: #202020;
+  --site-card-border: rgba(255, 255, 255, .10);
   --site-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E");
   --card: var(--site-surface-bg);
   --well: var(--site-surface-bg);
@@ -258,7 +264,7 @@
   --glass-filter-sm: none;
 }
 :root[data-glass="off"][data-theme="light"], :root[data-glass="off"] [data-theme="light"] {
-  --site-surface-bg: #f5f5f5;
+  --site-surface-bg: #ffffff;
   --glass-chrome: #ffffff;
   --glass-float: #fcfcfc;
   --glass-menu: #fcfcfc;
@@ -266,7 +272,7 @@
   --glass-sheet: #fcfcfc;
 }
 :root[data-glass="off"][data-theme="dark"], :root[data-glass="off"] [data-theme="dark"] {
-  --site-surface-bg: #262626;
+  --site-surface-bg: #202020;
   --glass-chrome: #0b0c0b;
   --glass-float: #1e1f25;
   --glass-menu: #1e1f25;
