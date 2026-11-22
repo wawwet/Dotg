@@ -65,7 +65,7 @@
 /* Settings groups reuse the active Composer's exact translucent surface.
    Keep the existing single hairline border; never stack the former glass ring. */
 .settings .list {
-  background: var(--site-surface-bg);
+  background: var(--composer-next-surface-bg);
   border: 1px solid var(--site-card-border); /* 描边：existing single hairline */
   border-radius: var(--r-card);
   box-shadow: none;
