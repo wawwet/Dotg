@@ -11,7 +11,7 @@
     --composer-next-control-muted: #6c6c6c;
     --composer-next-border: rgba(33, 33, 33, .22);
     --composer-next-initial-bg: rgba(255, 255, 255, .36);
-    --composer-next-expanded-bg: rgb(250, 250, 250);
+    --composer-next-expanded-bg: var(--composer-next-initial-bg);
     --composer-next-initial-placeholder: #6c6c6c;
     --composer-next-expanded-placeholder: #777;
     --composer-next-initial-caret: oklch(.579 .2497 257.07);
@@ -21,7 +21,7 @@
     --composer-next-send-fg: #fff;
     --composer-next-disabled-bg: #e5e5e5;
     --composer-next-disabled-fg: #8e8e8e;
-    --composer-next-expanded-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
+    --composer-next-expanded-shadow: none;
     position: relative;
     box-sizing: border-box;
     display: flex;
@@ -55,14 +55,13 @@
     font-family: var(--font-system);
   }
 
-  /* Exact dark reference, without the diagnostic red highlight/outline. */
+  /* Shared dark glass surface for both initial and expanded states. */
   [data-theme="dark"] .composer.composer-next,
   [data-theme="dark"] .discover-hero .composer.discover-composer.composer-next {
     --composer-next-ink: oklch(.97 0 0);
     --composer-next-control-muted: rgb(149, 149, 149);
     --composer-next-border: oklch(.371 0 0);
     --composer-next-initial-bg: rgba(33, 33, 33, .28);
-    --composer-next-expanded-bg: rgb(33, 33, 33);
     --composer-next-initial-placeholder: oklch(.87 0 0);
     --composer-next-expanded-placeholder: rgb(145, 145, 145);
     --composer-next-initial-caret: oklch(.579 .2497 257.07);
@@ -72,7 +71,6 @@
     --composer-next-send-fg: oklch(.145 0 0);
     --composer-next-disabled-bg: oklch(.371 0 0);
     --composer-next-disabled-fg: oklch(.556 0 0);
-    --composer-next-expanded-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .15), 0 8px 24px rgba(0, 0, 0, .24);
   }
 
   .composer.composer-next[data-composer-state="expanded"],
@@ -80,11 +78,11 @@
     height: calc(116px + var(--composer-next-extra-height, 0px));
     min-height: calc(116px + var(--composer-next-extra-height, 0px));
     padding: 12px;
-    border: 0 solid transparent;
+    border: .5px solid var(--composer-next-border);
     background: var(--composer-next-expanded-bg);
     color: var(--composer-next-ink);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    -webkit-backdrop-filter: blur(40px);
+    backdrop-filter: blur(40px);
     box-shadow: var(--composer-next-expanded-shadow);
   }
 
