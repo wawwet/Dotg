@@ -268,7 +268,7 @@ function SettingsMobileNav({ tab, onTab, onQuery }) {
       <${Icon} name="chevDown" size="sm" />
     </button>
     ${open && html`<${Menu} anchor=${trigger.current}
-      width=${trigger.current?.offsetWidth || 280} align="left"
+      width=${trigger.current?.offsetWidth || 280} align="left" maxHeight=${600}
       class="settings-mobile-select-pop" label=${t("settings.side.nav")}
       onClose=${() => setOpen(false)} items=${options} />`}
   </div>`;
