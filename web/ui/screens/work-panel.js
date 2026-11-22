@@ -8,7 +8,7 @@
 // 有工作台时更宽（.app.panel-wide 用 --work-w），宽度单独记在 prefs.workW；「预览」有标签时用同一个宽尺寸（PRD R4），切回概览 / 任务 / 记忆时回到窄宽度。
 import { render } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { html, Icon } from "../components/ui.js";
+import { html, Icon, Tabs } from "../components/ui.js";
 import { MemoryTab, OverviewTab, TasksTab } from "./info-panel.js";
 import { t } from "../lib/i18n.js";
 import { frontendOnly } from "../lib/runtime.js";
@@ -71,24 +71,13 @@ function useTabsWrap(tabs) {
 export function WorkPanel({ bot, entry, tabs, tab, onTab, leaving, onClose, expanded, onExpand, onOpenBotSettings, onOpenChat, onOpenConnections, onOpenSettings, onHost, resources, onResources, convs, desktop, previewExpanded, onPreviewExpand }) {
   const cur = tabs.includes(tab) ? tab : tabs[0];
   const wrap = useTabsWrap(tabs);
-  // 标签条的键盘：← → 换到相邻的标签（选中即切换），Home / End 到两头
-  const onKey = (e) => {
-    const i = tabs.indexOf(cur);
-    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    const id = tabs[(next + tabs.length) % tabs.length];
-    onTab(id);
-    requestAnimationFrame(() => document.getElementById(`work-tab-${id}`)?.focus());
-  };
   const pane = (id) => ({ id: `work-pane-${id}`, role: "tabpanel", "aria-labelledby": `work-tab-${id}` });
   // leaving：关上后还在播滑出的那一小会儿（main.js 的 usePresence），不再接收操作
   return html`<aside class=${`panel${tabs.includes("app") ? " with-app" : ""}${leaving ? " leaving" : ""}`} aria-label=${t("info.aria")} inert=${leaving || undefined}>
     <div class=${`panel-head${wrap.on ? " tabs-wrap" : ""}`} ref=${wrap.head}>
-      <div class="tabs bare panel-tabs" role="tablist" ref=${wrap.strip} aria-label=${t("info.tabsLabel")} onKeyDown=${onKey}>
-        ${tabs.map((id) => html`<button type="button" role="tab" key=${id} id=${`work-tab-${id}`} aria-controls=${`work-pane-${id}`} aria-selected=${cur === id} tabindex=${cur === id ? 0 : -1}
-          onClick=${() => onTab(id)}>${t(`info.tab.${id}`)}</button>`)}
-      </div>
+      <${Tabs} variant="bare" class="panel-tabs" listRef=${wrap.strip} label=${t("info.tabsLabel")}
+        value=${cur} onChange=${onTab}
+        items=${tabs.map((id) => ({ value: id, label: t(`info.tab.${id}`), id: `work-tab-${id}`, panelId: `work-pane-${id}` }))} />
       <span class="grow"></span>
       ${tabs.includes("app") && html`<button type="button" class="text work-expand" aria-pressed=${!!expanded} onClick=${() => onExpand(!expanded)}>${t(expanded ? "info.restoreWorkspace" : "info.expandWorkspace")}</button>`}
       ${cur === "resources" && resources?.items.length > 0 && html`<button type="button" class="icon-btn pv-expand" title=${t(previewExpanded ? "info.preview.exitExpand" : "info.preview.expand")} aria-label=${t(previewExpanded ? "info.preview.exitExpand" : "info.preview.expand")}
@@ -102,4 +91,4 @@ export function WorkPanel({ bot, entry, tabs, tab, onTab, leaving, onClose, expa
     ${cur === "tasks" && (bot || frontendOnly) && html`<div class="panel-body" ...${pane("tasks")}>${bot ? html`<${TasksTab} bot=${bot} onOpenChat=${onOpenChat} />` : html`<div class="list-head">${t("info.tab.tasks")}</div><div class="list"><div class="row"><span class="hint">${t("info.noTasks")}</span></div></div>`}</div>`}
     ${cur === "memory" && (bot || frontendOnly) && html`<div class="panel-body" ...${pane("memory")}>${bot ? html`<${MemoryTab} bot=${bot} onOpenAboutMe=${() => onOpenSettings?.("aboutMe")} />` : html`<div class="list-head">${t("info.tab.memory")}</div><div class="list"><div class="row"><span class="hint">${t("info.memory.empty")}</span></div></div>`}</div>`}
   </aside>`;
-}
+    }
