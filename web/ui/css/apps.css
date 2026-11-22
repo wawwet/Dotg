@@ -170,15 +170,15 @@
   .apps[data-screen="apps"] .btn.primary.apps-krea-create {
     --btn-h: 32px;
     --btn-px: 12px;
-    --btn-r: 10px;
+    --btn-r: var(--r-full) /* shape: pill action family */;
     --btn-fs: 14px;
-    --btn-bg: #ffffff;
-    --btn-bg-hover: #f5f5f5;
-    --btn-bg-press: #ebebeb;
-    --btn-fg: #171717;
-    --btn-fg-hover: #171717;
+    --btn-bg: var(--primary);
+    --btn-bg-hover: var(--primary-hover);
+    --btn-bg-press: var(--primary-press);
+    --btn-fg: var(--on-primary);
+    --btn-fg-hover: var(--on-primary);
     border: 1px solid color-mix(in srgb, var(--fg) 11%, transparent);
-    border-radius: 10px;
+    border-radius: var(--btn-r);
     flex: none;
     gap: 6px;
     padding-left: 12px;
@@ -313,7 +313,7 @@
     min-width: 0;
     padding: 10px 14px 10px 10px;
     border: 0;
-    border-radius: 16px;
+    border-radius: var(--r-card);
     background: transparent;
     box-shadow: none;
     transition: none;
@@ -322,7 +322,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: 16px;
+    border-radius: var(--r-card);
     background: var(--pill);
     opacity: 0;
     pointer-events: none;
@@ -351,7 +351,7 @@
   .apps[data-screen="apps"] .apps-krea-grid .apps-card-action:focus-visible {
     outline: 2px solid var(--fg);
     outline-offset: 2px;
-    border-radius: 10px;
+    border-radius: var(--r-ctl);
   }
   .apps[data-screen="apps"] .apps-krea-grid .apps-mark {
     flex: 0 0 42px;
@@ -362,9 +362,9 @@
     overflow: hidden;
     padding: 0;
     border: .5px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-ctl);
     background: var(--surface);
-    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    box-shadow: var(--seg-edge);
     font-size: 18px;
   }
   .apps[data-screen="apps"] .apps-krea-grid .apps-mark.branded { padding: 9px; }
@@ -497,7 +497,7 @@
     padding: 24px;
     overflow: hidden;
     border: .5px solid var(--glass-edge);
-    border-radius: 20px;
+    border-radius: var(--r-card-lg);
     background: var(--surface-solid);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -515,7 +515,7 @@
   .apps-krea-dialog-scroll { display: flex; flex-direction: column; gap: 20px; height: 350px; flex: 0 1 350px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 4px; scrollbar-width: none; }
   .apps-krea-dialog-scroll::-webkit-scrollbar { display: none; }
   .apps-krea-icon-row { display: flex; align-items: center; gap: 8px; flex: none; }
-  .apps-krea-icon-upload { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-solid); box-shadow: 0 1px 2px rgba(0,0,0,.04); color: var(--muted); overflow: hidden; cursor: pointer; transition: background 150ms; }
+  .apps-krea-icon-upload { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; padding: 0; border-radius: var(--r-ctl); border: 1px solid var(--line); background: var(--surface-solid); box-shadow: var(--seg-edge); color: var(--muted); overflow: hidden; cursor: pointer; transition: background 150ms; }
   .apps-krea-icon-upload:hover { background: var(--pill-hover); }
   .apps-krea-icon-upload img { width: 100%; height: 100%; object-fit: contain; }
   .apps-krea-icon-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -523,7 +523,7 @@
   .apps-krea-icon-row i, .apps-krea-field i { color: var(--faint); font-size: 12px; font-style: italic; font-weight: 400; margin-left: 3px; }
   .sheet.apps-krea-dialog .apps-krea-icon-row p, .apps-krea-field small { color: var(--muted); font-size: 14px; font-weight: 400; line-height: 20px; margin: 0; }
   .apps-krea-field { display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; }
-  .apps-krea-field input, .apps-krea-field .pick.block { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-solid); color: var(--fg); font-size: 14px; font-weight: 400; box-shadow: 0 1px 2px rgba(0,0,0,.035); outline: none; transition: border-color 150ms, box-shadow 150ms; }
+  .apps-krea-field input, .apps-krea-field .pick.block { box-sizing: border-box; display: block; width: 100%; min-width: 0; height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface-solid); color: var(--fg); font-size: 14px; font-weight: 400; box-shadow: var(--seg-edge); outline: none; transition: border-color 150ms, box-shadow 150ms; }
   .apps-krea-field input::placeholder { color: var(--placeholder); }
   .apps-krea-field input:focus-visible, .apps-krea-field .pick.block:focus-visible { border-color: var(--line-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 12%, transparent); }
   .apps-krea-field .pick.block { display: flex; align-items: center; }
@@ -536,7 +536,7 @@
   .apps-krea-advanced-content { display: flex; flex-direction: column; gap: 20px; padding-top: 20px; }
   .apps-krea-dialog-footer { flex: none; display: flex; flex-direction: column; gap: 20px; }
   .apps-krea-consent { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
-  .apps-krea-consent input { appearance: none; flex: 0 0 16px; width: 16px; height: 16px; margin: 2px 0 0; border: .5px solid var(--line-strong); border-radius: 4px; background: var(--surface-solid); cursor: pointer; }
+  .apps-krea-consent input { appearance: none; flex: 0 0 16px; width: 16px; height: 16px; margin: 2px 0 0; border: .5px solid var(--line-strong); border-radius: var(--r-item-sm); background: var(--surface-solid); cursor: pointer; }
   .apps-krea-consent input:checked { background: var(--primary); border-color: var(--primary); }
   .apps-krea-consent input:checked::before { content: "✓"; display: block; color: var(--on-primary); font-size: 13px; line-height: 16px; text-align: center; }
   .apps-krea-consent input:focus-visible, .apps-krea-icon-upload:focus-visible, .apps-krea-submit:focus-visible, .apps-krea-advanced-toggle:focus-visible, .apps-krea-dialog-close:focus-visible { outline: 3px solid color-mix(in srgb, var(--fg) 25%, transparent); outline-offset: 2px; }
@@ -544,7 +544,7 @@
   .apps-krea-consent strong { color: var(--fg); font-size: 14px; line-height: 16px; font-weight: 500; }
   .apps-krea-consent small { font-size: 14px; line-height: 20px; color: var(--muted); font-weight: 400; }
   .apps-krea-footer-actions { display: flex; justify-content: flex-end; }
-  .apps-krea-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; height: 36px; border: 0; border-radius: 10px; background: var(--primary); color: var(--on-primary); font-size: 14px; font-weight: 400; cursor: pointer; transition: background 150ms; }
+  .apps-krea-submit { --r-action: var(--r-full); /* shape: primary action pill */ display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; height: 36px; border: 0; border-radius: var(--r-action); background: var(--primary); color: var(--on-primary); font-size: 14px; font-weight: 400; cursor: pointer; transition: background 150ms; }
   .apps-krea-submit:hover:not(:disabled) { background: var(--primary-hover); }
   .apps-krea-submit:disabled { opacity: .5; cursor: not-allowed; }
   .apps-krea-error { margin: 0; color: var(--red); font-size: 13px; }
@@ -608,9 +608,9 @@
     min-height: 72px;
     padding: 9px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-ctl);
     background: var(--surface-solid);
-    box-shadow: 0 1px 2px rgba(0,0,0,.035);
+    box-shadow: var(--seg-edge);
     color: var(--fg);
     font-size: 14px;
     line-height: 20px;
@@ -726,7 +726,7 @@
   .apps[data-screen="apps"] .apps-krea-content .skill-category-results:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
-    border-radius: 6px;
+    border-radius: var(--r-item-sm);
   }
 
   .apps[data-screen="apps"] .apps-krea-content .skill-sec {
@@ -770,7 +770,7 @@
     min-width: 0;
     padding: 10px 14px 10px 10px;
     border: 0;
-    border-radius: 16px;
+    border-radius: var(--r-card);
     background: transparent;
     box-shadow: none;
     cursor: pointer;
@@ -781,7 +781,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    border-radius: 16px;
+    border-radius: var(--r-card);
     background: var(--pill);
     opacity: 0;
     pointer-events: none;
@@ -808,15 +808,15 @@
     height: 42px;
     padding: 0;
     border: .5px solid color-mix(in srgb, var(--fg) 10%, transparent);
-    border-radius: 10px;
+    border-radius: var(--r-ctl);
     background: var(--pill);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+    box-shadow: var(--seg-edge);
     overflow: hidden;
   }
   .apps[data-screen="apps"] .apps-krea-content .skill-row-avatar .skill-avatar {
     width: 100%;
     height: 100%;
-    border-radius: 10px;
+    border-radius: var(--r-ctl);
     font-size: 18px;
   }
   .apps[data-screen="apps"] .apps-krea-content .skill-row-text {
@@ -863,7 +863,7 @@
     height: 28px;
     padding: 0;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--r-item);
     background: transparent;
     color: var(--fg);
     opacity: 0;
@@ -885,7 +885,7 @@
   }
   .pop.skill-row-action-pop {
     width: min(300px, calc(100vw - 32px));
-    border-radius: 14px;
+    border-radius: var(--r-row);
     color: var(--fg);
   }
   .skill-row-action-body {
@@ -942,13 +942,13 @@
     background: var(--primary-hover);
   }
   .pop.menu-pop.apps-krea-new-skill-menu {
-    --pop-r: 12px;
+    --pop-r: var(--r-card);
     --pop-pad: 6px;
     --item-px: 8px;
     box-sizing: border-box;
     min-width: 180px;
     border: .5px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--r-card);
     background: var(--surface-solid);
     box-shadow: var(--shadow-menu);
     -webkit-backdrop-filter: blur(24px);
@@ -965,7 +965,7 @@
     box-sizing: border-box;
     padding: 4px 8px;
     gap: 8px;
-    border-radius: 4px;
+    border-radius: var(--r-item-sm);
     color: var(--fg);
     font-size: 14px;
     font-weight: 400;
@@ -997,4 +997,4 @@
   @media (prefers-reduced-motion: reduce) {
     .pop.menu-pop.apps-krea-new-skill-menu { animation: none; }
   }
-}
+   }
