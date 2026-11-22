@@ -4,7 +4,7 @@
 // 外观（主题、字体、动画…）和对话习惯（发送键、通知）是本机界面偏好，存在浏览器里（lib/theme.js、lib/prefs.js）；
 // 其余设置走服务端 /settings。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Button, GoRow, Icon, IconButton, Seg, Switch, Sheet, CopyButton, Skeleton, MenuButton } from "../components/ui.js";
+import { html, Button, GoRow, Icon, IconButton, Seg, Switch, Sheet, CopyButton, Skeleton, MenuButton, Menu } from "../components/ui.js";
 import { AccountButton, SideActions } from "./sidebar.js";
 import { accountIdentity } from "../components/user-avatar.js";
 import { AccountBalance, balanceText } from "../components/account-balance.js";
@@ -222,6 +222,56 @@ export function SettingsSide({ tab, query, onQuery, onTab, onBack, username, acc
     </nav>
     <div class="side-foot"><${AccountButton} username=${username} account=${account} update=${update} onUpdateChanged=${onUpdateChanged} settingsOn onSettings=${() => onTab("general")} onModelflare=${() => { onQuery(""); onTab("modelflare"); }} /></div>
   </aside>`;
+}
+
+// Mobile Settings navigation: one compact dropdown backed by the SAME TABS
+// and the existing Menu/Popover, with no copy of the settings pages or router.
+const MOBILE_SETTINGS_GROUPS = [
+  ["settings.groups.account", ["aboutMe", "general", "appearance", "modelflare"]],
+  ["settings.mobileNav.workspace", ["computer", "connections", "collab", "privacy", "network", "data"]],
+  ["settings.mobileNav.developer", ["troubleshoot", "about"]],
+];
+
+function SettingsMobileNav({ tab, onTab, onQuery }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  const current = TABS.find(([id]) => id === tab) || TABS[0];
+  useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 700px)");
+    const onChange = () => { if (!mobile.matches) setOpen(false); };
+    mobile.addEventListener("change", onChange);
+    return () => mobile.removeEventListener("change", onChange);
+  }, []);
+  const options = MOBILE_SETTINGS_GROUPS.flatMap(([heading, ids], index) => [
+    ...(index ? [{ sep: true }] : []),
+    { group: t(heading) },
+    ...ids.map((id) => {
+      const entry = TABS.find(([key]) => key === id);
+      if (!entry) return null;
+      return {
+        label: tabLabel(entry[1]),
+        icon: entry[2],
+        cur: id === tab,
+        onSelect: () => { onQuery(""); if (id !== tab) onTab(id); },
+      };
+    }).filter(Boolean),
+  ]);
+  return html`<div class="settings-mobile-nav" data-slot="settings-mobile-nav">
+    <button type="button" ref=${trigger} class="settings-mobile-nav-trigger"
+      aria-label=${t("settings.side.nav")} aria-haspopup="menu" aria-expanded=${open}
+      onClick=${() => setOpen((v) => !v)}
+      onKeyDown=${(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); } }}>
+      <span class="settings-mobile-nav-current">
+        <${Icon} name=${current[2]} size="md" />
+        <span>${tabLabel(current[1])}</span>
+      </span>
+      <${Icon} name="chevDown" size="sm" />
+    </button>
+    ${open && html`<${Menu} anchor=${trigger.current}
+      width=${trigger.current?.offsetWidth || 280} align="left"
+      class="settings-mobile-select-pop" label=${t("settings.side.nav")}
+      onClose=${() => setOpen(false)} items=${options} />`}
+  </div>`;
 }
 
 export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, mf, onMfChanged, onSettings, models, modelsError, reloadModels, status, update, onUpdateChanged, bots, onOpenBotSettings, account: acct, onAccount, onOpenApps }) {
@@ -587,6 +637,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
 
   const title = needle ? t("settings.searchResults") : tabLabel((TABS.find(([id]) => id === tab) || TABS[0])[1]);
   return html`<section class="settings view" data-screen="settings" key=${needle ? "search" : tab}>
+    <${SettingsMobileNav} tab=${tab} onTab=${onTab} onQuery=${setQ} />
     <div class="set-head"><h1 class="set-title">${title}</h1></div>
     <div class="set-body">
       ${!s && html`<div class="list"><div class="row"><${Skeleton} w="40%" /></div><div class="row"><${Skeleton} w="55%" /></div></div>`}
