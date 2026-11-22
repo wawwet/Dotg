@@ -52,7 +52,7 @@
   display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); width: 100%;
 }
 .tabs.tabs-chips > [role="tab"] {
-  height: var(--ctl-md); padding: 0 var(--ctl-px-md); border-radius: var(--r-ctl);
+  height: var(--ctl-md); padding: 0 var(--ctl-px-md); border-radius: var(--r-full); /* 形状：全圆胶囊 chip */
   background: var(--pill); font-weight: var(--fw-medium);
 }
 .tabs.tabs-chips > [role="tab"]:hover:not([aria-selected="true"]):not(:disabled) { background: var(--pill-hover); }
