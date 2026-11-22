@@ -591,7 +591,6 @@
     font-weight: 400;
   }
   .apps-krea-transport-tabs > [role="tab"][aria-selected="true"] {
-    background: var(--surface-solid);
     color: var(--fg);
     font-weight: 500;
   }
