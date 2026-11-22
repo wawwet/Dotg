@@ -460,3 +460,45 @@
   :root[data-motion="reduce"] .composer-next,
   :root[data-motion="reduce"] .composer-next * { transition-duration: 0ms !important; }
 }
+
+/* Krea prompt-control family. Only existing controls change, not the composer
+   container, layout, glyphs, expansion, attachment or submission behavior. */
+@layer app {
+  .composer-next-add, .composer-next-model, .composer-next-send {
+    border-radius: 9999px;
+    transition: transform .2s ease-out, translate .2s ease-out,
+      background-color .15s, color .15s;
+  }
+  .composer-next-add, .composer-next-model {
+    border: .5px solid color-mix(in oklab, currentColor 15%, transparent);
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .composer-next-model { gap: 8px; }
+  .composer-next[data-composer-state="expanded"] .composer-next-add { background: var(--bg); color: var(--fg); }
+  [data-theme="dark"] .composer-next :is(.composer-next-add, .composer-next-model) {
+    background: rgb(255 255 255 / 5%);
+  }
+  .composer-next-add:hover:not(:disabled), .composer-next-model:hover:not(:disabled) { background: var(--bg); }
+  [data-theme="dark"] .composer-next :is(.composer-next-add, .composer-next-model):hover:not(:disabled),
+  [data-theme="dark"] .composer-next-model[aria-expanded="true"] { background: rgb(255 255 255 / 15%); }
+  .composer-next :is(.composer-next-add, .composer-next-model, .composer-next-send):enabled:is(:hover, [aria-expanded="true"]):not(:active) { translate: 0 -1px; }
+  .composer-next :is(.composer-next-add, .composer-next-model, .composer-next-send):enabled:active { transform: scale(.96); transition-duration: .15s; }
+  .composer-next :is(.composer-next-add, .composer-next-model) > svg:first-child { transition: transform .25s linear(0 0%,.004 1%,.017 2%,.037 3%,.064 4%,.097 5%,.135 6%,.178 7%,.225 8%,.274 9%,.327 10%,.38 11%,.436 12%,.491 13%,.547 14%,.603 15%,.658 16%,.711 17%,.763 18%,.813 19%,.86 20%,.906 21%,.948 22%,.988 23%,1.025 24%,1.058 25%,1.089 26%,1.117 27%,1.141 28%,1.162 29%,1.181 30%,1.196 31%,1.208 32%,1.218 33%,1.225 34%,1.229 35%,1.231 36%,1.232 37%,1.23 38%,1.226 39%,1.221 40%,1.214 41%,1.205 42%,1.196 43%,1.186 44%,1.174 45%,1.163 46%,1.15 47%,1.138 48%,1.125 49%,1.112 50%,1.099 51%,1.086 52%,1.073 53%,1.061 54%,1.049 55%,1.038 56%,1.027 57%,1.017 58%,1.008 59%,.999 60%,.99 61%,.983 62%,.976 63%,.97 64%,.965 65%,.96 66%,.956 67%,.953 68%,.951 69%,.949 70%,.947 71%,.946 72%,.946 73%,.946 74%,.947 75%,.948 76%,.95 77%,.951 78%,.953 79%,.956 80%,.958 81%,.961 82%,.964 83%,.967 84%,.969 85%,.972 86%,.975 87%,.978 88%,.981 89%,.984 90%,.987 91%,.99 92%,.992 93%,.995 94%,.997 95%,.999 96%,1.001 97%,1.003 98%,1.004 99%,1.006 100%); }
+  .composer-next :is(.composer-next-add, .composer-next-model):enabled:is(:hover, [aria-expanded="true"]):not(:active) > svg:first-child { transform: scale(1.08) rotate(-4deg); }
+  .composer-next-send-circle,
+  .composer-next[data-composer-state="expanded"] .composer-next-send-circle {
+    width: 36px; height: 36px;
+    background: var(--primary); color: var(--on-primary);
+    border: .5px solid color-mix(in oklab, currentColor 15%, transparent);
+  }
+  .composer-next-send:hover:not(:disabled) .composer-next-send-circle { background: color-mix(in oklab, var(--primary) 90%, transparent); }
+  .composer-next-send:disabled .composer-next-send-circle,
+  .composer-next[data-composer-state="expanded"] .composer-next-send:disabled .composer-next-send-circle {
+    opacity: .5; background: var(--primary); color: var(--on-primary);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .composer-next :is(.composer-next-add, .composer-next-model, .composer-next-send):enabled:is(:hover, :active, [aria-expanded="true"]) { translate: none; transform: none; }
+    .composer-next :is(.composer-next-add, .composer-next-model):enabled:is(:hover, [aria-expanded="true"]) > svg:first-child { transform: none; }
+  }
+}
