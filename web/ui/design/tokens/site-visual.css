@@ -172,12 +172,12 @@
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101010;
+  --bg: #0a0a0a;
   --surface: #171717;
   --surface-solid: #171717;
   --glass-side: transparent;
   --glass-panel: var(--site-surface-bg);
-  --glass-chrome: rgba(16, 16, 16, .88);
+  --glass-chrome: rgba(10, 10, 10, .88);
   --glass-float: rgba(23, 23, 23, .94);
   --glass-pop: rgba(23, 23, 23, .94);
   --glass-menu: rgba(23, 23, 23, .86);
@@ -205,7 +205,7 @@
   --side-hover: #202020;
   --side-press: #262626;
   --side-active: #262626;
-  --side-solid: #101010;
+  --side-solid: #0a0a0a;
   --side-solid-on: #262626;
   --bubble-user: #262626;
   --bubble-ai: #202020;
@@ -226,7 +226,7 @@
   --ctl-fg: #a1a1a1;
   --placeholder: #737373;
   --mobile-bottom-nav-idle: #a1a1a1;
-  --mobile-bottom-nav-glass: color-mix(in oklab, #101010 26%, transparent);
+  --mobile-bottom-nav-glass: color-mix(in oklab, #0a0a0a 26%, transparent);
   --primary: #ffffff;
   --primary-hover: #f5f5f5;
   --primary-press: #e5e5e5;
@@ -252,7 +252,7 @@
   --drop-modal: 0 16px 40px rgba(0, 0, 0, .5);
   --seg-edge: 0 1px 2px rgba(0, 0, 0, .25);
   --site-glass-bg: var(--site-surface-bg);
-  --site-glass-strong: rgba(16, 16, 16, .80);
+  --site-glass-strong: rgba(10, 10, 10, .80);
   --site-glass-edge: rgba(255, 255, 255, .10);
   --site-glass-hi: rgba(255, 255, 255, .07);
   --site-picker-search: #202020;
@@ -278,7 +278,7 @@
 }
 :root[data-glass="off"][data-theme="dark"], :root[data-glass="off"] [data-theme="dark"] {
   --site-surface-bg: #171717;
-  --glass-chrome: #101010;
+  --glass-chrome: #0a0a0a;
   --glass-float: #171717;
   --glass-menu: #171717;
   --glass-pop: #171717;
