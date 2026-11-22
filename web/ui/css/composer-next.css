@@ -1,15 +1,27 @@
-/* Composer replacement — reconstructed from the two exact DOM states
- * supplied by the user (Agent initial / Agent expanded).
- * This is the active UI for Chat and Discover, not a preview.
- * Real model picker, commands, files and send/stop stay connected. */
+/* Active shared Composer for Chat and Discover. Keep one editor and the real
+ * model, attachment, send/stop and command paths. Two visual states follow
+ * the supplied 52px glass pill and 116px expanded composer references. */
 @layer app {
   .composer.composer-next,
   .discover-hero .composer.discover-composer.composer-next {
     --composer-next-ease: cubic-bezier(.22, 1, .36, 1);
     --composer-next-motion: 420ms var(--composer-next-ease);
-    /* Theme authority: values come from site-visual.css, not a dark-only skin. */
-    --composer-next-ink: var(--fg);
-    --composer-next-control-muted: var(--muted);
+    /* Light-theme complements; dark-theme overrides below match the reference. */
+    --composer-next-ink: #212121;
+    --composer-next-control-muted: #6c6c6c;
+    --composer-next-border: rgba(33, 33, 33, .22);
+    --composer-next-initial-bg: rgba(255, 255, 255, .36);
+    --composer-next-expanded-bg: rgb(250, 250, 250);
+    --composer-next-initial-placeholder: #6c6c6c;
+    --composer-next-expanded-placeholder: #777;
+    --composer-next-initial-caret: oklch(.579 .2497 257.07);
+    --composer-next-expanded-caret: #212121;
+    --composer-next-pill: rgba(0, 0, 0, .05);
+    --composer-next-send-bg: #212121;
+    --composer-next-send-fg: #fff;
+    --composer-next-disabled-bg: #e5e5e5;
+    --composer-next-disabled-fg: #8e8e8e;
+    --composer-next-expanded-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12), 0 8px 24px rgba(0, 0, 0, .08);
     position: relative;
     box-sizing: border-box;
     display: flex;
@@ -21,10 +33,9 @@
     min-height: 52px;
     padding: 8px;
     margin-inline: auto;
-    border: .5px solid var(--glass-edge);
-    /* Match the subtle rounded-xl shell of the supplied Midjourney composer. */
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--glass-float) 80%, transparent);
+    border: .5px solid var(--composer-next-border);
+    border-radius: 32px;
+    background: var(--composer-next-initial-bg);
     color: var(--composer-next-ink);
     -webkit-backdrop-filter: blur(40px);
     backdrop-filter: blur(40px);
@@ -41,7 +52,27 @@
       box-shadow var(--composer-next-motion),
       border-color var(--composer-next-motion);
     will-change: height, border-radius;
-    font-family: var(--font-system); /* Same Midjourney DM Sans tokens as the page. */
+    font-family: var(--font-system);
+  }
+
+  /* Exact dark reference, without the diagnostic red highlight/outline. */
+  [data-theme="dark"] .composer.composer-next,
+  [data-theme="dark"] .discover-hero .composer.discover-composer.composer-next {
+    --composer-next-ink: oklch(.97 0 0);
+    --composer-next-control-muted: rgb(149, 149, 149);
+    --composer-next-border: oklch(.371 0 0);
+    --composer-next-initial-bg: rgba(33, 33, 33, .28);
+    --composer-next-expanded-bg: rgb(33, 33, 33);
+    --composer-next-initial-placeholder: oklch(.87 0 0);
+    --composer-next-expanded-placeholder: rgb(145, 145, 145);
+    --composer-next-initial-caret: oklch(.579 .2497 257.07);
+    --composer-next-expanded-caret: rgb(255, 255, 255);
+    --composer-next-pill: rgba(255, 255, 255, .05);
+    --composer-next-send-bg: oklch(.97 0 0);
+    --composer-next-send-fg: oklch(.145 0 0);
+    --composer-next-disabled-bg: oklch(.371 0 0);
+    --composer-next-disabled-fg: oklch(.556 0 0);
+    --composer-next-expanded-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .15), 0 8px 24px rgba(0, 0, 0, .24);
   }
 
   .composer.composer-next[data-composer-state="expanded"],
@@ -50,11 +81,11 @@
     min-height: calc(116px + var(--composer-next-extra-height, 0px));
     padding: 12px;
     border: 0 solid transparent;
-    background: var(--glass-float);
+    background: var(--composer-next-expanded-bg);
     color: var(--composer-next-ink);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    box-shadow: inset 0 0 0 .5px var(--glass-edge), var(--drop-pop);
+    box-shadow: var(--composer-next-expanded-shadow);
   }
 
   /* Reference images are a real Discover integration. Reserve their height
@@ -104,7 +135,7 @@
     font-weight: 400;
     line-height: 24px;
     letter-spacing: -.14px;
-    caret-color: var(--fg);
+    caret-color: var(--composer-next-initial-caret);
     transition: font-size var(--composer-next-motion), max-height var(--composer-next-motion);
   }
   .composer-next[data-composer-state="expanded"] .composer-next-edit-shell {
@@ -112,7 +143,7 @@
     max-height: 192px;
     overflow-y: auto;
     letter-spacing: -.16px;
-    caret-color: var(--fg);
+    caret-color: var(--composer-next-expanded-caret);
   }
   .composer-next-editor {
     box-sizing: border-box;
@@ -155,11 +186,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     user-select: none;
-    color: var(--placeholder);
+    color: var(--composer-next-initial-placeholder);
     transition: color var(--composer-next-motion), font-size var(--composer-next-motion);
   }
   .composer-next[data-composer-state="expanded"] .composer-next-placeholder {
-    color: var(--placeholder);
+    color: var(--composer-next-expanded-placeholder);
   }
   .composer-next-example-wrap {
     display: inline-flex;
@@ -191,7 +222,7 @@
     padding: 0;
     border: 0;
     border-radius: 9999px;
-    color: var(--muted);
+    color: var(--composer-next-control-muted);
     background: transparent;
     cursor: pointer;
     transition: top var(--composer-next-motion), left var(--composer-next-motion),
@@ -205,9 +236,9 @@
     width: 36px;
     height: 36px;
     color: var(--composer-next-ink);
-    background: var(--pill);
+    background: var(--composer-next-pill);
   }
-  .composer-next-add:hover:not(:disabled) { background: var(--pill-hover); }
+  .composer-next-add:hover:not(:disabled) { background: var(--composer-next-pill); }
   .composer-next[data-has-references="true"] .composer-next-add { top: calc(68px + var(--composer-next-ref-height) + var(--composer-next-extra-height, 0px)); }
 
   .composer-next-controls {
@@ -309,8 +340,8 @@
     width: 36px;
     height: 36px;
     border-radius: 9999px;
-    background: var(--send-bg);
-    color: var(--send-fg);
+    background: var(--composer-next-send-bg);
+    color: var(--composer-next-send-fg);
     transition: width var(--composer-next-motion), height var(--composer-next-motion),
       transform var(--composer-next-motion), background-color var(--composer-next-motion),
       color var(--composer-next-motion), opacity var(--composer-next-motion);
@@ -319,13 +350,13 @@
   .composer-next[data-composer-state="expanded"] .composer-next-send-circle {
     width: 30px;
     height: 30px;
-    background: var(--send-bg);
-    color: var(--send-fg);
+    background: var(--composer-next-send-bg);
+    color: var(--composer-next-send-fg);
   }
   .composer-next[data-composer-state="expanded"] .composer-next-send:disabled .composer-next-send-circle {
     opacity: 1;
-    background: var(--pill);
-    color: var(--faint);
+    background: var(--composer-next-disabled-bg);
+    color: var(--composer-next-disabled-fg);
   }
   .composer-next-arrow, .composer-next-spark {
     position: absolute;
@@ -347,7 +378,7 @@
     display: grid;
     place-items: center;
     color: var(--composer-next-ink);
-    background: var(--pill);
+    background: var(--composer-next-pill);
     border-radius: 9999px;
   }
 
