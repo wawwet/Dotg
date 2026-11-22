@@ -12,12 +12,12 @@ const dark = tokens.split('[data-theme="dark"] {')[1]?.split("/* Keep reduced-tr
 describe("Reach glass surface shared across Dotg", () => {
   it("keeps one canonical lighter Reach material for both site and app", () => {
     const marketing = site("src/styles/tokens.css");
-    expect(marketing).toContain("--glass: rgba(30, 32, 31, .72);");
-    expect(marketing).toContain("--glass: rgba(255, 255, 255, .70);");
+    expect(marketing).toContain("--glass: rgba(38, 38, 38, .72);");
+    expect(marketing).toContain("--glass: rgba(245, 245, 245, .70);");
     expect(dark).toContain("--bg: #060706;");
-    expect(dark).toContain("--site-surface-bg: rgba(30, 32, 31, .72);");
+    expect(dark).toContain("--site-surface-bg: rgba(38, 38, 38, .72);");
     expect(light).toContain("--bg: #f4f5f7;");
-    expect(light).toContain("--site-surface-bg: rgba(255, 255, 255, .70);");
+    expect(light).toContain("--site-surface-bg: rgba(245, 245, 245, .70);");
     expect(tokens).toContain("--site-surface-blur: blur(20px) saturate(170%);");
     expect(tokens).toContain("--glass-filter-lg: blur(36px) saturate(180%);");
     expect(tokens).toContain("--site-glass-ring: inset 0 1px 0 var(--site-glass-hi), inset 0 0 0 1px var(--site-glass-edge);");
@@ -43,8 +43,8 @@ describe("Reach glass surface shared across Dotg", () => {
   it("keeps reduced-transparency mode solid and preserves composer-specific surface", () => {
     expect(tokens).toContain("--site-surface-blur: none;");
     expect(tokens).toContain("--site-grain: none;");
-    expect(tokens).toContain("--site-surface-bg: #ffffff;");
-    expect(tokens).toContain("--site-surface-bg: #1b1d1c;");
+    expect(tokens).toContain("--site-surface-bg: #f5f5f5;");
+    expect(tokens).toContain("--site-surface-bg: #262626;");
     expect(ui("css/chat.css")).toContain("--composer-bg: var(--glass-float);");
     expect(ui("css/chat.css")).toContain("--composer-shadow: var(--drop-float);");
   });
