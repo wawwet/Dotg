@@ -41,3 +41,48 @@ describe("Dotg Midjourney theme integration", () => {
     expect(tokens).toContain('--site-surface-blur: none;');
   });
 });
+
+
+/** Consumer regressions: changing tokens alone does not migrate local styles. */
+describe("Krea consumer adoption across app surfaces", () => {
+  const read = (file: string) => fs.readFileSync(path.join(ui, file), "utf8");
+  it("uses the shared palette and motion in the active Chat and Studio composer", () => {
+    const text = read("css/composer-next.css");
+    for (const role of ["ink: var(--fg)", "control-muted: var(--muted)", "border: var(--line-strong)", "initial-caret: var(--accent)", "ease: var(--ease-out)"])
+      expect(text).toContain("--composer-next-" + role);
+    expect(text).not.toContain("oklch(.579 .2497 257.07)");
+    expect(text).toContain("border-radius: var(--r-composer)");
+  });
+  it("reserves reference-image space at Discover selector specificity", () => {
+    const text = read("css/composer-next.css");
+    expect(text).toContain('.discover-hero .composer.discover-composer.composer-next[data-has-references="true"]');
+    expect(text).toContain("height: calc(116px + var(--composer-next-ref-height) + var(--composer-next-extra-height, 0px))");
+  });
+  it("uses shared Board frame geometry, elevation and status colors without recoloring drawing pixels", () => {
+    const text = read("css/board.css");
+    for (const role of ["border-radius: var(--r-card)", "box-shadow: var(--shadow-float)", "box-shadow: var(--shadow-pop)", "background: var(--red-wash)"])
+      expect(text).toContain(role);
+    expect(text).not.toContain("#94baff");
+    expect(text).toContain("background: #fff; pointer-events: none");
+  });
+  it("does not pin Apps actions or Library filters to a separate theme", () => {
+    const apps = read("css/apps.css");
+    expect(apps).not.toContain("--btn-bg: #ffffff");
+    expect(apps).toContain("--btn-fg: var(--on-primary)");
+    expect(apps).toContain("box-shadow: var(--ring)");
+    const library = read("css/library.css");
+    expect(library).not.toContain('[data-theme="dark"] .lib-filter-pill');
+    expect(library).toContain("outline: 1px solid var(--line-strong)");
+  });
+  it("uses app theme and accessibility preferences in Studio definition text", () => {
+    const text = read("css/studio-bot-definition.css");
+    for (const role of ["--bot-def-bg: var(--bg)", "--bot-def-ink: var(--fg)", "--bot-def-blue: var(--accent)", "--bot-def-done-ink: var(--green)", '[data-motion="off"]'])
+      expect(text).toContain(role);
+  });
+  it("keeps floating consumers on shared shadow owners", () => {
+    expect(read("design/components/popover.css")).not.toContain("0 20px 50px -12px var(--site-picker-shadow)");
+    expect(read("design/tokens/discover.css")).toContain("--discover-hero-prompt-shadow: var(--drop-pop)");
+    for (const file of ["css/apps.css", "css/library.css", "css/settings.css"])
+      expect(read(file)).toContain("box-shadow: var(--seg-edge)");
+  });
+});
