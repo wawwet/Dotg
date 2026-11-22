@@ -173,6 +173,7 @@
     display: inline-block;
     position: relative;
     min-height: 1em;
+    margin-inline-start: .2em;
     vertical-align: baseline;
     white-space: nowrap;
     transition: width 200ms var(--ease-out);
@@ -203,7 +204,7 @@
     font: inherit;
     color: var(--bot-def-muted);
   }
-  .studio-bot-definition .rest .end { white-space: nowrap; }
+  .studio-bot-definition .rest .end { white-space: nowrap; margin-inline-start: .2em; }
   /* Original screenshot shows a GREEN PILL containing both the check and
      the word done, not a black word preceded by a thin outlined ring. */
   .studio-bot-definition .rest .done {
@@ -319,4 +320,4 @@
     .studio-bot-definition .rest .ring { opacity: 1; transform: none; }
     .studio-bot-definition .rest .ring svg path { stroke-dashoffset: 0; }
   }
-}
+   }
