@@ -12,7 +12,7 @@
   --sheet-r: var(--r-pane);
   width: min(var(--sheet-w), 100%); max-height: calc(100vh - 2 * var(--float-inset)); overflow: auto;
   background: var(--site-grain), var(--glass-sheet); -webkit-backdrop-filter: var(--glass-filter-lg); backdrop-filter: var(--glass-filter-lg);
-  border-radius: var(--sheet-r); box-shadow: var(--shadow-modal);
+  border-radius: var(--sheet-r); box-shadow: var(--site-glass-ring), var(--shadow-modal);
   padding: var(--sheet-pad); display: grid; gap: var(--space-4);
 }
 .sheet.wide { --sheet-w: 640px; }
