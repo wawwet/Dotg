@@ -393,7 +393,7 @@ export function Popover({ anchor, trigger, onClose, class: cls = "", width = 280
  * sub：点了打开下一层（右边一个箭头，代替勾）。custom：自己画的一行（缩放条、搜索框），不参与键盘选择，点里面不收起菜单。
  * 键盘：↑↓ 选择，Enter 执行，Esc 关闭。
  */
-export function Menu({ anchor, items, onClose, width = 240, prefer, align, label, class: cls = "", selectFirst = true }) {
+export function Menu({ anchor, items, onClose, width = 240, prefer, align, maxHeight, label, class: cls = "", selectFirst = true }) {
   const hasIcons = items.some((it) => it.icon);
   const pickable = items.map((it, i) => (it.sep || it.group || it.custom || it.disabled ? -1 : i)).filter((i) => i >= 0);
   // 打开时指着当前项（有勾的那项），没有就指第一项；列表长时把它滚到看得见的地方
@@ -419,7 +419,7 @@ export function Menu({ anchor, items, onClose, width = 240, prefer, align, label
     }
   };
   useEffect(() => listRef.current?.focus(), []);
-  return html`<${Popover} class=${cx("menu-pop", cls)} anchor=${anchor} onClose=${onClose} width=${width} prefer=${prefer} align=${align} label=${label}>
+  return html`<${Popover} class=${cx("menu-pop", cls)} anchor=${anchor} onClose=${onClose} width=${width} prefer=${prefer} align=${align} maxHeight=${maxHeight} label=${label}>
     <ul role="menu" tabindex="-1" ref=${listRef} onKeyDown=${onKey} style="outline:none">
       ${items.map((it, i) =>
         it.sep
