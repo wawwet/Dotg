@@ -43,7 +43,7 @@ describe("更新日志页只显示已发布版本", () => {
   });
 
   it("仓库里的中文日志，页上第一版就是 releases.json 的版本", () => {
-    const md = fs.readFileSync(path.join(root, "src/data/changelog.md"), "utf8");
+    const md = fs.readFileSync(path.join(root, "../CHANGELOG.md"), "utf8");
     const list = releasedChangelog(parseChangelog(md), releases.version);
     expect(list[0]?.version).toBe(releases.version);
     expect(list.some((r) => cmpVersion(r.version, releases.version) > 0)).toBe(false);
