@@ -6,7 +6,7 @@
 // - 自动刷新：订阅已打开文件的变化（/preview-watch），当前标签保持位置重新读取，后台标签切过去时再读；选中文字时先不刷新。
 // 每个标签读到的内容、滚动位置、排序 / 折叠 / 缩放等放在模块级的 entries 里，换标签、切到别的页签再回来都还在。
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Button, Icon, IconButton, Menu, Popover, Seg, Skeleton } from "../components/ui.js";
+import { html, Button, Icon, IconButton, Menu, Popover, Seg, Skeleton, Tabs } from "../components/ui.js";
 import { Markdown } from "../components/markdown.js";
 import { CodeView, JsonView, scrollToLine, topLine } from "../components/code-view.js";
 import { CsvView, tableModel, visibleRows, MAX_ROWS } from "../components/csv-view.js";
@@ -296,15 +296,6 @@ function TabRow({ state, files, desktop, onSelect, onCloseTab, onCloseOthers, on
     return () => ro.disconnect();
   }, []);
   const cur = activeResource(state);
-  const onKey = (e) => {
-    const i = state.items.findIndex((x) => x.id === cur?.id);
-    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: state.items.length - 1 }[e.key];
-    if (next === undefined) return;
-    e.preventDefault();
-    const it = state.items[(next + state.items.length) % state.items.length];
-    onSelect(it.id);
-    requestAnimationFrame(() => strip.current?.querySelector(`[data-tab="${CSS.escape(it.id)}"]`)?.focus());
-  };
   const ctxItems = (it) => {
     const web = it.type === "website" || it.type === "webimage";
     return [
@@ -319,20 +310,20 @@ function TabRow({ state, files, desktop, onSelect, onCloseTab, onCloseOthers, on
   };
   // 双击标签行空白处（标签之间、「+」右边）放大 / 退出
   return html`<div class="pv-tabs" onDblClick=${(e) => (e.target === e.currentTarget || e.target === strip.current) && onToggleExpand?.()}>
-    <div class=${`pv-tab-strip${fade}`} ref=${strip} role="tablist" aria-label=${t("info.preview.tabsLabel")} onScroll=${measure} onKeyDown=${onKey}>
-      ${state.items.map((it) => {
+    <${Tabs} variant="document" class=${`pv-tab-strip${fade}`} listRef=${strip} label=${t("info.preview.tabsLabel")} onScroll=${measure}
+      value=${cur?.id} onChange=${onSelect} items=${state.items.map((it) => ({ ...it, value: it.id, label: it.name }))}
+      renderItem=${(it, tabProps) => {
         const on = it.id === cur?.id;
         const gone = entryOf(it.id).gone;
         return html`<div key=${it.id} class=${`pv-tab${on ? " on" : ""}${gone ? " gone" : ""}`} title=${it.type === "file" ? it.path : it.url}
           onContextMenu=${(e) => { e.preventDefault(); setCtx({ it, at: { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY } }); }}
           onAuxClick=${(e) => e.button === 1 && onCloseTab(it.id)}>
-          <button type="button" role="tab" class="pv-tab-main" data-tab=${it.id} aria-selected=${on} tabindex=${on ? 0 : -1} onClick=${() => onSelect(it.id)}>
+          <button ...${tabProps} class="pv-tab-main" data-tab=${it.id}>
             <${Icon} name=${typeIcon(tabType(it))} size="sm" /><span class="pv-tab-name">${it.name}</span>
           </button>
           <button type="button" class="pv-tab-x" tabindex="-1" title=${t("info.preview.closeTab")} aria-label=${t("info.preview.closeNamed", { name: it.name })} onClick=${() => onCloseTab(it.id)}><${Icon} name="close" size="xs" /></button>
         </div>`;
-      })}
-    </div>
+      }} />
     <${IconButton} icon="plus" class="pv-plus" label=${t("info.preview.files.open")} aria-haspopup="menu" aria-expanded=${!!plus} onClick=${(e) => setPlus(plus ? null : e.currentTarget)} />
     ${plus && html`<${FilesMenu} anchor=${plus} files=${files} state=${state} desktop=${desktop} onClose=${() => setPlus(null)} onSelect=${onSelect}
       onCloseOthers=${() => cur && onCloseOthers(cur.id)} onCloseAll=${onCloseAll} />`}
