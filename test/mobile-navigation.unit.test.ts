@@ -9,6 +9,7 @@ const board = fs.readFileSync(path.join(root, "css/board.css"), "utf8");
 const chat = fs.readFileSync(path.join(root, "css/chat.css"), "utf8");
 const theme = fs.readFileSync(path.join(root, "design/tokens/site-visual.css"), "utf8");
 const settings = fs.readFileSync(path.join(root, "screens/settings.js"), "utf8");
+const settingsCss = fs.readFileSync(path.join(root, "css/settings.css"), "utf8");
 
 describe("mobile bottom navigation", () => {
   it("reuses Dotg's existing router, Sidebar and settings rather than creating pages", () => {
@@ -20,6 +21,36 @@ describe("mobile bottom navigation", () => {
     expect(main).toContain('aria-controls="dotg-mainsidnav-menu"');
     expect(settings).toContain('<aside id="dotg-sidebar"');
     expect(main).toContain("const sideOff = mobile ? true : sideHidden;");
+  });
+
+  it("uses one mobile Settings dropdown linked to existing TABS, while keeping the desktop sidebar", () => {
+    expect(main).toContain('!mobile && (view === "settings"');
+    expect(main).toContain('<${SettingsSide} tab=${route.tab}');
+    expect(main).toContain('<${SettingsScreen} tab=${route.tab}');
+    expect(settings).toContain('export function SettingsSide(');
+    expect(settings).toContain('export const TABS = [');
+    expect(settings).toContain('function SettingsMobileNav({ tab, onTab, onQuery })');
+    expect(settings).toContain('<${SettingsMobileNav} tab=${tab} onTab=${onTab} onQuery=${setQ} />');
+    expect(settings).toContain('class="settings-mobile-nav-trigger"');
+    expect(settings).toContain('aria-haspopup="menu" aria-expanded=${open}');
+    expect(settings).toContain('class="settings-mobile-select-pop"');
+    expect(settings).toContain('<${Menu} anchor=${trigger.current}');
+    expect(settings).toContain('width=${trigger.current?.offsetWidth || 280} align="left"');
+    expect(settings).toContain('cur: id === tab');
+    expect(settings).toContain('onSelect: () => { onQuery(""); if (id !== tab) onTab(id); }');
+    const groups = settings.split("const MOBILE_SETTINGS_GROUPS = [")[1]?.split("];")[0] || "";
+    const ids = ["aboutMe", "general", "appearance", "modelflare", "computer", "connections",
+      "collab", "privacy", "network", "data", "troubleshoot", "about"];
+    for (const id of ids) {
+      expect((groups.match(new RegExp('"' + id + '"', "g")) || [])).toHaveLength(1);
+    }
+    expect(settingsCss).toContain('.settings-mobile-nav { display: none; }');
+    expect(settingsCss).toContain('@media (max-width: 700px) {');
+    expect(settingsCss).toContain('.settings[data-screen="settings"] > .settings-mobile-nav {');
+    expect(settingsCss).toContain('height: 36px;');
+    expect(settingsCss).toContain('--pop-r: 12px;');
+    expect(settingsCss).toContain('backdrop-filter: blur(40px);');
+    expect(settingsCss).toContain('.settings[data-screen="settings"] > .set-head { display: none; }');
   });
 
   it("opens only the unboxed mainsidnav menu on mobile, never the old sidebar or a bottom sheet", () => {
