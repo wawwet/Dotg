@@ -281,6 +281,7 @@ function App() {
     api("/computer-use/relaunch-drafts").then(restoreRelaunchDrafts).catch(() => {}).finally(() => setRestoringDrafts(false));
   }, []);
   const [previews, setPreviews] = useState({});
+  const [sessions, setSessions] = useState([]);
   const [pending, setPending] = useState({});
   const [agentWorking, setAgentWorking] = useState({});
   // 有后台任务在进行的机器人：侧栏头像也是"工作中"（不算对话在忙，对话页不因此去接进行中的消息）
@@ -504,6 +505,8 @@ function App() {
     if (!connected) return;
     api("/conversations")
       .then((d) => {
+        // Read the existing Conversations API; do not introduce another session store.
+        setSessions((d.conversations || []).filter((c) => c.kind !== "group" && !c.peerId?.startsWith("group:")));
         const latest = {};
         // 群里的话算在群聊那一行，不算在机器人这一行
         for (const c of d.conversations || []) if (!c.peerId?.startsWith("group:") && (!latest[c.botId] || c.updatedAt > latest[c.botId].updatedAt)) latest[c.botId] = c;
@@ -580,6 +583,16 @@ function App() {
     setSearchOpen(false); setFromSearch(false);
     const target = id || (bot && bot.id) || "";
     go(`/${isAppBot((bots || []).find((b) => b.id === target)) ? "app" : "chat"}/${encodeURIComponent(target)}`);
+  };
+  const openSidebarSession = (session) => {
+    if (!session?.id) return;
+    if (session.channel === "web" && session.peerId === "console") {
+      openChat(session.botId);
+      return;
+    }
+    setSearchOpen(false);
+    setFromSearch(false);
+    go("/conversation/" + encodeURIComponent(session.id));
   };
   const openDiscover = () => {
     setSearchOpen(false);
@@ -814,6 +827,9 @@ function App() {
   }
 
   const view = route.view;
+  const selectedSession = (view === "chat" || view === "app") && bot?.id
+    ? bot.id + ":web:console"
+    : route.conversationId || "";
   const groups = groupsData ? groupsData.groups : [];
   const returnTarget = appReturn.current;
   const appChatTarget = returnTarget && (returnTarget.target?.startsWith("group:") ? groups.some((g) => g.id === returnTarget.id) : (bots || []).some((b) => b.id === returnTarget.id)) ? returnTarget : null;
@@ -836,6 +852,7 @@ function App() {
           onNew=${newBot} onTemplates=${() => openTemplates()} onSelect=${openChat} onNeeds=${openNeeds} onDeleted=${onDeleted} onOpenSettings=${(tab) => openSettings(tab)} onBotSettings=${openBotSettings} onGuide=${startGuide}
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
+          sessions=${sessions} selectedSession=${selectedSession} onSelectSession=${openSidebarSession}
           onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenBoard=${sidebarBoard} onOpenApps=${() => openApps()} />`)}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     ${!mobile && view === "board" && boardSiteMenuOpen && html`<button type="button"
@@ -887,20 +904,13 @@ function App() {
     </main>
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
     ${mobile && html`<${MainSidNavMenu} open=${mobileMenuOpen} onClose=${closeMobileMenu}
+      sessions=${sessions} bots=${bots || []} selectedSession=${selectedSession} onSession=${openSidebarSession}
       selected=${view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
       actions=${{
         files: sidebarFiles,
         generations: openDiscover,
         motion: sidebarBoard,
         skills: () => openApps(),
-        image: openDiscover,
-        video: openDiscover,
-        enhancer: openDiscover,
-        realtime: openDiscover,
-        edit: sidebarBoard,
-        "node-editor": sidebarBoard,
-        pinterest: () => openApps(),
-        "are-na": () => openApps(),
       }} />`}
     <${MobileBottomNav} view=${view} menuOpen=${mobileMenuOpen}
       onMenu=${toggleSide}
