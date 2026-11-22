@@ -63,7 +63,9 @@ describe("source-based Composer replacement", () => {
     expect(css).toContain('[data-theme="dark"] .composer.composer-next');
     expect(css).toContain("--composer-next-ink: oklch(.97 0 0);");
     expect(css).toContain("--composer-next-border: oklch(.371 0 0);");
-    expect(css).toContain("--composer-next-initial-bg: rgba(33, 33, 33, .28);");
+    expect(css).toContain("--composer-next-initial-bg: var(--composer-next-surface-bg);");
+    expect(midjourneyTokens).toContain("--composer-next-surface-bg: rgba(33, 33, 33, .28);");
+    expect(midjourneyTokens).toContain("--composer-next-surface-bg: rgba(255, 255, 255, .36);");
     expect(css).toContain("--composer-next-expanded-bg: var(--composer-next-initial-bg);");
     expect(css).toContain("--composer-next-expanded-shadow: none;");
     expect(css).toContain("--composer-next-initial-placeholder: oklch(.87 0 0);");
