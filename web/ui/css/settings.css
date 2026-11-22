@@ -36,9 +36,9 @@
   .main:has(> .settings[data-screen="settings"]) { background: transparent; }
   .main:has(> .settings[data-screen="settings"])::before {
     content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: var(--site-grain), linear-gradient(145deg, var(--glass-settings-sheen), transparent 60%), var(--glass-settings);
-    -webkit-backdrop-filter: var(--site-surface-blur); backdrop-filter: var(--site-surface-blur);
-    box-shadow: var(--site-glass-ring); /* 描边：设置玻璃面板的轻微内沿高光 */
+    background: var(--bg);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: none; /* Background host, not a second outlined card */
   }
   .main > .settings[data-screen="settings"] { position: relative; }
 }
@@ -317,7 +317,7 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
 /* 引导页的卡片和主区同一层：白 / 浅一档的面，一道细线，没有投影 */
 .onboard .list {
   padding: var(--card-pad); display: grid; gap: var(--stack-gap); border-radius: var(--r-pane);
-  background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring);
+  background: var(--site-surface-bg); box-shadow: var(--site-card-ring);
 }
 .onboard .err-text { font-size: var(--fs-sm); color: var(--red); line-height: var(--lh-normal); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .onboard .media-pick { display: grid; gap: var(--space-1); }
