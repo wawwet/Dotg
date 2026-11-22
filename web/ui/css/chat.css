@@ -108,7 +108,7 @@ button.head-bot:active { background: var(--pill-press); }
 .msg-row.assistant .activity + .notice { margin-top: var(--space-1); }
 /* 一块 --well 里不画行间分隔线：步骤是内缩的行，悬停才浮出底色（与菜单项同一写法：列表离边 --list-pad，项再缩 --item-px，字在 16 的内容线上）；
    展开只是折叠打开：参数和输出直接排在这一行下面，不再套底色或内边距 */
-.act-list { --act-r: var(--r-item-sm); list-style: none; margin: 0 0 var(--space-3); padding: var(--list-pad); background: var(--site-grain), var(--site-surface-bg); border-radius: var(--r-card); box-shadow: var(--site-glass-ring); font-size: var(--fs-sm); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.act-list { --act-r: var(--r-item-sm); list-style: none; margin: 0 0 var(--space-3); padding: var(--list-pad); background: var(--site-surface-bg); border-radius: var(--r-card); box-shadow: var(--site-card-ring); font-size: var(--fs-sm); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .act-list.empty { padding: var(--space-2-5) var(--group-pad); }
 .act-step { min-width: 0; border-radius: var(--act-r); }
 .act-head {
@@ -218,7 +218,7 @@ button.act-head:active { background: var(--pill-hover); }
 .md :is(th, td):last-child { padding-right: 0; }
 .md th { font-weight: var(--fw-semibold); border-bottom: 1px solid var(--line-2); }
 /* 代码块：一块 --well，不描边 */
-.codeblock { margin: 0 0 var(--space-3); border-radius: var(--r-card); background: var(--site-grain), var(--site-surface-bg); box-shadow: var(--site-glass-ring); overflow: hidden; }
+.codeblock { margin: 0 0 var(--space-3); border-radius: var(--r-card); background: var(--site-surface-bg); box-shadow: var(--site-card-ring); overflow: hidden; }
 /* 语言名和代码左对齐，都在组的内容线（--group-pad）上；复制钮离右边和上边一样远（36 高的条里放 28 的按钮，四周 4） */
 .codeblock .bar {
   display: flex; align-items: center; height: var(--ctl-lg); padding: 0 var(--space-1) 0 var(--group-pad);
@@ -493,7 +493,7 @@ button.task-origin:hover { color: var(--fg); }
 /* 技能与应用：结束后接在「用时」后面的「已使用：…」；进行中在状态行下面逐行写「正在使用…」（状态点和步骤同一套颜色） */
 .work-line .wl-sep { flex: none; color: var(--faint); }
 .work-line .wl-used { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
-.use-list { list-style: none; margin: 0 0 var(--space-3); padding: var(--space-1-5) var(--group-pad); background: var(--site-grain), var(--site-surface-bg); border-radius: var(--r-card); box-shadow: var(--site-glass-ring); display: grid; gap: var(--space-1); font-size: var(--fs-sm); color: var(--fg-2); }
+.use-list { list-style: none; margin: 0 0 var(--space-3); padding: var(--space-1-5) var(--group-pad); background: var(--site-surface-bg); border-radius: var(--r-card); box-shadow: var(--site-card-ring); display: grid; gap: var(--space-1); font-size: var(--fs-sm); color: var(--fg-2); }
 .activity.open > .use-list { margin-bottom: var(--space-2); }
 .use-list .use { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .use-list .use-t { min-width: 0; overflow-wrap: anywhere; }
