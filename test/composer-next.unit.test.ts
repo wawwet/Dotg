@@ -36,45 +36,48 @@ describe("source-based Composer replacement", () => {
     for (const value of [
       "max-width: 768px;", "height: 52px;", "height: calc(116px + var(--composer-next-extra-height, 0px));",
       "padding: 8px;", "padding: 12px;",
-      "border-radius: 12px;", "border: .5px solid var(--glass-edge);",
-      "backdrop-filter: blur(40px);", "background: var(--glass-float);",
-      "box-shadow: inset 0 0 0 .5px var(--glass-edge), var(--drop-pop);",
+      "border-radius: 32px;", "border: .5px solid var(--composer-next-border);",
+      "backdrop-filter: blur(40px);", "background: var(--composer-next-expanded-bg);",
+      "box-shadow: var(--composer-next-expanded-shadow);",
       "cubic-bezier(.22, 1, .36, 1)", "420ms",
       "left: 52px;", "right: 52px;", "top: 8px;",
       "left: 12px;", "right: 12px;", "top: calc(68px + var(--composer-next-extra-height, 0px));",
       "bottom: 15px;", "width: 36px;", "width: 30px;",
       "font-size: 16px;", "line-height: 24px;",
     ]) expect(css).toContain(value);
-    expect(composer).toContain('"Create an animated story"');
+    expect(composer).toContain('"Create a visual identity"');
     expect(composer).toContain('"Create anything..."');
     expect(composer).toContain('Create\\u00a0');
     expect(composer).not.toContain("Create&nbsp;");
   });
 
-  it("shares the subtle Midjourney reference corner radius across both composer states", () => {
-    expect(css).toContain("border-radius: 12px;");
+  it("keeps the exact 32px pill in both states and one shared Composer", () => {
+    expect(css).toContain("border-radius: 32px;");
     expect(css).toContain("font-family: var(--font-system);");
     expect(css).not.toContain('font-family: "Suisse Intl"');
-    expect(css).not.toContain("border-radius: 32px;");
     expect(css).toContain('.composer.composer-next[data-composer-state="expanded"],');
     expect(css).toContain(".discover-hero .composer.discover-composer.composer-next[data-composer-state=\"expanded\"]");
   });
 
-  it("follows actual Midjourney light and dark theme tokens in both states", () => {
-    expect(midjourneyTokens).toContain("--glass-float: #fcfcfc;");
-    expect(midjourneyTokens).toContain("--glass-float: #1e1f25;");
+  it("matches the supplied dark 52px glass and 116px solid Composer surfaces", () => {
+    expect(css).toContain('[data-theme="dark"] .composer.composer-next');
+    expect(css).toContain("--composer-next-ink: oklch(.97 0 0);");
+    expect(css).toContain("--composer-next-border: oklch(.371 0 0);");
+    expect(css).toContain("--composer-next-initial-bg: rgba(33, 33, 33, .28);");
+    expect(css).toContain("--composer-next-expanded-bg: rgb(33, 33, 33);");
+    expect(css).toContain("--composer-next-expanded-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .15), 0 8px 24px rgba(0, 0, 0, .24);");
+    expect(css).toContain("--composer-next-initial-placeholder: oklch(.87 0 0);");
+    expect(css).toContain("--composer-next-expanded-placeholder: rgb(145, 145, 145);");
+    expect(css).toContain("--composer-next-disabled-bg: oklch(.371 0 0);");
+    expect(css).toContain("--composer-next-disabled-fg: oklch(.556 0 0);");
+    expect(css).toContain("color: var(--composer-next-initial-placeholder);");
+    expect(css).toContain("color: var(--composer-next-expanded-placeholder);");
+    expect(css).toContain("background: var(--composer-next-initial-bg);");
+    expect(css).toContain("background: var(--composer-next-expanded-bg);");
+    expect(css).not.toContain("rgba(255, 0, 0");
+    expect(css).not.toContain("outline: rgb(255, 0, 0)");
     expect(midjourneyTokens).toContain("--fg: #2e3038;");
     expect(midjourneyTokens).toContain("--fg: #ebecef;");
-    expect(css).toContain("--composer-next-ink: var(--fg);");
-    expect(css).toContain("--composer-next-control-muted: var(--muted);");
-    expect(css).toContain("color: var(--placeholder);");
-    expect(css).toContain("background: color-mix(in srgb, var(--glass-float) 80%, transparent);");
-    expect(css).toContain("background: var(--glass-float);");
-    expect(css).toContain("background: var(--send-bg);");
-    expect(css).toContain("color: var(--send-fg);");
-    expect(css).not.toContain("background: rgb(33, 33, 33);");
-    expect(css).not.toContain("--composer-next-ink: oklch(.97 0 0);");
-    expect(css).not.toContain("color: #fff;\n    background: #292929;");
   });
 
   it("preserves the real action paths, model picker, refs, commands and chat send", () => {
