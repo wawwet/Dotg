@@ -1,87 +1,45 @@
-/**
- * Krea-inspired Skills category tabs must show an ACTIVE tab and glass rail.
- * This unit guard covers source integration and styling; screenshot parity is
- * not asserted without running the real browser UI.
- */
+/** Shared Tabs ownership guards. Browser/DOM interaction tests are separate. */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-
 const root = join(import.meta.dirname, "..", "web", "ui");
 const read = (file: string) => readFileSync(join(root, file), "utf8");
-const css = read("css/standalone-tabs.css");
-const component = read("components/standalone-tabs.js");
-const skills = read("components/skill-library.js");
-const page = read("index.html");
-const shared = read("components/ui.js");
-const legacy = read("design/components/tabs.css");
-const apps = read("css/apps.css");
-
-describe("standalone glass tabs", () => {
-  it("is loaded separately after all page CSS and remains independent of legacy components", () => {
-    expect(component).toContain("export function StandaloneTabs(");
-    expect(component).not.toContain("./ui.js");
-    expect(component).toContain('role="tablist"');
-    expect(component).toContain('role="tab" aria-selected=${item.value === value}');
-    expect(css).toContain(".standalone-tabs {");
-    expect(page).toContain("/amb/static/css/standalone-tabs.css");
-    expect(page.indexOf("/amb/static/css/standalone-tabs.css"))
-      .toBeGreaterThan(page.indexOf("/amb/static/css/skills.css"));
-    expect(shared).not.toContain("export function Tabs(");
-    expect(legacy).not.toContain(".reference-tabs");
-    expect(css).not.toContain("var(--fg)");
-    expect(css).not.toContain("var(--fs-scale)");
+const component = read("components/tabs.js");
+const css = read("design/components/tabs.css");
+describe("shared UI Tabs", () => {
+  it("exports one owner through ui.js and keeps the old entry point as a thin adapter", () => {
+    expect(read("components/ui.js")).toContain('export { Tabs } from "./tabs.js"');
+    expect(component).toContain("export function Tabs(");
+    const shim = read("components/standalone-tabs.js");
+    expect(shim).toContain('variant: "glass"');
+    expect(shim).not.toContain("onKeyDown");
+    expect(shim).not.toContain("useLayoutEffect");
   });
-
-  it("keeps the reference tab dimensions, spacing, type and press feedback", () => {
-    expect(css).toContain("flex-wrap: wrap;");
-    expect(css).toContain("justify-content: space-evenly;");
-    expect(css).toContain("--st-tab-horizontal: 12px;");
-    expect(css).toContain("--st-tab-vertical: 8px;");
-    expect(css).toContain("--st-tab-internal-spacing: 6px;");
-    expect(css).toContain("--st-tab-type-size: 12px;");
-    expect(css).toContain("--st-tab-type-line: 16px;");
-    expect(css).toContain("font-weight: 500;");
-    expect(css).toContain("--st-tab-curve: 9999px;");
-    expect(css).toContain("--st-tab-downscale: .97;");
-    expect(css).toContain("--st-tab-time: 200ms;");
+  it("owns semantics, roving focus, disabled skipping and keyboard navigation", () => {
+    for (const token of ['role="tablist"', 'role: "tab"', '"aria-selected"', '"aria-controls"',
+      'tabIndex: item === selected ? 0 : -1', 'items.filter((item) => !item.disabled)',
+      '"ArrowRight"', '"ArrowLeft"', '"Home"', '"End"', 'direction === "rtl"']) expect(component).toContain(token);
   });
-
-  it("renders the actual blur behind every tab instead of a transparent track", () => {
-    expect(css).toContain("--st-track-surface: color-mix(in srgb, black 66%, transparent);");
-    expect(css).toContain("background: var(--st-track-surface);");
-    expect(css).toContain("-webkit-backdrop-filter: blur(20px) saturate(150%);");
-    expect(css).toContain("backdrop-filter: blur(20px) saturate(150%);");
-    expect(css).toContain(".standalone-tabs__active {");
-    expect(css).toContain("--st-active-surface: white;");
-    expect(css).toContain("--st-active-text: black;");
-    expect(css).toContain("color: var(--st-active-text);");
-    expect(css).toContain('[role="tab"][aria-selected="true"]:hover:not(:disabled)');
-    expect(css).toContain('hover:not([aria-selected="true"]):not(:disabled)');
-    expect(css).toContain("background: var(--st-active-surface);");
-    expect(css).toContain("backdrop-filter: blur(12px);");
-    expect(css).toContain("transition: transform var(--st-tab-time)");
+  it("migrates the content-tab consumers without local tab keyboard implementations", () => {
+    for (const file of ["screens/work-panel.js", "components/krea-integration-dialog.js", "components/skill-library.js", "screens/resource-preview.js"]) {
+      const text = read(file);
+      expect(text).toContain("<${Tabs}");
+      expect(text).not.toContain('role="tablist"');
+      expect(text).not.toContain("const onTabKey =");
+    }
+    expect(read("screens/work-panel.js")).toContain('variant="bare"');
+    expect(read("components/skill-library.js")).toContain('variant="glass"');
+    expect(read("screens/resource-preview.js")).toContain('variant="document"');
   });
-
-  it("shows a selected pill and keeps its moving rectangle in sync with wrapped tabs", () => {
-    expect(component).toContain("useLayoutEffect(");
-    expect(component).toContain("new ResizeObserver(measure)");
-    expect(component).toContain("selected.offsetLeft");
-    expect(component).toContain("selected.offsetTop");
-    expect(component).toContain("selected.offsetWidth");
-    expect(component).toContain("selected.offsetHeight");
-    expect(component).toContain('class="standalone-tabs__active"');
-    expect(component).toContain('data-active-ready=${active ? "true" : "false"}');
-    expect(css).toContain('[aria-selected="true"] {');
-    expect(css).toContain("transition: transform var(--st-tab-time)");
-    expect(css).toContain("pointer-events: none;");
+  it("owns variant styling in the design primitive, retaining current geometry", () => {
+    for (const token of [".tabs {", ".tabs.bare", ".tabs.tabs-glass", ".tabs__active", ".pv-tab-strip", "--st-track-radius: 22px;", "blur(20px) saturate(150%)", "prefers-reduced-motion"]) expect(css).toContain(token);
+    expect(read("css/standalone-tabs.css")).not.toContain("@layer");
+    expect(read("css/preview.css")).not.toContain(".pv-tab-strip {");
   });
-
-  it("binds the selected tab to the existing Skills category filter", () => {
-    expect(skills).toContain('import { StandaloneTabs } from "./standalone-tabs.js";');
-    expect(skills).toContain("<${StandaloneTabs} label=${t(\"skills.categoryLabel\")}");
-    expect(skills).toContain('value=${category} onChange=${onCategory}');
-    expect(skills).not.toContain('<${Tabs}');
-    expect(apps).not.toContain(".skill-category-tabs");
+  it("retains document actions and keeps value selectors separate", () => {
+    const preview = read("screens/resource-preview.js");
+    for (const token of ["renderItem=", "...${tabProps}", "onContextMenu=", "onAuxClick=", 'class="pv-tab-x"']) expect(preview).toContain(token);
+    expect(read("components/ui.js")).toContain("export function Seg(");
+    expect(component).not.toContain('role="radiogroup"');
   });
 });
