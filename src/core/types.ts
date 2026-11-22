@@ -44,6 +44,8 @@ export interface InboundEvent {
   channel: ChannelId;
   /** 回复这条消息的机器人（渠道按 core/routes.ts 选好） */
   botId: string;
+  /** Explicit saved-work selection, validated against the canonical scope before effects. */
+  workId?: string;
   /** 消息从哪个全局渠道账号进来；网页没有 */
   account?: string;
   conversation: { kind: "dm" | "group"; id: string };

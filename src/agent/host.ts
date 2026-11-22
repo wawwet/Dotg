@@ -1,4 +1,7 @@
+import { workBinding } from "../work-continuation.js";
 import type { ReasoningEffort } from "../config.js";
+import { assertWork, captureWork, openWorkRuntime, ResumeFailed, StaleWorkExecution, type WorkExecution } from "../session-execution.js";
+export { ResumeFailed } from "../session-execution.js";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -185,7 +188,7 @@ export class ApiRejected extends Error {
 }
 
 /** 后台任务的会话记录恢复不了（DSH 主目录里没有了或坏了）：任务服务换一个新会话、重新交代 */
-export class ResumeFailed extends Error {}
+ 
 
 /** 设置变了、后台任务又一直在跑：最多等这么久就重启代理进程（任务随后恢复） */
 export const TASK_RESTART_WAIT_MS = 10 * 60_000;
@@ -201,6 +204,7 @@ export const RECYCLE_AFTER_SESSIONS = 100;
 export const RETRY_NOTE = "[系统提示]\n上一条用户消息因模型接口不兼容没有处理，现已换用其它接口。请直接处理上面那条用户消息。";
 
 export interface AgentHostOptions {
+  validateWork?: (execution: WorkExecution) => void;
   botId: string;
   dataDir: string;
   runtimeDir: string;
@@ -487,7 +491,9 @@ export interface TurnImage {
 
 export interface TurnInput {
   conversationId: string;
-  /** 可信渠道入站的操作者，供宿主判断跨会话规则权限；不从模型工具参数读取。 */
+  /** Stable work selected by the trusted request, checked again after process startup. */
+    workId?: string;
+    /** 可信渠道入站的操作者，供宿主判断跨会话规则权限；不从模型工具参数读取。 */
   senderId?: string;
   text: string;
   model: string;
@@ -1546,26 +1552,27 @@ exec "$REAL" "$@"
     }
   }
 
-  /** 会话 → DSH session（重启后从 sqlite resume；resume 失败则开新 session）。 */
-  private async sessionFor(h: SdkHarness, conversationId: string): Promise<SdkSession> {
-    const stored = this.o.store.getAgentSession(conversationId);
-    if (stored && this.opened.has(stored)) return h.session(stored);
-    if (stored) {
-      try {
-        const s = await h.resumeSession(stored);
-        this.opened.add(stored);
-        return s;
-      } catch (e) {
-        log.warn("session resume failed, starting new", { message: (e as Error).message.slice(0, 200) });
-      }
-    }
-    const s = h.session();
-    this.o.store.setAgentSession(conversationId, this.o.botId, s.id);
-    this.opened.add(s.id);
-    return s;
+  /** Resume only the exact request-owned work; failures never replace its context. */
+  private sessionFor(h: SdkHarness, execution: WorkExecution): Promise<SdkSession> {
+        return openWorkRuntime(this.o.store, execution, h, this.opened);
+    
+  }
+
+  private guardWork(execution: WorkExecution): void {
+    assertWork(this.o.store, execution);
+    this.o.validateWork?.(execution);
+  }
+
+  runtimeReady(conversationId: string, workId: string): boolean {
+    try {
+      const execution = captureWork(this.o.store, this.o.botId, conversationId, workId);
+      this.o.validateWork?.(execution);
+      return !!this.harness && this.state === "running" && !!execution.runtimeSessionId && this.opened.has(execution.runtimeSessionId);
+    } catch { return false; }
   }
 
   resetConversation(conversationId: string): void {
+    if (workBinding(this.o.store, conversationId)) throw new Error("Reset is not supported inside saved work");
     this.o.store.clearAgentSession(conversationId);
   }
 
@@ -1655,25 +1662,31 @@ exec "$REAL" "$@"
   }
 
   private async runClaimed(input: TurnInput): Promise<TurnResult> {
-    const route = await this.routeFor(input.model);
-    let s = await this.sessionFor(await this.ensure(input.model), input.conversationId);
-    // 在等进程 / 会话时就被中止了：消息还没交出去，不用动子进程
-    if (input.signal?.aborted) throw stopReason(input.signal);
-    if (!(await this.useRoute(s.id, route))) {
+    let execution = captureWork(this.o.store, this.o.botId, input.conversationId, input.workId);
+    this.o.validateWork?.(execution);
+            const route = await this.routeFor(input.model);
+        let s = await this.sessionFor(await this.ensure(input.model), execution);
+            execution = Object.freeze({ ...execution, runtimeSessionId: s.id });
+        this.guardWork(execution);
+        // 在等进程 / 会话时就被中止了：消息还没交出去，不用动子进程
+        if (input.signal?.aborted) throw stopReason(input.signal);
+        if (!(await this.useRoute(s.id, route))) {
       // 指令通道不通、或补不进这个模型：没有别的回合在跑时，带上这个模型重启子进程；忙的时候不能让这个会话悄悄用错模型
       if (this.active > 0 || this.taskBusy.size > 0) throw new Error(tr("agent.cantSwitchBusy", { model: input.model }));
       log.warn("restarting dsh to use a model it could not add at runtime", { bot: this.o.botId, model: input.model });
       this.known.add(input.model);
       await this.closeHarness();
       this.state = "stopped";
-      s = await this.sessionFor(await this.ensure(input.model), input.conversationId);
+      s = await this.sessionFor(await this.ensure(input.model), execution);
       if (!(await this.useRoute(s.id, route))) throw new Error(tr("agent.cantUseModel", { model: input.model }));
     }
-    // 代理自己醒着的一轮（后台命令结束）还没完：等它完了再发这条（它的回复由跟踪它的那一轮发出）
+    this.guardWork(execution);
+        // 代理自己醒着的一轮（后台命令结束）还没完：等它完了再发这条（它的回复由跟踪它的那一轮发出）
     const woke = this.wakes.get(s.id);
     if (woke && !woke.ended) await withTimeoutOr(woke.done.catch(() => undefined), this.o.turnTimeoutMs ?? 30 * 60_000, undefined);
     if (input.signal?.aborted) throw stopReason(input.signal);
-    this.active++;
+    this.guardWork(execution);
+        this.active++;
     this.known.add(input.model);
     this.model = input.model;
     this.api = route.api;
@@ -2056,23 +2069,29 @@ exec "$REAL" "$@"
 
   /**
    * 把一条新消息并入这个会话正在进行的回合（agent.steer：模型在下一步看到它）。代理已经空闲或正在收尾时插件拒绝，
-   * 返回 false，调用方照常排队。同一个 id 重发是幂等的（结果没收到时再问一次）。
-   */
-  async steer(conversationId: string, msg: { id: string; text: string; images?: TurnImage[] }): Promise<boolean> {
-    const t = this.turns.get(conversationId);
-    if (!t || !this.canSteer(conversationId)) return false;
-    await withTimeoutOr(t.accepted, 5000, undefined);
-    if (this.turns.get(conversationId) !== t || t.finishing || t.stopping) return false;
-    const images = this.imageInput && acceptsImages(t.model) ? (msg.images ?? []) : [];
-    for (let i = 0; i < 2 && this.control.connected; i++) {
-      try {
-        const r = await this.control.send<{ accepted?: boolean; reason?: string }>("steer", { sessionId: t.sessionId, messageId: msg.id, text: msg.text, images }, 15_000);
-        if (!r.accepted) log.info("steer refused; the message waits for the next turn", { bot: this.o.botId, reason: r.reason });
-        return !!r.accepted;
-      } catch (e) {
-        log.warn("steer failed", { bot: this.o.botId, attempt: i + 1, message: (e as Error).message.slice(0, 200) });
-      }
-    }
+      * 返回 false，调用方照常排队。同一个 id 重发是幂等的（结果没收到时再问一次）。
+         */
+    async steer(conversationId: string, msg: { id: string; text: string; images?: TurnImage[]; workId?: string }): Promise<boolean> {
+          const execution = captureWork(this.o.store, this.o.botId, conversationId, msg.workId);
+          const t = this.turns.get(conversationId);
+          if (!t || !this.canSteer(conversationId)) return false;
+          if (execution.runtimeSessionId !== t.sessionId) throw new StaleWorkExecution();
+          await withTimeoutOr(t.accepted, 5000, undefined);
+          this.guardWork(execution);
+          if (this.turns.get(conversationId) !== t || t.finishing || t.stopping) return false;
+          const images = this.imageInput && acceptsImages(t.model) ? (msg.images ?? []) : [];
+          for (let i = 0; i < 2 && this.control.connected; i++) {
+                  try {
+                            this.guardWork(execution);
+                            const r = await this.control.send<{ accepted?: boolean; reason?: string }>("steer", { sessionId: t.sessionId, messageId: msg.id, text: msg.text, images }, 15_000);
+                            this.guardWork(execution);
+                            if (!r.accepted) log.info("steer refused; the message waits for the next turn", { bot: this.o.botId, reason: r.reason });
+                            return !!r.accepted;
+                  } catch (e) {
+                            if (e instanceof StaleWorkExecution || e instanceof ResumeFailed) throw e;
+                            log.warn("steer failed", { bot: this.o.botId, attempt: i + 1, message: (e as Error).message.slice(0, 200) });
+                  }
+          }
     return false;
   }
 
@@ -2140,3 +2159,4 @@ exec "$REAL" "$@"
     this.state = "stopped";
   }
 }
+

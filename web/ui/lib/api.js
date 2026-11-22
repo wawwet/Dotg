@@ -140,3 +140,4 @@ export function attachGroup(groupId, handlers, signal) {
 export function attachChat(botId, turnId, handlers, signal) {
   return readEvents(fetch(`/amb/api/bots/${encodeURIComponent(botId)}/chat/live?turn=${encodeURIComponent(turnId)}`, { headers: { "x-amb-lang": getLang() }, signal }), handlers);
 }
+

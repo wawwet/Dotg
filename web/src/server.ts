@@ -1,3 +1,4 @@
+import { workBinding } from "../../src/work-continuation.js";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -108,15 +109,14 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
 
   // —— 网页控制台进行中的消息：切走再切回、刷新后能接上，停止按钮不依赖发消息的那个请求 ——
   const live = new LiveTurns();
-  function startLive(botId: string, text: string): LiveTurn {
-    const convId = consoleConvId(botId);
+  function startLive(botId: string, text: string, convId = consoleConvId(botId)): LiveTurn {
     const last = app.store.getConversation(convId) ? (app.store.listMessages(convId, 1).at(-1)?.id ?? 0) : 0;
     return live.start(convId, botId, text, last);
   }
   // 代理自己醒来的一轮（后台命令结束）：像一条进行中的消息那样登记（没有用户消息），界面接上就能看到；结束时移出登记
   app.runtime.registerReplier("*", "web", (conv) => {
-    if (conv.id !== consoleConvId(conv.botId)) return undefined;
-    const t = startLive(conv.botId, "");
+    if (conv.id !== consoleConvId(conv.botId) && !workBinding(app.store, conv.id)) return undefined;
+    const t = startLive(conv.botId, "", conv.id);
     return { out: t, done: () => live.end(t, "done", { conversationId: conv.id }) };
   });
 
@@ -205,7 +205,7 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
   }
   /** 网页里发的 /stop 连排在后面的网页消息一起停；其余同 interceptReply */
   function interceptWeb(ev: InboundEvent): { handled: boolean; ack?: string } {
-    if (eventText(ev).trim().toLowerCase() === "/stop") live.stop(consoleConvId(ev.botId));
+    if (eventText(ev).trim().toLowerCase() === "/stop") live.stop(`${ev.botId}:${ev.channel}:${ev.conversation.id}`);
     return app.runtime.interceptReply(ev);
   }
 
@@ -448,3 +448,4 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
       }),
   };
 }
+

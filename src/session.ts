@@ -10,6 +10,8 @@
  * Codraw renderers and UI belong elsewhere and are never loaded here.
  */
 import { createHash } from "node:crypto";
+import { sessionWorkId } from "./session-identity.js";
+import { readWorkBinding } from "./work-continuation.js";
 import type { Store } from "./meta/Store.js";
 import { createFacet } from "./meta/Facet.js";
 import { createSessionLink, SESSION_RELATIONS } from "./meta/Link.js";
@@ -35,8 +37,6 @@ export interface SessionResource extends ResourceRef {
   readonly unitId: string;
 }
 
-const workId = (conversationId: string, boundary: string): string =>
-  "s:" + createHash("sha256").update(conversationId).update("\0").update(boundary).digest("hex").slice(0, 40);
 
 const edgeId = (from: string, to: string): string =>
   "l:" + createHash("sha256").update(from).update("\0").update(SESSION_RELATIONS.resource)
@@ -67,7 +67,7 @@ export class Session {
     const boundary = lastManual ? manualBoundary(lastManual) : "initial";
     const runtimeSessionId = this.store.getAgentSession(conversationId);
     return Object.freeze({
-      id: workId(conversationId, boundary),
+      id: readWorkBinding(this.store, conversationId)?.workId ?? sessionWorkId(conversationId, boundary),
       botId, conversationId, scope: actor.scopes[0], boundary,
       ...(runtimeSessionId ? { runtimeSessionId } : {}),
     });
@@ -83,15 +83,16 @@ export class Session {
     const actor = synapseActor(botId);
     const found = this.store.graph.unit(current.id, actor);
     if (found) {
-      this.assertActive(found);
+      this.assertActive(found, !!readWorkBinding(this.store, conversationId));
       return current;
     }
     this.store.transaction(() => this.ensureAt(current, actor));
     return current;
   }
 
-  private assertActive(unit: Unit): void {
-    if (!isSession(unit) || (unit.facets[SESSION_FACET].data as { status?: string }).status !== "active") {
+  private assertActive(unit: Unit, continuation = false): void {
+    const status = (unit.facets[SESSION_FACET]?.data as { status?: string } | undefined)?.status;
+    if (!isSession(unit) || (status !== "active" && !(continuation && status === "archived"))) {
       throw new Error("Session: invalid active session Unit");
     }
   }
@@ -101,7 +102,7 @@ export class Session {
     this.archivePrevious(current, actor);
     const found = this.store.graph.unit(current.id, actor);
     if (found) {
-      this.assertActive(found);
+      this.assertActive(found, !!readWorkBinding(this.store, current.conversationId));
       return;
     }
     const title = this.store.getConversation(current.conversationId)?.title.trim().slice(0, 160) || "Session";
@@ -169,7 +170,7 @@ export class Session {
     if (!manual.length) return;
     const previous = ["initial", ...manual.slice(0, -1).map(segment => manualBoundary(segment.sessionId))];
     for (const boundary of previous) {
-      const old = this.store.graph.unit(workId(current.conversationId, boundary), actor);
+      const old = this.store.graph.unit(sessionWorkId(current.conversationId, boundary), actor);
       if (!old) continue; // No session Unit was needed for this older, empty scope.
       if (!isSession(old)) throw new Error("Session: Unit ID collision");
       const data = old.facets[SESSION_FACET]?.data as { name: string; status: string };
@@ -179,3 +180,4 @@ export class Session {
     }
   }
 }
+

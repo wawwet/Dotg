@@ -170,7 +170,7 @@ export interface WebContext {
   /** 实际监听的端口（启动完成后才有） */
   readonly boundPort: number;
   live: LiveTurns;
-  startLive(botId: string, text: string): LiveTurn;
+  startLive(botId: string, text: string, conversationId?: string): LiveTurn;
   runLive(t: LiveTurn, ev: InboundEvent, out?: ReplySession): Promise<void>;
   interceptWeb(ev: InboundEvent): { handled: boolean; ack?: string };
   stopConversation(convId: string): boolean;
@@ -182,3 +182,4 @@ export interface WebContext {
 
 /** 一组接口：处理了就返回（任何值），不是这组的返回 false，交给下一组 */
 export type Route = (req: http.IncomingMessage, res: http.ServerResponse, url: URL, seg: string[], p: string, m: string) => Promise<unknown>;
+
