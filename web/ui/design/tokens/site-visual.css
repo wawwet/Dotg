@@ -70,7 +70,7 @@
   /* Flat settings-card material; separate from glass used by menus/composer. */
   --site-card-grain: none;
   --site-card-blur: none;
-  --site-card-ring: inset 0 0 0 .5px var(--site-card-border);
+  --site-card-ring: inset 0 0 0 1px var(--site-card-border);
   --site-surface-blur: blur(20px) saturate(170%);
   --shadow-menu: var(--site-glass-ring), var(--drop-pop);
   --shadow-pane: none;
@@ -186,8 +186,8 @@
   --glass-sheet: rgba(26, 28, 27, .94);
   --glass-edge: rgba(255, 255, 255, .09);
   --settings-canvas: var(--bg);
-  --site-surface-bg: #202020;
-  --site-card-border: rgba(255, 255, 255, .10);
+  --site-surface-bg: #171717;
+  --site-card-border: rgba(255, 255, 255, .15);
   --site-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='.05'/%3E%3C/svg%3E");
   --card: var(--site-surface-bg);
   --well: var(--site-surface-bg);
@@ -272,7 +272,7 @@
   --glass-sheet: #fcfcfc;
 }
 :root[data-glass="off"][data-theme="dark"], :root[data-glass="off"] [data-theme="dark"] {
-  --site-surface-bg: #202020;
+  --site-surface-bg: #171717;
   --glass-chrome: #0b0c0b;
   --glass-float: #1e1f25;
   --glass-menu: #1e1f25;
