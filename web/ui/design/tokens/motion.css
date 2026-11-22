@@ -7,11 +7,11 @@
   --dur-fast: 100ms;
   --dur-feedback: 150ms;
   --t-feedback: var(--dur-feedback) var(--ease-out);
-  --dur-base: 140ms;
+  --dur-base: 150ms;   /* Krea 默认时长 150ms（2026-11-22 对齐 Krea 动效） */
   --dur-moderate: 180ms;
   --dur-slow: 240ms;
 
-  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-out: cubic-bezier(0, 0, .2, 1);   /* Krea ease-out */
   --ease-in: cubic-bezier(.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(.42, 0, .58, 1);
   --ease-spring: cubic-bezier(.16, 1, .3, 1);
