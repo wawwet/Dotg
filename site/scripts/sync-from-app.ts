@@ -18,9 +18,6 @@ for (const [key, shape] of Object.entries(BOT_CHARS)) {
   if (!raw.includes(JSON.stringify(key)) || !raw.includes(JSON.stringify(shape.path)))
     throw new Error(`SVG character ${key} differs from the app registry`);
 }
-fs.copyFileSync(path.join(app, "THIRD_PARTY_NOTICES.md"), path.join(site, "src/data/third-party.md"));
-// 英文页用英文译本（英文页整页不出现中文）；改了中文版记得同步改 THIRD_PARTY_NOTICES_en.md
-fs.copyFileSync(path.join(app, "THIRD_PARTY_NOTICES_en.md"), path.join(site, "src/data/third-party.en.md"));
 // 更新日志页：英文页不出现微信、飞书（用户 2026-11-01 定的），提到它们的行不带过去
 fs.copyFileSync(path.join(app, "CHANGELOG.md"), path.join(site, "src/data/changelog.md"));
 const englishSource = path.join(app, "CHANGELOG_en.md");
@@ -33,11 +30,6 @@ if (fs.existsSync(englishSource)) {
   throw new Error("Missing English changelog source and site fallback");
 }
 
-// Additional languages are independently authored; only the English channel policy filters its own changelog.
-for (const lang of ["ja", "ko", "ru", "es", "pt", "tr"]) {
-  if (fs.existsSync(path.join(app, `THIRD_PARTY_NOTICES_${lang}.md`))) fs.copyFileSync(path.join(app, `THIRD_PARTY_NOTICES_${lang}.md`), path.join(site, `src/data/third-party.${lang}.md`));
-  if (fs.existsSync(path.join(app, `CHANGELOG_${lang}.md`))) fs.copyFileSync(path.join(app, `CHANGELOG_${lang}.md`), path.join(site, `src/data/changelog.${lang}.md`));
-}
 
 // 首页的演示视频：只要 MP4（GIF 大 3 倍多，官网不用）
 fs.mkdirSync(path.join(site, "public/demo"), { recursive: true });

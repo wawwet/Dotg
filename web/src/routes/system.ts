@@ -98,9 +98,7 @@ export function systemRoutes(ctx: WebContext): Route {
           return "";
         }
       };
-      const locale = lang();
-      const notices = locale === "zh-CN" ? "THIRD_PARTY_NOTICES.md" : `THIRD_PARTY_NOTICES_${locale}.md`;
-      return send(res, 200, { license: read("LICENSE"), notices: read(notices) || read("THIRD_PARTY_NOTICES.md") });
+      return send(res, 200, { license: read("LICENSE"), notices: read("site/src/data/third-party.en.md") });
     }
     if (p === "/desktop/open-data-dir" && m === "POST") {
       if (!app.desktop) throw new HttpError(400, t("web.desktopOnly"));
