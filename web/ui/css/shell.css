@@ -268,7 +268,7 @@ button.thread:active { background: var(--side-press); }
 .panel {
   width: calc(var(--panel-col) - var(--pane-gap)); min-height: 0; display: flex; flex-direction: column;
   margin: var(--pane-gap) var(--pane-gap) var(--pane-gap) 0;
-  border-radius: var(--r-pane); background: var(--site-grain), var(--glass-panel); box-shadow: var(--site-glass-ring), var(--shadow-pane); overflow: hidden;
+  border-radius: var(--r-pane); background: var(--glass-panel); box-shadow: var(--site-card-ring), var(--shadow-pane); overflow: hidden;
   animation: fade-in var(--dur-base) var(--ease-out);
 }
 .panel.leaving { animation: fade-out var(--dur-base) var(--ease-in) forwards; pointer-events: none; }
@@ -388,7 +388,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   .app.with-panel { --panel-track: 0px; }
   .app > .panel {
     position: fixed; z-index: var(--z-drawer); top: var(--pane-gap); right: var(--pane-gap); bottom: var(--pane-gap); margin: 0;
-    background: var(--site-grain), var(--glass-pop); backdrop-filter: var(--glass-filter-lg); box-shadow: var(--site-glass-ring), var(--shadow-pop);
+    background: var(--site-grain), var(--glass-pop); backdrop-filter: var(--glass-filter-lg); box-shadow: var(--site-card-ring), var(--shadow-pop);
     animation: slide-in var(--dur-moderate) var(--ease-out);
   }
   .app > .panel.leaving { animation: slide-out var(--dur-base) var(--ease-in) forwards; }
