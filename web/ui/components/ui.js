@@ -344,7 +344,7 @@ export function usePopPosition(anchor, open, { width = 280, prefer = "down", ali
  * 渲染到 <body> 下面的一层。祖先带 backdrop-filter / transform（对话框、抽屉、正在入场的页面）时，
  * position: fixed 是相对它们算的，还会被它们裁切，所以浮层都放到最外面。
  */
-function Portal({ children }) {
+export function Portal({ children }) {
   const host = useRef(null);
   if (!host.current) host.current = document.createElement("div");
   useLayoutEffect(() => {
