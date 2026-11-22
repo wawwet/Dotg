@@ -1,9 +1,9 @@
-/* Colors and surfaces: Krea neutrals (krea.ai 0.P5nwu5QR.css, 2026-11-22).
-   Layout, radii, fonts and motion tokens below are unchanged.
-   Dotg visual tokens mapped to the user-supplied Midjourney
-   clientSideEntry-4tscqsg2.css and fonts.css (2026-11-21).
-   Retain Dotg's components, layout, behavior and token names; do not
-   import Midjourney's Tailwind reset or application JS. */
+/* Krea style adoption (krea.ai 0.P5nwu5QR.css, user request 2026-11-22):
+   colors/surfaces, corner radii, shadows and motion defaults follow the
+   Krea reference; Dotg token names, components, layout and behavior stay.
+   Fonts: DM Sans / JetBrains Mono kept for now - Krea's Suisse Intl is a
+   commercial typeface; the face swap waits on the user's license decision.
+   Brand orange (#f2330d) and status colors stay, per earlier instruction. */
 @font-face {
   font-family: "DM Sans";
   font-style: normal;
@@ -21,20 +21,20 @@
 :root, [data-theme] {
   --font-system: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
   --code-system: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  /* Midjourney's compact rounded rectangles replace the older pill-heavy geometry. */
+  /* Corner radii snapped to the Krea scale (2/6/8/10/14/16/24/32 + full): composer 32, cards 16, controls/fields 10, rows/bubbles 14. */
   --r-pane: 16px;
   --r-card-lg: 24px;
-  --r-card: 12px;
-  --r-row: 12px;
+  --r-card: 16px;
+  --r-row: 14px;
   --r-item: 8px;
   --r-item-sm: 6px;
-  --r-ctl: 8px;
-  --r-field: 8px;
+  --r-ctl: 10px;
+  --r-field: 10px;
   --r-tile: 8px;
   --r-tile-sm: 6px;
-  --r-bubble: 12px;
-  --r-composer: 12px;
-  --r-mark: 4px;
+  --r-bubble: 14px;
+  --r-composer: 32px;
+  --r-mark: 6px;
   --mobile-bottom-nav-h: 58px;
   /* Exact gap between Composer outer border and the top edge of nav controls. */
   --mobile-composer-nav-gap: 24px;
@@ -158,10 +158,10 @@
   --switch-off-hover: #a3a3a3;
   --switch-knob: #ffffff;
   --switch-knob-on: #ffffff;
-  --drop-float: 0 7px 21px 0 rgba(51, 51, 51, .05);
-  --drop-pop: 0 8px 24px rgba(51, 51, 51, .09);
-  --drop-modal: 0 16px 40px rgba(51, 51, 51, .13);
-  --seg-edge: 0 1px 2px rgba(0, 0, 0, .08);
+  --drop-float: 0 1px 3px 0 rgba(0, 0, 0, .1), 0 1px 2px -1px rgba(0, 0, 0, .1);
+  --drop-pop: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1);
+  --drop-modal: 0 20px 25px -5px rgba(0, 0, 0, .1), 0 8px 10px -6px rgba(0, 0, 0, .1);
+  --seg-edge: 0 1px 2px 0 rgba(0, 0, 0, .05);
   --site-glass-bg: var(--site-surface-bg);
   --site-glass-strong: rgba(255, 255, 255, .82);
   --site-glass-edge: #e5e5e5;
@@ -247,10 +247,10 @@
   --switch-off-hover: #525252;
   --switch-knob: #ffffff;
   --switch-knob-on: #000000;
-  --drop-float: 0 7px 21px 0 rgba(0, 0, 0, .25);
-  --drop-pop: 0 8px 24px rgba(0, 0, 0, .38);
-  --drop-modal: 0 16px 40px rgba(0, 0, 0, .5);
-  --seg-edge: 0 1px 2px rgba(0, 0, 0, .25);
+  --drop-float: 0 1px 3px 0 rgba(0, 0, 0, .3), 0 1px 2px -1px rgba(0, 0, 0, .3);
+  --drop-pop: 0 10px 15px -3px rgba(0, 0, 0, .45), 0 4px 6px -4px rgba(0, 0, 0, .45);
+  --drop-modal: 0 20px 25px -5px rgba(0, 0, 0, .55), 0 8px 10px -6px rgba(0, 0, 0, .55);
+  --seg-edge: 0 1px 2px 0 rgba(0, 0, 0, .3);
   --site-glass-bg: var(--site-surface-bg);
   --site-glass-strong: rgba(10, 10, 10, .80);
   --site-glass-edge: rgba(255, 255, 255, .10);
