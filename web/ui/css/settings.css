@@ -502,7 +502,7 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
     .settings-mobile-nav-current .ic {
       flex: none;
       color: var(--muted);
-      --ic-size: 20px;
+      --ic-size: 20;
     }
     .settings-mobile-nav-current > span {
       overflow: hidden;
@@ -543,7 +543,7 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
       color: var(--muted);
     }
     .pop.menu-pop.settings-mobile-select-pop li .lead .ic {
-      --ic-size: 20px;
+      --ic-size: 20;
     }
     .pop.menu-pop.settings-mobile-select-pop li.sel .lead,
     .pop.menu-pop.settings-mobile-select-pop li.cur .lead {
