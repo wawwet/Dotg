@@ -14,13 +14,13 @@ const light = tokens.split(':root, [data-theme="light"] {')[1]?.split('[data-the
 const dark = tokens.split('[data-theme="dark"] {')[1]?.split('/* Keep reduced-transparency')[0] || "";
 
 describe("Dotg Midjourney theme integration", () => {
-  it("keeps the original light and dark palette from the supplied CSS", () => {
+  it("keeps Midjourney typography and accent while adopting Reach surface palette", () => {
     for (const fragment of [
-      "--bg: #fcfcfd;", "--glass-float: #fcfcfc;",
+      "--bg: #f4f5f7;", "--site-surface-bg: rgba(255, 255, 255, .70);",
       "--fg: #2e3038;", "--accent: #f2330d;",
     ]) expect(light).toContain(fragment);
     for (const fragment of [
-      "--bg: #0d0e12;", "--glass-float: #1e1f25;",
+      "--bg: #060706;", "--site-surface-bg: rgba(30, 32, 31, .72);",
       "--fg: #ebecef;", "--accent: #f2330d;",
     ]) expect(dark).toContain(fragment);
   });
@@ -30,7 +30,7 @@ describe("Dotg Midjourney theme integration", () => {
     expect(tokens).toContain('font-family: "JetBrains Mono"');
     expect(tokens).toContain("--r-ctl: 8px;");
     expect(tokens).toContain("--r-composer: 12px;");
-    expect(tokens).toContain("--glass-filter: blur(12px);");
+    expect(tokens).toContain("--glass-filter: blur(20px) saturate(170%);");
   });
 
   it("retains one shared design authority and existing composer behavior", () => {
@@ -38,6 +38,6 @@ describe("Dotg Midjourney theme integration", () => {
     expect(composer).toContain("--composer-bg: var(--glass-float);");
     expect(composer).toContain("--composer-shadow: var(--drop-float);");
     expect(primitives).toContain("--lime-500: #f2330d;");
-    expect(tokens).toContain('--site-grain: none;');
+    expect(tokens).toContain('--site-surface-blur: none;');
   });
 });
