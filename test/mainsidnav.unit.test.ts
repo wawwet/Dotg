@@ -6,7 +6,7 @@ const root = path.resolve(import.meta.dirname, "..");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const nav = read("web/ui/components/mainsidnav/index.js");
 const motion = read("web/ui/components/mainsidnav/motion.js");
-const menu = read("web/ui/components/mainsidnav/menu.js");
+const menu = read("web/ui/screens/menu.js");
 const sessions = read("web/ui/components/mainsidnav/sessions.js");
 const viewer = read("web/ui/screens/saved-session.js");
 const main = read("web/ui/main.js");
@@ -77,7 +77,11 @@ describe("mainsidnav Sessions replacement in existing UI", () => {
     expect(css).toContain("z-index: 19;");
   });
 
-  it("uses the original full screen mobile menu and keeps Sessions interactions accessible", () => {
+  it("keeps the original full screen mobile menu as a screen and Sessions interactions accessible", () => {
+    expect(menu).toContain("export function MenuScreen");
+    expect(menu).toContain('import { mainsidnav } from "../components/mainsidnav/index.js";');
+    expect(main).toContain('import { MenuScreen } from "./screens/menu.js";');
+    expect(fs.existsSync(path.join(root, "web/ui/components/mainsidnav/menu.js"))).toBe(false);
     expect(menu).toContain('class="mainsidnav-screen"');
     expect(menu).toContain('class="mainsidnav-overlay"');
     expect(menu).toContain('event.key === "Escape"');
