@@ -31,7 +31,7 @@ describe("Studio (formerly Discover) edge-to-edge presentation", () => {
     expect(heroUI).toContain('mobile && el(Portal, null,');
     expect(heroUI).toContain('class: "discover-mobile-composer-dock"');
     expect(heroUI).toContain('!mobile && el("div", { class: "discover-hero-prompt" }, composer)');
-    expect(heroUI.match(/el\\(Composer, \\{/g)).toHaveLength(1);
+    expect(heroUI.match(/el\(Composer, \{/g)).toHaveLength(1);
     expect(hero).toContain(".discover-mobile-composer-dock {");
     expect(hero).toContain("z-index: calc(var(--mobile-bottom-nav-z) + 1);");
     expect(hero).toContain("bottom: calc(var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + env(safe-area-inset-bottom, 0px));");
