@@ -35,6 +35,7 @@ describe("Composer translucent settings-card surface", () => {
       expect(ui(p), p).toContain("var(--site-card-ring)");
     }
     expect(ui("design/components/list.css")).toContain("background: var(--site-surface-bg);");
+    expect(ui("css/settings.css")).toContain("background: var(--composer-next-surface-bg);");
     expect(ui("css/settings.css")).toContain("-webkit-backdrop-filter: var(--site-card-blur);");
     expect(ui("css/settings.css")).toContain("backdrop-filter: var(--site-card-blur);");
     expect(ui("design/components/list.css")).not.toContain("var(--site-glass-ring)");
