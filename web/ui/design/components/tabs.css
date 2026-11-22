@@ -129,6 +129,7 @@
   }
   .tabs.tabs-glass > [role="tab"]:hover:not([aria-selected="true"]):not(:disabled) {
     color: var(--st-tab-hover);
+    background: transparent;
   }
   .tabs.tabs-glass > [role="tab"][aria-selected="true"] {
     color: var(--st-active-text);
@@ -138,6 +139,7 @@
   }
   .tabs.tabs-glass > [role="tab"]:active:not(:disabled) {
     scale: var(--st-tab-downscale);
+    background: transparent;
   }
   .tabs.tabs-glass > [role="tab"]:focus-visible {
     outline: 2px solid white;
