@@ -40,7 +40,7 @@ function resizeHitId(target: EventTarget | null): string | null {
 }
 function editable(target: EventTarget | null): boolean {
   return target instanceof Element &&
-    !!target.closest("input,textarea,select,button,[contenteditable='true']");
+    !!target.closest("input,textarea,select,button,a,video,audio,[data-board-control],[contenteditable='true']");
 }
 
 export function attachBoardInteraction(
