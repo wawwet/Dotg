@@ -236,3 +236,64 @@ svg.dim .edge:not(.hl) { opacity: .1; }
     cursor: nwse-resize;
   }
 }
+
+
+/* Board navigation toolbar; exactly the shared Composer translucent material.
+   No independent surface layer, dialog, or second toolbar system. */
+@scope (.dotg-board) {
+  #board-toolbar {
+    position: absolute;
+    z-index: 11;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    border: .5px solid var(--composer-next-border, rgba(255, 255, 255, .15));
+    border-radius: 12px;
+    background: var(--composer-next-surface-bg, rgba(33, 33, 33, .28));
+    color: var(--text);
+    -webkit-backdrop-filter: var(--site-card-blur, blur(40px));
+    backdrop-filter: var(--site-card-blur, blur(40px));
+    box-shadow: none;
+    isolation: isolate;
+    pointer-events: auto;
+  }
+  #board-toolbar .board-tool {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 75ms ease-out, background-color 75ms ease-out;
+  }
+  #board-toolbar .board-tool svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+  #board-toolbar .board-tool:hover:not(:disabled) {
+    background: rgba(var(--ink), .10);
+  }
+  #board-toolbar .board-tool:active:not(:disabled) { transform: scale(.96); }
+  #board-toolbar .board-tool.is-active { background: rgba(var(--ink), .14); }
+  #board-toolbar .board-tool:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  #board-toolbar .board-tool:disabled { cursor: default; }
+}
+.dotg-board[data-theme="light"] #board-toolbar {
+  background: var(--composer-next-surface-bg, rgba(255, 255, 255, .36));
+  border-color: var(--composer-next-border, rgba(0, 0, 0, .10));
+}
