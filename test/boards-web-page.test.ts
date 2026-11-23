@@ -37,7 +37,7 @@ describe("public /boards preview", () => {
     expect(main).not.toContain("sessionStorage");
   });
 
-  it("builds only seven TS engine modules and retains the existing session board", () => {
+  it("builds only seven TS engine modules without the retired workspace board", () => {
     const build = source("web/scripts/build.mjs");
     const worker = source("web/_worker.js");
     expect(build).toContain("const boardModules = [");
@@ -51,7 +51,7 @@ describe("public /boards preview", () => {
     expect(worker).toContain('url.pathname === "/boards/index.html"');
     expect(worker).toContain("return env.ASSETS.fetch(request);");
     expect(worker).not.toContain('target.pathname = "/boards/index.html"');
-    expect(build).toContain('join(root, "..", "src", "workspace", "board"');
+    expect(build).not.toContain('join(root, "..", "src", "workspace", "board"');
   });
 
   it("keeps original, scoped board styles separate from the app stylesheet", () => {
@@ -77,6 +77,6 @@ describe("public /boards preview", () => {
       expect(original).toContain(rule);
       expect(css).toContain(rule);
     }
-    expect(source("web/ui/css/board.css")).toContain(".board-page");
+    expect(source("web/ui/index.html")).not.toContain("/amb/static/css/board.css");
   });
 });

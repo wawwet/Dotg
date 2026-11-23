@@ -11,7 +11,6 @@ import { Library } from "../src/library/Library.js";
 import { Session } from "../src/session/session.js";
 import { UserSkills } from "../src/skills/service.js";
 import { CodrawProjects } from "../src/codraw/project.js";
-import { Board } from "../src/workspace/board/board.js";
 
 const rootKit = path.resolve("src/codraw");
 const python = (process.platform === "win32" ? ["py", "python"] : ["python3", "python"])
@@ -31,10 +30,9 @@ function fixture() {
   const owner = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
   const library = new Library(store, owner, workspace);
   const session = new Session(store, synapse);
-  const board = new Board(store, synapse, session, library);
-  const projects = new CodrawProjects(session, library, board, workspace, () => rootKit);
+  const projects = new CodrawProjects(session, library, workspace, () => rootKit);
   cleanup.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
-  return { root, store, conversation, workspace, synapse, library, session, board, projects };
+  return { root, store, conversation, workspace, synapse, library, session, projects };
 }
 
 describe("Codraw project ownership", () => {
@@ -68,8 +66,8 @@ describe("Codraw project ownership", () => {
         conversationId: f.conversation.id, title: mode + " title", mode });
       const base = path.join(f.workspace("one"), created.path);
       expect(created.sessionId).toBe(scoped.id);
-      expect(f.board.get("one", f.conversation.id, created.placementId)?.resourceUnitId)
-        .toBe(created.project.unitId);
+      expect(f.session.resources("one", f.conversation.id)
+        .some(ref => ref.unitId === created.project.unitId)).toBe(true);
       expect(created.path).toMatch(/^codraw\/[0-9a-f]{40}\/[0-9a-f-]{36}$/);
       expect(fs.existsSync(path.join(base, "tools"))).toBe(false);
       expect(fs.existsSync(path.join(base, "AGENTS.md"))).toBe(false);
@@ -87,8 +85,7 @@ describe("Codraw project ownership", () => {
       expect(f.library.assetForUnit("one", created.sourceUnitId)?.storage).toBe("file");
     }
     const resources = f.session.resources("one", f.conversation.id);
-    expect(resources).toHaveLength(7); // board + project, scene source, state for each
-    expect(f.board.list("one", f.conversation.id)).toHaveLength(2);
+    expect(resources).toHaveLength(6); // project, scene source, state for each
     expect(f.library.listAssets({ botId: "one" }).total).toBe(6);
     expect(f.library.listAssets({ botId: "two" }).total).toBe(0);
     expect(() => f.session.resources("two", f.conversation.id)).toThrow("unavailable conversation");

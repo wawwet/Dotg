@@ -9,7 +9,6 @@ import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Session } from "../src/session/session.js";
 import { Library, libraryFormationOwner } from "../src/library/Library.js";
-import { Board, boardFormationOwner } from "../src/workspace/board/board.js";
 import { Formation } from "../src/formation/formation.js";
 import { formationIntent } from "../src/formation/intent.js";
 
@@ -25,15 +24,11 @@ function setup() {
   const synapse = new Synapse(new Meta(store));
   const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
   const library = new Library(store, refs, workspace);
-  const session = new Session(store, synapse);
-  const board = new Board(store, synapse, session, library);
-  const formation = new Formation(synapse, [
-    libraryFormationOwner(library), boardFormationOwner(board),
-  ]);
+  const formation = new Formation(synapse, [libraryFormationOwner(library)]);
   const conversation = store.ensureConversation("one", "web", "console", "Formation test");
   const other = store.ensureConversation("one", "web", "other", "Another conversation");
   cleanup.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
-  return { root, store, synapse, library, board, formation, conversation, other,
+  return { root, store, synapse, library, formation, conversation, other,
     actor: synapseActor("one"), stranger: synapseActor("two") };
 }
 
@@ -106,30 +101,14 @@ describe("Formation as the shared UI and agent edit boundary", () => {
     expect(retry.revision).toBe(fresh.revision! + 1);
   });
 
-  it("coordinates the actual Board owner, not a parallel placement store", async () => {
-    const { library, board, formation, conversation, other, actor } = setup();
-    const asset = library.createAsset("one", { name: "2D", kind: "frame" });
-    const place = board.add("one", conversation.id, asset.id,
-      { x: 1, y: 2, width: 300, height: 200, zIndex: 0 });
-    const boardId = board.current("one", conversation.id)!.id;
-    const change = {
-      targetUnitId: boardId, kind: "placement.update",
-      expectedRevision: place.revision,
-      input: { conversationId: conversation.id,
-        placementId: place.id, patch: { x: 60, y: 80 } },
-    };
-    const plan = await formation.preview(change, actor);
-    expect(board.get("one", conversation.id, place.id)?.x).toBe(1);
-    const result = await formation.commit(plan, actor);
-    expect(result.revision).toBe(place.revision + 1);
-    expect(board.get("one", conversation.id, place.id)).toMatchObject({
-      x: 60, y: 80, width: 300, height: 200,
-    });
-    await expect(formation.apply({
-      ...change, expectedRevision: result.revision,
-      input: { conversationId: other.id, placementId: place.id, patch: { x: 5 } },
-    }, actor)).rejects.toThrow("target differs");
-    await expect(formation.apply(change, actor)).rejects.toThrow("stale");
+  it("rejects a deleted placement operation rather than recreating the old board owner", async () => {
+    const { library, formation, actor } = setup();
+    const asset = library.createAsset("one", { name: "Asset", kind: "frame" });
+    await expect(formation.preview({
+      targetUnitId: asset.unitId, kind: "placement.update",
+      expectedRevision: asset.revision!,
+      input: { patch: { x: 60 } },
+    }, actor)).rejects.toThrow();
   });
 
   it("rejects forged plans, unauthorized clients and unknown owner capabilities", async () => {

@@ -36,7 +36,6 @@ import { collabRoutes } from "./routes/collab.js";
 import { chatRoutes } from "./routes/chat.js";
 import { botsRoutes } from "./routes/bots.js";
 import { libraryRoutes } from "./routes/library.js";
-import { boardRoutes } from "./routes/board.js";
 import { skillInstallsRoutes } from "./routes/skill-installs.js";
 import { mySkillsRoutes } from "./routes/my-skills.js";
 import { FilePreviews } from "./file-previews.js";
@@ -259,7 +258,7 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     publicGroup,
     groupMembers,
   };
-  const routes: Route[] = [systemRoutes(ctx), modelsRoutes(ctx), accountRoutes(ctx), feedbackRoutes(ctx), settingsRoutes(ctx), aboutMeRoutes(ctx), collabRoutes(ctx), computerRoutes(ctx), channelsRoutes(ctx), connectionsRoutes(ctx), appsRoutes(ctx), tasksRoutes(ctx), routinesRoutes(ctx), chatRoutes(ctx, filePreviews), libraryRoutes(ctx), boardRoutes(ctx), botsRoutes(ctx, filePreviews), skillInstallsRoutes(ctx), mySkillsRoutes(ctx)];
+  const routes: Route[] = [systemRoutes(ctx), modelsRoutes(ctx), accountRoutes(ctx), feedbackRoutes(ctx), settingsRoutes(ctx), aboutMeRoutes(ctx), collabRoutes(ctx), computerRoutes(ctx), channelsRoutes(ctx), connectionsRoutes(ctx), appsRoutes(ctx), tasksRoutes(ctx), routinesRoutes(ctx), chatRoutes(ctx, filePreviews), libraryRoutes(ctx), botsRoutes(ctx, filePreviews), skillInstallsRoutes(ctx), mySkillsRoutes(ctx)];
 
   async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {
     const p = url.pathname.slice("/amb/api".length);
@@ -378,25 +377,6 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
       } catch (error) {
         log.error("brush compile error", { error: (error as Error).message });
         res.writeHead(500).end("brush unavailable");
-      }
-      return;
-    }
-    // Dotg's board math lives only in src/workspace/board/*.ts.
-    // Serve that exact TS code as browser ESM in Node-hosted development too.
-    if (url.pathname === "/amb/static/lib/board-interaction.js" ||
-        url.pathname === "/amb/static/lib/board-viewport.js") {
-      const name = url.pathname.endsWith("board-interaction.js") ? "interaction" : "viewport";
-      try {
-        const source = fs.readFileSync(
-          path.join(findAppRoot(), "src", "workspace", "board", name + ".ts"), "utf8");
-        const js = stripTypeScriptTypes(source)
-          .replaceAll('"./viewport.js"', '"./board-viewport.js"');
-        res.writeHead(200, { "content-type": "text/javascript; charset=utf-8",
-          "cache-control": "no-cache" });
-        res.end(js);
-      } catch (error) {
-        log.error("board runtime compile error", { error: (error as Error).message });
-        res.writeHead(500).end("board runtime unavailable");
       }
       return;
     }

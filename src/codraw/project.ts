@@ -11,7 +11,6 @@ import { promisify } from "node:util";
 import type { Library } from "../library/Library.js";
 import type { Asset } from "../library/Asset.js";
 import type { Session } from "../session/session.js";
-import type { Board } from "../workspace/board/board.js";
 import { codrawKit } from "../skills/codraw.js";
 
 export interface CodrawProject {
@@ -21,8 +20,6 @@ export interface CodrawProject {
   readonly path: string;
   readonly mode: "quick" | "film";
   readonly sessionId: string;
-  /** One canonical Board placement in the same conversation, not a copy of the scene. */
-  readonly placementId: string;
 }
 
 export interface CreateCodrawProject {
@@ -40,7 +37,6 @@ export class CodrawProjects {
   constructor(
     private readonly session: Session,
     private readonly library: Library,
-    private readonly board: Board,
     private readonly workspace: (botId: string) => string,
     private readonly kit: () => string = () => codrawKit(),
   ) {}
@@ -124,17 +120,11 @@ export class CodrawProjects {
     this.session.attach(botId, conversationId, { unitId: source.unitId, label: result.source });
     this.session.attach(botId, conversationId, { unitId: state.unitId, label: result.state });
 
-    // A placement only stores geometry + an authorized reference to the Library
-    // scene. The session already owns the Board; no duplicate scene is created.
-    const count = this.board.current(botId, conversationId)
-      ? this.board.list(botId, conversationId, 199).length : 0;
-    const placement = this.board.add(botId, conversationId, project.id, {
-      x: 60 + (count % 6) * 44, y: 60 + (count % 6) * 34,
-      width: 640, height: 400, zIndex: count,
-    });
+    // The project belongs to Library and is attached to the canonical Session.
+    // It does not create a second spatial placement or board graph.
     return Object.freeze({
       project, sourceUnitId: source.unitId, stateUnitId: state.unitId,
-      path: relative, mode, sessionId: scope.id, placementId: placement.id,
+      path: relative, mode, sessionId: scope.id,
     });
   }
 }

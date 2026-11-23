@@ -17,8 +17,7 @@ TypeScript files below port the board's geometry and interactive presentation.
 
 Only local imports between these files are allowed. There is **no dependency**
 on `src/workspace/board/`, no custom fallback layout, no second graph
-persistence engine, no iframe, and no React inside this board. This does not
-delete or rewrite Dotg's existing workspace board.
+persistence engine, no iframe, and no React inside this board. The retired workspace board was removed. The typed board remains independent.
 
 The original viewer uses one SVG layer with CSS transform to pan and zoom,
 ELK for changes of visible graph scope, and HTML cards in SVG `foreignObject`.
@@ -72,8 +71,7 @@ The Dotg Cloudflare Pages app exposes `/boards` as a standalone interactive
 preview of these seven typed modules. It uses `board.css` and the vendored
 ELK engine from this directory, **not** a new rendering engine, iframe, or
 session graph. The preview's example nodes are the actual source-file names;
-it is not synchronized with a Synapse conversation. The existing session board
-is unaffected. The web build emits native JS modules into
+it is not synchronized with a Synapse conversation. The retired session board is gone; session data remains owned by Session and Meta. The web build emits native JS modules into
 `/amb/static/boards/engine/` and uses no `viewer.html` input for that page.
 
 The `/boards` page uses the original board-stage layout and SVG buttons from

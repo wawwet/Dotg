@@ -5,7 +5,6 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "../web/ui");
 const main = fs.readFileSync(path.join(root, "main.js"), "utf8");
 const shell = fs.readFileSync(path.join(root, "css/shell.css"), "utf8");
-const board = fs.readFileSync(path.join(root, "css/board.css"), "utf8");
 const chat = fs.readFileSync(path.join(root, "css/chat.css"), "utf8");
 const theme = fs.readFileSync(path.join(root, "design/tokens/site-visual.css"), "utf8");
 const settings = fs.readFileSync(path.join(root, "screens/settings.js"), "utf8");
@@ -17,7 +16,7 @@ describe("mobile bottom navigation", () => {
     expect(main).toContain('href="#/studio"');
     expect(main).toContain('href="#/settings/general"');
     expect(main).toContain("onMenu=${toggleSide}");
-    expect(main).toContain("onExplore=${() => { closeMobileMenu(); setBoardSiteMenuOpen(false); openDiscover(); }}");
+    expect(main).toContain("onExplore=${() => { closeMobileMenu(); openDiscover(); }}");
     expect(main).toContain('aria-controls="dotg-mainsidnav-menu"');
     expect(settings).toContain('<aside id="dotg-sidebar"');
     expect(main).toContain("const sideOff = mobile ? true : sideHidden;");
@@ -64,7 +63,6 @@ describe("mobile bottom navigation", () => {
     expect(main).toContain('open=${mobileMenuOpen} onClose=${closeMobileMenu}');
     expect(main).toContain('onMenu=${toggleSide}');
     expect(main).toContain('onMenu=${toggleSide}');
-    expect(main).toContain('siteMenuOpen=${!mobile && boardSiteMenuOpen}');
     expect(main).toContain('<${MenuScreen} open=${mobileMenuOpen}');
     expect(main).toContain('mobile && mobileMenuOpen ? " mobile-menu-open" : ""');
     expect(main).toContain('M4.293 4.293a1 1 0 011.414 0');
@@ -132,7 +130,7 @@ describe("mobile bottom navigation", () => {
     expect(shell).toContain("height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));");
     expect(shell).toContain("background: transparent;");
     expect(shell).toContain("mask: var(--mobile-bottom-nav-mask);");
-    expect(shell).not.toContain(".app:not(.board-fullscreen) > .main::after");
+    expect(shell).not.toContain(".app > .main::after");
     expect(chat).toContain("z-index: calc(var(--mobile-bottom-nav-z) + 1);");
   });
 
@@ -170,15 +168,10 @@ describe("mobile bottom navigation", () => {
     expect(shell).toContain("mask: var(--mobile-bottom-nav-mask);");
     expect(shell).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
     expect(main).toContain('<div class="mobile-bottom-nav-spacer" aria-hidden="true"></div>');
-    expect(shell).not.toContain(".app:not(.board-fullscreen) > .main::after");
+    expect(shell).not.toContain(".app > .main::after");
     expect(chat).not.toContain("--mobile-bottom-nav-fade-height");
     expect(chat).toContain(".chat-scroll { mask-image: none; -webkit-mask-image: none; }");
   });
 
-  it("preserves Board canvas without a duplicate mobile nav grid row", () => {
-    expect(board).not.toContain(".app.board-fullscreen > .mobile-bottom-nav { grid-area: 2 / 1; }");
-    expect(board).toContain(".app.board-fullscreen .board-chrome .side-ref-toggle,");
-    expect(board).toContain(".app.board-fullscreen .board-stage-controls {");
-    expect(main).toContain("sideOff && !mobile &&");
-  });
+
 });

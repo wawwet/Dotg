@@ -9,7 +9,6 @@ import { DotgSynapse } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Session } from "../src/session/session.js";
 import { Library } from "../src/library/Library.js";
-import { Board } from "../src/workspace/board/board.js";
 import { Frames } from "../src/workspace/frames.js";
 import { drawingTools } from "../src/tools/drawing/index.js";
 import { brush, paintStrokes, readStrokes, type BrushCanvas } from "../src/tools/drawing/brush.js";
@@ -26,17 +25,17 @@ function setup() {
   const synapse = new Synapse(new Meta(store));
   const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
   const library = new Library(store, refs, workspace);
-  const board = new Board(store, synapse, new Session(store, synapse), library);
-  const frames = new Frames(board, library, synapse, drawingTools(library, synapse));
+  const session = new Session(store, synapse);
+  store.ensureConversation("one", "web", "console", "Brush");
+  const frames = new Frames(session, library, synapse, drawingTools(library, synapse));
   const frame = library.createAsset("one", {
     kind: "frame", name: "2D artwork",
     properties: { contentKind: "2d", width: 640, height: 480 },
   });
-  const placement = board.add("one", "one:web:console", frame.id,
-    { x: 100, y: 200, width: 300, height: 210, zIndex: 0 });
-  const scope = { botId: "one", conversationId: "one:web:console", placementId: placement.id };
+  session.attach("one", "one:web:console", { unitId: frame.unitId, label: frame.name });
+  const scope = { botId: "one", conversationId: "one:web:console", assetUnitId: frame.unitId };
   clean.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
-  return { root, workspace, store, library, board, frames, frame, placement, scope };
+  return { root, workspace, store, session, library, frames, frame, scope };
 }
 
 function draw(expectedRevision: number, points: number[][] = [[10, 20], [40, 50]]) {
@@ -45,7 +44,7 @@ function draw(expectedRevision: number, points: number[][] = [[10, 20], [40, 50]
 
 describe("real Brush tool on the canonical 2D Frame", () => {
   it("discovers without asset capability hints and persists a drawable stroke through Frames.invoke", async () => {
-    const { frames, frame, library, board, scope, placement } = setup();
+    const { frames, frame, library, scope } = setup();
     expect(frame.capabilities).toEqual([]);
     expect(frames.describe(scope).tools).toMatchObject([
       { id: "draw.brush", status: "available", capabilities: ["draw.stroke"] },
@@ -57,8 +56,7 @@ describe("real Brush tool on the canonical 2D Frame", () => {
     expect(readStrokes(saved.properties)).toEqual([{
       points: [10, 20, 40, 50], color: "#1288CC", size: 8, opacity: 0.7,
     }]);
-    // A stroke edits content, not the Board's placement geometry/revision.
-    expect(board.get("one", scope.conversationId, placement.id)).toEqual(placement);
+    // The edit changes the canonical Library asset.
     expect(frames.describe(scope).tools[0].status).toBe("available");
     await frames.invoke(request, draw(saved.revision!, [[25, 30]]));
     const newest = library.getAsset(frame.id, "one")!;
@@ -86,32 +84,30 @@ describe("real Brush tool on the canonical 2D Frame", () => {
   });
 
   it("keeps file images immutable and prevents foreign bot access", async () => {
-    const { frames, library, board, workspace, scope, frame } = setup();
+    const { frames, library, session, workspace, scope, frame } = setup();
     const file = path.join(workspace("one"), "media", "reference.png");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, "original image bytes");
     const image = library.index("one", "media/reference.png")!;
-    const placement = board.add("one", scope.conversationId, image.id,
-      { x: 0, y: 0, width: 200, height: 150, zIndex: 1 });
-    const imageScope = { ...scope, placementId: placement.id };
+    session.attach("one", scope.conversationId, { unitId: image.unitId, label: image.name });
+    const imageScope = { ...scope, assetUnitId: image.unitId };
     expect(frames.describe(imageScope).tools).toEqual([]);
     await expect(frames.invoke({ ...imageScope, capability: "draw.stroke" }, draw(0)))
       .rejects.toThrow("unavailable");
     expect(fs.readFileSync(file, "utf8")).toBe("original image bytes");
     expect(() => frames.describe({
-      botId: "two", conversationId: "two:web:console", placementId: scope.placementId,
+      botId: "two", conversationId: "two:web:console", assetUnitId: scope.assetUnitId,
     })).toThrow("unavailable");
     expect(library.getAsset(frame.id, "two")).toBeUndefined();
   });
 
   it("fails closed for a 2D frame without intrinsic dimensions or with corrupt strokes", () => {
-    const { frames, library, board, scope } = setup();
+    const { frames, library, session, scope } = setup();
     const noSize = library.createAsset("one", {
       kind: "frame", name: "Incomplete", properties: { contentKind: "2d" },
     });
-    const placement = board.add("one", scope.conversationId, noSize.id,
-      { x: 0, y: 0, width: 300, height: 200, zIndex: 2 });
-    const missingSize = { ...scope, placementId: placement.id };
+    session.attach("one", scope.conversationId, { unitId: noSize.unitId, label: noSize.name });
+    const missingSize = { ...scope, assetUnitId: noSize.unitId };
     expect(frames.describe(missingSize).tools).toMatchObject([
       { id: "draw.brush", status: "unavailable" },
     ]);
@@ -138,12 +134,12 @@ describe("real Brush tool on the canonical 2D Frame", () => {
     expect(library.getAsset(frame.id, "one")?.properties.contentKind).toBe("3d");
   });
 
-  it("shares original asset strokes between placements, not duplicated copies", async () => {
-    const { frames, library, board, frame, scope } = setup();
-    const other = board.add("one", scope.conversationId, frame.id,
-      { x: 800, y: 0, width: 200, height: 200, zIndex: 1 });
+  it("shares original strokes across authorized sessions of one asset", async () => {
+    const { frames, library, session, store, frame, scope } = setup();
+    const second = store.ensureConversation("one", "web", "another", "Second session");
+    session.attach("one", second.id, { unitId: frame.unitId, label: frame.name });
     await frames.invoke({ ...scope, capability: "draw.stroke" }, draw(frame.revision!));
-    expect(frames.describe({ ...scope, placementId: other.id }).assetUnitId).toBe(frame.unitId);
+    expect(frames.describe({ ...scope, conversationId: second.id }).assetUnitId).toBe(frame.unitId);
     expect(readStrokes(library.getAsset(frame.id, "one")!.properties)).toHaveLength(1);
     await frames.release(scope);
   });

@@ -7,8 +7,7 @@ are lowercase: `formation.ts`, `intent.ts`, `observe.ts`, `contracts.ts`.
 
 This follows the four responsibilities of Artfull Formation, adapted to Dotg's
 actual ownership: `Store.graph` is the canonical Meta graph, `Synapse` checks
-the original resource provider, `Library` owns its assets, `Board` owns
-placements, and `Session` holds conversation scope. The user and agent can
+the original resource provider, `Library` owns its assets and `Session` holds conversation scope. The user and agent can
 issue identical intents through a trusted host.
 
 ## Current public methods
@@ -32,27 +31,23 @@ adapter performs domain-specific validation and optimistic commits. Only
 the immutable intent, expected resource revision and target ID enter Formation.
 The target must be a real, Synapse-authorized resource Unit.
 
-### An actual Board operation
+### An actual Library resource edit
 
 ```ts
-const actor = synapseActor(botId); // trusted host, NOT the HTTP input
-const placement = board.get(botId, conversationId, placementId)!;
-const scope = board.current(botId, conversationId)!;
+const actor = synapseActor(botId); // trusted host, NOT HTTP input
 const result = await formation.apply({
-  targetUnitId: scope.id, kind: "placement.update",
-  expectedRevision: placement.revision,
-  input: { conversationId, placementId, patch: { x: 250 } },
+  targetUnitId: asset.unitId, kind: "asset.update",
+  expectedRevision: asset.revision,
+  input: { patch: { name: "Updated" } },
 }, actor);
 ```
 
 `Library` supports the owner operation `asset.update` for Meta-backed
-assets using an `AssetPatch` in `input.patch`. Real files and Board data
-are **not** copied into Formation.
+assets using an `AssetPatch` in `input.patch`. Real files are **not** copied into Formation.
 
 ## Application integration
 
-`src/app.ts` constructs one `Formation`, with the existing `Library` and
-`Board` adapters. Other resource owners may be injected by the trusted host;
+`src/app.ts` constructs one `Formation`, with the existing `Library` adapter. Other resource owners may be injected by the trusted host;
 new domains do not require a new Formation engine or a new global registry.
 The same API is available to UI and agent services once their existing host
 routes are connected to it.
@@ -60,8 +55,8 @@ routes are connected to it.
 ## Scope / honest limitations
 
 - This step installs the **core authoring boundary**, including actual
-  owner-backed Library/Board editing, revision conflicts and local events.
-- It does not yet redirect legacy Board HTTP writes or agent file writes
+  owner-backed Library editing, revision conflicts and local events.
+- It does not yet redirect agent file writes
   through Formation. Those existing owner APIs still work; an external write
   will not automatically notify Formation unless the trusted owner wires
   `changed` (or an existing owner subscription).
@@ -75,6 +70,6 @@ routes are connected to it.
 ## Acceptance checks
 
 `test/formation.test.ts` verifies original Meta identity, same intents
-for UI/agent, preview without writes, successful Library and Board commits,
+for UI/agent, preview without writes, successful Library commits,
 stale revision rejection, Synapse scope isolation, forged/replayed plans,
 input validation and listener failure isolation.

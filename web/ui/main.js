@@ -23,7 +23,6 @@ import { BotAppScreen } from "./screens/bot-app.js";
 import { DiscoverScreen } from "./screens/discover.js";
 import { AppsScreen } from "./screens/apps.js";
 import { LibraryScreen } from "./screens/library.js";
-import { BoardScreen } from "./screens/board.js";
 import { AppDialogHost } from "./components/app-dialogs.js";
 import { PairChatHost } from "./components/collab.js";
 import { setKnownBots } from "./lib/collab.js";
@@ -70,7 +69,6 @@ function parseHash() {
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
   if (kind === "library") return { view: "library" };
-  if (kind === "board") return { view: "board", botId: a || "", conversationId: b || "" };
   if (kind === "studio" || kind === "discover") return { view: "studio" };
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
   if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : a === "custom" ? "custom" : "all" };
@@ -224,10 +222,6 @@ function App() {
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px)").matches);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
-  // Desktop Board retains its original site-menu state; mobile Board uses
-  // the same mainsidnav menu as every other route.
-  const [boardSiteMenuOpen, setBoardSiteMenuOpen] = useState(false);
-  useEffect(() => { if (route.view !== "board") setBoardSiteMenuOpen(false); }, [route.view]);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 700px)");
     const onChange = () => { setMobile(mq.matches); setMobileMenuOpen(false); };
@@ -489,7 +483,6 @@ function App() {
     if (mobile) setMobileMenuOpen((open) => !open);
     else setPrefs({ sideHidden: !prefs.get().sideHidden });
   };
-  const toggleBoardSiteMenu = () => mobile ? setMobileMenuOpen((open) => !open) : setBoardSiteMenuOpen((open) => !open);
   const appRef = useRef(null);
   /** 拖宽一侧时最多还能给多宽：窗口 − 另一侧那一列此刻的宽度 − 主区最小宽度 */
   const room = (otherCol) => () => window.innerWidth - tokenPx(otherCol, 0, appRef.current || undefined) - tokenPx("--main-w-min", 0);
@@ -643,11 +636,6 @@ function App() {
     openChat(target);
   };
   const sidebarFiles = () => go("/library");
-  const sidebarBoard = () => {
-    const id = bot?.id || "";
-    const conversation = route.view === "chat" && id ? id + ":web:console" : route.conversationId || "";
-    go("/board/" + encodeURIComponent(id) + (conversation ? "/" + encodeURIComponent(conversation) : ""));
-  };
   // 清单里点一项：回到对话页，引导卡片指着要点的地方
   // 清单步骤（侧栏的上手清单菜单）：切到当前机器人的对话页显示这一步的引导；被挡住时只提示原因
   const startGuide = (id) => {
@@ -794,7 +782,6 @@ function App() {
     { label: t("app.cmd.newBot"), kbd: isMac ? "⌘N" : "Ctrl+N", keys: t("app.cmd.newBotKeys"), run: newBot },
     ...(needs.n > 0 ? [{ label: t("app.cmd.needs", { count: needs.n }), keys: t("app.cmd.needsKeys"), run: openNeeds }] : []),
     { label: t("botapp.sidebar.discover"), keys: "studio", run: openDiscover },
-    { label: "Board", keys: "board workspace canvas", run: sidebarBoard },
     { label: t("apps.menu"), keys: t("apps.commandKeys"), run: () => openApps() },
     ...(panelKind !== "resources" || resources.items.length ? [{ label: panelOpen ? t("app.cmd.closeInfo") : t("app.cmd.openInfo"), kbd: isMac ? "⌘⇧I" : "Ctrl+Shift+I", keys: t("app.cmd.infoKeys"), run: togglePanel }] : []),
     // 任务和规则在当前机器人右侧面板的「任务」标签里
@@ -840,23 +827,20 @@ function App() {
   const sideOff = mobile ? true : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
-  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${mobile && mobileMenuOpen ? " mobile-menu-open" : ""}${sideOff ? " side-off" : ""}${view === "board" ? " board-fullscreen" : ""}${view === "board" && boardSiteMenuOpen ? " board-site-menu-open" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
+  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${mobile && mobileMenuOpen ? " mobile-menu-open" : ""}${sideOff ? " side-off" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
     ${!mobile && (view === "settings"
       ? html`<${SettingsSide} tab=${route.tab} query=${settingsQ} onQuery=${setSettingsQ} onTab=${(t) => openSettings(t)} onBack=${() => openChat()}
           nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openSearch, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
           username=${status && status.username} account=${managed ? account : null} update=${update} onUpdateChanged=${reloadUpdate} />`
-      : html`<${Sidebar} bots=${bots} botsError=${botsErr} reloadBots=${reloadBots} selectedId=${bot && bot.id} view=${sideView} collapsed=${view === "board" ? !boardSiteMenuOpen : sideOff}
-          onToggleSide=${view === "board" ? toggleBoardSiteMenu : toggleSide}
+      : html`<${Sidebar} bots=${bots} botsError=${botsErr} reloadBots=${reloadBots} selectedId=${bot && bot.id} view=${sideView} collapsed=${sideOff}
+          onToggleSide=${toggleSide}
           previews=${previews} pending=${pending} working=${working} needs=${needs} username=${status && status.username} account=${managed ? account : null} update=${update} onUpdateChanged=${reloadUpdate}
           onNew=${newBot} onTemplates=${() => openTemplates()} onSelect=${openChat} onNeeds=${openNeeds} onDeleted=${onDeleted} onOpenSettings=${(tab) => openSettings(tab)} onBotSettings=${openBotSettings} onGuide=${startGuide}
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
           selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSelectSession=${openSidebarSession}
-          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenBoard=${sidebarBoard} onOpenApps=${() => openApps()} />`)}
+          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenApps=${() => openApps()} />`)}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
-    ${!mobile && view === "board" && boardSiteMenuOpen && html`<button type="button"
-      class="board-site-menu-scrim" aria-label="Close site menu"
-      onClick=${() => setBoardSiteMenuOpen(false)}></button>`}
     <main class=${`main${view === "studio" ? " discover-edge-to-edge" : ""}`}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
       <div class="route-content" inert=${searchOpen || undefined}>
@@ -872,8 +856,6 @@ function App() {
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
-      ${view === "board" && html`<${BoardScreen} key=${(route.botId || bot?.id || "empty") + ":" + (route.conversationId || "")} bots=${bots || []} initialBotId=${route.botId || bot?.id || ""} initialConversationId=${route.conversationId || ""}
-        siteMenuOpen=${!mobile && boardSiteMenuOpen} onToggleSiteMenu=${toggleBoardSiteMenu} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
         frameHost=${workHost} panelOpen=${panelOpen} onTogglePanel=${togglePanel} onEntry=${(entry) => setAppEntry({ catalogId: appCatalogId, entry })}
@@ -905,17 +887,16 @@ function App() {
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
     ${mobile && html`<${MenuScreen} open=${mobileMenuOpen} onClose=${closeMobileMenu}
       bots=${bots || []} selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSession=${openSidebarSession}
-      selected=${view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
+      selected=${view === "library" ? "files" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
       actions=${{
         files: sidebarFiles,
         generations: openDiscover,
-        motion: sidebarBoard,
         skills: () => openApps(),
       }} />`}
     <${MobileBottomNav} view=${view} menuOpen=${mobileMenuOpen}
       onMenu=${toggleSide}
-      onExplore=${() => { closeMobileMenu(); setBoardSiteMenuOpen(false); openDiscover(); }}
-      onAccount=${() => { closeMobileMenu(); setBoardSiteMenuOpen(false); openSettings("general"); }} />
+      onExplore=${() => { closeMobileMenu(); openDiscover(); }}
+      onAccount=${() => { closeMobileMenu(); openSettings("general"); }} />
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}
     ${shownPanel && html`<div class=${`panel-scrim${panelFx.leaving ? " leaving" : ""}`} onClick=${() => setPanelOpen(false)}></div>`}

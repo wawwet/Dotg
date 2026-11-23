@@ -120,7 +120,7 @@ export class Session {
   }
 
   /**
-   * Attach a real, owner-authorized Unit (Board, scene, file, etc.) to the
+   * Attach a real, owner-authorized Unit (scene, file, etc.) to the
    * active work scope. The resource's owner remains authoritative.
    * Repeating an attachment is idempotent.
    */

@@ -9,8 +9,8 @@ repository root `cincode/` to `src/codraw/` without splitting its source.
 - `SKILL.md`: local skill identifier `codraw`.
 
 Formation coordinates edits; Library owns assets and files; Synapse/Meta
-authorize and identify resources; Session scopes work; Frames/Board will
-host output. **This move alone does not implement Frames integration.**
+authorize and identify resources; Session scopes work; Frames exposes authorized
+output from those resources without a workspace board.
 
 Original Cinecode runtime environment variables (`CINECODE_*`) and
 generated film project conventions are retained for compatibility.
@@ -34,37 +34,24 @@ does not invent another identity, graph or filesystem. The standalone
 initializer without `--dotg` remains unchanged.
 
 Python 3 is needed by this scaffold on the trusted host; drawing/rendering
-runtime and Frames/Board integration are separate concerns.
+runtime and Frames integration are separate concerns.
 
-## Board / Frames (native preview)
+## Session-linked Frames (native media access)
 
-`src/codraw/frames.ts` is a lightweight owner adapter plugged into the
-existing `Frames` instance along with Brush. On project creation, the
-host places the one Library `scene` asset on the current session's Board;
-the bot gets its stable placement ID. The `codraw_previews` tool and
-`GET /board/frames/:placementId` use Frames permissions to discover actual
-rendered frames and video in that project's `review/`, `renders/`, and
-`frames/` directories. Library indexes only the verified files and retains
-the original bytes and ownership. Frames keeps only transient mounts.
+`src/codraw/frames.ts` is the existing capability adapter plugged into
+`Frames` alongside Brush. On project creation, Library owns the one
+canonical `scene` resource and Session attaches the project, source and
+state Units using Synapse/Meta. **No board, spatial placement or duplicate
+graph is created.**
 
-The existing Board draws rendered images into native Canvas2D and plays
-video in the browser's built-in video element. No iframe, separate graph,
-shadow file catalog or arbitrary scene-JS evaluation is used. To see a new
-scene, render it with the existing Codraw tools; live execution of authored
-HTML/Three.js is not embedded in Dotg's privileged browser origin.
+The `codraw_project` tool returns `projectUnitId`. The
+`codraw_previews` tool accepts that same ID and verifies that the asset
+is linked to the requesting conversation's Session before discovering
+rendered frames/videos in `review/`, `renders/` and `frames/`.
+Library retains the verified file bytes and ownership; Frames owns only
+transient, authorized tool activations.
 
-## Native Three.js Board smoke test
-
-The Board toolbar offers an explicitly requested **Three.js Test** action.
-It creates a trusted `scene` asset (or a clearly unsaved Cloudflare-only
-preview), places it on the same Board, and mounts a native WebGL canvas
-with the simple tower/sphere/torus-knot world based on the existing
-`starter/scene.html` test-world geometry and its pinned Three.js version.
-
-This **does not** set the type of a neutral `+ Frame`, execute an arbitrary
-`.html` file, create a second agent or geometry kernel, or replace the
-actual Codraw render/capture workflow. The scene is a smoke test for live
-canvas/Three.js mounting, resize, animation and cleanup; the full Codraw
-starter still has its own looks and postprocessing as before. The test
-loads pinned Three.js from CDN on demand; show its error if connectivity
-or WebGL support is unavailable.
+The previously embedded Board preview and Three.js Board smoke-test page
+have been removed. Codraw's independent render/capture workflow and
+starter scene remain available, without embedding arbitrary project HTML
+into the privileged Dotg UI origin.

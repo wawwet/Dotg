@@ -9,7 +9,6 @@ import { DotgSynapse } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Session } from "../src/session/session.js";
 import { Library } from "../src/library/Library.js";
-import { Board } from "../src/workspace/board/board.js";
 import { Frames, type FrameTool, type FrameToolSource } from "../src/workspace/frames.js";
 
 const closed: Array<() => void> = [];
@@ -36,7 +35,7 @@ function setup() {
   const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
   const library = new Library(store, refs, workspace);
   const session = new Session(store, synapse);
-  const board = new Board(store, synapse, session, library);
+  store.ensureConversation("one", "web", "console", "Frames");
   const metrics = { mounted: 0, released: 0, invoked: 0 };
   const switches = { allowed: true, three: true };
   let descriptors: FrameTool[] = [brush, orbit];
@@ -49,7 +48,7 @@ function setup() {
       return {
         invoke: async (capability, input) => {
           metrics.invoked++;
-          return { tool: tool.id, capability, input, placementId: target.placement.id };
+          return { tool: tool.id, capability, input, assetUnitId: target.asset.unitId };
         },
         release: async () => { metrics.released++; },
       };
@@ -60,22 +59,21 @@ function setup() {
         throw new Error("Tool owner: invalid input");
     },
   };
-  const frames = new Frames(board, library, synapse, source);
+  const frames = new Frames(session, library, synapse, source);
   function place(contentKind: string, capabilities: string[], x = 0) {
     const asset = library.createAsset("one", {
       name: contentKind, kind: "frame", capabilities, properties: { contentKind },
     });
-    const placement = board.add("one", "one:web:console", asset.id,
-      { x, y: 0, width: 300, height: 200, zIndex: 0 });
-    const scope = { botId: "one", conversationId: "one:web:console", placementId: placement.id };
-    return { asset, placement, scope };
+    session.attach("one", "one:web:console", { unitId: asset.unitId, label: asset.name });
+    const scope = { botId: "one", conversationId: "one:web:console", assetUnitId: asset.unitId };
+    return { asset, scope };
   }
   closed.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
-  return { root, workspace, store, library, board, frames, metrics, switches, place,
+  return { root, workspace, store, session, library, frames, metrics, switches, place,
     setTools(tools: FrameTool[]) { descriptors = tools; } };
 }
 
-describe("Frames capability contract over canonical Board/Library/Meta/Synapse", () => {
+describe("Frames capability contract over canonical Session/Library/Meta/Synapse", () => {
   it("auto-discovers compatible 2D tools with an empty asset capability list, then activates lazily", async () => {
     const { frames, place, metrics } = setup();
     const { scope } = place("2d", []);
@@ -87,7 +85,7 @@ describe("Frames capability contract over canonical Board/Library/Meta/Synapse",
     const request = { ...scope, capability: "draw.stroke" };
     expect(frames.resolve(request).tool.id).toBe("draw.brush");
     expect(await frames.invoke(request, { points: [[1, 2]] })).toMatchObject({
-      tool: "draw.brush", capability: "draw.stroke", placementId: scope.placementId,
+      tool: "draw.brush", capability: "draw.stroke", assetUnitId: scope.assetUnitId,
     });
     expect(metrics.mounted).toBe(1);
     expect(frames.describe(scope).tools[0].status).toBe("active");
@@ -134,24 +132,22 @@ describe("Frames capability contract over canonical Board/Library/Meta/Synapse",
       .rejects.toThrow("invalid input");
     expect(metrics.mounted).toBe(0);
     const foreignScope = { ...scope, botId: "two", conversationId: "two:web:console" };
-    expect(() => frames.describe(foreignScope)).toThrow("unavailable placement");
+    expect(() => frames.describe(foreignScope)).toThrow("unavailable");
     expect(() => frames.resolve({ ...foreignScope, capability: "draw.stroke" }))
-      .toThrow("unavailable placement");
+      .toThrow("unavailable");
   });
 
-  it("uses separate transient mounts for two placements of one canonical asset", async () => {
-    const { frames, place, board, metrics } = setup();
+  it("keeps one transient runtime per session asset without duplicate board placements", async () => {
+    const { frames, place, metrics } = setup();
     const first = place("2d", ["draw.stroke"]);
-    const second = board.add("one", "one:web:console", first.asset.id,
-      { x: 500, y: 0, width: 300, height: 200, zIndex: 1 });
-    const secondScope = { ...first.scope, placementId: second.id };
+    const second = place("2d", ["draw.stroke"]);
     await frames.activate({ ...first.scope, capability: "draw.stroke" });
-    await frames.activate({ ...secondScope, capability: "draw.stroke" });
+    await frames.activate({ ...second.scope, capability: "draw.stroke" });
     expect(metrics.mounted).toBe(2);
     await frames.release(first.scope);
     expect(metrics.released).toBe(1);
-    expect(frames.describe(secondScope).tools[0].status).toBe("active");
-    await frames.release(secondScope);
+    expect(frames.describe(second.scope).tools[0].status).toBe("active");
+    await frames.release(second.scope);
     expect(metrics.released).toBe(2);
   });
 
@@ -199,15 +195,14 @@ describe("Frames capability contract over canonical Board/Library/Meta/Synapse",
   });
 
   it("recovers file-backed assets by Unit without a shadow catalog or pagination", () => {
-    const { frames, library, board, workspace } = setup();
+    const { frames, library, session, workspace } = setup();
     const filename = path.join(workspace("one"), "media", "real.png");
     fs.mkdirSync(path.dirname(filename), { recursive: true });
     fs.writeFileSync(filename, "real bytes");
     const image = library.index("one", "media/real.png")!;
-    const placement = board.add("one", "one:web:console", image.id,
-      { x: 10, y: 20, width: 120, height: 100, zIndex: 0 });
+    session.attach("one", "one:web:console", { unitId: image.unitId, label: image.name });
     expect(library.assetForUnit("one", image.unitId)?.id).toBe(image.id);
-    const scope = { botId: "one", conversationId: "one:web:console", placementId: placement.id };
+    const scope = { botId: "one", conversationId: "one:web:console", assetUnitId: image.unitId };
     // A real Library file has no manually registered capabilities, yet the
     // owner-advertised brush can still be discovered (no runtime is mounted).
     expect(library.assetForUnit("one", image.unitId)?.capabilities).toEqual([]);

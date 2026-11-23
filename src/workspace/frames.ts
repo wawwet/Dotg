@@ -1,12 +1,12 @@
 /**
- * Discover and activate tools for board Frames without creating a second tool
+ * Discover and activate tools for session assets without creating a second tool
  * catalog, renderer, graph or persistence store. Tool owners supply adapters;
- * Meta/Library/Synapse/Board remain the authority for actual resources.
+ * Meta/Library/Synapse/Session remain the authority for actual resources.
  *
  * The trusted host supplies botId after admission. A browser/agent must not
  * choose another bot's identity; every operation re-resolves the real owner.
  */
-import type { Board, BoardPlacement } from "./board/board.js";
+import type { Session } from "../session/session.js";
 import type { Library } from "../library/Library.js";
 import type { Asset } from "../library/Asset.js";
 import type { Synapse } from "../synapse/Synapse.js";
@@ -30,12 +30,11 @@ export interface FrameTool {
 }
 
 export interface FrameTarget {
-  readonly placement: BoardPlacement;
   readonly asset: Asset;
   readonly contentKind: string;
 }
 
-/** One per placement/tool invocation; the owner may share heavy runtime code. */
+/** One per session asset/tool invocation; the owner may share heavy runtime code. */
 export interface FrameRuntime {
   invoke(capability: string, input: unknown): Promise<unknown>;
   release(): Promise<void>;
@@ -58,7 +57,7 @@ export interface FrameToolSource {
 export interface FrameScope {
   readonly botId: string;
   readonly conversationId: string;
-  readonly placementId: string;
+  readonly assetUnitId: string;
 }
 export interface FrameRequest extends FrameScope {
   readonly capability: string;
@@ -75,7 +74,6 @@ export interface FrameToolView {
   readonly status: "available" | "active" | "unavailable";
 }
 export interface FrameDescription {
-  readonly placementId: string;
   readonly assetUnitId: string;
   readonly contentKind: string;
   readonly tools: readonly FrameToolView[];
@@ -152,24 +150,26 @@ export class Frames {
   private readonly active = new Map<string, Live>();
 
   constructor(
-    private readonly board: Board,
+    private readonly session: Session,
     private readonly library: Library,
     private readonly synapse: Synapse,
     private readonly source: FrameToolSource,
   ) {}
 
   private key(scope: FrameScope, toolId: string): string {
-    return JSON.stringify([scope.botId, scope.conversationId, scope.placementId, toolId]);
+    return JSON.stringify([scope.botId, scope.conversationId, scope.assetUnitId, toolId]);
   }
 
   private target(scope: FrameScope): FrameTarget {
-    const placement = this.board.get(scope.botId, scope.conversationId, scope.placementId);
-    if (!placement) throw new Error("Frames: unavailable placement");
+    // Only Session-linked, owner-authorized resources may be activated.
+    const linked = this.session.resources(scope.botId, scope.conversationId, 100)
+      .some(resource => resource.unitId === scope.assetUnitId);
+    if (!linked) throw new Error("Frames: asset is not attached to this session");
     const actor = synapseActor(scope.botId);
-    this.synapse.resolve({ unitId: placement.resourceUnitId, label: "asset" }, actor);
-    const asset = this.library.assetForUnit(scope.botId, placement.resourceUnitId);
-    if (!asset || asset.unitId !== placement.resourceUnitId) throw new Error("Frames: unavailable asset");
-    return Object.freeze({ placement, asset, contentKind: contentKind(asset) });
+    this.synapse.resolve({ unitId: scope.assetUnitId, label: "asset" }, actor);
+    const asset = this.library.assetForUnit(scope.botId, scope.assetUnitId);
+    if (!asset || asset.unitId !== scope.assetUnitId) throw new Error("Frames: unavailable asset");
+    return Object.freeze({ asset, contentKind: contentKind(asset) });
   }
 
   private tools(target: FrameTarget): readonly FrameTool[] {
@@ -206,8 +206,7 @@ export class Frames {
         status: !supported ? "unavailable" : active ? "active" : "available",
       }));
     }
-    return Object.freeze({ placementId: target.placement.id,
-      assetUnitId: target.asset.unitId, contentKind: target.contentKind,
+    return Object.freeze({ assetUnitId: target.asset.unitId, contentKind: target.contentKind,
       tools: Object.freeze(tools) });
   }
 
@@ -233,7 +232,7 @@ export class Frames {
     await live.closing;
   }
 
-  /** Lazy, per-placement activation. The tool owner is the real runtime host. */
+  /** Lazy, per-session asset activation. The tool owner is the real runtime host. */
   async activate(request: FrameRequest): Promise<void> {
     const plan = this.resolve(request);
     const key = this.key(request, plan.tool.id);
@@ -242,7 +241,7 @@ export class Frames {
     if (previous && previous.signature !== expected) await this.discard(key, previous);
     const current = this.active.get(key);
     const live: Live = current ?? {
-      scope: { botId: request.botId, conversationId: request.conversationId, placementId: request.placementId },
+      scope: { botId: request.botId, conversationId: request.conversationId, assetUnitId: request.assetUnitId },
       toolId: plan.tool.id, signature: expected, ready: false,
       runtime: Promise.resolve().then(() => this.source.mount(plan.target, plan.tool)),
     };
@@ -284,7 +283,7 @@ export class Frames {
     const affected = [...this.active.entries()].filter(([, live]) =>
       live.scope.botId === scope.botId &&
       live.scope.conversationId === scope.conversationId &&
-      live.scope.placementId === scope.placementId &&
+      live.scope.assetUnitId === scope.assetUnitId &&
       (toolId === undefined || toolId === live.toolId));
     await Promise.all(affected.map(([key, live]) => this.discard(key, live)));
   }

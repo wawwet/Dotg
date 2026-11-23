@@ -163,10 +163,6 @@ export function AccountButton({ account, onSettings, update, onUpdateChanged }) 
 // Full sidebar reference: reproduce the provided trigger and four primary menu icons
 // without copying a second set of routes, conversations or application state.
 const SIDEBAR_REFERENCE_PATHS = {
-  board: [
-    "M4 4H20V20H4V4Z",
-    "M8 4V20M4 9H20M12 9V20",
-  ],
   // Provided Chat / "New side chat" bubble: preserve the source SVG path data.
   chat: [
     "M21.5 12C21.5 17.2467 17.2467 21.5 12 21.5C10.3719 21.5 8.8394 21.0904 7.5 20.3687C5.63177 19.362 4.37462 20.2979 3.26592 20.4658C3.09774 20.4913 2.93024 20.4302 2.80997 20.31C2.62741 20.1274 2.59266 19.8451 2.6935 19.6074C3.12865 18.5818 3.5282 16.6382 2.98341 15C2.6698 14.057 2.5 13.0483 2.5 12C2.5 6.75329 6.75329 2.5 12 2.5C17.2467 2.5 21.5 6.75329 21.5 12Z",
@@ -244,7 +240,7 @@ export function SideRail(props) {
   return html`<div class="side-rail anim-fade-in"><${SideActions} collapsed ...${props} /></div>`;
 }
 
-export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenBoard, onOpenApps, onSelectSession, selectedSession = "" }) {
+export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenApps, onSelectSession, selectedSession = "" }) {
   const lang = useLang();
   const seen = useStore(catalogSeen);
   const removedNow = useStore(locallyRemoved);
@@ -519,11 +515,10 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
       <div data-slot="sidebar-content" data-sidebar="content" class="side-reference-content">
         <${mainsidnav}
           bots=${bots || []} selectedSession=${selectedSession} onSession=${onSelectSession}
-          selected=${view === "library" ? "files" : view === "board" ? "node-editor" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
+          selected=${view === "library" ? "files" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
           actions=${{
             files: onOpenFiles,
             generations: onDiscover,
-            motion: onOpenBoard,
             skills: onOpenApps,
           }} />
         <div class="side-nav side-reference-extra" data-slot="sidebar-group" data-sidebar="group">

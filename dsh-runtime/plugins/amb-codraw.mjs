@@ -45,10 +45,10 @@ export function apply(ctx) {
   }))
   ctx.tools.register(defineTool({
     name: 'codraw_previews',
-    description: 'List verified frames and rendered videos from a Codraw project placed on this chat session Board. Does not execute project code or create any renderer. Requires a placement ID from codraw_project.',
+    description: 'List verified frames and rendered videos from a Codraw project attached to this chat Session. Does not execute project code or create a renderer. Requires the project Unit ID from codraw_project.',
     parameters: {
-      placementId: { type: 'string', required: true,
-        description: 'Existing placement ID (p:<UUID>) returned by codraw_project.' },
+      projectUnitId: { type: 'string', required: true,
+        description: 'Existing project Unit ID returned by codraw_project.' },
       limit: { type: 'number', description: 'Maximum 80 render artifacts to list.' },
     },
     output: OUT,

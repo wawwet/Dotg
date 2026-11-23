@@ -18,9 +18,10 @@ const route = read("web/src/routes/session-history.ts");
 const model = read("src/session/history.ts");
 
 describe("mainsidnav Sessions replacement in existing UI", () => {
-  it("retains the five primary tools and replaces the eight Show more icons", () => {
-    for (const label of ["Files", "Generations", "Motion", "Skills", "New side chat"])
+  it("retains the remaining four primary tools and replaces the eight Show more icons", () => {
+    for (const label of ["Files", "Generations", "Skills", "New side chat"])
       expect(nav).toContain('label: "' + label + '"');
+    expect(nav).not.toContain('id: "motion", label: "Motion"');
     expect(nav).not.toContain("mainSidNavExtra");
     expect(nav).not.toContain('label: "Pinterest"');
     expect(nav).toContain('import { MainSidNavSessions } from "./sessions.js";');

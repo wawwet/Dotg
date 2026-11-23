@@ -1,8 +1,8 @@
 # Drawing tools for Frames
 
-This folder owns the first real 2D Brush tool. It does not own Board selection,
+This folder owns the first real 2D Brush tool. It does not own board selection,
 Meta identity, Synapse authorization, or the UI. The same underlying Library
-asset can appear in multiple Board placements.
+asset can be linked to multiple authorized sessions.
 
 ## Add a tool
 
@@ -21,7 +21,7 @@ asset can appear in multiple Board placements.
 
 - Requires a Library **Meta asset** with
   `{ kind: "frame", properties: { contentKind: "2d", width: 640, height: 480 } }`.
-  Board placement size is independent of these intrinsic content coordinates.
+  The editor viewport is independent of these intrinsic content coordinates.
 - The host has already connected the source as `app.frames` in `src/app.ts`.
 - `app.frames.describe(scope)` finds `draw.brush` even if the asset's
   `capabilities` list is empty. It does not load a renderer.
@@ -40,7 +40,7 @@ asset can appear in multiple Board placements.
   Library/Meta model; do **not** silently remove the limits or create a
   parallel database.
 - Coordinates are local to the content and don't change when moving/resizing
-  a Board placement. The host must scale pointer coordinates into the
+  a session-attached asset. The host must scale pointer coordinates into the
   intrinsic dimensions when it implements interactive editing.
 - Use `app.frames.release(scope)` to release transient runtime mounts.
 
@@ -56,7 +56,7 @@ canonical TypeScript file compiled to `/amb/static/lib/brush-core.js`.
   Click Brush to enter drawing mode, Done or Escape to exit, Clear to remove
   temporary strokes. Alt+Shift+B toggles it on keyboards.
 - The page-sized overlay draws over arbitrary DOM content (images, text,
-  web components, and Board). It blocks pointer interaction **only while**
+  web components, and media views). It blocks pointer interaction **only while**
   drawing is enabled. Disabling makes the overlay click-through.
 - For a dedicated target, use
   `mountBrushSurface({ target: htmlElement, paintStrokes, surfaceStroke, onStroke })`.
@@ -64,7 +64,7 @@ canonical TypeScript file compiled to `/amb/static/lib/brush-core.js`.
   and ordinary axis-aligned CSS scaling. When target is `document`, coordinates
   are document-relative and scroll redraws the same annotations in place.
 - Page strokes are **temporary visual annotations**, not mutations to the
-  HTML, images, embedded 3D scene, Board placements, or Library file bytes.
+  HTML, images, embedded 3D scene, viewport placements, or Library file bytes.
   The owner can optionally persist each stroke with `onStroke`, after
   choosing a canonical asset. Do not auto-save arbitrary page coordinates
   into the wrong resource.

@@ -30,16 +30,16 @@ describe("one Session package and canonical work identity", () => {
     expect(route).not.toContain("new SessionHistory(");
   });
 
-  it("routes application, runtime, board, codraw and tests to the canonical modules", () => {
+  it("routes application, runtime, codraw and tests to the canonical modules", () => {
     const paths = [
       "src/app.ts", "src/core/runtime.ts", "src/agent/host.ts",
-      "src/agent/manager.ts", "src/codraw/project.ts", "src/workspace/board/board.ts",
+      "src/agent/manager.ts", "src/codraw/project.ts", "src/workspace/frames.ts",
       "web/src/server.ts", "web/src/routes/session-history.ts",
       "test/session.unit.test.ts", "test/session-history.unit.test.ts",
       "test/session-execution.unit.test.ts", "test/work-continuation.unit.test.ts",
       "test/work-continuation-web.unit.test.ts", "test/mainsidnav.unit.test.ts",
-      "test/board-web.unit.test.ts", "test/board.unit.test.ts", "test/brush.test.ts",
-      "test/codraw-board.test.ts", "test/codraw-project.test.ts",
+      "test/board-typed-core.test.ts", "test/brush.test.ts",
+      "test/codraw-project.test.ts",
       "test/formation.test.ts", "test/frames.test.ts",
     ];
     for (const file of paths) {

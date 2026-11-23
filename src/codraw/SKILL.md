@@ -10,22 +10,9 @@ description: >-
 
 ## Project creation in Dotg (required)
 
-**Board and Frames:** `codraw_project` now returns a `placementId`. The
-trusted host automatically places the canonical Library scene on the active
-conversation's Board. Render the source using Codraw's existing authorized
-capture/make/QC scripts (from the one deployed skill), then call
-`codraw_previews` with that placement ID to discover already-rendered
-frames/videos through the existing Frames and Library owners. In the Board UI,
-those artifacts play in native Canvas2D/video elements with selection and
-scrubbing. The Board is available at the current conversation's scoped route.
+**Session and Frames:** `codraw_project` returns `projectUnitId`, not a placement ID. The trusted host creates the canonical Library scene and attaches the project, source and state to the active Session through Meta and Synapse. Render with Codraw's authorized capture/make/QC scripts and then call `codraw_previews` with that project Unit ID to discover verified media through Frames and Library.
 
-**Do not execute generated HTML/JavaScript in Dotg's privileged UI origin**
-or add an iframe, new scene executor, parallel renderer or file store.
-Arbitrary scene code must stay in Codraw's production/capture workflow, not
-be inserted as scripts into the Board. Live source execution/editing inside
-the browser is **not** provided by this preview integration; rendered
-artifacts are required for a visual preview. This limitation must be stated
-when no render output exists.
+**Do not execute generated HTML/JavaScript in Dotg's privileged UI origin** or add an iframe, parallel renderer or store. A visual preview requires rendered artifacts; there is no automatic browser playback on the removed workspace board.
 
 - To create a Quick or Film production project from this chat, call the
   **`codraw_project`** tool with `{title, mode:"quick"|"film"}`. Do **not**
@@ -33,7 +20,7 @@ when no render output exists.
   `--dotg` mode, verifies bot and conversation ownership, indexes the
   production files with Library, creates a `scene` asset and attaches the
   source, state and project Units to the current Session.
-- Use the exact `path`, `sourceUnitId` and `stateUnitId` returned by the
+- Use the exact `path`, `projectUnitId`, `sourceUnitId` and `stateUnitId` returned by the
   host. Project files are inside this bot's workspace; a task's separate
   folder must not be mistaken for that project. No copied scripts,
   `AGENTS.md`, Claude handoff, or nested Git repository is created.

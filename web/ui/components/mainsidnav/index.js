@@ -10,7 +10,6 @@ import { useMainSidNavSlide } from "./motion.js";
 export const mainSidNavPrimary = Object.freeze([
   { id: "files", label: "Files" },
   { id: "generations", label: "Generations" },
-  { id: "motion", label: "Motion" },
   { id: "skills", label: "Skills" },
   { id: "new-side-chat", label: "New side chat", disabled: true },
 ]);

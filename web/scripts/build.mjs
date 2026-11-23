@@ -18,7 +18,7 @@ await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
 // Publish the seven strictly typed Board modules as native browser ESM only
-// for /boards. The existing session Board stays at #/board, untouched.
+// for /boards. The old workspace board has been removed.
 // Neither the Floorplan HTML template nor its generated viewer is required.
 const floorplanRoot = join(root, "..", "src", "board");
 const boardsDir = join(output, "amb", "static", "boards");
@@ -88,36 +88,12 @@ if (!boardsHtml.includes('id="boards-app"') ||
 
 
  
-// The core TypeScript engine is the single source of interaction/viewport
-// behavior. Generate browser ESM from it; do not maintain a second JS engine.
-for (const name of ["interaction", "viewport"]) {
-  const source = await readFile(join(root, "..", "src", "workspace", "board", name + ".ts"), "utf8");
-  const compiled = stripTypeScriptTypes(source)
-    .replaceAll('"./viewport.js"', '"./board-viewport.js"');
-  await writeFile(join(output, "amb", "static", "lib", "board-" + name + ".js"), compiled);
-}
-
-
-// Validate generated browser ESM syntax using the actual Node parser, without
-// executing imports during the build (runtime dependency resolution is browser-owned).
-for (const name of ["interaction", "viewport"]) {
-  execFileSync(process.execPath,
-    ["--check", join(output, "amb", "static", "lib", "board-" + name + ".js")],
-    { stdio: "pipe" });
-}
-
 // Expose exactly the canonical Brush implementation to the browser; no JS fork.
 const brushSource = await readFile(join(root, "..", "src", "tools", "drawing", "brush.ts"), "utf8");
 const brushCompiled = stripTypeScriptTypes(brushSource);
 await writeFile(join(output, "amb", "static", "lib", "brush-core.js"), brushCompiled);
 execFileSync(process.execPath,
   ["--check", join(output, "amb", "static", "lib", "brush-core.js")], { stdio: "pipe" });
-
-// The Board is interactive even on frontend-only Pages. A syntactically broken
-// screen would leave the Add Frame button inert despite a successful asset copy.
-execFileSync(process.execPath,
-  ["--check", join(output, "amb", "static", "screens", "board.js")],
-  { stdio: "pipe" });
 
 // The trusted live WebGL test must also parse in the published UI. Keep its
 // Three.js version aligned with Codraw's source starter; never inline scripts

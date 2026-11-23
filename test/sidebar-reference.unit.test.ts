@@ -55,7 +55,7 @@ describe("reference sidebar replacement", () => {
   it("routes mainsidnav entries through existing Dotg handlers, with no parallel router", () => {
     expect(sidebar).toContain("files: onOpenFiles");
     expect(sidebar).toContain("generations: onDiscover");
-    expect(sidebar).toContain("motion: onOpenBoard");
+    expect(sidebar).not.toContain("onOpenBoard");
     expect(sidebar).toContain("skills: onOpenApps");
     expect(sidebar).toContain("bots=${bots || []} selectedSession=${selectedSession} onSession=${onSelectSession}");
     expect(main).toContain("onSelectSession=${openSidebarSession}");

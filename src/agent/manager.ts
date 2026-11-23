@@ -61,7 +61,7 @@ export interface AgentManagerOptions {
   session?: Session;
   /** Canonical project owner: creates film files under Library + Session. */
   codraw?: CodrawProjects;
-  /** Same canonical per-placement tool host that the Board UI uses. */
+  /** Canonical, session-authorized asset tool host. */
   frames?: Frames;
   dataDir: string;
   runtimeDir: string | undefined;
@@ -737,7 +737,7 @@ export class AgentManager {
     const segment = this.o.store.archiveSegment(conv, sessionId, "manual", fallback, at);
     if (this.o.store.getAgentSession(conv) === sessionId) this.o.store.clearAgentSession(conv);
     // The manual boundary is now durable; archive the old work scope and
-    // materialize the new one before any next turn or Board can read it.
+    // materialize the new one before any next turn can read it.
     this.o.session?.ensure(botId, conversationId);
     this.o.store.setKV(`seed:${conv}`, fallback);
     this.judgedAt.delete(sessionId);
@@ -1351,13 +1351,13 @@ export class AgentManager {
     if (String(b?.op ?? "") === "preview") {
       const args = b?.args;
       if (!args || typeof args !== "object" || Array.isArray(args) ||
-          Object.keys(args).some(key => !["placementId", "limit"].includes(key)) ||
-          typeof args.placementId !== "string" || !/^p:[0-9a-f-]{36}$/.test(args.placementId))
+          Object.keys(args).some(key => !["projectUnitId", "limit"].includes(key)) ||
+          typeof args.projectUnitId !== "string" || !/^r:[0-9a-f]{40}$/.test(args.projectUnitId))
         return { error: "Codraw: invalid preview request" };
       if (!this.o.frames) return { error: "Codraw: frame host unavailable" };
       try {
         const result = await this.o.frames.invoke({
-          botId, conversationId, placementId: args.placementId,
+          botId, conversationId, assetUnitId: args.projectUnitId,
           capability: "codraw.media.list",
         }, args.limit === undefined ? {} : { limit: args.limit });
         return { text: JSON.stringify(result) };
@@ -1384,7 +1384,6 @@ export class AgentManager {
         sourceUnitId: project.sourceUnitId,
         stateUnitId: project.stateUnitId,
         mode: project.mode, path: project.path, sessionId: project.sessionId,
-        placementId: project.placementId,
       }) };
     } catch (e) { return { error: (e as Error).message }; }
   }

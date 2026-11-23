@@ -50,5 +50,5 @@ and runs the **seven modules from `src/board/`**, compiled to native ESM by
 `web/scripts/build.mjs`. The original ELK vendor and `src/board/board.css`
 are loaded only on this page. It works without a connected backend, but the
 graph shown is explicitly a source-file preview, **not live session data**.
-The authenticated session board at `/#/board` is unchanged. Cloudflare
+The retired workspace board and its hash route have been removed. Cloudflare
 `web/_worker.js` serves `/boards` and `/boards/` directly as static assets.

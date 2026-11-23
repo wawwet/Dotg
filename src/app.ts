@@ -12,7 +12,6 @@ import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session/session.js";
 import { CodrawProjects } from "./codraw/project.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
-import { Board, boardFormationOwner } from "./workspace/board/board.js";
 import { Frames, frameToolSources } from "./workspace/frames.js";
 import { codrawFrameTools } from "./codraw/frames.js";
 import { Formation } from "./formation/formation.js";
@@ -213,10 +212,9 @@ export class App {
   readonly codraw: CodrawProjects;
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
-  readonly board: Board;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
   readonly formation: Formation;
-  /** Tool host for verified board Frames, using the existing owners. */
+  /** Tool host for authorized session resources, using the existing owners. */
   readonly frames: Frames;
   readonly magpie: MagpieSupervisor | undefined;
   readonly models: ModelClient;
@@ -312,13 +310,10 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.library = new Library(this.store, this.synapseDotg,
       (botId) => path.join(config.dataDir, "workspaces", botId));
-    this.codraw = new CodrawProjects(this.session, this.library, this.board,
+    this.codraw = new CodrawProjects(this.session, this.library,
       (botId) => path.join(config.dataDir, "workspaces", botId));
-    this.board = new Board(this.store, this.synapse, this.session, this.library);
-    this.formation = new Formation(this.synapse, [
-      libraryFormationOwner(this.library), boardFormationOwner(this.board),
-    ]);
-    this.frames = new Frames(this.board, this.library, this.synapse,
+    this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
+    this.frames = new Frames(this.session, this.library, this.synapse,
       frameToolSources(drawingTools(this.library, this.synapse), codrawFrameTools(this.library)));
     this.outbox = new Outbox(this.store);
     this.delivery = new Delivery({ store: this.store, outbox: this.outbox, timeZone: opts.timeZone, ...opts.deliveryLimits });
