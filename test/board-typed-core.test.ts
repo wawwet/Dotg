@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fromFloorplan } from "../src/workspace/board/board.js";
 import { BoardNavigation } from "../src/workspace/board/navigation.js";
-import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H, floorplanPresentation } from "../src/workspace/board/cards.js";
+import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H, floorplanPresentation } from "../src/workspace/workflow/ui/cards.js";
 import { ELK_OPTIONS, layoutGraph, layoutInput, type ElkGraph } from "../src/workspace/board/layout.js";
 import {
   MIN_ZOOM, MAX_ZOOM, zoomTransform, pinchPosition, pinchTransform,
@@ -72,7 +72,7 @@ describe("floorplan viewer.html math parity", () => {
     expect(centerOn(camera, box, area).k).toBe(1);
   });
 
-  it("uses original per-kind card dimensions and original ELK options", () => {
+  it("uses original Workflow-owned reference card dimensions and ELK options", () => {
     expect(SIZES).toEqual({
       node: [300, 128], dir: [272, 110], file: [284, 110],
       module: [284, 110], route: [300, 128], symbol: [260, 100],

@@ -18,13 +18,17 @@ describe("workspace Board relocation keeps the retired engine removed", () => {
   });
 
   it("uses the relocated typed Board as the only workspace Board engine", () => {
-    for (const file of ["board.ts", "viewport.ts", "cards.ts", "connections.ts",
-      "interaction.ts", "layout.ts", "navigation.ts", "board.css", "cards.css",
+    for (const file of ["board.ts", "viewport.ts", "connections.ts",
+      "interaction.ts", "layout.ts", "navigation.ts", "board.css",
       "viewer.html", "README.md", "LICENSE", "graph-query.js",
       "vendor/elk.bundled.js", "vendor/elkjs-LICENSE.md"]) {
       expect(fs.existsSync(path.join(root, "src/workspace/board", file)), file).toBe(true);
     }
     expect(fs.existsSync(path.join(root, "web/ui/board/index.html"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "src/workspace/board/cards.ts"))).toBe(false);
+    expect(fs.existsSync(path.join(root, "src/workspace/board/cards.css"))).toBe(false);
+    expect(fs.existsSync(path.join(root, "src/workspace/workflow/ui/cards.ts"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "src/workspace/workflow/ui/cards.css"))).toBe(true);
     expect(read("web/_worker.js")).toContain('url.pathname === "/board"');
     expect(read("web/_worker.js")).toContain('url.pathname === "/board/"');
     expect(read("web/scripts/build.mjs")).toContain('join(root, "..", "src", "workspace", "board")');
