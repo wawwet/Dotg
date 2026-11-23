@@ -33,6 +33,8 @@ describe("public /boards preview", () => {
     const build = source("web/scripts/build.mjs");
     const worker = source("web/_worker.js");
     expect(build).toContain("const boardModules = [");
+    const webPackage = JSON.parse(source("web/package.json"));
+    expect(webPackage.dependencies.typescript).toBeTruthy();
     for (const name of ["board", "viewport", "cards", "connections", "interaction", "layout", "navigation"])
       expect(source(`src/board/${name}.ts`)).not.toContain("../workspace/board/");
     expect(build).toContain('join(output, "boards", "index.html")');
