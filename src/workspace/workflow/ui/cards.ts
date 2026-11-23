@@ -84,7 +84,9 @@ export function cardFoot(node: BoardNode): string {
 }
 
 export function cardExtraH(node: BoardNode): number {
-  const [w] = node.type === "connector" ? SIZES.file : SIZES[node.type ?? "node"];
+  const type = node.type ?? "node";
+  const [w] = type === "connector" ? SIZES.file :
+    type in SIZES ? SIZES[type as CardType] : SIZES.node;
   const room = w - 36 - (node.type === "route" ? 0 : 40);
   return (cardFoot(node) ? FOOT_H : 0) +
     (textW(node.label, 15, 600) > room ? TITLE2_H : 0);

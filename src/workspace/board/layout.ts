@@ -37,6 +37,15 @@ export function routeEdge(edge: BoardEdge, byId: ReadonlyMap<string, PlacedNode>
   return { id: edge.id, points: [from, { x: from.x, y: my }, { x: to.x, y: my }, to] };
 }
 
+/** A single bottom-right handle changes size, preserving the top-left anchor. */
+export function resizedNode(box: PlacedNode, delta: Point): PlacedNode {
+  return {
+    ...box,
+    width: Math.max(Math.min(64, box.width), box.width + delta.x),
+    height: Math.max(Math.min(48, box.height), box.height + delta.y),
+  };
+}
+
 /** Placement reads explicit world coordinates. Missing values default to origin (not an arrangement). */
 export function layoutGraph(
   nodes: readonly BoardNode[], edges: readonly BoardEdge[], measure: NodeMeasure,
