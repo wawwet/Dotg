@@ -103,6 +103,17 @@ await mkdir(join(output, "board"), { recursive: true });
 await cp(join(src, "board", "index.html"), join(output, "board", "index.html"));
 execFileSync(process.execPath, ["--check", join(boardDir, "main.js")], { stdio: "pipe" });
 execFileSync(process.execPath, ["--check", join(boardDir, "assets.js")], { stdio: "pipe" });
+const boardTransport = join(output, "amb", "static", "lib", "library-transport.js");
+execFileSync(process.execPath, ["--check", boardTransport], { stdio: "pipe" });
+const boardEntry = await readFile(join(boardDir, "main.js"), "utf8");
+const boardTransportSource = await readFile(boardTransport, "utf8");
+if (boardEntry.includes('from "../lib/api.js"') ||
+    boardEntry.includes('from "../lib/library.js"') ||
+    !boardEntry.includes('from "../lib/library-transport.js"') ||
+    boardTransportSource.includes('from "./i18n.js"') ||
+    boardTransportSource.includes("preact")) {
+  throw new Error("Standalone Board must not load app-framework dependencies before mounting the toolbar");
+}
 const boardHtml = await readFile(join(output, "board", "index.html"), "utf8");
 const boardCss = await readFile(join(boardDir, "board.css"), "utf8");
 const cardsCss = await readFile(join(workflowAssetsDir, "cards.css"), "utf8");
