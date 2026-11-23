@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { fromFloorplan } from "../src/board/board.js";
 import { BoardNavigation } from "../src/board/navigation.js";
 import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H } from "../src/board/cards.js";
@@ -8,6 +9,20 @@ import {
   fitTransform, bringIntoView, centerOn, freeArea,
 } from "../src/board/viewport.js";
 import { roundedPath } from "../src/board/connections.js";
+
+describe("preserved original viewer is the source of truth", () => {
+  it("contains the exact layout, card and gesture equations used by the TS modules", () => {
+    const html = readFileSync(new URL("../src/board/viewer.html", import.meta.url), "utf8");
+    expect(html).toContain("const SIZES = { node: [300, 128], dir: [272, 110]");
+    expect(html).toContain("const GUTTER = 28;");
+    expect(html).toContain("'elk.layered.spacing.nodeNodeBetweenLayers': '130'");
+    expect(html).toContain("'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX'");
+    expect(html).toContain("const k = clamp(state.t.k * f, 0.08, 2.5);");
+    expect(html).toContain("const k = clamp(t0.k * now.d / pinch.d, 0.08, 2.5)");
+    expect(html).toContain("function roundedPath(pts, r = 10)");
+    expect(html).toContain("const delay = new Map(order.map((c, i) => [c.id, Math.min(i * 18, 360)]))");
+  });
+});
 
 describe("floorplan viewer.html math parity", () => {
   it("uses exact original zoom range, anchor equation and fit equation", () => {

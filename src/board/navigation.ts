@@ -42,7 +42,7 @@ export function readHash(known: ReadonlySet<string>): { v: string; s: string | n
 export class BoardNavigation {
   private graph: BoardGraph;
   private containerId = "root";
-  private readonly kinds = new Map(CONNECTION_KINDS.map(k => [k, true]));
+  private readonly kinds = new Map<string, boolean>(CONNECTION_KINDS.map(k => [k, true] as const));
   private technical = false;
   private parents = new Map<string, string>();
   private children = new Map<string, string[]>();

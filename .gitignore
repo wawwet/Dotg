@@ -23,3 +23,6 @@ dist-catalog/
 # 本机目录签名密钥、备份回执与发布状态；不能进入 Git
 .runtime/
 catalog.lock.json
+
+# Built from the seven typed Floorplan board modules; viewer.html remains upstream reference.
+src/board/viewer.generated.html
