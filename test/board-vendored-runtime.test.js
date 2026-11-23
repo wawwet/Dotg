@@ -26,7 +26,9 @@ describe("Floorplan board source/architecture", () => {
     expect(css).toContain(".edge .trace");
     expect(css).toContain("#viewport.anim");
     expect(css).toContain("--r-card: 20px");
-    expect(css).not.toMatch(/\\nheader\\s*\\{/);
+    expect(css).toContain("header { position: absolute;");
+    expect(css).toContain(".mi-title");
+    expect(css).toContain("#tooltip");
     const runtime = assembleRuntime();
     expect(runtime).toContain("data-dotg-board-css");
     expect(runtime).toContain("src/board/board.css");

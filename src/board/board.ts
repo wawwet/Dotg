@@ -4,13 +4,13 @@ import "./board.css";
  * view projection, render lifecycle and selection. The template viewer.html is
  * the reference; this code does not replace its styling or invent a new UI.
  */
-import { renderCard, textW } from "./cards.js";
+import { renderCard, textW, iconI } from "./cards.js";
 import { renderConnection, markConnectionSelected, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction } from "./interaction.js";
 import { layoutGraph, type GraphLayout, type LayoutEngine } from "./layout.js";
 import { BoardNavigation, readHash, setHash } from "./navigation.js";
 import {
-  BoardViewport, bringIntoView, freeArea as calculateFreeArea,
+  BoardViewport, freeArea as calculateFreeArea,
   type FreeArea,
 } from "./viewport.js";
 
@@ -237,16 +237,19 @@ export function mountBoard(
   const svg = required<SVGSVGElement>(container, "#svg");
   const vp = required<SVGGElement>(svg, "#viewport");
   const context = required<HTMLElement>(container, "#context");
-  const crumbs = required<HTMLElement>(document, "#crumbs");
+  const crumbs = required<HTMLElement>(container, "#crumbs");
   const empty = required<HTMLElement>(container, "#empty");
   const loading = required<HTMLElement>(container, "#loading");
   const zoomIn = required<HTMLButtonElement>(container, "#z-in");
   const zoomOut = required<HTMLButtonElement>(container, "#z-out");
   const zoomFit = required<HTMLButtonElement>(container, "#z-fit");
-  const upButton = required<HTMLButtonElement>(document, "#btn-up");
+  const upButton = required<HTMLButtonElement>(container, "#btn-up");
+  const stage = required<HTMLElement>(container, "#stage");
+  const tooltip = required<HTMLElement>(container, "#tooltip");
+  const ctxMenu = required<HTMLElement>(container, "#ctxmenu");
   const panel = document.querySelector<HTMLElement>("#panel");
   const ask = document.querySelector<HTMLElement>("#ask");
-  const header = document.querySelector<HTMLElement>("header");
+  const header = container.querySelector<HTMLElement>("header");
 
   let graph = initialGraph;
   const navigation = new BoardNavigation(graph);
@@ -258,6 +261,157 @@ export function mountBoard(
   let renderToken = 0, disposed = false;
   const cards = new Map<string, SVGGElement>();
   const connections = new Map<string, EdgeElements>();
+
+  // viewer.html 1228–1246: mouse-only tooltips, 420ms card delay,
+  // clamped placement and no injected HTML.
+  let hoverTimer: ReturnType<typeof setTimeout> | null = null;
+  let pointerIsTouch = false;
+  let contextExpanded = false;
+  const onPointer = (ev: PointerEvent): void => { pointerIsTouch = ev.pointerType === "touch"; };
+  container.addEventListener("pointerdown", onPointer, { capture: true, passive: true });
+  container.addEventListener("pointermove", onPointer, { capture: true, passive: true });
+
+  function hideTip(): void {
+    if (hoverTimer) clearTimeout(hoverTimer);
+    hoverTimer = null;
+    tooltip.hidden = true;
+  }
+
+
+  // Original Floorplan viewer.html 1263–1320: scoped board context menu.
+  // The preview includes only board navigation and copy actions, never
+  // the source project's Ask/Inspector/Editor commands.
+  type MenuOption =
+    | { readonly title: string }
+    | { readonly separator: true }
+    | { readonly label: string; readonly icon: string; readonly hint?: string; readonly run: () => void };
+
+  function closeMenu(): void { ctxMenu.hidden = true; }
+
+  function openMenu(ev: MouseEvent, options: readonly MenuOption[]): void {
+    ev.preventDefault();
+    ev.stopPropagation();
+    hideTip();
+    ctxMenu.replaceChildren();
+    for (const option of options) {
+      if ("separator" in option) {
+        const hr = document.createElement("div");
+        hr.className = "mi-sep";
+        ctxMenu.append(hr);
+      } else if ("title" in option) {
+        const title = document.createElement("div");
+        title.className = "mi-title";
+        title.textContent = option.title;
+        ctxMenu.append(title);
+      } else {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mi";
+        // Icon markup comes only from the original static SVG icon table.
+        button.innerHTML = iconI(option.icon);
+        const label = document.createElement("span");
+        label.textContent = option.label;
+        button.append(label);
+        if (option.hint) {
+          const hint = document.createElement("span");
+          hint.className = "hint";
+          hint.textContent = option.hint;
+          button.append(hint);
+        }
+        button.onclick = () => { closeMenu(); option.run(); };
+        ctxMenu.append(button);
+      }
+    }
+    ctxMenu.hidden = false;
+    const w = ctxMenu.offsetWidth, h = ctxMenu.offsetHeight;
+    const x = Math.min(ev.clientX, innerWidth - w - 8);
+    const y = Math.min(ev.clientY, innerHeight - h - 8);
+    ctxMenu.style.left = Math.max(8, x) + "px";
+    ctxMenu.style.top = Math.max(8, y) + "px";
+    ctxMenu.style.transformOrigin = (ev.clientX - x) + "px " + (ev.clientY - y) + "px";
+  }
+
+  function copy(value: string): void {
+    void navigator.clipboard?.writeText(value).catch(() => {});
+  }
+
+  function canvasMenu(ev: MouseEvent): void {
+    const items: MenuOption[] = [{ label: "Fit to screen", icon: "fit", hint: "F", run: () => fit(true) }];
+    if (navigation.current !== "root") {
+      items.push({ label: "Up one level", icon: "left", hint: "⌫", run: up });
+      items.push({ label: "Back to overview", icon: "home", run: () => go("root") });
+    }
+    openMenu(ev, items);
+  }
+
+  function cardMenu(ev: MouseEvent, node: BoardNode): void {
+    const options: MenuOption[] = [{ title: node.label }];
+    if (graph.nodes.some(item => item.parentId === node.id)) {
+      options.push({ label: "Open", icon: "drill", hint: "2×click", run: () => open(node.id) });
+    }
+    if (node.path) options.push({ label: "Copy path", icon: "copy", run: () => copy(node.path!) });
+    options.push({ label: "Copy name", icon: "copy", run: () => copy(node.label) });
+    openMenu(ev, options);
+  }
+
+  function edgeMenu(ev: MouseEvent, edge: BoardEdge, source: string, target: string): void {
+    openMenu(ev, [
+      { title: source + " → " + target },
+      { label: "Go to " + source, icon: "left", run: () => select(edge.source) },
+      { label: "Go to " + target, icon: "right", run: () => select(edge.target) },
+    ]);
+  }
+
+  const onOutsideMenu = (ev: PointerEvent): void => {
+    if (!ctxMenu.hidden && !ctxMenu.contains(ev.target as Node)) closeMenu();
+  };
+  const onWindowBlur = (): void => closeMenu();
+
+  function moveTip(ev: MouseEvent): void {
+    if (tooltip.hidden) return;
+    const r = stage.getBoundingClientRect();
+    let x = ev.clientX - r.left + 18, y = ev.clientY - r.top + 18;
+    if (x + tooltip.offsetWidth + 12 > r.width) x = ev.clientX - r.left - tooltip.offsetWidth - 14;
+    if (y + tooltip.offsetHeight + 12 > r.height) y = ev.clientY - r.top - tooltip.offsetHeight - 14;
+    tooltip.style.left = Math.max(8, x) + "px";
+    tooltip.style.top = Math.max(8, y) + "px";
+  }
+
+  function showTip(ev: MouseEvent, title: string, desc?: string, path?: string): void {
+    if (disposed || pointerIsTouch || svg.classList.contains("panning")) return;
+    if (hoverTimer) clearTimeout(hoverTimer);
+    hoverTimer = null;
+    const heading = document.createElement("div");
+    heading.className = "tt";
+    heading.textContent = title;
+    const children: HTMLElement[] = [heading];
+    if (desc) {
+      const description = document.createElement("div");
+      description.className = "td";
+      description.textContent = desc;
+      children.push(description);
+    }
+    if (path) {
+      const details = document.createElement("div");
+      details.className = "tp";
+      details.textContent = path;
+      children.push(details);
+    }
+    tooltip.replaceChildren(...children);
+    tooltip.hidden = false;
+    moveTip(ev);
+  }
+
+  function hover(g: SVGElement, title: string, desc?: string, path?: string, delayed = true): void {
+    g.addEventListener("mouseenter", ev => {
+      hideTip();
+      if (pointerIsTouch) return;
+      if (delayed) hoverTimer = setTimeout(() => showTip(ev, title, desc, path), 420);
+      else showTip(ev, title, desc, path);
+    });
+    g.addEventListener("mousemove", moveTip);
+    g.addEventListener("mouseleave", hideTip);
+  }
 
   const area = (): FreeArea => {
     const r = svg.getBoundingClientRect();
@@ -301,14 +455,11 @@ export function mountBoard(
 
   function select(id: string | null): void {
     if (id !== null && !cards.has(id) && !connections.has(id)) return;
+    hideTip();
+    closeMenu();
     selection = id;
     setHash(navigation.current, id && graph.nodes.some(node => node.id === id) ? id : null);
     updateSelection();
-    if (id && cards.has(id) && phone() && document.body.classList.contains("no-panel")) {
-      document.body.classList.remove("no-panel");
-      const child = layout?.nodes.find(n => n.id === id);
-      if (child) camera.set(bringIntoView(camera.state, child, area()), true);
-    }
   }
 
   function phone(): boolean {
@@ -329,9 +480,30 @@ export function mountBoard(
     if (detail) {
       const p = document.createElement("p");
       p.className = "cd";
+      p.id = "ctx-desc";
       p.textContent = detail;
       context.append(p);
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "ctx-more";
+      more.setAttribute("aria-controls", "ctx-desc");
+      more.onclick = () => { contextExpanded = !contextExpanded; foldContext(); };
+      context.append(more);
+      foldContext();
     }
+  }
+
+  // Original viewer.html 1541–1554: mobile/short-viewport description folding.
+  function foldContext(): void {
+    const p = context.querySelector<HTMLElement>(".cd");
+    const more = context.querySelector<HTMLButtonElement>(".ctx-more");
+    if (!p || !more) return;
+    const compact = window.matchMedia("(max-width: 700px), (min-width: 701px) and (max-height: 760px)").matches;
+    context.classList.toggle("folded", compact && !contextExpanded);
+    const hasMore = compact && p.scrollHeight > p.clientHeight + 1;
+    more.hidden = !hasMore && !contextExpanded;
+    more.textContent = contextExpanded ? "Less" : "More";
+    more.setAttribute("aria-expanded", String(contextExpanded));
   }
 
   function renderCrumbs(): void {
@@ -357,6 +529,7 @@ export function mountBoard(
   }
 
   function draw(view: ReturnType<BoardNavigation["project"]>, positioned: GraphLayout): void {
+    hideTip();
     vp.replaceChildren();
     const ns = "http://www.w3.org/2000/svg";
     const make = (className = ""): SVGGElement => {
@@ -415,6 +588,13 @@ export function mountBoard(
         ev.stopPropagation();
         select(edge.id);
       });
+      const origin = byNode.get(edge.source)?.label ?? edge.source;
+      const target = byNode.get(edge.target)?.label ?? edge.target;
+      const weight = edge.weight ?? 1;
+      hover(elements.g, origin + " → " + target,
+        (edge.kind ?? "import") + " · " + weight + (weight === 1 ? " connection" : " connections"),
+        edge.names?.join(", "), false);
+      elements.g.addEventListener("contextmenu", ev => edgeMenu(ev, edge, origin, target));
       connections.set(edge.id, elements);
     }
     const order = positioned.nodes.slice().sort((a, b) => a.x - b.x || a.y - b.y);
@@ -424,6 +604,8 @@ export function mountBoard(
       if (!node) continue;
       const g = renderCard(node, child, delay.get(child.id));
       cardLayer.appendChild(g);
+      hover(g, node.label, node.description || node.kind || node.type, node.path);
+      g.addEventListener("contextmenu", ev => cardMenu(ev, node));
       cards.set(node.id, g);
     }
   }
@@ -455,6 +637,8 @@ export function mountBoard(
   }
 
   function go(id: string): void {
+    hideTip();
+    closeMenu();
     const changed = navigation.go(id);
     if (!changed) return;
     selection = null;
@@ -499,6 +683,21 @@ export function mountBoard(
     void render();
   };
   window.addEventListener("popstate", popState);
+  const onKeyDown = (ev: KeyboardEvent): void => {
+    if (ev.target instanceof HTMLElement &&
+        ev.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (ev.key === "Backspace") { ev.preventDefault(); up(); }
+    else if (ev.key === "Escape") { hideTip(); if (!ctxMenu.hidden) closeMenu(); else if (selection) select(null); else up(); }
+    else if (ev.key === "f" || ev.key === "F") fit(true);
+    else if (ev.key === "Enter" && selection && cards.has(selection)) open(selection);
+    else if (ev.key === "=" || ev.key === "+") camera.zoom(1.2);
+    else if (ev.key === "-") camera.zoom(0.83);
+  };
+  svg.addEventListener("contextmenu", canvasMenu);
+  window.addEventListener("pointerdown", onOutsideMenu, true);
+  window.addEventListener("blur", onWindowBlur);
+  window.addEventListener("keydown", onKeyDown);
+  svg.addEventListener("pointerdown", hideTip);
   const detach = attachBoardInteraction(svg, camera, { select, open, fit: () => fit(false) });
   const buttons = {
     plus: () => camera.zoom(1.25),
@@ -520,6 +719,15 @@ export function mountBoard(
       disposed = true;
       renderToken++;
       detach();
+      hideTip();
+      closeMenu();
+      svg.removeEventListener("contextmenu", canvasMenu);
+      window.removeEventListener("pointerdown", onOutsideMenu, true);
+      window.removeEventListener("blur", onWindowBlur);
+      container.removeEventListener("pointerdown", onPointer, true);
+      container.removeEventListener("pointermove", onPointer, true);
+      svg.removeEventListener("pointerdown", hideTip);
+      window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("popstate", popState);
       zoomIn.removeEventListener("click", buttons.plus);
       zoomOut.removeEventListener("click", buttons.minus);

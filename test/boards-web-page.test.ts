@@ -12,6 +12,12 @@ describe("public /boards preview", () => {
       "z-in", "z-out", "z-fit", "crumbs", "btn-up", "loading", "empty"]) {
       expect(html).toContain(`id="${id}"`);
     }
+    expect(html).toContain('id="tooltip"');
+    expect(html).toContain('id="ctxmenu"');
+    expect(html).toContain('class="btn icon" id="btn-up"');
+    expect(html).toContain('<svg class="i" viewBox="0 0 24 24">');
+    expect(html).not.toContain('id="boards-header"');
+    expect(html).not.toContain('boards-preview-label');
     expect(html).toContain("/amb/static/boards/board.css");
     expect(html).toContain("/amb/static/boards/main.js");
     expect(html).toContain("/amb/static/boards/elk.bundled.js");
@@ -25,6 +31,8 @@ describe("public /boards preview", () => {
     expect(main).toContain("new globalThis.ELK()");
     expect(main).toContain("not a live Synapse session");
     expect(main).toContain("handle.dispose()");
+    expect(main).toContain('const empty = document.querySelector("#empty")');
+    expect(main).toContain('host?.classList.add("wk")');
     expect(main).not.toContain("localStorage");
     expect(main).not.toContain("sessionStorage");
   });
@@ -53,7 +61,22 @@ describe("public /boards preview", () => {
     expect(css).toContain(".node .card");
     expect(css).toContain(".edge .trace");
     expect(css).toContain("#viewport.anim");
-    expect(css).toContain("#boards-header");
+    expect(css).toContain(".mi-title");
+    expect(css).toContain("@keyframes dotg-board-menuIn");
+    expect(css).toContain(".node .card");
+    expect(css).toContain(".edge .port");
+    expect(css).not.toContain("#boards-header");
+    expect(css).not.toContain(".boards-preview-label");
+    const original = source("src/board/viewer.html");
+    for (const rule of [
+      "--r-card: 20px", "background-size: 24px 24px",
+      ".node:hover .card", ".edge .trace", ".edge .port",
+      "#zoom button { width: 34px; height: 34px;",
+      ".mi { width: 100%; display: flex;",
+    ]) {
+      expect(original).toContain(rule);
+      expect(css).toContain(rule);
+    }
     expect(source("web/ui/css/board.css")).toContain(".board-page");
   });
 });

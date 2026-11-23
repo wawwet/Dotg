@@ -3,7 +3,7 @@
 import { mountBoard } from "./engine/board.js";
 
 const host = document.querySelector("#boards-app");
-const error = document.querySelector("#boards-error");
+const empty = document.querySelector("#empty");
 const modules = [
   ["board", "Board", "SVG stage, graph input, render lifecycle"],
   ["viewport", "Viewport", "Pan, zoom, fit and touch calculations"],
@@ -27,11 +27,16 @@ const graph = {
 function showError(message) {
   const loading = host?.querySelector("#loading");
   if (loading) loading.classList.remove("on");
-  error.hidden = false;
-  error.textContent = message;
+  empty.hidden = false;
+  empty.textContent = message;
 }
 
-if (!host || !error) {
+if (/AppleWebKit/.test(navigator.userAgent) &&
+    !/Chrome|Chromium|Edg|OPR/.test(navigator.userAgent)) {
+  host?.classList.add("wk"); // viewer.html Safari foreignObject fallback.
+}
+
+if (!host || !empty) {
   throw new Error("Boards page is missing its root elements");
 } else if (typeof globalThis.ELK !== "function") {
   showError("The ELK layout engine could not be loaded.");

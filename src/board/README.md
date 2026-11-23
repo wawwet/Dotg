@@ -30,7 +30,9 @@ board-only extraction; don't treat the port as those features' replacement.
 
 `board.css` is the **board-only** styling extracted from the original
 `viewer.html`: dark/light tokens, SVG stage, cards, connection traces, ports,
-selection, zoom, LOD, hover and motion. All selectors are scoped to the
+selection, zoom, LOD, original SVG icons, mouse-only 420ms tooltips,
+context menus, keyboard navigation, responsive description folding and motion.
+All selectors are scoped to the
 `.dotg-board` host. The normal module entry `board.ts` imports the stylesheet;
 `scripts/build-board.mjs` injects it exactly once into the standalone generated
 script without an extra network request. The upstream HTML stays as a source
@@ -73,3 +75,8 @@ session graph. The preview's example nodes are the actual source-file names;
 it is not synchronized with a Synapse conversation. The existing session board
 is unaffected. The web build emits native JS modules into
 `/amb/static/boards/engine/` and uses no `viewer.html` input for that page.
+
+The `/boards` page uses the original board-stage layout and SVG buttons from
+`viewer.html`, not a separate invented preview header. The preview still
+shows an explicitly sample graph of the seven source modules; it does not
+claim to reproduce the full Floorplan AI/Ask/Flows/Inspector application.

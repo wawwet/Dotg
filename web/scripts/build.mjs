@@ -28,6 +28,32 @@ const boardTypeScript = require("typescript");
 const boardModules = [
   "board", "viewport", "cards", "connections", "interaction", "layout", "navigation",
 ];
+// Strictly verify the seven browser-facing TS modules before emitting any JS.
+// TranspileModule alone does not report cross-file type errors.
+const boardProgram = boardTypeScript.createProgram(
+  boardModules.map(name => join(floorplanRoot, name + ".ts")),
+  {
+    target: boardTypeScript.ScriptTarget.ES2022,
+    module: boardTypeScript.ModuleKind.ESNext,
+    moduleResolution: boardTypeScript.ModuleResolutionKind.Bundler,
+    strict: true,
+    noEmit: true,
+    skipLibCheck: true,
+    types: [],
+    lib: ["lib.es2022.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
+  },
+);
+const boardDiagnostics = boardTypeScript.getPreEmitDiagnostics(boardProgram);
+if (boardDiagnostics.length) {
+  const formatted = boardTypeScript.formatDiagnosticsWithColorAndContext(
+    boardDiagnostics, {
+      getCanonicalFileName: name => name,
+      getCurrentDirectory: () => root,
+      getNewLine: () => "\\n",
+    },
+  );
+  throw new Error("Boards TypeScript errors:\\n" + formatted);
+}
 for (const name of boardModules) {
   const input = await readFile(join(floorplanRoot, name + ".ts"), "utf8");
   if (/\/\/\s*@ts-(?:ignore|nocheck)/.test(input))

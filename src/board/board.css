@@ -1,8 +1,5 @@
-/**
- * Dotg board stylesheet. Values, motion and SVG structure extracted from the
- * original Floorplan src/board/viewer.html (board-only rules).
- * All styles are confined to the .dotg-board host.
- * Upstream Floorplan MIT; original license retained in src/board/LICENSE.
+/** The original Floorplan viewer.html board rules, with only scoping and
+ * fixed-to-absolute stage/header adaptation to the Dotg board host.
  */
 .dotg-board {
   --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -33,10 +30,9 @@
   --n-test: #f19ac7; --n-script: #f5a66b; --n-infra: #f28b8b; --n-external: #e3a6f0; --n-misc: #8b8b8b; --n-dir: #a3a3a3; --n-file: #a3a3a3;
   --n-module: #a3a3a3; --n-symbol: #c7b8ff; --n-route: #7aa7ff; --n-connector: #8b8b8b;
   --m-GET: #6fd7a8; --m-POST: #7aa7ff; --m-PUT: #f0c36b; --m-PATCH: #c7a3ff; --m-DELETE: #f28b8b; --m-CALL: #6fcfd9; --m-ANY: #a3a3a3;
-  --gutter: 28px; --pw: 0px;
+  --panel-w: 360px; --pw: 0px; --gutter: 28px;
   color-scheme: dark;
 }
-
 .dotg-board[data-theme="light"], :root[data-theme="light"] .dotg-board {
   color-scheme: light;
   --bg: #f3f3f1; --bg-rgb: 243, 243, 241; --grid: #d2d2ce; --ink: 0, 0, 0;
@@ -62,36 +58,48 @@
   --n-module: #666666; --n-symbol: #6a55c4; --n-route: #2f6fe0; --n-connector: #666666;
   --m-GET: #1a8a5b; --m-POST: #2f6fe0; --m-PUT: #a8710c; --m-PATCH: #7a4fd0; --m-DELETE: #c94a4a; --m-CALL: #0d7f8c; --m-ANY: #666666;
 }
-
-.dotg-board {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--sans);
-  font-size: 13.5px;
-  -webkit-font-smoothing: antialiased;
-}
+.dotg-board { position: relative; width: 100%; height: 100%; min-width: 0; overflow: hidden; margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13.5px; -webkit-font-smoothing: antialiased; }
 .dotg-board, .dotg-board * { box-sizing: border-box; }
 .dotg-board button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 
-/* These are the upstream board-only rules, with no header/sidebar/search CSS. */
 @scope (.dotg-board) {
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .glass { background: var(--elev); backdrop-filter: blur(20px) saturate(1.2); -webkit-backdrop-filter: blur(20px) saturate(1.2); box-shadow: var(--shadow-float); }
+header { position: absolute; inset: 0 0 auto 0; height: 64px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 0 16px; z-index: 10; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(var(--bg-rgb), .96) 35%, rgba(var(--bg-rgb), 0)); }
+header > * { pointer-events: auto; }
+.hl { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.hc { display: flex; justify-content: center; }
+.hr { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; padding-right: 6px; }
+.mark { height: 22px; width: auto; display: block; flex: none; }
+#crumbs { display: flex; align-items: center; min-width: 0; overflow: hidden; }
+#crumbs .sep { color: var(--text-4); padding: 0 1px; }
+#crumbs button { background: none; border: 0; padding: 6px 10px; border-radius: 999px; cursor: pointer; color: var(--text-3); white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; transition: background .2s var(--ease), color .2s var(--ease); }
+#crumbs button:hover { background: rgba(var(--ink), .06); color: var(--text); }
+#crumbs button.cur { color: var(--text); }
+.btn { height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: var(--text-2); cursor: pointer; white-space: nowrap; text-decoration: none; font-size: 13px;
+  transition: background .2s var(--ease), color .2s var(--ease), transform .2s var(--ease); }
+.btn:hover { background: rgba(var(--ink), .07); color: var(--text); }
+.btn:active { transform: scale(.97); }
+.btn.icon { width: 36px; padding: 0; justify-content: center; }
+.btn.soft { background: rgba(var(--ink), .06); color: var(--text); }
+.btn.soft:hover { background: rgba(var(--ink), .1); }
+.btn.primary { background: var(--on); color: var(--on-text); }
+.btn.primary:hover { background: var(--on-hover); }
+.btn:disabled { opacity: .35; cursor: default; }
+.btn .badge { min-width: 16px; height: 16px; border-radius: 999px; background: var(--on); color: var(--on-text); font-size: 10px; font-weight: 600; display: grid; place-items: center; padding: 0 4px; }
+#btn-up[hidden] { display: none; }
 /* ---------- canvas ---------- */
 #stage { position: absolute; inset: 0; overflow: hidden; background-color: var(--bg); background-image: radial-gradient(var(--grid) 1px, transparent 1px); background-size: 24px 24px; }
 #svg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
 #svg.panning { cursor: grabbing; }
 #svg { touch-action: none; } /* a finger drags the map instead of the browser taking the touch; only affects touch */
-
 #viewport { transform-origin: 0 0; }
 #viewport.anim { transition: transform .5s var(--ease), opacity .35s var(--ease); }
 #context { position: absolute; left: 24px; top: calc(var(--hh, 64px) + 8px); max-width: min(520px, calc(100% - var(--pw) - 64px)); pointer-events: none; transition: opacity .3s var(--ease); }
 /* the flow bar takes the heading's place while a flow plays */
-body.in-flow #context { opacity: 0; }
+:scope.in-flow #context { opacity: 0; }
 #context .k { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-3); }
 #context .k .ico { width: 20px; height: 20px; border-radius: 7px; }
 #context::before { content: ""; position: absolute; inset: -28px -60px -28px -40px; background: radial-gradient(closest-side, rgba(var(--bg-rgb), .9), rgba(var(--bg-rgb), 0)); z-index: -1; }
@@ -105,7 +113,7 @@ body.in-flow #context { opacity: 0; }
   #context .ctx-more:not([hidden]) { display: inline-flex; align-items: center; min-height: 32px; margin: 0 0 -6px -10px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; pointer-events: auto; }
   #context .ctx-more:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 }
-
+#ask-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* ---------- cards ---------- */
 .node foreignObject { pointer-events: none; overflow: visible; }
 .node .card { pointer-events: auto; cursor: pointer; }
@@ -148,8 +156,8 @@ svg.lod-low .foot .meta { visibility: hidden; }
 .rw { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; line-height: 1; color: var(--recent); background: color-mix(in srgb, var(--recent) 13%, transparent); border-radius: 999px; padding: 4px 8px 4px 7px; white-space: nowrap; }
 .rw::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .rw.soft { font-weight: 500; }
-.dotg-board.no-recent .rw { display: none; }
-.dotg-board.no-recent .card.recent, .dotg-board.no-recent .card.recent-in { box-shadow: var(--shadow-card); }
+:scope.no-recent .rw { display: none; }
+:scope.no-recent .card.recent, :scope.no-recent .card.recent-in { box-shadow: var(--shadow-card); }
 svg.lod-low .rw { font-size: 18px; padding: 6px 12px; }
 .card.has-note .title::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--sev-medium); margin-left: 8px; vertical-align: middle; }
 .card.connector { flex-direction: row; align-items: center; gap: 10px; padding: 0 14px 0 10px; border-radius: var(--r-card); background: var(--raise); }
@@ -190,12 +198,10 @@ svg.dim .edge:not(.hl) { opacity: .1; }
 .pulse { fill: var(--on-hover); filter: drop-shadow(0 0 6px rgba(var(--ink), .8)); }
 .flowlink { fill: none; stroke: var(--on); stroke-opacity: .7; stroke-width: 2; stroke-dasharray: 5 7; animation: dotg-board-flow 1.1s linear infinite; }
 
-
 /* ---------- floating chrome ---------- */
 #zoom { position: absolute; left: 16px; bottom: 16px; display: flex; padding: 4px; gap: 2px; border-radius: 999px; }
 #zoom button { width: 34px; height: 34px; border: 0; background: none; color: var(--text-2); border-radius: 999px; cursor: pointer; display: grid; place-items: center; transition: background .2s var(--ease), color .2s var(--ease); }
 #zoom button:hover { background: rgba(var(--ink), .08); color: var(--text); }
-
 #tooltip { position: absolute; pointer-events: none; padding: 11px 13px; max-width: 320px; z-index: 6; font-size: 12.5px; line-height: 1.5; border-radius: 16px; animation: dotg-board-tipIn .2s var(--ease); }
 
 #tooltip[hidden] { display: none; }
@@ -211,16 +217,27 @@ svg.dim .edge:not(.hl) { opacity: .1; }
 #loading { position: absolute; left: calc((100% - var(--pw)) / 2); top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 999px; font-size: 12.5px; color: var(--text-2); opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
 #loading.on { opacity: 1; }
 #empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-3); pointer-events: none; }
-
-
+@media (max-width: 999px), (max-width: 1279px) and (pointer: coarse) {
+  #btn-up { flex: none; }
+  header .btn:focus-visible, #zoom button:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; height: auto; min-height: 56px; padding: 6px 12px; gap: 0 8px; }
+  .hl { flex: 1 1 240px; }
+}
 @media (max-width: 999px), (pointer: coarse) {
+  header .btn { height: 44px; min-width: 44px; }
+  header .btn.icon { width: 44px; }
+  #crumbs button { min-height: 44px; }
   #zoom button { width: 44px; height: 44px; }
 }
 @media (max-width: 999px), (max-width: 1279px) and (pointer: coarse) {
-  #zoom { left: auto; right: calc(var(--pw, 0px) + 16px); bottom: auto; top: calc(var(--hh, 56px) + 8px); flex-direction: column; border-radius: 26px; }
-  #context { max-width: min(520px, calc(100% - var(--pw, 0px) - 104px)); }
+  #zoom { left: auto; right: calc(var(--pw) + 16px); bottom: auto; top: calc(var(--hh, 56px) + 8px); flex-direction: column; border-radius: 26px; }
+  #context { max-width: min(520px, calc(100% - var(--pw) - 104px)); }
 }
 @media (max-width: 700px) {
+  :scope { --gutter: 20px; --pw: 0px; }
+  header { padding: 6px 8px; gap: 0 4px; }
+  #crumbs button { padding: 6px 8px; max-width: 160px; }
+  #crumbs button:not(.cur), #crumbs .sep { display: none; }
   #context { left: 16px; right: 16px; max-width: none; }
   #context h1 { font-size: 20px; }
   #context.folded .cd { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
@@ -229,63 +246,30 @@ svg.dim .edge:not(.hl) { opacity: .1; }
   #context .ctx-more:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
   #loading { left: 50%; }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) and (max-width: 999px), (prefers-reduced-motion: reduce) and (pointer: coarse) {
   #viewport.anim, #zoom button { transition: none; }
 }
-
+:scope.wk .node foreignObject { overflow: hidden; }
+:scope.wk .card, :scope.wk .card * { position: static !important; transform: none !important; animation: none !important; transition: none !important; will-change: auto !important; }
+:scope.wk .card { overflow: visible; }
+:scope.wk svg.dim .node:not(.hl) .card > * { opacity: 1; }
+:scope.wk svg.dim .node:not(.hl) foreignObject { opacity: .28; }
+.menu { position: absolute; z-index: 30; min-width: 230px; padding: 6px; border-radius: 18px; display: none; transform-origin: top right; }
+.menu.open { display: block; animation: dotg-board-menuIn .22s var(--ease); }
+@keyframes menuIn { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+#ctxmenu { position: fixed; display: block; transform-origin: top left; }
+#ctxmenu[hidden] { display: none; }
+#ctxmenu:not([hidden]) { animation: dotg-board-menuIn .18s var(--ease); }
+.mi { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-radius: 12px; background: none; cursor: pointer; color: var(--text); text-align: left; font-size: 13px; transition: background .15s var(--ease); }
+.mi:hover { background: rgba(var(--ink), .08); }
+.mi svg { color: var(--text-3); }
+.mi .hint { margin-left: auto; color: var(--text-4); font-size: 12px; }
+.mi-sep { height: 1px; background: var(--hair); margin: 5px 8px; }
+.mi-title { padding: 8px 12px 6px; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
 }
-
+@keyframes dotg-board-menuIn { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
 @keyframes dotg-board-cardIn { from { opacity: 0; transform: translateY(8px) scale(.985); } }
 @keyframes dotg-board-flash { 50% { box-shadow: 0 0 0 1.5px rgba(var(--ink), .6), 0 0 0 10px rgba(var(--ink), .08); } }
 @keyframes dotg-board-fadeIn { from { opacity: 0; } }
 @keyframes dotg-board-flow { to { stroke-dashoffset: -24; } }
 @keyframes dotg-board-tipIn { from { opacity: 0; transform: translateY(3px); } }
-
-
-/* Standalone /boards preview header; original board internals retain their CSS. */
-@scope (.dotg-board) {
-  #boards-header {
-    position: absolute; inset: 0 0 auto 0; min-height: 64px; z-index: 12;
-    display: flex; align-items: center; gap: 8px; padding: 12px 20px;
-    color: var(--text); font: 500 13px var(--sans);
-    background: linear-gradient(to bottom, rgba(var(--bg-rgb), .97) 35%, rgba(var(--bg-rgb), 0));
-  }
-  #boards-header a { color: inherit; text-decoration: none; }
-  #boards-header .boards-home { font-weight: 600; letter-spacing: -.02em; }
-  #boards-header .boards-slash { color: var(--text-4); }
-  #boards-header .boards-heading { font-size: 14px; font-weight: 600; }
-  #boards-header .boards-preview-label {
-    margin-left: auto; flex: none; color: var(--text-3);
-    border: 1px solid var(--hair-2); border-radius: 999px;
-    font-size: 11px; padding: 5px 10px;
-  }
-  #boards-header #btn-up {
-    background: none; border: 0; border-radius: 999px; color: var(--text-2);
-    width: 30px; height: 30px; cursor: pointer;
-  }
-  #boards-header #btn-up[hidden] { display: none; }
-  #boards-header #crumbs { display: flex; align-items: center; min-width: 0; overflow: auto; }
-  #boards-header #crumbs .sep { color: var(--text-4); padding: 0 1px; }
-  #boards-header #crumbs button {
-    background: none; border: 0; padding: 6px 10px; border-radius: 999px;
-    cursor: pointer; color: var(--text-3); white-space: nowrap;
-    max-width: 200px; overflow: hidden; text-overflow: ellipsis;
-    transition: background .2s var(--ease), color .2s var(--ease);
-  }
-  #boards-header #crumbs button:hover { background: rgba(var(--ink), .06); color: var(--text); }
-  #boards-header #crumbs button.cur { color: var(--text); }
-  #boards-error {
-    position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%);
-    z-index: 14; padding: 14px 20px; border: 1px solid var(--hair-2);
-    border-radius: var(--r-card); background: var(--surface);
-    color: var(--text); text-align: center; font-size: 13px;
-  }
-  #boards-error[hidden] { display: none; }
-}
-@media (max-width: 700px) {
-  @scope (.dotg-board) {
-    #boards-header { padding: 8px 12px; min-height: 56px; gap: 4px; }
-    #boards-header .boards-preview-label { font-size: 10px; padding: 4px 7px; }
-    #boards-header #crumbs button { max-width: 96px; padding: 5px 7px; }
-  }
-}

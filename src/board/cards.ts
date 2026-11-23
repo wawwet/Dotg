@@ -50,6 +50,9 @@ function safe(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g,
     c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
+// Same "i" icon form used by the original Floorplan context menu.
+export const iconI = (kind: string): string =>
+  `<svg class="i" viewBox="0 0 24 24">${ICON_PATHS[kind] || ICON_PATHS.file}</svg>`;
 const icon = (kind: string): string =>
   `<svg viewBox="0 0 24 24">${ICON_PATHS[kind] || ICON_PATHS.file}</svg>`;
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;
