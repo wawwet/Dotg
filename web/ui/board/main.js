@@ -1,5 +1,5 @@
-// /board/ is a standalone, public visual preview of the seven src/workspace/board/*.ts
-// modules. It does not create a second board engine or claim live session data.
+// /board/ is a generic, empty Board stage. Workflow cards and their CSS are
+// an opt-in visual layer; no second board engine or live session data.
 import { mountBoard } from "./engine/board.js";
 
 const host = document.querySelector("#board-app");

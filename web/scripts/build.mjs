@@ -18,7 +18,7 @@ await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
 // Publish the six Board core modules plus Workflow cards as native browser ESM only
-// for /board/. The old workspace-board engine stays removed; this is the relocated typed Board.
+// for /board/. Workflow card logic and CSS are separate optional assets.
 // Neither the Floorplan HTML template nor its generated viewer is required.
 const workspaceBoardRoot = join(root, "..", "src", "workspace", "board");
 const boardDir = join(output, "amb", "static", "board");
@@ -62,7 +62,7 @@ for (const name of boardModules) {
   if (/\/\/\s*@ts-(?:ignore|nocheck)/.test(input))
     throw new Error("Board source must be checked TypeScript: " + name);
   // Use the project's TypeScript compiler for the browser output; this
-  // supports the full TS syntax of the seven modules rather than Node's
+  // supports the full TS syntax of the six Board modules rather than Node's
   // experimental type-stripper. The CSS file is linked separately.
   const script = boardTypeScript.transpileModule(input, {
     fileName: name + ".ts",
