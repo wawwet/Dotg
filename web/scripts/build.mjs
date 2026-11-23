@@ -17,7 +17,7 @@ await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
-// Build the free Board core and optional Workflow cards as separate browser ESM.
+// Build the free Board core and its optional card-view UI as browser ESM.
 // Board uses fixed world coordinates; no ELK or forced arranging.
 // Neither the Floorplan HTML template nor its generated viewer is required.
 const workspaceBoardRoot = join(root, "..", "src", "workspace", "board");
@@ -26,7 +26,7 @@ const engineDir = join(boardDir, "engine");
 await mkdir(engineDir, { recursive: true });
 await rm(join(boardDir, "cards.css"), { force: true });
 await rm(join(engineDir, "cards.js"), { force: true });
-// Remove old Workflow assets previously emitted under the Board route.
+// Remove retired workflow assets emitted by earlier builds.
 await rm(join(engineDir, "workflow-cards.js"), { force: true });
 await rm(join(boardDir, "workflow-cards.css"), { force: true });
 const boardTypeScript = require("typescript");
@@ -35,9 +35,9 @@ const boardModules = [
 ];
 // Strictly verify the six Board TS modules and Workflow UI before emitting any JS.
 // TranspileModule alone does not report cross-file type errors.
-const workflowCardsPath = join(root, "..", "src", "workspace", "workflow", "ui", "cards.ts");
+const boardCardsPath = join(workspaceBoardRoot, "cards.ts");
 const boardProgram = boardTypeScript.createProgram(
-  [...boardModules.map(name => join(workspaceBoardRoot, name + ".ts")), workflowCardsPath],
+  [...boardModules.map(name => join(workspaceBoardRoot, name + ".ts")), boardCardsPath],
   {
     target: boardTypeScript.ScriptTarget.ES2022,
     module: boardTypeScript.ModuleKind.ESNext,
@@ -78,25 +78,24 @@ for (const name of boardModules) {
   await writeFile(target, script);
   execFileSync(process.execPath, ["--check", target], { stdio: "pipe" });
 }
-// Workflow owns all card rendering; its assets are built in the Workflow folder.
-const workflowCardsSource = await readFile(workflowCardsPath, "utf8");
-if (/\/\/\s*@ts-(?:ignore|nocheck)/.test(workflowCardsSource))
-  throw new Error("Workflow card source must remain strictly checked TypeScript");
-const workflowCardsEsm = boardTypeScript.transpileModule(workflowCardsSource, {
-  fileName: workflowCardsPath,
+// Card view is optional UI for the SAME BoardGraph, not a workflow runtime.
+const boardCardsSource = await readFile(boardCardsPath, "utf8");
+if (/\/\/\s*@ts-(?:ignore|nocheck)/.test(boardCardsSource))
+  throw new Error("Board card source must remain strictly checked TypeScript");
+const boardCardsEsm = boardTypeScript.transpileModule(boardCardsSource, {
+  fileName: boardCardsPath,
   compilerOptions: {
     target: boardTypeScript.ScriptTarget.ES2022,
     module: boardTypeScript.ModuleKind.ESNext,
   },
 }).outputText;
-const workflowAssetsDir = join(output, "amb", "static", "workflow");
-await mkdir(workflowAssetsDir, { recursive: true });
-const workflowCardsOutput = join(workflowAssetsDir, "cards.js");
-await writeFile(workflowCardsOutput, workflowCardsEsm);
-execFileSync(process.execPath, ["--check", workflowCardsOutput], { stdio: "pipe" });
+const boardCardsOutput = join(boardDir, "cards.js");
+await writeFile(boardCardsOutput, boardCardsEsm);
+execFileSync(process.execPath, ["--check", boardCardsOutput], { stdio: "pipe" });
 await cp(join(workspaceBoardRoot, "board.css"), join(boardDir, "board.css"));
-await cp(join(root, "..", "src", "workspace", "workflow", "ui", "cards.css"),
-  join(workflowAssetsDir, "cards.css"));
+await cp(join(workspaceBoardRoot, "cards.css"), join(boardDir, "cards.css"));
+// The old /workflow/ static bundle is retired, including prior generated files.
+await rm(join(output, "amb", "static", "workflow"), { recursive: true, force: true });
 // ELK is retired. Even stale copied assets must not ship in Pages output.
 await rm(join(boardDir, "elk.bundled.js"), { force: true });
 await mkdir(join(output, "board"), { recursive: true });
@@ -116,7 +115,7 @@ if (boardEntry.includes('from "../lib/api.js"') ||
 }
 const boardHtml = await readFile(join(output, "board", "index.html"), "utf8");
 const boardCss = await readFile(join(boardDir, "board.css"), "utf8");
-const cardsCss = await readFile(join(workflowAssetsDir, "cards.css"), "utf8");
+const cardsCss = await readFile(join(boardDir, "cards.css"), "utf8");
 const boardMain = await readFile(join(boardDir, "main.js"), "utf8");
 if (!boardHtml.includes('id="board-app"') ||
     !boardHtml.includes('/amb/static/board/main.js') ||
