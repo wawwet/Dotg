@@ -15,5 +15,5 @@ edge/ports, toolbars, color tokens and motion. The untouched
 
 Board owns neither cards implementation nor card CSS. The default `/board/`
 loads only the Board engine and stylesheet. The opt-in
-`/board/?preview=workflow` loads this card source and `cards.css` as a
-separate feature, without changing Board's engine or running any tasks.
+`/workflow/` loads this card source and `cards.css` as a
+separate page, without changing Board's engine or running any tasks.

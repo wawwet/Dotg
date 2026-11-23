@@ -632,8 +632,11 @@ export function mountBoard(
       layout = null;
       loading.classList.remove("on");
       empty.hidden = true;
-      renderContext();
-      renderCrumbs();
+      // Do not leave Floorplan's overview panel on a genuinely empty canvas.
+      context.replaceChildren();
+      context.style.display = "none";
+      crumbs.replaceChildren();
+      upButton.hidden = true;
       return;
     }
     const loadingTimer = setTimeout(() => loading.classList.add("on"), 160);
@@ -652,6 +655,7 @@ export function mountBoard(
     if (disposed || token !== renderToken) return;
     layout = result;
     draw(view, result);
+    context.style.removeProperty("display");
     renderContext();
     renderCrumbs();
     empty.hidden = !options.presentation || view.nodes.length > 0;

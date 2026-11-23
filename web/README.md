@@ -57,3 +57,7 @@ For the original Node web server, `npm start` and `npm run dev` stage the same
 checked Board modules and CSS under `web/ui/board/` before launch, so authenticated
 `/board/` works on Node as well. The generated modules and asset copies are ignored
 by Git; only the canonical TypeScript and source CSS are edited.
+
+The standalone `/board/` page is an empty generic canvas. The independent
+`/workflow/` page loads Workflow-owned cards and their exact reference CSS,
+using the shared Board engine. Neither static preview executes tasks.

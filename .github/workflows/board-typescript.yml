@@ -9,6 +9,7 @@ on:
       - "scripts/build-board.mjs"
       - "web/scripts/build.mjs"
       - "web/ui/board/**"
+      - "web/ui/workflow/**"
       - "web/_worker.js"
       - "test/board-vendored-runtime.test.js"
       - "test/board-typed-core.test.ts"

@@ -12,6 +12,7 @@ on:
       - 'src/workspace/**'
       - 'test/workflow.integration.test.ts'
       - 'test/workflow-cards.test.ts'
+      - 'web/ui/workflow/**'
       - 'src/app.ts'
       - 'test/formation.test.ts'
       - '.github/workflows/meta-synapse.yml'

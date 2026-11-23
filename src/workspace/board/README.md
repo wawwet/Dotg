@@ -70,7 +70,7 @@ Keep both while deriving this board.
 Both Dotg Cloudflare Pages and the authenticated Node server expose `/board/` as a standalone interactive
 preview of these six Board modules. It uses `board.css` and the vendored
 ELK engine from this directory, **not** a new rendering engine, iframe, or
-session graph. The default `/board/` is an empty, generic Board. `?preview=workflow` loads
+session graph. The default `/board/` is an empty, generic Board. `/workflow/` loads
 Workflow-owned cards and their CSS for an explicit visual-only reference preview.
 It is not synchronized with a Synapse conversation. The retired session board is gone; session data remains owned by Session and Meta. The web build emits native JS modules into
 `/amb/static/board/engine/` and uses no `viewer.html` input for that page.
