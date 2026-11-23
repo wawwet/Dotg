@@ -16,7 +16,7 @@ describe("free Board, independent Workflow card owner", () => {
     expect(html).not.toContain("workflow-cards.css");
     expect(html).not.toContain("<iframe");
     expect(js).toContain('const graph = { title: "Board", nodes: [], edges: [] };');
-    expect(js).toContain("mountBoard(host, graph)");
+    expect(js).toContain("mountBoard(host, graph, {");
     expect(js.toLowerCase()).not.toContain("workflow");
     expect(js).not.toContain("ELK");
   });
@@ -62,7 +62,7 @@ describe("free Board, independent Workflow card owner", () => {
     expect(css).toContain(".board-resize-hit");
     expect(css).toContain("cursor: nwse-resize");
     expect(css).not.toContain(".board-resize-top-left");
-    expect(read("web/ui/board/main.js")).toContain("mountBoard(host, graph)");
+    expect(read("web/ui/board/main.js")).toContain("mountBoard(host, graph, {");
   });
 
   it("mounts four transparent navigation tools without introducing a new engine", () => {
@@ -114,6 +114,39 @@ describe("free Board, independent Workflow card owner", () => {
     expect(nav).toContain("toolbarRect = toolbar.getBoundingClientRect()");
     expect(nav).toContain("menu.style.width = Math.min(toolbarRect.width");
     expect(nav).toContain("toolbarRect.top - stageRect.top - menu.offsetHeight - 8");
+  });
+
+  it("adds real native assets through the original Board and Library paths", () => {
+    const board = read("src/workspace/board/board.ts");
+    const main = read("web/ui/board/main.js");
+    const presentation = read("web/ui/board/assets.js");
+    const input = read("src/workspace/board/interaction.ts");
+    const css = read("src/workspace/board/board.css");
+
+    expect(board).toContain("readonly onAdd?: (kind: BoardAssetKind, position: Point) => void;");
+    expect(board).toContain("x: (rect.width / 2 - view.x) / view.k");
+    expect(main).toContain("nativeAssetPresentation(");
+    expect(main).toContain("presentation: nativeAssetPresentation(");
+    expect(main).toContain("handle.setGraph(currentGraph)");
+    expect(main).toContain("handle.select(node.id)");
+    expect(main).toContain("onMove: (node, position)");
+    expect(main).toContain("onResize: (node, size)");
+    expect(main).toContain("URL.createObjectURL(file)");
+    expect(main).toContain("uploadLibraryFile(botId, file)");
+    expect(main).toContain("libraryFileUrl(item.id)");
+    expect(main).toContain('const graph = { title: "Board", nodes: [], edges: [] };');
+    expect(main).not.toContain("localStorage");
+    expect(main).not.toContain("indexedDB");
+
+    for (const kind of ['text:', 'image:', 'audio:', 'video:', '"3d-object":', 'style:', 'moodboard:', 'number:'])
+      expect(presentation + main).toContain(kind);
+    for (const tag of ['"img"', '"video"', '"audio"', '"textarea"', '"input"'])
+      expect(presentation).toContain(tag);
+    expect(presentation).toContain("document.createElementNS(SVG_NS, \"foreignObject\")");
+    expect(presentation).toContain("player.controls = true");
+    expect(input).toContain("[data-board-control]");
+    expect(css).toContain(".board-native-player");
+    expect(css).toContain(".board-native-moodboard-grid");
   });
 
   it("preserves the exact original CSS colors, canvas grid and card rules", () => {
