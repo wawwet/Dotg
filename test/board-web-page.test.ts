@@ -132,7 +132,7 @@ describe("free Board, independent Workflow card owner", () => {
     expect(main).toContain("onMove: (node, position)");
     expect(main).toContain("onResize: (node, size)");
     expect(main).toContain("URL.createObjectURL(file)");
-    expect(main).toContain("uploadLibraryFile(botId, file)");
+    expect(main).toContain("uploadLibraryFileTransport(botId, file, navigator.language)");
     expect(main).toContain("libraryFileUrl(item.id)");
     expect(main).toContain('const graph = { title: "Board", nodes: [], edges: [] };');
     expect(main).not.toContain("localStorage");
@@ -147,6 +147,28 @@ describe("free Board, independent Workflow card owner", () => {
     expect(input).toContain("[data-board-control]");
     expect(css).toContain(".board-native-player");
     expect(css).toContain(".board-native-moodboard-grid");
+  });
+
+  it("boots the standalone Board without loading the Preact app runtime", () => {
+    const main = read("web/ui/board/main.js");
+    const transport = read("web/ui/lib/library-transport.js");
+    const regularLibrary = read("web/ui/lib/library.js");
+    const assets = read("web/ui/board/assets.js");
+    const html = read("web/ui/board/index.html");
+
+    expect(html).toContain('/amb/static/board/main.js');
+    expect(main).toContain('import { mountBoard } from "./engine/board.js"');
+    expect(main).toContain('from "../lib/library-transport.js"');
+    expect(main).not.toContain('from "../lib/api.js"');
+    expect(main).not.toContain('from "../lib/library.js"');
+    expect(main).toContain('mountBoard(host, graph, {');
+    expect(main).toContain("presentation: nativeAssetPresentation(");
+    expect(transport).toContain('from "./runtime.js"');
+    expect(transport).not.toContain("i18n.js");
+    expect(transport).not.toContain("preact");
+    expect(assets).not.toContain("preact");
+    expect(regularLibrary).toContain('from "./library-transport.js"');
+    expect(regularLibrary).toContain("getLang()");
   });
 
   it("preserves the exact original CSS colors, canvas grid and card rules", () => {
