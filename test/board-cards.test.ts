@@ -93,6 +93,8 @@ describe("Board owns optional card presentation for the same graph", () => {
     }]);
     const board = source("src/workspace/board/board.ts");
     expect(board).toContain("setPresentation(next): void");
+    expect(board).toContain("let presentation = options.presentation;");
+    expect(board).not.toContain("let presentation = presentation;");
     expect(board).toContain("navigation.setFloorplan(next.floorplan === true)");
     expect(source("src/app.ts")).not.toContain("workflowFormationOwner");
   });
