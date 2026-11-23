@@ -2,9 +2,9 @@
  * Workflow is a resource owner over canonical Meta Units and Links.
  * These are domain contracts, not a second node schema or persistence engine.
  */
-import { assertToken, type JsonValue } from "../meta/Contract.js";
-import type { Unit } from "../meta/Unit.js";
-import { RELATIONS } from "../synapse/Relations.js";
+import { assertToken, type JsonValue } from "../../meta/Contract.js";
+import type { Unit } from "../../meta/Unit.js";
+import { RELATIONS } from "../../synapse/Relations.js";
 
 export const WORKFLOW_FACET = "workflow";
 export const STEP_FACET = "workflow-step";

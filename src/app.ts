@@ -15,7 +15,7 @@ import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Frames, frameToolSources } from "./workspace/frames.js";
 import { codrawFrameTools } from "./codraw/frames.js";
 import { Formation } from "./formation/formation.js";
-import { Workflow, workflowFormationOwner } from "./workflow/workflow.js";
+import { Workflow, workflowFormationOwner } from "./workspace/workflow/workflow.js";
 import { drawingTools } from "./tools/drawing/index.js";
 import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";

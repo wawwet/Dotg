@@ -1,4 +1,6 @@
-# Workflow
+# Workflow — Workspace
+
+Located in `src/workspace/workflow/`, alongside the reusable `board/` renderer.
 
 Workflow is a Dotg domain owner that uses **the existing Meta Store and Graph**:
 one workflow root Unit, contained step Units, and typed Meta Links for flow.

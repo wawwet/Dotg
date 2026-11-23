@@ -5,8 +5,8 @@ import { Synapse } from "../src/synapse/Synapse.js";
 import { synapseActor } from "../src/synapse/Integration.js";
 import { Formation } from "../src/formation/formation.js";
 import { Session } from "../src/session/session.js";
-import { Workflow, workflowFormationOwner } from "../src/workflow/workflow.js";
-import { projectWorkflow } from "../src/workflow/projection.js";
+import { Workflow, workflowFormationOwner } from "../src/workspace/workflow/workflow.js";
+import { projectWorkflow } from "../src/workspace/workflow/projection.js";
 
 function setup() {
   const store = new Store(":memory:");

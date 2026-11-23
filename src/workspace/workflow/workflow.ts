@@ -3,17 +3,17 @@
  * Edits are transactional owner operations invoked through Formation.
  */
 import { randomUUID } from "node:crypto";
-import { assertToken, type JsonValue } from "../meta/Contract.js";
-import { createFacet } from "../meta/Facet.js";
-import { createPortLink, createLink, type Link } from "../meta/Link.js";
-import { RESOURCE_FACET, resourceOf } from "../meta/Resource.js";
-import { changeFacet, createUnit, type Unit } from "../meta/Unit.js";
-import type { AccessContext } from "../meta/Policy.js";
-import type { Store } from "../meta/Store.js";
-import type { Synapse } from "../synapse/Synapse.js";
+import { assertToken, type JsonValue } from "../../meta/Contract.js";
+import { createFacet } from "../../meta/Facet.js";
+import { createPortLink, createLink, type Link } from "../../meta/Link.js";
+import { RESOURCE_FACET, resourceOf } from "../../meta/Resource.js";
+import { changeFacet, createUnit, type Unit } from "../../meta/Unit.js";
+import type { AccessContext } from "../../meta/Policy.js";
+import type { Store } from "../../meta/Store.js";
+import type { Synapse } from "../../synapse/Synapse.js";
 import type {
   FormationCreateIntent, FormationIntent, FormationOwner, FormationResult,
-} from "../formation/contracts.js";
+} from "../../formation/contracts.js";
 import {
   FLOW_RELATION, MAX_STEPS, PORTS_FACET, STEP_FACET, WORKFLOW_FACET,
   readStep, record, stepInput, titleOf, workflowInput, workflowTitle,
