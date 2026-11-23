@@ -27,6 +27,26 @@ original `viewer.html` is retained intact as a reference; it includes the
 historical upstream ELK implementation but is not part of the active page.
 
 The default `/board/` route deliberately loads an **empty canvas**.
+The four-button navigation toolbar uses the shared Composer glass. Its Plus
+menu contains Text, Image, Audio, Video, 3D Object, Style, Moodboard and Number.
+
+The page's `web/ui/board/assets.js` supplies a native SVG/HTML presentation
+adapter, **not another Board engine**. Text, number and color fields are real
+editable browser controls. Image, audio, video and Moodboard accept actual files
+from the device; media controls stay interactive. 3D Object accepts a real
+.glb/.gltf file and links to the file, but **does not claim 3D rendering**
+until an existing 3D runtime is connected. Every element shares Board selection,
+move, resize and viewport controls.
+
+For a Node backend with an unambiguous owning bot (`?bot=<botId>`, or
+exactly one registered bot), file bytes are saved through the existing Library
+upload API and media streams are served through Library file URLs. In the
+Cloudflare Pages-only mode or with no determined bot, object URLs are temporary
+and revoked when the page exits. **Board positions, text, number and color edits
+are not yet stored durably**: these are the local session preview until a trusted
+Formation/Meta board owner is connected. No parallel database, browser storage
+or fabricated persisted media is introduced.
+
 Workflow remains an optional feature with its own cards and CSS under
 `src/workspace/workflow/ui/`, not a second page or engine. Workflow tools
 can inject their presentation and graph into Board later. No tools, agent
