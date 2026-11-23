@@ -32,3 +32,5 @@ web/ui/board/engine/
 web/ui/board/board.css
 web/ui/board/cards.css
 web/ui/board/elk.bundled.js
+
+web/ui/board/workflow-cards.css
