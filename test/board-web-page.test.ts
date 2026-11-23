@@ -45,7 +45,8 @@ describe("/board/ workspace page", () => {
     expect(webPackage.dependencies.typescript).toBeTruthy();
     for (const name of ["board", "viewport", "cards", "connections", "interaction", "layout", "navigation"])
       expect(source(`src/workspace/board/${name}.ts`)).not.toContain("../workspace/board/");
-    expect(build).toContain('join(output, "boards", "index.html")');
+    expect(build).toContain('join(output, "board", "index.html")');
+    expect(build).toContain('const boardDir = join(output, "amb", "static", "board")');
     expect(worker).toContain('url.pathname === "/board"');
     expect(worker).toContain('url.pathname === "/board/"');
     expect(worker).toContain('url.pathname === "/board/index.html"');

@@ -21,7 +21,7 @@ await cp(src, join(output, "amb", "static"), { recursive: true });
 // for /board/. The old workspace-board engine stays removed; this is the relocated typed Board.
 // Neither the Floorplan HTML template nor its generated viewer is required.
 const workspaceBoardRoot = join(root, "..", "src", "workspace", "board");
-const boardDir = join(output, "amb", "static", "boards");
+const boardDir = join(output, "amb", "static", "board");
 const engineDir = join(boardDir, "engine");
 await mkdir(engineDir, { recursive: true });
 const boardTypeScript = require("typescript");
@@ -52,7 +52,7 @@ if (boardDiagnostics.length) {
       getNewLine: () => "\\n",
     },
   );
-  throw new Error("Boards TypeScript errors:\\n" + formatted);
+  throw new Error("Board TypeScript errors:\\n" + formatted);
 }
 for (const name of boardModules) {
   const input = await readFile(join(workspaceBoardRoot, name + ".ts"), "utf8");

@@ -72,7 +72,7 @@ preview of these seven typed modules. It uses `board.css` and the vendored
 ELK engine from this directory, **not** a new rendering engine, iframe, or
 session graph. The preview's example nodes are the actual source-file names;
 it is not synchronized with a Synapse conversation. The retired session board is gone; session data remains owned by Session and Meta. The web build emits native JS modules into
-`/amb/static/board//engine/` and uses no `viewer.html` input for that page.
+`/amb/static/board/engine/` and uses no `viewer.html` input for that page.
 
 The `/board/` page uses the original board-stage layout and SVG buttons from
 `viewer.html`, not a separate invented preview header. The preview still
