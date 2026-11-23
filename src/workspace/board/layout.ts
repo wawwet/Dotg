@@ -47,12 +47,13 @@ export function layoutGraph(
     degree.set(e.target, (degree.get(e.target) ?? 0) + 1);
   }
   const placed: PlacedNode[] = nodes.map(n => {
-    const size = measure(n, degree.get(n.id) ?? 0);
+    const intrinsic = measure(n, degree.get(n.id) ?? 0);
     const x = n.x ?? 0, y = n.y ?? 0;
-    if (![x, y, size.width, size.height].every(Number.isFinite)
-        || size.width <= 0 || size.height <= 0)
+    const width = n.width ?? intrinsic.width, height = n.height ?? intrinsic.height;
+    if (![x, y, width, height, intrinsic.width, intrinsic.height].every(Number.isFinite)
+        || width <= 0 || height <= 0 || intrinsic.width <= 0 || intrinsic.height <= 0)
       throw new Error("Board: invalid position/size for " + n.id);
-    return { id: n.id, x, y, width: size.width, height: size.height };
+    return { id: n.id, x, y, width, height };
   });
   const byId = new Map(placed.map(n => [n.id, n] as const));
   const routed = edges.flatMap(e => {
