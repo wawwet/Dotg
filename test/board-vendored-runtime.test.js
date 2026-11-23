@@ -41,13 +41,14 @@ describe("Floorplan board source/architecture", () => {
     const runtime = assembleRuntime();
     expect(() => new Script(runtime, { filename: "floorplan-board.js" })).not.toThrow();
     expect(runtime).toContain("src/workspace/board/board.js");
-    expect(runtime).toContain("cards.floorplanPresentation");
+    expect(runtime).toContain("src/workspace/workflow/ui/cards.js");
     expect(runtime).toContain("src/workspace/board/viewport.js");
     expect(runtime).toContain("src/workspace/workflow/ui/cards.js");
     expect(runtime).not.toContain("src/workspace/board/cards.js");
     expect(runtime).not.toContain("src/board/viewport.js");
     expect(runtime).toContain("window.DotgBoard");
-    expect(runtime).toContain("new ELK()");
+    expect(runtime).not.toContain("new ELK()");
+    expect(runtime).toContain("routeEdge");
   });
 
   it("preserves the reference viewer styling, selectors and licensing", () => {
@@ -59,6 +60,6 @@ describe("Floorplan board source/architecture", () => {
       ".node .card", ".edge .trace", ".fo-pad", "svg.lod-low",
     ]) expect(viewer).toContain(token);
     expect(readFileSync(new URL("../src/workspace/board/LICENSE", import.meta.url), "utf8")).toContain("MIT");
-    expect(readFileSync(new URL("../src/workspace/board/vendor/elkjs-LICENSE.md", import.meta.url), "utf8").length).toBeGreaterThan(100);
+    expect(runtime).not.toContain("elk.bundled.js");
   });
 });

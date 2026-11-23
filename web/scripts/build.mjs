@@ -17,8 +17,8 @@ await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
-// Publish the six Board core modules plus Workflow cards as native browser ESM only
-// for /board/. Workflow card logic and CSS are separate optional assets.
+// Build the free Board core and optional Workflow cards as separate browser ESM.
+// Board uses fixed world coordinates; no ELK or forced arranging.
 // Neither the Floorplan HTML template nor its generated viewer is required.
 const workspaceBoardRoot = join(root, "..", "src", "workspace", "board");
 const boardDir = join(output, "amb", "static", "board");
@@ -97,7 +97,8 @@ execFileSync(process.execPath, ["--check", workflowCardsOutput], { stdio: "pipe"
 await cp(join(workspaceBoardRoot, "board.css"), join(boardDir, "board.css"));
 await cp(join(root, "..", "src", "workspace", "workflow", "ui", "cards.css"),
   join(workflowAssetsDir, "cards.css"));
-await cp(join(workspaceBoardRoot, "vendor", "elk.bundled.js"), join(boardDir, "elk.bundled.js"));
+// ELK is retired. Even stale copied assets must not ship in Pages output.
+await rm(join(boardDir, "elk.bundled.js"), { force: true });
 await mkdir(join(output, "board"), { recursive: true });
 await cp(join(src, "board", "index.html"), join(output, "board", "index.html"));
 await mkdir(join(output, "workflow"), { recursive: true });

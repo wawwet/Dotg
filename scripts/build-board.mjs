@@ -97,15 +97,7 @@ window.DotgBoard = Object.freeze({
   mountBoard: board.mountBoard,
   fromFloorplan: board.fromFloorplan,
 });
-if (window.FLOORPLAN) {
-  if (typeof ELK === "undefined") {
-    document.body.innerHTML = '<p style="padding:2rem">Could not load the ELK layout engine. Rebuild the map with build.mjs.</p>';
-  } else {
-    board.mountBoard(document.body, board.fromFloorplan(window.FLOORPLAN), {
-      layout: new ELK(), presentation: cards.floorplanPresentation,
-    });
-  }
-}
+// The preserved viewer.html is only a reference: no automatic graph is mounted.
 })();`;
 }
 
@@ -139,8 +131,7 @@ export function stageBrowserBoard() {
   rmSync(join(engine, "workflow-cards.js"), { force: true });
   rmSync(join(staticBoard, "cards.css"), { force: true });
   rmSync(join(engine, "cards.js"), { force: true });
-  copyFileSync(resolve(root, "src/workspace/board/vendor/elk.bundled.js"),
-    join(staticBoard, "elk.bundled.js"));
+  rmSync(join(staticBoard, "elk.bundled.js"), { force: true });
 }
 
 export function assembleViewer() {
