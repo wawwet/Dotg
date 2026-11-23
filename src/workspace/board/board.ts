@@ -288,7 +288,7 @@ export function mountBoard(
   const header = container.querySelector<HTMLElement>("header");
 
   let graph = initialGraph;
-  let presentation = presentation;
+  let presentation = options.presentation;
   const navigation = new BoardNavigation(graph, presentation?.floorplan === true);
   const initialHash = readHash(new Set(graph.nodes.map(node => node.id)));
   navigation.go(initialHash.v);
