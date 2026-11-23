@@ -7,9 +7,14 @@ and `navigation.ts`.
 
 - **Position:** each BoardNode has optional `x` and `y` in world coordinates;
   absent values are the origin, never automatically distributed or snapped
-- **Selection:** clicking an element selects it using the original SVG stage
-- **Movement:** dragging a node updates its transform; link traces/ports follow
+- **Selection:** one click selects an element and shows one thin yellow outline
+  with a single curved grip in its **bottom-right** corner — no multi-handle box
+- **Movement:** dragging the selected element body updates its transform; link traces/ports follow
   without re-rendering every card; dropping commits its current coordinates
+- **Resize:** dragging the selected element's only corner grip changes its
+  width/height from the bottom-right while keeping the top-left anchored.
+  Images, frames and feature-rendered cards use exactly the same controls;
+  changes commit through `onResize(node, { width, height })`.
 - **Pan/Zoom:** dragging empty space pans; wheel/pinch zoom preserve the view
 - **Persistence:** Board stores moved coordinates only in its mounted graph;
   an optional `onMove(node, position)` callback lets the owner save through

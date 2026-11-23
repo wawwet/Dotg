@@ -166,6 +166,8 @@ export function attachBoardInteraction(
   };
   const keyEscape = (ev: KeyboardEvent): void => {
     if (ev.key === "Escape" && drag) {
+      ev.preventDefault();
+      ev.stopPropagation();
       cancelDrag();
       suppressClick();
     }
