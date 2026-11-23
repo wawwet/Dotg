@@ -43,7 +43,6 @@ describe("Floorplan board source/architecture", () => {
     expect(runtime).toContain("src/workspace/board/board.js");
     expect(runtime).toContain("src/workspace/workflow/ui/cards.js");
     expect(runtime).toContain("src/workspace/board/viewport.js");
-    expect(runtime).toContain("src/workspace/workflow/ui/cards.js");
     expect(runtime).not.toContain("src/workspace/board/cards.js");
     expect(runtime).not.toContain("src/board/viewport.js");
     expect(runtime).toContain("window.DotgBoard");
@@ -60,6 +59,6 @@ describe("Floorplan board source/architecture", () => {
       ".node .card", ".edge .trace", ".fo-pad", "svg.lod-low",
     ]) expect(viewer).toContain(token);
     expect(readFileSync(new URL("../src/workspace/board/LICENSE", import.meta.url), "utf8")).toContain("MIT");
-    expect(runtime).not.toContain("elk.bundled.js");
+    expect(assembleRuntime()).not.toContain("elk.bundled.js");
   });
 });
