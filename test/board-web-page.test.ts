@@ -65,6 +65,26 @@ describe("free Board, independent Workflow card owner", () => {
     expect(read("web/ui/board/main.js")).toContain("mountBoard(host, graph)");
   });
 
+  it("mounts four transparent navigation tools without introducing a new engine", () => {
+    const nav = read("src/workspace/board/navigation.ts");
+    const board = read("src/workspace/board/board.ts");
+    const css = read("src/workspace/board/board.css");
+    expect(nav).toContain("export function mountBoardToolbar");
+    expect(nav).toContain('toolbar.id = "board-toolbar"');
+    for (const key of ['key: "add"', 'key: "select"', 'key: "agent"', 'key: "presets"']) {
+      expect(nav).toContain(key);
+    }
+    expect(nav).not.toContain('key: "pan"');
+    expect(nav).not.toContain('key: "scissors"');
+    expect(nav).toContain("else button.disabled = true");
+    expect(board).toContain("mountBoardToolbar(stage, {");
+    expect(board).toContain("removeToolbar();");
+    expect(css).toContain("var(--composer-next-surface-bg, rgba(33, 33, 33, .28))");
+    expect(css).toContain("var(--site-card-blur, blur(40px))");
+    expect(css).toContain("width: 44px");
+    expect(css).toContain("height: 44px");
+  });
+
   it("preserves the exact original CSS colors, canvas grid and card rules", () => {
     const board = read("src/workspace/board/board.css");
     const cards = read("src/workspace/workflow/ui/cards.css");
