@@ -26,7 +26,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  issues: write
 jobs:
   board:
     runs-on: ubuntu-latest
@@ -37,20 +36,6 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Board checks (capture failure details)
-        shell: bash
-        run: |
-          set -o pipefail
-          { npm run board:check &&
-            npx vitest run test/board-vendored-runtime.test.js test/board-typed-core.test.ts test/board-web-page.test.ts test/board-pages-routing.test.js test/retired-workspace-board.test.ts test/board-cards.test.ts &&
-            npm run typecheck; } 2>&1 | tee board-verify.log
-      - name: Report failing check to this PR
-        if: failure() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          if [ -f board-verify.log ]; then
-            { printf 'Board check failure (last lines):\n\x60\x60\x60\n'; tail -n 65 board-verify.log; printf '\n\x60\x60\x60'; } > /tmp/board-report.txt
-            gh api "repos/$GITHUB_REPOSITORY/issues/${{ github.event.pull_request.number }}/comments" -f body="$(cat /tmp/board-report.txt)"
-          fi
+      - run: npm run board:check
+      - run: npx vitest run test/board-vendored-runtime.test.js test/board-typed-core.test.ts test/board-web-page.test.ts test/board-pages-routing.test.js test/retired-workspace-board.test.ts test/board-cards.test.ts
+      - run: npm run typecheck
