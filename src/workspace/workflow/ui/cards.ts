@@ -158,7 +158,7 @@ export function markCardSelected(g: SVGGElement, selected: boolean, highlighted 
 /** The preserved Floorplan card preset. Board depends on an injected adapter, never on this file. */
 export const floorplanPresentation: BoardPresentation = Object.freeze({
   floorplan: true,
-  measure(node, degree) {
+  measure(node: BoardNode, degree: number) {
     const clamp = (v: number, min: number, max: number): number =>
       Math.max(min, Math.min(max, v));
     if (node.type === "connector") {
@@ -172,7 +172,8 @@ export const floorplanPresentation: BoardPresentation = Object.freeze({
         },
       };
     }
-    const [width, baseHeight] = SIZES[node.type ?? "node"] || SIZES.file;
+    const type = node.type ?? "node";
+    const [width, baseHeight] = type in SIZES ? SIZES[type as CardType] : SIZES.file;
     const external = node.type === "node" && node.kind === "external";
     return {
       width,
@@ -223,9 +224,9 @@ export function workflowCardNode(node: BoardNode): BoardNode {
 
 export const workflowPresentation: BoardPresentation = Object.freeze({
   floorplan: false,
-  measure: (node, degree) =>
+  measure: (node: BoardNode, degree: number) =>
     floorplanPresentation.measure(workflowCardNode(node), degree),
-  render: (node, placement, delayMs) =>
+  render: (node: BoardNode, placement: PlacedNode, delayMs: number) =>
     floorplanPresentation.render(workflowCardNode(node), placement, delayMs),
   textWidth: floorplanPresentation.textWidth,
   iconMarkup: floorplanPresentation.iconMarkup,

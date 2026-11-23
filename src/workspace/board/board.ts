@@ -297,12 +297,12 @@ export function mountBoard(
 
   function closeMenu(): void { ctxMenu.hidden = true; }
 
-  function openMenu(ev: MouseEvent, options: readonly MenuOption[]): void {
+  function openMenu(ev: MouseEvent, menuOptions: readonly MenuOption[]): void {
     ev.preventDefault();
     ev.stopPropagation();
     hideTip();
     ctxMenu.replaceChildren();
-    for (const option of options) {
+    for (const option of menuOptions) {
       if ("separator" in option) {
         const hr = document.createElement("div");
         hr.className = "mi-sep";
