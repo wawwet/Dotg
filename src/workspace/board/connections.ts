@@ -76,3 +76,20 @@ export function markConnectionSelected(elements: EdgeElements, highlighted: bool
   elements.g.classList.toggle("hl", highlighted);
   elements.pg.classList.toggle("hl", highlighted);
 }
+
+/** Redraw a moved node's connections in place without rebuilding the canvas. */
+export function updateConnectionPlacement(elements: EdgeElements, placement: PlacedEdge): void {
+  if (placement.points.length < 2) return;
+  const d = roundedPath(placement.points, 14);
+  for (const trace of elements.g.querySelectorAll("path")) trace.setAttribute("d", d);
+  const ports = elements.pg.querySelectorAll("circle.port");
+  const first = placement.points[0], last = placement.points[placement.points.length - 1];
+  if (ports[0]) {
+    ports[0].setAttribute("cx", String(first.x));
+    ports[0].setAttribute("cy", String(first.y));
+  }
+  if (ports[1]) {
+    ports[1].setAttribute("cx", String(last.x));
+    ports[1].setAttribute("cy", String(last.y));
+  }
+}

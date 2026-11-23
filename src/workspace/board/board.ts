@@ -4,8 +4,8 @@ import "./board.css";
  * view projection, render lifecycle and selection. The template viewer.html is
  * the reference; this code does not replace its styling or invent a new UI.
  */
-import { renderConnection, markConnectionSelected, type EdgeElements } from "./connections.js";
-import { attachBoardInteraction } from "./interaction.js";
+import { renderConnection, updateConnectionPlacement, markConnectionSelected, type EdgeElements } from "./connections.js";
+import { attachBoardInteraction, type DragPhase } from "./interaction.js";
 import { layoutGraph, routeEdge, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
 import { BoardNavigation, readHash, setHash } from "./navigation.js";
 import {
@@ -662,6 +662,30 @@ export function mountBoard(
     }
   }
 
+  function moveNode(id: string, delta: Point, phase: DragPhase): void {
+    if (!layout || !cards.has(id)) return;
+    const previous = layout.nodes.find(n => n.id === id);
+    if (!previous) return;
+    const moved = phase === "cancel"
+      ? previous : { ...previous, x: previous.x + delta.x, y: previous.y + delta.y };
+    cards.get(id)!.setAttribute("transform", `translate(${moved.x},${moved.y})`);
+    const positions = new Map(layout.nodes.map(node => [node.id, node] as const));
+    positions.set(id, moved);
+    for (const edge of connections.values()) {
+      if (edge.edge.source !== id && edge.edge.target !== id) continue;
+      const route = routeEdge(edge.edge, positions);
+      if (route) updateConnectionPlacement(edge, route);
+    }
+    if (phase !== "commit" || (delta.x === 0 && delta.y === 0)) return;
+    graph = { ...graph, nodes: graph.nodes.map(n => n.id === id
+      ? { ...n, x: moved.x, y: moved.y } : n) };
+    navigation.setGraph(graph);
+    const view = navigation.project();
+    layout = layoutGraph(view.nodes, view.edges, options.presentation!.measure);
+    const node = graph.nodes.find(n => n.id === id);
+    if (node) options.onMove?.(node, { x: moved.x, y: moved.y });
+  }
+
   function go(id: string): void {
     hideTip();
     closeMenu();
@@ -722,7 +746,11 @@ export function mountBoard(
   window.addEventListener("blur", onWindowBlur);
   window.addEventListener("keydown", onKeyDown);
   svg.addEventListener("pointerdown", hideTip);
-  const detach = attachBoardInteraction(svg, camera, { select, open, fit: () => fit(false) });
+  const detach = attachBoardInteraction(svg, camera, {
+    select, open,
+    canMove: id => graph.nodes.some(n => n.id === id) && cards.has(id),
+    move: moveNode,
+  });
   const buttons = {
     plus: () => camera.zoom(1.25),
     minus: () => camera.zoom(0.8),
