@@ -10,7 +10,7 @@ const safeSource = source =>
   (source.startsWith("blob:") || source.startsWith("/amb/api/library/"))
     ? source : "";
 
-const dimensions = Object.freeze({
+export const ASSET_DIMENSIONS = Object.freeze({
   text: [280, 170],
   image: [320, 220],
   audio: [320, 130],
@@ -41,7 +41,7 @@ function assetImage(src, label) {
 export function nativeAssetPresentation(onEdit = () => {}) {
   return {
     measure(node) {
-      const pair = dimensions[node.kind] || dimensions.text;
+      const pair = ASSET_DIMENSIONS[node.kind] || ASSET_DIMENSIONS.text;
       return { width: pair[0], height: pair[1] };
     },
     textWidth() { return 0; },
