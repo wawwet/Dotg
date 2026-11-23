@@ -289,11 +289,24 @@ export function mountBoard(
   const navigation = new BoardNavigation(graph, options.presentation?.floorplan === true);
   const initialHash = readHash(new Set(graph.nodes.map(node => node.id)));
   navigation.go(initialHash.v);
-  // Keep the resize marker the same physical pixel size at every zoom.
-  // The viewport still owns pan/zoom; no independent selection camera.
+  // An exact concentric quarter-arc follows the selection's lower-right
+  // rounded corner. Both share one center; only a 3px screen-space gap
+  // separates them at any zoom level.
+  const cornerBrace = (radius: number, k: number): string => {
+    const center = (1 - radius) * k;
+    const edge = k + 3;
+    const outerRadius = radius * k + 3;
+    return `M${center - 6},${edge} H${center} A${outerRadius},${outerRadius} 0 0 0 ${edge},${center} V${center - 6}`;
+  };
   let activeGrip: SVGGElement | null = null;
+  let activeGripCorner: SVGPathElement | null = null;
+  let activeGripHit: SVGPathElement | null = null;
+  let activeGripRadius = 0;
   const camera = new BoardViewport(svg, vp, transform => {
     activeGrip?.setAttribute("transform", `scale(${1 / transform.k})`);
+    const path = cornerBrace(activeGripRadius, transform.k);
+    activeGripCorner?.setAttribute("d", path);
+    activeGripHit?.setAttribute("d", path);
   });
   let layout: GraphLayout | null = null;
   let selection: string | null = initialHash.s;
@@ -473,6 +486,8 @@ export function mountBoard(
   function showSelectionFrame(placement?: PlacedNode): void {
     if (!selectionLayer) return;
     activeGrip = null;
+    activeGripCorner = null;
+    activeGripHit = null;
     selectionLayer.replaceChildren();
     const node = placement ?? layout?.nodes.find(item => item.id === selection);
     if (!node || !selection || !cards.has(selection)) return;
@@ -486,11 +501,11 @@ export function mountBoard(
     outline.setAttribute("y", "-1");
     outline.setAttribute("width", String(node.width + 2));
     outline.setAttribute("height", String(node.height + 2));
-    outline.setAttribute("rx", String(Math.min(20, node.width / 8, node.height / 8)));
+    const radius = Math.min(20, node.width / 8, node.height / 8);
+    outline.setAttribute("rx", String(radius));
     frame.append(outline);
-    // The reference has a SHORT detached quarter-circle brace. Anchor its
-    // lower-right mirror directly to the selected element's corner, then
-    // counter-scale the marker: 21px on screen regardless of board zoom.
+    // Match the outline radius exactly and hug the same corner. The brace
+    // remains a resize target, not a second selection frame or an extra tool.
     const anchor = document.createElementNS(ns, "g");
     anchor.setAttribute("transform", `translate(${node.width},${node.height})`);
     const grip = document.createElementNS(ns, "g");
@@ -499,17 +514,17 @@ export function mountBoard(
     grip.setAttribute("transform", `scale(${1 / camera.state.k})`);
     const corner = document.createElementNS(ns, "path");
     corner.setAttribute("class", "board-resize-corner");
-    corner.setAttribute("d", "M-11,10 H-3 Q10,10 10,-3 V-11");
-    const hit = document.createElementNS(ns, "rect");
+    corner.setAttribute("d", cornerBrace(radius, camera.state.k));
+    const hit = document.createElementNS(ns, "path");
     hit.setAttribute("class", "board-resize-hit");
-    hit.setAttribute("x", "-22");
-    hit.setAttribute("y", "-22");
-    hit.setAttribute("width", "44");
-    hit.setAttribute("height", "44");
+    hit.setAttribute("d", cornerBrace(radius, camera.state.k));
     grip.append(corner, hit);
     anchor.append(grip);
     frame.append(anchor);
     activeGrip = grip;
+    activeGripCorner = corner;
+    activeGripHit = hit;
+    activeGripRadius = radius;
     selectionLayer.append(frame);
   }
 
@@ -730,6 +745,9 @@ export function mountBoard(
       naturalSizes.clear();
       connections.clear();
       selectionLayer = null;
+      activeGrip = null;
+      activeGripCorner = null;
+      activeGripHit = null;
       layout = null;
       empty.hidden = true;
       context.replaceChildren();
@@ -933,6 +951,9 @@ export function mountBoard(
       camera.dispose();
       vp.replaceChildren();
       selectionLayer = null;
+      activeGrip = null;
+      activeGripCorner = null;
+      activeGripHit = null;
       contentLayers.clear();
       naturalSizes.clear();
       if (!boardHadClass) container.classList.remove("dotg-board");
