@@ -1,5 +1,5 @@
-// Build the small, genuinely typed board from seven TS modules into one browser runtime.
-// Only the seven src/workspace/board/*.ts files are part of the board; original
+// Build six generic Board TS modules and an optional Workflow card renderer.
+// The original
 // Floorplan viewer.html is the source for its calculations and presentation.
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -10,7 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const boardCssPath = resolve(root, "src/workspace/board/board.css");
 const cardsCssPath = resolve(root, "src/workspace/workflow/ui/cards.css");
 const viewerPath = resolve(root, "src/workspace/board/viewer.html");
-const workflowCardsPath = resolve(root, "src/workspace/workflow/ui/cards.ts"); // upstream reference; never rewritten
+const workflowCardsPath = resolve(root, "src/workspace/workflow/ui/cards.ts");
 const outputPath = resolve(root, "src/workspace/board/viewer.generated.html");
 const sourcePaths = [
   "src/workspace/board/viewport.ts",
@@ -123,8 +123,7 @@ export function stageBrowserBoard() {
     }).outputText.replace(/^import\s+["']\.\/board\.css["'];?\s*$/m, "");
     writeFileSync(join(engine, basename(file).replace(/\.ts$/, ".js")), esm);
   }
-  // Workflow presentation is emitted alongside Board cards; keep the original
-  // source import for TypeScript, map its browser location only at build time.
+  // Stage the Workflow-owned card renderer independently of the Board core.
   const workflowCardsSource = readFileSync(workflowCardsPath, "utf8");
   const workflowCardsEsm = ts.transpileModule(workflowCardsSource, {
     fileName: workflowCardsPath,

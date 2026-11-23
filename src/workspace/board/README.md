@@ -2,14 +2,13 @@
 
 Source of truth: `viewer.html`, the original Floorplan 0.11.0 viewer
 (upstream commit `94f81b463b7617e06d873ac71323ce71644c8399`).
-The original source and CSS are retained as the reference; the seven strict
+The original source and CSS are retained as the reference; the six strict
 TypeScript files below port the board's geometry and interactive presentation.
 
-## Exactly seven TypeScript source modules
+## Six Board TypeScript source modules
 
 - `board.ts`: project/file/route/symbol hierarchy, original SVG stage and render lifecycle
 - `viewport.ts`: original `{x,y,k}` transforms, fit, wheel-zoom anchors, pinch and framing
-- `cards.ts`: the optional original Floorplan card presentation adapter, icons, sizes, footers and `foreignObject`
 - `connections.ts`: original `roundedPath`, strokes, port circles and flow overlays
 - `interaction.ts`: original pointer lifecycle, 4px drag threshold, two-finger pan/pinch
 - `layout.ts`: original ELK layered configuration; receives measured card sizes from an injected presentation
@@ -31,8 +30,9 @@ board-only extraction; don't treat the port as those features' replacement.
 `viewer.html`: dark/light tokens, SVG stage, connection traces, ports,
 selection, zoom, LOD, original SVG icons, mouse-only 420ms tooltips,
 context menus, keyboard navigation, responsive description folding and motion.
-The unchanged original card declarations have been moved to `cards.css`.
-Both stylesheets are scoped to the `.dotg-board` host. The normal module entry `board.ts` imports the board stylesheet;
+The original full card renderer and CSS are now owned by `../workflow/ui/cards.ts`
+and `../workflow/ui/cards.css`. Board imports neither. The optional Workflow
+card CSS and the original Board CSS remain scoped to the `.dotg-board` host. The normal module entry `board.ts` imports the board stylesheet;
 `scripts/build-board.mjs` injects it exactly once into the standalone generated
 script without an extra network request. The upstream HTML stays as a source
 reference until its template-dependent build path is removed.
@@ -51,7 +51,7 @@ All source ranges below refer to the preserved `viewer.html`:
 ## Build and verification
 
 `viewer.html` is never overwritten by the TypeScript build.
-`npm run board:build` strictly typechecks the seven source files and
+`npm run board:build` strictly typechecks six Board source files plus Workflow card source and
 writes `viewer.generated.html` (one generated browser script, no dynamic imports).
 `npm run board:check` verifies types and compilation without writing.
 The root build commands run the builder automatically.
@@ -68,13 +68,13 @@ Keep both while deriving this board.
 ## Browser preview
 
 Both Dotg Cloudflare Pages and the authenticated Node server expose `/board/` as a standalone interactive
-preview of these seven typed modules. It uses `board.css` and the vendored
+preview of these six Board modules. It uses `board.css` and the vendored
 ELK engine from this directory, **not** a new rendering engine, iframe, or
-session graph. The preview's example nodes are the actual source-file names;
-it is not synchronized with a Synapse conversation. The retired session board is gone; session data remains owned by Session and Meta. The web build emits native JS modules into
+session graph. The default `/board/` is an empty, generic Board. `?preview=workflow` loads
+Workflow-owned cards and their CSS for an explicit visual-only reference preview.
+It is not synchronized with a Synapse conversation. The retired session board is gone; session data remains owned by Session and Meta. The web build emits native JS modules into
 `/amb/static/board/engine/` and uses no `viewer.html` input for that page.
 
 The `/board/` page uses the original board-stage layout and SVG buttons from
-`viewer.html`, not a separate invented preview header. The preview still
-shows an explicitly sample graph of the seven source modules; it does not
+`viewer.html`, not a separate invented preview header. The Workflow preview demonstrates the original visual style; it does not
 claim to reproduce the full Floorplan AI/Ask/Flows/Inspector application.

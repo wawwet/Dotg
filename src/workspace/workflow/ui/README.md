@@ -1,24 +1,19 @@
-# Workflow card presentation — reference parity
+# Workflow card presentation — actual ownership
 
-The Workflow card presentation **uses** the complete original Board styles,
-without copying, replacing or adding any CSS declarations:
+The original Floorplan card implementation has been moved from Board into
+`cards.ts`, including SVG icon paths, original HTML and foreignObject
+structure, measurement, sizes, footer/description rules and animation.
+Workflow's reference-kind mapping also lives here.
 
-- `../../board/board.css`: original host, dark/light tokens, SVG stage,
-  connection traces and ports, zoom, menus, tooltips, selection and motion
-- `../../board/cards.css`: the entire original Floorplan card rule section
-  previously extracted unchanged from `board.css`
-- `../../board/viewer.html`: the upstream visual reference and SVG hierarchy
+`cards.css` contains the complete original card CSS, transferred byte-for-byte
+from Board: all hover, selection, transition, shadows, color behavior, LOD and
+responsive card rules remain intact. It is not a duplicate or a proxy.
 
-`cards.ts` delegates sizing, text measurement, HTML markup, SVG icons and
-rendering to the original `floorplanPresentation`. It only maps Workflow step
-kinds onto **existing** Floorplan visual icons and color tokens. The semantic
-Workflow step kinds remain unchanged in Meta and Synapse.
+`../../board/board.css` retains the original shared canvas, grid, viewport,
+edge/ports, toolbars, color tokens and motion. The untouched
+`../../board/viewer.html` remains the source reference.
 
-The Board page loads **both full stylesheets**, so it presents Workflow cards
-with the exact original padding, dimensions, shadows, hover, selected states,
-animations, breakpoints and layout. There is deliberately **no**
-`workflow/ui/cards.css`: such a copy would create a competing visual authority.
-
-For a static visual review before enabling real execution, load:
-`/board/?preview=workflow`. It uses the same Board engine and CSS and labels
-itself as a visual-only preview. It does not represent live execution.
+Board owns neither cards implementation nor card CSS. The default `/board/`
+loads only the Board engine and stylesheet. The opt-in
+`/board/?preview=workflow` loads this card source and `cards.css` as a
+separate feature, without changing Board's engine or running any tasks.
