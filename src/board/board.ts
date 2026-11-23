@@ -1,3 +1,4 @@
+import "./board.css";
 /**
  * Floorplan board renderer: a TypeScript port of the original SVG stage,
  * view projection, render lifecycle and selection. The template viewer.html is
@@ -231,6 +232,8 @@ function required<T extends Element>(root: ParentNode, selector: string): T {
 export function mountBoard(
   container: HTMLElement, initialGraph: BoardGraph, options: BoardOptions,
 ): BoardHandle {
+  const boardHadClass = container.classList.contains("dotg-board");
+  container.classList.add("dotg-board");
   const svg = required<SVGSVGElement>(container, "#svg");
   const vp = required<SVGGElement>(svg, "#viewport");
   const context = required<HTMLElement>(container, "#context");
@@ -524,6 +527,7 @@ export function mountBoard(
       upButton.removeEventListener("click", buttons.up);
       camera.dispose();
       vp.replaceChildren();
+      if (!boardHadClass) container.classList.remove("dotg-board");
     },
   };
 }

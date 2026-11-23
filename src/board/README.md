@@ -26,6 +26,16 @@ The typed renderer follows those same mechanisms. Upstream's analyzer, agent
 workflow, Ask UI, flows, full inspector and extension system are outside this
 board-only extraction; don't treat the port as those features' replacement.
 
+## Stylesheet
+
+`board.css` is the **board-only** styling extracted from the original
+`viewer.html`: dark/light tokens, SVG stage, cards, connection traces, ports,
+selection, zoom, LOD, hover and motion. All selectors are scoped to the
+`.dotg-board` host. The normal module entry `board.ts` imports the stylesheet;
+`scripts/build-board.mjs` injects it exactly once into the standalone generated
+script without an extra network request. The upstream HTML stays as a source
+reference until its template-dependent build path is removed.
+
 ## Reference calculations
 
 All source ranges below refer to the preserved `viewer.html`:

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const boardCssPath = resolve(root, "src/board/board.css");
 const viewerPath = resolve(root, "src/board/viewer.html"); // upstream reference; never rewritten
 const outputPath = resolve(root, "src/board/viewer.generated.html");
 const sourcePaths = [
@@ -59,8 +60,15 @@ export function assembleRuntime() {
     const id = path.replace(/\.ts$/, ".js");
     return JSON.stringify(id) + ":function(require,module,exports){\n" + js + "\n}";
   });
+  const css = readFileSync(boardCssPath, "utf8");
   return `(() => {
 "use strict";
+if (!document.querySelector("style[data-dotg-board-css]")) {
+  const style = document.createElement("style");
+  style.dataset.dotgBoardCss = "";
+  style.textContent = ${JSON.stringify(css)};
+  document.head.appendChild(style);
+}
 const factories = {${bundles.join(",\n")}};
 const modules = Object.create(null);
 function resolveImport(from, spec) {
@@ -72,6 +80,7 @@ function resolveImport(from, spec) {
   return parts.join("/");
 }
 function load(id) {
+  if (id === "src/board/board.css") return {};
   if (modules[id]) return modules[id].exports;
   const factory = factories[id];
   if (!factory) throw new Error("Unknown board dependency: " + id);

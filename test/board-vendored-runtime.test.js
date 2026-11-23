@@ -4,6 +4,7 @@ import { Script } from "node:vm";
 import { assembleRuntime, assembleViewer, validateBoardTypes } from "../scripts/build-board.mjs";
 
 const names = ["board", "viewport", "cards", "connections", "interaction", "layout", "navigation"];
+const boardStyle = new URL("../src/board/board.css", import.meta.url);
 const boardPath = (name) => new URL("../src/board/" + name + ".ts", import.meta.url);
 
 describe("Floorplan board source/architecture", () => {
@@ -16,6 +17,19 @@ describe("Floorplan board source/architecture", () => {
       expect(source).not.toMatch(/(?:from\s*["']|require\(["'])\.\.\/workspace\//);
       expect(source).toMatch(/export\s/);
     }
+  });
+
+  it("extracts board-only CSS and includes it in the generated runtime", () => {
+    const css = readFileSync(boardStyle, "utf8");
+    expect(css).toContain("@scope (.dotg-board)");
+    expect(css).toContain(".node .card");
+    expect(css).toContain(".edge .trace");
+    expect(css).toContain("#viewport.anim");
+    expect(css).toContain("--r-card: 20px");
+    expect(css).not.toMatch(/\\nheader\\s*\\{/);
+    const runtime = assembleRuntime();
+    expect(runtime).toContain("data-dotg-board-css");
+    expect(runtime).toContain("src/board/board.css");
   });
 
   it("compiles those seven sources to one syntactically valid browser runtime", () => {
