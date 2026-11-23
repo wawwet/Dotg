@@ -41,23 +41,15 @@ This is a platform limitation: Pages cannot itself run the existing long-lived N
 
 Keep `AMB_UI_TOKEN` enabled on the backend; visit your Pages URL with `?token=...` once to establish the original HttpOnly cookie. Restrict both Pages and the origin with appropriate access controls before using real agents. Avoid logging or sharing the token.
 
-## /board/ workspace Board
+## /board/ — free workspace canvas
 
-The Cloudflare Pages app publishes a standalone `/board/` route for a live
-browser preview of the typed Floorplan-inspired SVG board. `web/ui/board//`
-contains only the page markup and a small example-graph adapter; it imports
-and runs the **seven modules from `src/workspace/board/`**, compiled to native ESM by
-`web/scripts/build.mjs`. The original ELK vendor and `src/workspace/board/board.css` and the exact extracted `cards.css`
-are loaded only on this page. It works without a connected backend, but the
-graph shown is explicitly a source-file preview, **not live session data**.
-The retired workspace-board engine stays removed; the relocated typed Board is now the canonical `src/workspace/board/` source. Cloudflare
-`web/_worker.js` serves `/board/` and `/board//` directly as static assets.
+Both Cloudflare Pages and the authenticated Node server serve the same
+`/board/` page. It starts with **zero nodes or cards** and loads only
+six typed Board modules and the unmodified source `board.css`.
+No ELK library, fixed layout, or second renderer is shipped.
 
-For the original Node web server, `npm start` and `npm run dev` stage the same
-checked Board modules and CSS under `web/ui/board/` before launch, so authenticated
-`/board/` works on Node as well. The generated modules and asset copies are ignored
-by Git; only the canonical TypeScript and source CSS are edited.
-
-The standalone `/board/` page is an empty generic canvas. The independent
-`/workflow/` page loads Workflow-owned cards and their exact reference CSS,
-using the shared Board engine. Neither static preview executes tasks.
+Card content remains owned by Workflow in `src/workspace/workflow/ui/`.
+Those source CSS and TypeScript files are compiled as optional assets for
+future tools; there is no separate `/workflow/` page. The Board stays generic
+and free to pan, zoom, select and drag elements supplied by a host feature.
+Graph writes and saving remain the responsibility of Formation/Meta.

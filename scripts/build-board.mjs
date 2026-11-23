@@ -48,7 +48,7 @@ export function validateBoardTypes() {
 
 export function assembleRuntime() {
   validateBoardTypes();
-  const bundles = runtimeSourcePaths.map(path => {
+  const bundles = sourcePaths.map(path => {
     const source = readFileSync(resolve(root, path), "utf8");
     if (/\/\/\s*@ts-(nocheck|ignore)/.test(source))
       throw new Error("TypeScript checks cannot be disabled: " + path);
@@ -62,7 +62,7 @@ export function assembleRuntime() {
     const id = path.replace(/\.ts$/, ".js");
     return JSON.stringify(id) + ":function(require,module,exports){\n" + js + "\n}";
   });
-  const css = readFileSync(boardCssPath, "utf8") + "\n" + readFileSync(cardsCssPath, "utf8");
+  const css = readFileSync(boardCssPath, "utf8");
   return `(() => {
 "use strict";
 if (!document.querySelector("style[data-dotg-board-css]")) {
@@ -92,7 +92,6 @@ function load(id) {
   return module.exports;
 }
 const board = load("src/workspace/board/board.js");
-const cards = load("src/workspace/workflow/ui/cards.js");
 window.DotgBoard = Object.freeze({
   mountBoard: board.mountBoard,
   fromFloorplan: board.fromFloorplan,

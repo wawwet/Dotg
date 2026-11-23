@@ -1,19 +1,15 @@
-# Workflow card presentation — actual ownership
+# Workflow card UI — independent feature
 
-The original Floorplan card implementation has been moved from Board into
-`cards.ts`, including SVG icon paths, original HTML and foreignObject
-structure, measurement, sizes, footer/description rules and animation.
-Workflow's reference-kind mapping also lives here.
+`cards.ts` owns the complete original Floorplan card renderer (HTML/SVG,
+icons, `foreignObject`, measurements, title/description and animation).
+`cards.css` holds the original complete card styles byte-for-byte,
+transferred from Board without replacement.
 
-`cards.css` contains the complete original card CSS, transferred byte-for-byte
-from Board: all hover, selection, transition, shadows, color behavior, LOD and
-responsive card rules remain intact. It is not a duplicate or a proxy.
+`../../board/board.css` supplies the unchanged shared canvas, zoom,
+grid, ports, connections and color tokens. The untouched
+`../../board/viewer.html` is retained solely as reference.
 
-`../../board/board.css` retains the original shared canvas, grid, viewport,
-edge/ports, toolbars, color tokens and motion. The untouched
-`../../board/viewer.html` remains the source reference.
-
-Board owns neither cards implementation nor card CSS. The default `/board/`
-loads only the Board engine and stylesheet. The opt-in
-`/workflow/` loads this card source and `cards.css` as a
-separate page, without changing Board's engine or running any tasks.
+There is **no standalone Workflow page**, no mandatory card rendering on
+`/board/`, and no Workflow CSS inside Board. When tools are enabled later,
+the host mounts `workflowPresentation` with a Workflow graph on the
+existing free Board. Node positions are not arranged automatically.

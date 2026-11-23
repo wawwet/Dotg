@@ -34,14 +34,15 @@ describe("Floorplan board source/architecture", () => {
     const runtime = assembleRuntime();
     expect(runtime).toContain("data-dotg-board-css");
     expect(runtime).toContain("src/workspace/board/board.css");
-    expect(runtime).toContain("floorplanPresentation");
+    expect(runtime).not.toContain("src/workspace/workflow/ui/cards.css");
+    expect(runtime).not.toContain("floorplanPresentation");
   });
 
   it("compiles those seven sources to one syntactically valid browser runtime", () => {
     const runtime = assembleRuntime();
     expect(() => new Script(runtime, { filename: "floorplan-board.js" })).not.toThrow();
     expect(runtime).toContain("src/workspace/board/board.js");
-    expect(runtime).toContain("src/workspace/workflow/ui/cards.js");
+    expect(runtime).not.toContain("src/workspace/workflow/ui/cards.js");
     expect(runtime).toContain("src/workspace/board/viewport.js");
     expect(runtime).not.toContain("src/workspace/board/cards.js");
     expect(runtime).not.toContain("src/board/viewport.js");

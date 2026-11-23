@@ -22,7 +22,7 @@ interface can be used by the web UI and agents when their authorized routes are
 wired. The owner checks scope and revisions at commit. No changes are emitted
 before a successful transaction.
 
-`Board` stays independent. The current `/board/` page is a public static
-source-code visualization, not live Workflow data. Execution remains with the
+`Board` stays independent. The current `/board/` page is an intentionally empty free canvas. Workflow
+is a feature supplied above Board when enabled, not a standalone page. Execution remains with the
 existing task/resource owners; there is **no new execution coordinator** until
 a bounded owner-backed run lifecycle is specified and tested.
