@@ -113,6 +113,28 @@ export class Graph {
     return link;
   }
 
+  /**
+   * Return every link between a bounded set of authorized Units.
+   * Traverse() intentionally returns one discovery link per Unit; a Board
+   * projection needs the complete induced subgraph without exposing outsiders.
+   */
+  linksAmong(ids: readonly string[], context: AccessContext, maxResults = 1024): readonly Link[] {
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 256 ||
+        new Set(ids).size !== ids.length || !Number.isSafeInteger(maxResults) ||
+        maxResults < 1 || maxResults > 2048)
+      throw new Error("Meta: invalid graph selection");
+    for (const id of ids) {
+      assertToken(id, "Unit ID");
+      if (!this.unit(id, context)) throw new Error("Meta: unavailable graph selection");
+    }
+    const slots = ids.map(() => "?").join(",");
+    const rows = this.db.prepare(
+      `SELECT * FROM meta_links WHERE from_id IN (${slots}) AND to_id IN (${slots}) ORDER BY id LIMIT ?`,
+    ).all(...ids, ...ids, maxResults + 1) as Row[];
+    if (rows.length > maxResults) throw new Error("Meta: graph selection limit exceeded");
+    return Object.freeze(rows.map(linkOf));
+  }
+
   private containsPath(start: string, target: string): boolean {
     const result = this.db.prepare(
       "WITH RECURSIVE reach(id) AS (SELECT ? UNION SELECT to_id FROM meta_links JOIN reach ON from_id = reach.id WHERE relation = 'contains') SELECT 1 AS found FROM reach WHERE id = ? LIMIT 1",

@@ -60,6 +60,18 @@ export class Synapse {
     this.meta.graph.createLink({ id, from, to, relation }, actor);
   }
 
+  /** Re-authorize every selected resource before returning any graph edge. */
+  linksAmong(ids: readonly string[], actor: AccessContext, maxResults = 1024) {
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 256)
+      throw new Error("Synapse: invalid graph selection");
+    for (const id of ids) {
+      const unit = this.meta.graph.unit(id, actor);
+      if (!unit || !this.visible(actor, unit))
+        throw new Error("Synapse: unavailable graph selection");
+    }
+    return this.meta.graph.linksAmong(ids, actor, maxResults);
+  }
+
   context(id: string, actor: AccessContext, query: GraphQuery = {}) {
     const matches = this.meta.graph.traverse(id, actor, query, u => this.visible(actor, u));
     return contextFromMatches(matches);

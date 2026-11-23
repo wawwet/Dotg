@@ -49,6 +49,23 @@ describe("Meta consolidation and Synapse", () => {
     store.close();
   });
 
+  it("reads every internal link but excludes links to inaccessible resources", () => {
+    const { store, synapse, add } = setup();
+    add("ibrim", "bot:one"); add("scene1", "bot:one"); add("secret", "bot:one");
+    synapse.link("edge:one", "ibrim", "scene1", "references", actor);
+    synapse.link("edge:two", "ibrim", "scene1", "uses", actor);
+    synapse.link("edge:secret", "scene1", "secret", "references", actor);
+    expect(synapse.linksAmong(["ibrim", "scene1"], guest).map(e => e.id))
+      .toEqual(["edge:one", "edge:two"]);
+    expect(() => synapse.linksAmong(["ibrim", "secret"], guest))
+      .toThrow("unavailable");
+    expect(() => synapse.linksAmong(["ibrim", "ibrim"], guest))
+      .toThrow("invalid");
+    expect(() => synapse.linksAmong(["ibrim", "scene1"], guest, 1))
+      .toThrow("limit");
+    store.close();
+  });
+
   it("permits independent cross-scope references but does not leak hidden nodes or paths", () => {
     const { store, synapse, add } = setup();
     add("ibrim", "bot:one");
