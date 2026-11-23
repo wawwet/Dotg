@@ -1,4 +1,4 @@
-// Generic empty Board surface. Workflow is not mounted or imported here.
+// Generic empty Board surface. Its graph starts empty.
 import { mountBoard } from "./engine/board.js";
 
 const host = document.querySelector("#board-app");

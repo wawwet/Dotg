@@ -34,3 +34,7 @@ web/ui/board/cards.css
 web/ui/board/elk.bundled.js
 
 web/ui/board/workflow-cards.css
+
+# Workflow cards are compiled from src/workspace/workflow/ui/.
+web/ui/workflow/cards.js
+web/ui/workflow/cards.css

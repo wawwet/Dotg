@@ -113,8 +113,10 @@ if (window.FLOORPLAN) {
 export function stageBrowserBoard() {
   validateBoardTypes();
   const staticBoard = resolve(root, "web/ui/board");
+  const staticWorkflow = resolve(root, "web/ui/workflow");
   const engine = join(staticBoard, "engine");
   mkdirSync(engine, { recursive: true });
+  mkdirSync(staticWorkflow, { recursive: true });
   for (const file of sourcePaths) {
     const source = readFileSync(resolve(root, file), "utf8");
     const esm = ts.transpileModule(source, {
@@ -129,9 +131,12 @@ export function stageBrowserBoard() {
     fileName: workflowCardsPath,
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
   }).outputText;
-  writeFileSync(join(engine, "workflow-cards.js"), workflowCardsEsm);
+  writeFileSync(join(staticWorkflow, "cards.js"), workflowCardsEsm);
   copyFileSync(boardCssPath, join(staticBoard, "board.css"));
-  copyFileSync(cardsCssPath, join(staticBoard, "workflow-cards.css"));
+  copyFileSync(cardsCssPath, join(staticWorkflow, "cards.css"));
+  // Explicitly clear all retired card paths from the generic Board page.
+  rmSync(join(staticBoard, "workflow-cards.css"), { force: true });
+  rmSync(join(engine, "workflow-cards.js"), { force: true });
   rmSync(join(staticBoard, "cards.css"), { force: true });
   rmSync(join(engine, "cards.js"), { force: true });
   copyFileSync(resolve(root, "src/workspace/board/vendor/elk.bundled.js"),
