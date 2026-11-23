@@ -205,7 +205,9 @@ export class Workflow {
         const all = this.store.graph.linksAmong([root.id, ...definition.steps.map(s => s.id)], actor, 2048);
         const toDelete: Link[] = all.filter(link => link.from === command.stepId || link.to === command.stepId);
         for (const link of toDelete) this.store.graph.deleteLink(link.id, actor);
-        this.store.graph.deleteUnit(command.stepId, 0, actor);
+        const step = this.store.graph.unit(command.stepId, actor);
+        if (!step) throw new Error("Workflow: unavailable step");
+        this.store.graph.deleteUnit(command.stepId, step.revision, actor);
       }
       const title = command.action === "rename" ? command.title : definition.title;
       const next = changeFacet(root, WORKFLOW_FACET, createFacet(1, { title }));
