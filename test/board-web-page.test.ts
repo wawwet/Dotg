@@ -60,6 +60,11 @@ describe("free Board, independent Workflow card owner", () => {
     expect(css).toContain(".board-selection-outline");
     expect(css).toContain(".board-resize-corner");
     expect(css).toContain(".board-resize-hit");
+    expect(css).toContain("stroke: var(--text-3);");
+    expect(css).toContain("stroke: var(--text-2);");
+    expect(css).toContain("stroke-width: 1;");
+    expect(css).toContain("stroke-width: 1.75;");
+    expect(css).not.toContain("#ffd326");
     expect(css).toContain("cursor: nwse-resize");
     expect(css).not.toContain(".board-resize-top-left");
     expect(read("web/ui/board/main.js")).toContain("mountBoard(host, graph, {");
