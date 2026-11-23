@@ -41,7 +41,9 @@
     "fetch:cua": "node scripts/fetch-cua-driver.mjs",
     "test:i18n:browser": "npm --prefix site run test:locales:browser",
     "web:build": "npm --prefix web run build",
-    "web:start": "npm --prefix web run start"
+    "web:start": "npm --prefix web run start",
+    "board:build": "node scripts/build-board.mjs",
+    "board:check": "node scripts/build-board.mjs --check"
   },
   "dependencies": {
     "@larksuiteoapi/node-sdk": "1.76.0",

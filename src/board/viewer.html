@@ -616,6 +616,7 @@ html.wk svg.dim .node:not(.hl) foreignObject { opacity: .28; }
 <script>if (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR/.test(navigator.userAgent)) document.documentElement.classList.add('wk');</script>
 <script>window.FLOORPLAN = /*__FLOORPLAN_DATA__*/null;</script>
 <script>/*__GRAPH_QUERY__*/</script>
+<!-- DOTG_BOARD_RUNTIME_START -->
 <script>
 (() => {
 'use strict';
@@ -2511,6 +2512,7 @@ const fontsReady = document.fonts?.ready ? Promise.race([document.fonts.ready, n
 fontsReady.then(() => render({ after: () => { renderPanel(); emit('ready', {}); if (PLAN && window.FLOORPLAN_SERVER) showChangeResult(); } }));
 })();
 </script>
+<!-- DOTG_BOARD_RUNTIME_END -->
 <!--__UI_EXTENSIONS__-->
 </body>
 </html>

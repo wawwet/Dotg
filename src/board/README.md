@@ -30,3 +30,30 @@ __UI_EXTENSIONS__, __FLOORPLAN_TITLE__, __FLOORPLAN_LOGO__, __FLOORPLAN_FAVICON_
   health, recent work, screens, tour, cloud, export)
 - scripts/, assets/serve.mjs, assets/page-safety.mjs, assets/query-cli.mjs: scanner,
   build, and ask-server pipeline
+
+## Internal board source (7 files)
+
+The original browser runtime has been separated into `runtime/`:
+
+- `board.js` — bootstrapping, common graph/view helpers, UI chrome, panel and extension API;
+- `connections.js` — connection aggregation and visible graph projection;
+- `cards.js` — card markup, metadata, and sizing;
+- `layout.js` — ELK layout, SVG drawing, edges, hover/tooltip and menus;
+- `viewport.js` — SVG transform, pan, wheel zoom, two-finger pinch and fit;
+- `navigation.js` — history/hash, drill-down and centering;
+- `interaction.js` — selection and connection highlighting.
+
+**Important:** These seven files are build-time source slices of one original
+closure, not separately executable browser modules. The single-IIFE approach
+intentionally preserves the original lexical scope, runtime ordering, bundling
+behavior, rendering model and number of browser requests. `board.js` contains
+the `/*__BOARD_MODULES__*/` insertion marker; the six focused slices are
+inserted in the order listed in `scripts/build-board.mjs`. Do not load the
+slices with separate script tags.
+
+Run `npm run board:build` after modifying a source file, and
+`npm run board:check` to verify that the generated `viewer.html` is current.
+`npm test -- --run test/board-vendored-runtime.test.js` validates assembly and
+script syntax. This change does **not** replace or hook up the existing
+`web/ui/screens/board.js` / `src/workspace/board/` board, nor introduce a
+separate state engine or iframe. Synapse and Codraw remain untouched.
