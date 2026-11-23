@@ -7,7 +7,7 @@ import "./board.css";
 import { renderConnection, updateConnectionPlacement, markConnectionSelected, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction, type DragPhase } from "./interaction.js";
 import { layoutGraph, routeEdge, resizedNode, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
-import { BoardNavigation, mountBoardToolbar, readHash, setHash } from "./navigation.js";
+import { BoardNavigation, mountBoardToolbar, readHash, setHash, type BoardAssetKind } from "./navigation.js";
 import {
   BoardViewport, freeArea as calculateFreeArea,
   type FreeArea, type Point,
@@ -72,8 +72,8 @@ export interface BoardOptions {
   readonly onResize?: (node: BoardNode, size: { width: number; height: number }) => void;
   readonly onSelect?: (node: BoardNode | null) => void;
   readonly onNavigate?: (containerId: string) => void;
-  /** Host owns the new-node menu; Board does not fabricate its contents. */
-  readonly onAdd?: () => void;
+  /** Host receives the selected asset kind and creates it through Formation. */
+  readonly onAdd?: (kind: BoardAssetKind) => void;
   /** The existing agent and preset surfaces belong to the host. */
   readonly onAgent?: () => void;
   readonly onPresets?: () => void;
