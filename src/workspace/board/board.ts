@@ -23,6 +23,17 @@ export interface BoardNode {
   readonly width?: number;
   readonly height?: number;
   readonly description?: string;
+  /** Presentation-only references/content; file bytes and identity stay in Library. */
+  readonly asset?: {
+    readonly src?: string;
+    readonly sources?: readonly string[];
+    readonly text?: string;
+    readonly value?: number;
+    readonly color?: string;
+    readonly fileName?: string;
+    readonly sourceUnitId?: string;
+    readonly sourceUnitIds?: readonly string[];
+  };
   readonly type?: "node" | "dir" | "file" | "module" | "route" | "symbol" | "connector" | "image" | "frame" | "shape";
   readonly kind?: string;
   readonly parentId?: string;
@@ -73,7 +84,7 @@ export interface BoardOptions {
   readonly onSelect?: (node: BoardNode | null) => void;
   readonly onNavigate?: (containerId: string) => void;
   /** Host receives the selected asset kind and creates it through Formation. */
-  readonly onAdd?: (kind: BoardAssetKind) => void;
+  readonly onAdd?: (kind: BoardAssetKind, position: Point) => void;
   /** The existing agent and preset surfaces belong to the host. */
   readonly onAgent?: () => void;
   readonly onPresets?: () => void;
@@ -852,7 +863,15 @@ export function mountBoard(
   svg.addEventListener("pointerdown", hideTip);
   const removeToolbar = mountBoardToolbar(stage, {
     select: () => select(null),
-    add: options.onAdd,
+    add: kind => {
+      const rect = svg.getBoundingClientRect();
+      const view = camera.state;
+      // New elements appear in the visible world, even after pan or zoom.
+      options.onAdd?.(kind, {
+        x: (rect.width / 2 - view.x) / view.k,
+        y: (rect.height / 2 - view.y) / view.k,
+      });
+    },
     agent: options.onAgent,
     presets: options.onPresets,
   });
