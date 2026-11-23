@@ -212,20 +212,23 @@ svg.dim .edge:not(.hl) { opacity: .1; }
 @keyframes dotg-board-flow { to { stroke-dashoffset: -24; } }
 @keyframes dotg-board-tipIn { from { opacity: 0; transform: translateY(3px); } }
 
-/* Board-owned selection: one outline and one bottom-right resize grip.
-   The same controls wrap cards, images, frames, and any SVG element renderer. */
+/* Selection follows the reference's rounded silhouette, but uses the
+   existing theme grays: quiet 1px frame and one curved lower-right grip.
+   The overlay is visual only except for the invisible resize hit target. */
 @scope (.dotg-board) {
   .board-selection { pointer-events: none; }
   .board-selection-outline {
     fill: none;
-    stroke: #ffd326;
-    stroke-width: 1.5;
+    stroke: var(--text-3);
+    stroke-opacity: .8;
+    stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
   .board-resize-corner {
     fill: none;
-    stroke: #ffd326;
-    stroke-width: 3;
+    stroke: var(--text-2);
+    stroke-opacity: .85;
+    stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
