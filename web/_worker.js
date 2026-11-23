@@ -114,15 +114,15 @@ export default {
       }
       return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
     }
-    // /boards is a real Cloudflare Pages static route: dist/boards/index.html.
-    // Pages itself normalizes /boards to /boards/. Never rewrite to
-    // /boards/index.html: Pages redirects that URL back to /boards/, which
+    // /board is a real Cloudflare Pages static route: dist/board/index.html.
+    // Pages itself normalizes /board to /board/. Never rewrite to
+    // /board/index.html: Pages redirects that URL back to /board/, which
     // would create a redirect loop when the Worker rewrites it again.
     if ((request.method === "GET" || request.method === "HEAD")
         && !url.searchParams.has("token")
-        && (url.pathname === "/boards" ||
-            url.pathname === "/boards/" ||
-            url.pathname === "/boards/index.html")) {
+        && (url.pathname === "/board" ||
+            url.pathname === "/board/" ||
+            url.pathname === "/board/index.html")) {
       return env.ASSETS.fetch(request);
     }
     // A ?token=... visit must reach the original server to establish its

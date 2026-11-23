@@ -25,4 +25,4 @@ dist-catalog/
 catalog.lock.json
 
 # Built from the seven typed Floorplan board modules; viewer.html remains upstream reference.
-src/board/viewer.generated.html
+src/workspace/board/viewer.generated.html

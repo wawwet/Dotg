@@ -1,4 +1,4 @@
-# Board — Floorplan core for Dotg
+# Board — workspace Floorplan core for Dotg
 
 Source of truth: `viewer.html`, the original Floorplan 0.11.0 viewer
 (upstream commit `94f81b463b7617e06d873ac71323ce71644c8399`).
@@ -16,8 +16,8 @@ TypeScript files below port the board's geometry and interactive presentation.
 - `navigation.ts`: graph projection, outside connectors, hierarchy, hash navigation
 
 Only local imports between these files are allowed. There is **no dependency**
-on `src/workspace/board/`, no custom fallback layout, no second graph
-persistence engine, no iframe, and no React inside this board. The retired workspace board was removed. The typed board remains independent.
+on the retired workspace-board engine, no custom fallback layout, no second graph
+persistence engine, no iframe, and no React inside this board. The retired workspace-board engine was removed; this is the relocated typed Board implementation, not that engine. The typed board remains independent.
 
 The original viewer uses one SVG layer with CSS transform to pan and zoom,
 ELK for changes of visible graph scope, and HTML cards in SVG `foreignObject`.
@@ -67,14 +67,14 @@ Keep both while deriving this board.
 
 ## Browser preview
 
-The Dotg Cloudflare Pages app exposes `/boards` as a standalone interactive
+The Dotg Cloudflare Pages app exposes `/board/` as a standalone interactive
 preview of these seven typed modules. It uses `board.css` and the vendored
 ELK engine from this directory, **not** a new rendering engine, iframe, or
 session graph. The preview's example nodes are the actual source-file names;
 it is not synchronized with a Synapse conversation. The retired session board is gone; session data remains owned by Session and Meta. The web build emits native JS modules into
-`/amb/static/boards/engine/` and uses no `viewer.html` input for that page.
+`/amb/static/board//engine/` and uses no `viewer.html` input for that page.
 
-The `/boards` page uses the original board-stage layout and SVG buttons from
+The `/board/` page uses the original board-stage layout and SVG buttons from
 `viewer.html`, not a separate invented preview header. The preview still
 shows an explicitly sample graph of the seven source modules; it does not
 claim to reproduce the full Floorplan AI/Ask/Flows/Inspector application.

@@ -1,5 +1,5 @@
 // Build the small, genuinely typed board from seven TS modules into one browser runtime.
-// Only the seven src/board/*.ts files are part of the board; original
+// Only the seven src/workspace/board/*.ts files are part of the board; original
 // Floorplan viewer.html is the source for its calculations and presentation.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -7,17 +7,17 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const boardCssPath = resolve(root, "src/board/board.css");
-const viewerPath = resolve(root, "src/board/viewer.html"); // upstream reference; never rewritten
-const outputPath = resolve(root, "src/board/viewer.generated.html");
+const boardCssPath = resolve(root, "src/workspace/board/board.css");
+const viewerPath = resolve(root, "src/workspace/board/viewer.html"); // upstream reference; never rewritten
+const outputPath = resolve(root, "src/workspace/board/viewer.generated.html");
 const sourcePaths = [
-  "src/board/viewport.ts",
-  "src/board/cards.ts",
-  "src/board/connections.ts",
-  "src/board/interaction.ts",
-  "src/board/layout.ts",
-  "src/board/navigation.ts",
-  "src/board/board.ts",
+  "src/workspace/board/viewport.ts",
+  "src/workspace/board/cards.ts",
+  "src/workspace/board/connections.ts",
+  "src/workspace/board/interaction.ts",
+  "src/workspace/board/layout.ts",
+  "src/workspace/board/navigation.ts",
+  "src/workspace/board/board.ts",
 ];
 const begin = "<!-- DOTG_BOARD_RUNTIME_START -->";
 const end = "<!-- DOTG_BOARD_RUNTIME_END -->";
@@ -80,7 +80,7 @@ function resolveImport(from, spec) {
   return parts.join("/");
 }
 function load(id) {
-  if (id === "src/board/board.css") return {};
+  if (id === "src/workspace/board/board.css") return {};
   if (modules[id]) return modules[id].exports;
   const factory = factories[id];
   if (!factory) throw new Error("Unknown board dependency: " + id);
@@ -89,7 +89,7 @@ function load(id) {
   factory(spec => load(resolveImport(id, spec)), module, module.exports);
   return module.exports;
 }
-const board = load("src/board/board.js");
+const board = load("src/workspace/board/board.js");
 window.DotgBoard = Object.freeze({ mountBoard: board.mountBoard, fromFloorplan: board.fromFloorplan });
 if (window.FLOORPLAN) {
   if (typeof ELK === "undefined") {
@@ -116,7 +116,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const next = assembleViewer();
     if (!process.argv.includes("--check")) {
       writeFileSync(outputPath, next);
-      console.log("Built src/board/viewer.generated.html from seven checked TypeScript modules.");
+      console.log("Built src/workspace/board/viewer.generated.html from seven checked TypeScript modules.");
     } else {
       console.log("Board TypeScript is type-safe and compiles to a single browser script.");
     }

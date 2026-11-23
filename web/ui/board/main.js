@@ -1,8 +1,8 @@
-// /boards is a standalone, public visual preview of the seven src/board/*.ts
+// /board/ is a standalone, public visual preview of the seven src/workspace/board/*.ts
 // modules. It does not create a second board engine or claim live session data.
 import { mountBoard } from "./engine/board.js";
 
-const host = document.querySelector("#boards-app");
+const host = document.querySelector("#board-app");
 const empty = document.querySelector("#empty");
 const modules = [
   ["board", "Board", "SVG stage, graph input, render lifecycle"],
@@ -37,7 +37,7 @@ if (/AppleWebKit/.test(navigator.userAgent) &&
 }
 
 if (!host || !empty) {
-  throw new Error("Boards page is missing its root elements");
+  throw new Error("Board page is missing its root elements");
 } else if (typeof globalThis.ELK !== "function") {
   showError("The ELK layout engine could not be loaded.");
 } else {
@@ -46,6 +46,6 @@ if (!host || !empty) {
     window.addEventListener("pagehide", () => handle.dispose(), { once: true });
   } catch (cause) {
     console.error("Board preview failed", cause);
-    showError("Could not initialize Boards. Check the browser console.");
+    showError("Could not initialize Board. Check the browser console.");
   }
 }

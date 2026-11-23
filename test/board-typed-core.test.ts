@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { fromFloorplan } from "../src/board/board.js";
-import { BoardNavigation } from "../src/board/navigation.js";
-import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H } from "../src/board/cards.js";
-import { ELK_OPTIONS, layoutGraph, layoutInput, type ElkGraph } from "../src/board/layout.js";
+import { fromFloorplan } from "../src/workspace/board/board.js";
+import { BoardNavigation } from "../src/workspace/board/navigation.js";
+import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H } from "../src/workspace/board/cards.js";
+import { ELK_OPTIONS, layoutGraph, layoutInput, type ElkGraph } from "../src/workspace/board/layout.js";
 import {
   MIN_ZOOM, MAX_ZOOM, zoomTransform, pinchPosition, pinchTransform,
   fitTransform, bringIntoView, centerOn, freeArea,
-} from "../src/board/viewport.js";
-import { roundedPath } from "../src/board/connections.js";
+} from "../src/workspace/board/viewport.js";
+import { roundedPath } from "../src/workspace/board/connections.js";
 
 describe("preserved original viewer is the source of truth", () => {
   it("contains the exact layout, card and gesture equations used by the TS modules", () => {
-    const html = readFileSync(new URL("../src/board/viewer.html", import.meta.url), "utf8");
+    const html = readFileSync(new URL("../src/workspace/board/viewer.html", import.meta.url), "utf8");
     expect(html).toContain("const SIZES = { node: [300, 128], dir: [272, 110]");
     expect(html).toContain("const GUTTER = 28;");
     expect(html).toContain("'elk.layered.spacing.nodeNodeBetweenLayers': '130'");

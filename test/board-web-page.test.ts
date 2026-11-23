@@ -5,10 +5,10 @@ function source(path: string): string {
   return readFileSync(new URL("../" + path, import.meta.url), "utf8");
 }
 
-describe("public /boards preview", () => {
+describe("/board/ workspace page", () => {
   it("has its own page with the exact typed Board mount points and no iframe", () => {
-    const html = source("web/ui/boards/index.html");
-    for (const id of ["boards-app", "stage", "svg", "viewport", "context",
+    const html = source("web/ui/board/index.html");
+    for (const id of ["board-app", "stage", "svg", "viewport", "context",
       "z-in", "z-out", "z-fit", "crumbs", "btn-up", "loading", "empty"]) {
       expect(html).toContain(`id="${id}"`);
     }
@@ -18,15 +18,15 @@ describe("public /boards preview", () => {
     expect(html).toContain('<svg class="i" viewBox="0 0 24 24">');
     expect(html).not.toContain('id="boards-header"');
     expect(html).not.toContain('boards-preview-label');
-    expect(html).toContain("/amb/static/boards/board.css");
-    expect(html).toContain("/amb/static/boards/main.js");
-    expect(html).toContain("/amb/static/boards/elk.bundled.js");
+    expect(html).toContain("/amb/static/board/board.css");
+    expect(html).toContain("/amb/static/board/main.js");
+    expect(html).toContain("/amb/static/board/elk.bundled.js");
     expect(html).not.toContain("<iframe");
     expect(html).not.toContain("__FLOORPLAN_DATA__");
   });
 
   it("uses the canonical typed Board, with clearly marked example input only", () => {
-    const main = source("web/ui/boards/main.js");
+    const main = source("web/ui/board/main.js");
     expect(main).toContain('import { mountBoard } from "./engine/board.js"');
     expect(main).toContain("new globalThis.ELK()");
     expect(main).toContain("not a live Synapse session");
@@ -37,25 +37,25 @@ describe("public /boards preview", () => {
     expect(main).not.toContain("sessionStorage");
   });
 
-  it("builds only seven TS engine modules without the retired workspace board", () => {
+  it("builds only seven TS engine modules from the relocated workspace Board", () => {
     const build = source("web/scripts/build.mjs");
     const worker = source("web/_worker.js");
     expect(build).toContain("const boardModules = [");
     const webPackage = JSON.parse(source("web/package.json"));
     expect(webPackage.dependencies.typescript).toBeTruthy();
     for (const name of ["board", "viewport", "cards", "connections", "interaction", "layout", "navigation"])
-      expect(source(`src/board/${name}.ts`)).not.toContain("../workspace/board/");
+      expect(source(`src/workspace/board/${name}.ts`)).not.toContain("../workspace/board/");
     expect(build).toContain('join(output, "boards", "index.html")');
-    expect(worker).toContain('url.pathname === "/boards"');
-    expect(worker).toContain('url.pathname === "/boards/"');
-    expect(worker).toContain('url.pathname === "/boards/index.html"');
+    expect(worker).toContain('url.pathname === "/board"');
+    expect(worker).toContain('url.pathname === "/board/"');
+    expect(worker).toContain('url.pathname === "/board/index.html"');
     expect(worker).toContain("return env.ASSETS.fetch(request);");
-    expect(worker).not.toContain('target.pathname = "/boards/index.html"');
-    expect(build).not.toContain('join(root, "..", "src", "workspace", "board"');
+    expect(worker).not.toContain('target.pathname = "/board/index.html"');
+    expect(build).toContain('join(root, "..", "src", "workspace", "board")');
   });
 
   it("keeps original, scoped board styles separate from the app stylesheet", () => {
-    const css = source("src/board/board.css");
+    const css = source("src/workspace/board/board.css");
     expect(css).toContain(".dotg-board");
     expect(css).toContain("@scope (.dotg-board)");
     expect(css).toContain(".node .card");
@@ -67,7 +67,7 @@ describe("public /boards preview", () => {
     expect(css).toContain(".edge .port");
     expect(css).not.toContain("#boards-header");
     expect(css).not.toContain(".boards-preview-label");
-    const original = source("src/board/viewer.html");
+    const original = source("src/workspace/board/viewer.html");
     for (const rule of [
       "--r-card: 20px", "background-size: 24px 24px",
       ".node:hover .card", ".edge .trace", ".edge .port",

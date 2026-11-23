@@ -4,11 +4,11 @@ import { Script } from "node:vm";
 import { assembleRuntime, assembleViewer, validateBoardTypes } from "../scripts/build-board.mjs";
 
 const names = ["board", "viewport", "cards", "connections", "interaction", "layout", "navigation"];
-const boardStyle = new URL("../src/board/board.css", import.meta.url);
-const boardPath = (name) => new URL("../src/board/" + name + ".ts", import.meta.url);
+const boardStyle = new URL("../src/workspace/board/board.css", import.meta.url);
+const boardPath = (name) => new URL("../src/workspace/board/" + name + ".ts", import.meta.url);
 
 describe("Floorplan board source/architecture", () => {
-  it("has exactly seven strict TypeScript modules without imports from the old workspace board", () => {
+  it("has exactly seven strict TypeScript modules without imports from the retired workspace-board engine", () => {
     expect(() => validateBoardTypes()).not.toThrow();
     for (const name of names) {
       const source = readFileSync(boardPath(name), "utf8");
@@ -31,15 +31,15 @@ describe("Floorplan board source/architecture", () => {
     expect(css).toContain("#tooltip");
     const runtime = assembleRuntime();
     expect(runtime).toContain("data-dotg-board-css");
-    expect(runtime).toContain("src/board/board.css");
+    expect(runtime).toContain("src/workspace/board/board.css");
   });
 
   it("compiles those seven sources to one syntactically valid browser runtime", () => {
     const runtime = assembleRuntime();
     expect(() => new Script(runtime, { filename: "floorplan-board.js" })).not.toThrow();
-    expect(runtime).toContain("src/board/board.js");
-    expect(runtime).toContain("src/board/viewport.js");
-    expect(runtime).not.toContain("src/workspace/board/viewport.js");
+    expect(runtime).toContain("src/workspace/board/board.js");
+    expect(runtime).toContain("src/workspace/board/viewport.js");
+    expect(runtime).not.toContain("src/board/viewport.js");
     expect(runtime).toContain("window.DotgBoard");
     expect(runtime).toContain("new ELK()");
   });
@@ -52,7 +52,7 @@ describe("Floorplan board source/architecture", () => {
       "id=\"svg\"", "id=\"viewport\"", "id=\"z-fit\"",
       ".node .card", ".edge .trace", ".fo-pad", "svg.lod-low",
     ]) expect(viewer).toContain(token);
-    expect(readFileSync(new URL("../src/board/LICENSE", import.meta.url), "utf8")).toContain("MIT");
-    expect(readFileSync(new URL("../src/board/vendor/elkjs-LICENSE.md", import.meta.url), "utf8").length).toBeGreaterThan(100);
+    expect(readFileSync(new URL("../src/workspace/board/LICENSE", import.meta.url), "utf8")).toContain("MIT");
+    expect(readFileSync(new URL("../src/workspace/board/vendor/elkjs-LICENSE.md", import.meta.url), "utf8").length).toBeGreaterThan(100);
   });
 });

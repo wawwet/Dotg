@@ -41,14 +41,14 @@ This is a platform limitation: Pages cannot itself run the existing long-lived N
 
 Keep `AMB_UI_TOKEN` enabled on the backend; visit your Pages URL with `?token=...` once to establish the original HttpOnly cookie. Restrict both Pages and the origin with appropriate access controls before using real agents. Avoid logging or sharing the token.
 
-## /boards preview
+## /board/ workspace Board
 
-The Cloudflare Pages app publishes a standalone `/boards` route for a live
-browser preview of the typed Floorplan-inspired SVG board. `web/ui/boards/`
+The Cloudflare Pages app publishes a standalone `/board/` route for a live
+browser preview of the typed Floorplan-inspired SVG board. `web/ui/board//`
 contains only the page markup and a small example-graph adapter; it imports
-and runs the **seven modules from `src/board/`**, compiled to native ESM by
-`web/scripts/build.mjs`. The original ELK vendor and `src/board/board.css`
+and runs the **seven modules from `src/workspace/board/`**, compiled to native ESM by
+`web/scripts/build.mjs`. The original ELK vendor and `src/workspace/board/board.css`
 are loaded only on this page. It works without a connected backend, but the
 graph shown is explicitly a source-file preview, **not live session data**.
-The retired workspace board and its hash route have been removed. Cloudflare
-`web/_worker.js` serves `/boards` and `/boards/` directly as static assets.
+The retired workspace-board engine stays removed; the relocated typed Board is now the canonical `src/workspace/board/` source. Cloudflare
+`web/_worker.js` serves `/board/` and `/board//` directly as static assets.

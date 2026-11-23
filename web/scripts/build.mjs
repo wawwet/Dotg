@@ -18,11 +18,11 @@ await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
 // Publish the seven strictly typed Board modules as native browser ESM only
-// for /boards. The old workspace board has been removed.
+// for /board/. The old workspace-board engine stays removed; this is the relocated typed Board.
 // Neither the Floorplan HTML template nor its generated viewer is required.
-const floorplanRoot = join(root, "..", "src", "board");
-const boardsDir = join(output, "amb", "static", "boards");
-const engineDir = join(boardsDir, "engine");
+const workspaceBoardRoot = join(root, "..", "src", "workspace", "board");
+const boardDir = join(output, "amb", "static", "boards");
+const engineDir = join(boardDir, "engine");
 await mkdir(engineDir, { recursive: true });
 const boardTypeScript = require("typescript");
 const boardModules = [
@@ -31,7 +31,7 @@ const boardModules = [
 // Strictly verify the seven browser-facing TS modules before emitting any JS.
 // TranspileModule alone does not report cross-file type errors.
 const boardProgram = boardTypeScript.createProgram(
-  boardModules.map(name => join(floorplanRoot, name + ".ts")),
+  boardModules.map(name => join(workspaceBoardRoot, name + ".ts")),
   {
     target: boardTypeScript.ScriptTarget.ES2022,
     module: boardTypeScript.ModuleKind.ESNext,
@@ -55,7 +55,7 @@ if (boardDiagnostics.length) {
   throw new Error("Boards TypeScript errors:\\n" + formatted);
 }
 for (const name of boardModules) {
-  const input = await readFile(join(floorplanRoot, name + ".ts"), "utf8");
+  const input = await readFile(join(workspaceBoardRoot, name + ".ts"), "utf8");
   if (/\/\/\s*@ts-(?:ignore|nocheck)/.test(input))
     throw new Error("Board source must be checked TypeScript: " + name);
   // Use the project's TypeScript compiler for the browser output; this
@@ -72,19 +72,19 @@ for (const name of boardModules) {
   await writeFile(target, script);
   execFileSync(process.execPath, ["--check", target], { stdio: "pipe" });
 }
-await cp(join(floorplanRoot, "board.css"), join(boardsDir, "board.css"));
-await cp(join(floorplanRoot, "vendor", "elk.bundled.js"), join(boardsDir, "elk.bundled.js"));
-await mkdir(join(output, "boards"), { recursive: true });
-await cp(join(src, "boards", "index.html"), join(output, "boards", "index.html"));
-execFileSync(process.execPath, ["--check", join(boardsDir, "main.js")], { stdio: "pipe" });
-const boardsHtml = await readFile(join(output, "boards", "index.html"), "utf8");
-const boardsCss = await readFile(join(boardsDir, "board.css"), "utf8");
-if (!boardsHtml.includes('id="boards-app"') ||
-    !boardsHtml.includes('/amb/static/boards/main.js') ||
-    !boardsCss.includes('@scope (.dotg-board)') ||
-    !boardsCss.includes('.node .card') ||
-    !boardsCss.includes('.edge .trace'))
-  throw new Error("Incomplete /boards page or original Floorplan board style");
+await cp(join(workspaceBoardRoot, "board.css"), join(boardDir, "board.css"));
+await cp(join(workspaceBoardRoot, "vendor", "elk.bundled.js"), join(boardDir, "elk.bundled.js"));
+await mkdir(join(output, "board"), { recursive: true });
+await cp(join(src, "board", "index.html"), join(output, "board", "index.html"));
+execFileSync(process.execPath, ["--check", join(boardDir, "main.js")], { stdio: "pipe" });
+const boardHtml = await readFile(join(output, "board", "index.html"), "utf8");
+const boardCss = await readFile(join(boardDir, "board.css"), "utf8");
+if (!boardHtml.includes('id="board-app"') ||
+    !boardHtml.includes('/amb/static/board/main.js') ||
+    !boardCss.includes('@scope (.dotg-board)') ||
+    !boardCss.includes('.node .card') ||
+    !boardCss.includes('.edge .trace'))
+  throw new Error("Incomplete /board/ page or original Floorplan board style");
 
 
  
