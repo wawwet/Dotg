@@ -623,6 +623,19 @@ export function mountBoard(
   async function render(keepTransform = false): Promise<void> {
     const token = ++renderToken;
     const view = navigation.project();
+    // An empty Board requires neither a Workflow card renderer nor ELK.
+    // Keep the source stage and its native input/zoom controls mounted.
+    if (!options.presentation && !view.nodes.length && !view.edges.length) {
+      vp.replaceChildren();
+      cards.clear();
+      connections.clear();
+      layout = null;
+      loading.classList.remove("on");
+      empty.hidden = true;
+      renderContext();
+      renderCrumbs();
+      return;
+    }
     const loadingTimer = setTimeout(() => loading.classList.add("on"), 160);
     let result: GraphLayout;
     try { result = await layoutGraph(view.nodes, view.edges, options.layout,
