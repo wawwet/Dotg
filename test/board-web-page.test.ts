@@ -49,7 +49,11 @@ describe("free Board, independent Workflow card owner", () => {
     expect(board).toContain('outline.setAttribute("class", "board-selection-outline")');
     expect(board).toContain('grip.dataset.boardResize = selection');
     expect(board).toContain('grip.setAttribute("transform",');
-    expect(board).toContain('corner.setAttribute("d", "M-12,-12 H-5 Q12,-12 12,5 V12")');
+    expect(board).toContain('corner.setAttribute("d", "M-11,10 H-3 Q10,10 10,-3 V-11")');
+    expect(board).toContain('anchor.setAttribute("transform",');
+    expect(board).toContain('grip.setAttribute("transform", `scale(${1 / camera.state.k})`)');
+    expect(board).toContain('activeGrip?.setAttribute("transform", `scale(${1 / transform.k})`)');
+    expect(board).toContain("anchor.append(grip)");
     expect(board).toContain('hit.setAttribute("width", "44")');
     expect(board).toContain('hit.setAttribute("height", "44")');
     expect(board).toContain("showSelectionFrame(next)");
@@ -59,6 +63,10 @@ describe("free Board, independent Workflow card owner", () => {
     expect(input).toContain('readonly resize: (id: string, delta: Point, phase: DragPhase) => void;');
     expect(input).toContain('callbacks.isSelected(nodeId)');
     expect(input).toContain('const mode: DragMode =');
+    const viewport = read("src/workspace/board/viewport.ts");
+    expect(viewport).toContain("private readonly onTransform?: (transform: Transform) => void");
+    expect(viewport).toContain("this.onTransform?.(this.t)");
+    expect(board).not.toContain("M-12,-12 H-5 Q12,-12 12,5 V12");
     expect(css).toContain(".board-selection-outline");
     expect(css).toContain(".board-resize-corner");
     expect(css).toContain(".board-resize-hit");
