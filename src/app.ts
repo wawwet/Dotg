@@ -15,7 +15,6 @@ import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Frames, frameToolSources } from "./workspace/frames.js";
 import { codrawFrameTools } from "./codraw/frames.js";
 import { Formation } from "./formation/formation.js";
-import { Workflow, workflowFormationOwner } from "./workspace/workflow/workflow.js";
 import { drawingTools } from "./tools/drawing/index.js";
 import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
@@ -215,8 +214,6 @@ export class App {
   readonly library: Library;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
   readonly formation: Formation;
-  /** Canonical Meta-backed Workflow owner; no new database or execution queue. */
-  readonly workflow: Workflow;
   /** Tool host for authorized session resources, using the existing owners. */
   readonly frames: Frames;
   readonly magpie: MagpieSupervisor | undefined;
@@ -315,10 +312,8 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.codraw = new CodrawProjects(this.session, this.library,
       (botId) => path.join(config.dataDir, "workspaces", botId));
-    this.workflow = new Workflow(this.store, this.synapse);
-    this.formation = new Formation(this.synapse, [
-      libraryFormationOwner(this.library), workflowFormationOwner(this.workflow),
-    ]);
+    // One Formation authority for resources; display modes never register owners.
+    this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
     this.frames = new Frames(this.session, this.library, this.synapse,
       frameToolSources(drawingTools(this.library, this.synapse), codrawFrameTools(this.library)));
     this.outbox = new Outbox(this.store);
