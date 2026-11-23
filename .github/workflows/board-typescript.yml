@@ -4,12 +4,10 @@ on:
     branches: [main]
     paths:
       - "src/workspace/board/**"
-      - "src/workspace/workflow/ui/**"
-      - "test/workflow-cards.test.ts"
+      - "test/board-cards.test.ts"
       - "scripts/build-board.mjs"
       - "web/scripts/build.mjs"
       - "web/ui/board/**"
-      - "web/ui/workflow/**"
       - "web/_worker.js"
       - "test/board-vendored-runtime.test.js"
       - "test/board-typed-core.test.ts"
@@ -32,5 +30,5 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run board:check
-      - run: npx vitest run test/board-vendored-runtime.test.js test/board-typed-core.test.ts test/board-web-page.test.ts test/board-pages-routing.test.js test/retired-workspace-board.test.ts test/workflow-cards.test.ts
+      - run: npx vitest run test/board-vendored-runtime.test.js test/board-typed-core.test.ts test/board-web-page.test.ts test/board-pages-routing.test.js test/retired-workspace-board.test.ts test/board-cards.test.ts
       - run: npm run typecheck
