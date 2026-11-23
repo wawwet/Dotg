@@ -9,7 +9,8 @@ import ts from "typescript";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const boardCssPath = resolve(root, "src/workspace/board/board.css");
 const cardsCssPath = resolve(root, "src/workspace/board/cards.css");
-const viewerPath = resolve(root, "src/workspace/board/viewer.html"); // upstream reference; never rewritten
+const viewerPath = resolve(root, "src/workspace/board/viewer.html");
+const workflowCardsPath = resolve(root, "src/workspace/workflow/ui/cards.ts"); // upstream reference; never rewritten
 const outputPath = resolve(root, "src/workspace/board/viewer.generated.html");
 const sourcePaths = [
   "src/workspace/board/viewport.ts",
@@ -24,7 +25,7 @@ const begin = "<!-- DOTG_BOARD_RUNTIME_START -->";
 const end = "<!-- DOTG_BOARD_RUNTIME_END -->";
 
 export function validateBoardTypes() {
-  const program = ts.createProgram(sourcePaths.map(p => resolve(root, p)), {
+  const program = ts.createProgram([...sourcePaths.map(p => resolve(root, p)), workflowCardsPath], {
     target: ts.ScriptTarget.ES2023,
     module: ts.ModuleKind.NodeNext,
     moduleResolution: ts.ModuleResolutionKind.NodeNext,
@@ -124,6 +125,14 @@ export function stageBrowserBoard() {
     }).outputText.replace(/^import\\s+["']\\.\\/board\\.css["'];?\\s*$/m, "");
     writeFileSync(join(engine, basename(file).replace(/\\.ts$/, ".js")), esm);
   }
+  // Workflow presentation is emitted alongside Board cards; keep the original
+  // source import for TypeScript, map its browser location only at build time.
+  const workflowCardsSource = readFileSync(workflowCardsPath, "utf8");
+  const workflowCardsEsm = ts.transpileModule(workflowCardsSource, {
+    fileName: workflowCardsPath,
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+  }).outputText.replaceAll('from "../../board/cards.js"', 'from "./cards.js"');
+  writeFileSync(join(engine, "workflow-cards.js"), workflowCardsEsm);
   copyFileSync(boardCssPath, join(staticBoard, "board.css"));
   copyFileSync(cardsCssPath, join(staticBoard, "cards.css"));
   copyFileSync(resolve(root, "src/workspace/board/vendor/elk.bundled.js"),

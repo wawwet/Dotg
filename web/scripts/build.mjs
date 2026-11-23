@@ -30,8 +30,9 @@ const boardModules = [
 ];
 // Strictly verify the seven browser-facing TS modules before emitting any JS.
 // TranspileModule alone does not report cross-file type errors.
+const workflowCardsPath = join(root, "..", "src", "workspace", "workflow", "ui", "cards.ts");
 const boardProgram = boardTypeScript.createProgram(
-  boardModules.map(name => join(workspaceBoardRoot, name + ".ts")),
+  [...boardModules.map(name => join(workspaceBoardRoot, name + ".ts")), workflowCardsPath],
   {
     target: boardTypeScript.ScriptTarget.ES2022,
     module: boardTypeScript.ModuleKind.ESNext,
@@ -72,6 +73,20 @@ for (const name of boardModules) {
   await writeFile(target, script);
   execFileSync(process.execPath, ["--check", target], { stdio: "pipe" });
 }
+// One authored Workflow view adapter, sharing the original Board renderer/CSS.
+const workflowCardsSource = await readFile(workflowCardsPath, "utf8");
+if (/\\/\\/\\s*@ts-(?:ignore|nocheck)/.test(workflowCardsSource))
+  throw new Error("Workflow card source must remain strictly checked TypeScript");
+const workflowCardsEsm = boardTypeScript.transpileModule(workflowCardsSource, {
+  fileName: workflowCardsPath,
+  compilerOptions: {
+    target: boardTypeScript.ScriptTarget.ES2022,
+    module: boardTypeScript.ModuleKind.ESNext,
+  },
+}).outputText.replaceAll('from "../../board/cards.js"', 'from "./cards.js"');
+const workflowCardsOutput = join(engineDir, "workflow-cards.js");
+await writeFile(workflowCardsOutput, workflowCardsEsm);
+execFileSync(process.execPath, ["--check", workflowCardsOutput], { stdio: "pipe" });
 await cp(join(workspaceBoardRoot, "board.css"), join(boardDir, "board.css"));
 await cp(join(workspaceBoardRoot, "cards.css"), join(boardDir, "cards.css"));
 await cp(join(workspaceBoardRoot, "vendor", "elk.bundled.js"), join(boardDir, "elk.bundled.js"));
@@ -84,6 +99,7 @@ const cardsCss = await readFile(join(boardDir, "cards.css"), "utf8");
 if (!boardHtml.includes('id="board-app"') ||
     !boardHtml.includes('/amb/static/board/main.js') ||
     !boardHtml.includes('/amb/static/board/cards.css') ||
+    !String(await readFile(join(boardDir, "main.js"), "utf8")).includes("workflowPresentation") ||
     !boardCss.includes('@scope (.dotg-board)') ||
     !cardsCss.includes('.node .card') ||
     !boardCss.includes('.edge .trace'))

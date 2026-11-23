@@ -30,6 +30,9 @@ describe("/board/ workspace page", () => {
     const main = source("web/ui/board/main.js");
     expect(main).toContain('import { mountBoard } from "./engine/board.js"');
     expect(main).toContain('import { floorplanPresentation } from "./engine/cards.js"');
+    expect(main).toContain('import { workflowPresentation } from "./engine/workflow-cards.js"');
+    expect(main).toContain('new URLSearchParams(location.search).get("preview") === "workflow"');
+    expect(main).toContain("Reference styles only.");
     expect(main).toContain("new globalThis.ELK()");
     expect(main).toContain("presentation: floorplanPresentation");
     expect(main).toContain("not a live Synapse session");
@@ -50,6 +53,8 @@ describe("/board/ workspace page", () => {
       expect(source(`src/workspace/board/${name}.ts`)).not.toContain("../workspace/board/");
     expect(build).toContain('join(output, "board", "index.html")');
     expect(build).toContain('const boardDir = join(output, "amb", "static", "board")');
+    expect(build).toContain('join(engineDir, "workflow-cards.js")');
+    expect(build).toContain('from "../../board/cards.js"');
     expect(worker).toContain('url.pathname === "/board"');
     expect(worker).toContain('url.pathname === "/board/"');
     expect(worker).toContain('url.pathname === "/board/index.html"');
@@ -90,6 +95,7 @@ describe("/board/ workspace page", () => {
     expect(packageScripts.prestart).toContain("board:build");
     expect(packageScripts.predev).toContain("board:build");
     expect(source("scripts/build-board.mjs")).toContain("stageBrowserBoard()");
+    expect(source("scripts/build-board.mjs")).toContain('join(engine, "workflow-cards.js")');
 
   });
 });

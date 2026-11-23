@@ -11,6 +11,7 @@ on:
       - 'src/library/**'
       - 'src/workspace/**'
       - 'test/workflow.integration.test.ts'
+      - 'test/workflow-cards.test.ts'
       - 'src/app.ts'
       - 'test/formation.test.ts'
       - '.github/workflows/meta-synapse.yml'
@@ -54,4 +55,4 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: node --check web/ui/main.js && node --check web/ui/screens/sidebar.js
-      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/formation.test.ts test/codraw-layout.test.ts test/workflow.integration.test.ts
+      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/formation.test.ts test/codraw-layout.test.ts test/workflow.integration.test.ts test/workflow-cards.test.ts
