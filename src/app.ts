@@ -423,6 +423,10 @@ export class App {
               }
               catch (e) { log.warn("media saved but Synapse indexing failed", { botId, message: (e as Error).message }); }
             },
+            lookupSaved: (botId, relativePath) => {
+              const item = this.library.index(botId, relativePath);
+              return item ? { libraryId: item.id, unitId: item.unitId } : undefined;
+            },
             defaults: () => ({ image: this.config.media.imageModel, video: this.config.media.videoModel }),
             pricingUrl: () => `${modelflareIssuer()}/api/pricing`,
           })

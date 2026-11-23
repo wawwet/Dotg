@@ -13,7 +13,7 @@ import { ServerCompaction, type CompactEndpoint, type CompactionEvent } from "./
 import type { SkillRuntime } from "../skills/display.js";
 import { ActivityLog, promotedJob, type ActivityStep } from "./activity.js";
 import { ApiFallbacks, type ApiFallback } from "./api-fallback.js";
-import type { MediaModel, MediaPlan, MediaService } from "../tools/media/index.js";
+import type { MediaModel, MediaPlan, MediaService, ImageResult } from "../tools/media/index.js";
 import type { LibraryTools } from "../tools/library/index.js";
 import type { Session } from "../session/session.js";
 import type { CodrawProjects } from "../codraw/project.js";
@@ -1388,7 +1388,7 @@ export class AgentManager {
     } catch (e) { return { error: (e as Error).message }; }
   }
 
-  private async mediaOp(b: any): Promise<{ text?: string; error?: string }> {
+  private async mediaOp(b: any): Promise<{ text?: string; result?: ImageResult; error?: string }> {
     const botId = String(b?.botId ?? "");
     // 后台任务里还不能生成（确认要问用户，3b 才有任务的提问）
     if (/^(task|rule)-/.test(String(b?.sessionId ?? ""))) return { error: "生成图片和视频暂时只能在聊天里用，后台任务里不行；需要的话在结果里告诉用户。" };
@@ -1405,10 +1405,14 @@ export class AgentManager {
         const turn = this.turnsInProgress.get(conv);
         if (turn) turn.media++;
         try {
-          const recovered = await media.recover(botId, op, args);
+          const recovered = op === "image"
+            ? await media.recoverImageResult(botId, args)
+            : await media.recover(botId, op, args);
           if (recovered !== undefined) {
-            if (turn && (turn.abort.signal.aborted || this.turnsInProgress.get(conv) !== turn)) this.orphanedMedia(botId, op === "image" ? "image" : "video", recovered);
-            return { text: recovered };
+            const recoveredText = typeof recovered === "string" ? recovered : recovered.text;
+            if (turn && (turn.abort.signal.aborted || this.turnsInProgress.get(conv) !== turn))
+              this.orphanedMedia(botId, op === "image" ? "image" : "video", recoveredText);
+            return typeof recovered === "string" ? { text: recoveredText } : { text: recoveredText, result: recovered };
           }
         } finally {
           if (turn) turn.media--;
@@ -1441,14 +1445,20 @@ export class AgentManager {
       const turn = this.turnsInProgress.get(conv);
       if (turn) turn.media++;
       let text: string;
+      let imageResult: ImageResult | undefined;
       try {
-        text = await media.execute(botId, model, args);
+        if (plan.kind === "image") {
+          imageResult = await media.executeImageResult(botId, model, args);
+          text = imageResult.text;
+        } else {
+          text = await media.execute(botId, model, args);
+        }
       } finally {
         if (turn) turn.media--;
       }
       // 回合已经中止（/stop、超过上限、代理进程被关）：结果到不了代理，已扣费的文件留在工作区，告诉用户
       if (turn && (turn.abort.signal.aborted || this.turnsInProgress.get(conv) !== turn)) this.orphanedMedia(botId, plan.kind, text);
-      return { text };
+      return imageResult ? { text, result: imageResult } : { text };
     } catch (e) {
       log.warn("media tool failed", { bot: botId, op, message: (e as Error).message.slice(0, 300) });
       return { error: (e as Error).message };

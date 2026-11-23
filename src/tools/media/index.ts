@@ -15,6 +15,9 @@ import path from "node:path";
 import { logger } from "../../log.js";
 import { t } from "../../i18n/index.js";
 import { MediaJournal, mediaFingerprint, type MediaReceipt } from "./journal.js";
+import { IMAGE_SERVICE_CAPABILITIES, imageModelCapabilities, validateImageRequest, type ImageFileReference, type ImageResult } from "./image.js";
+export { IMAGE_SERVICE_CAPABILITIES, imageModelCapabilities, validateImageRequest } from "./image.js";
+export type { ImageRequest, ImageResult, ImageFileReference, ImageModelCapabilities } from "./image.js";
 
 const log = logger("agent.media");
 
@@ -30,6 +33,8 @@ export interface MediaOptions {
   workspace: (botId: string) => string;
   /** Trusted notification after the actual file has been written. */
   onSaved?: (botId: string, kind: MediaKind, relativePath: string) => void;
+  /** Resolve existing Library/Synapse IDs after a file has been saved; no second catalog. */
+  lookupSaved?: (botId: string, relativePath: string) => { libraryId?: string; unitId?: string } | undefined;
   /** 设置里选的默认图片 / 视频模型；空 = 按推荐顺序的第一个 */
   defaults?: () => { image: string; video: string };
   /** 公开价格目录（参数范围、参考价、推荐顺序）；取不到时只是少了这些信息 */
@@ -341,6 +346,15 @@ export class MediaService {
     return this.available(this.key(botId), kind);
   }
 
+  /** Query service-wide image features and the *declared* options of authorized models. */
+  async imageCapabilities(botId: string): Promise<{
+    service: typeof IMAGE_SERVICE_CAPABILITIES;
+    models: ReturnType<typeof imageModelCapabilities>[];
+  }> {
+    const models = await this.models(botId, "image");
+    return { service: IMAGE_SERVICE_CAPABILITIES, models: models.map(imageModelCapabilities) };
+  }
+
   defaultId(kind: MediaKind): string {
     return this.o.defaults?.()[kind] ?? "";
   }
@@ -394,6 +408,7 @@ export class MediaService {
     const def = pickDefault(all, this.defaultId(kind))!;
     const model = name ? all.find((m) => m.id === name) : def;
     if (!model) throw new MediaError(`没有这个模型：${name}。可用：${all.map((m) => m.id).join("、")}`);
+    if (kind === "image") validateImageRequest(args, model, body);
     const hasRefs = /"workspace(-base64)?:|"https?:\/\/|"data:/.test(JSON.stringify(body ?? {}));
     const candidates = [def, ...all].filter((m, i, a) => m !== model && a.indexOf(m) === i && (hasRefs || !m.requiresReference)).slice(0, 3);
     const params = describeBody(body) || [typeof args.size === "string" ? args.size : "", Number(args.seconds) > 0 ? t("media.seconds", { n: String(args.seconds) }) : ""].filter(Boolean).join(" · ");
@@ -411,6 +426,7 @@ export class MediaService {
   async execute(botId: string, model: MediaModel, args: Record<string, unknown>): Promise<string> {
     const prompt = String(args.prompt ?? "").trim();
     const body = parseBody(args.body);
+    if (model.kind === "image") validateImageRequest(args, model, body);
     const resolved = body ? (this.inline(botId, body) as Record<string, unknown>) : undefined;
     if (args.request_id === undefined) return model.kind === "image" ? this.image(botId, model, prompt, resolved, args) : this.video(botId, model, prompt, resolved, args);
     const resumed = await this.recover(botId, model.kind, { ...args, model: model.id });
@@ -428,6 +444,46 @@ export class MediaService {
     } finally {
       this.runningRequests.delete(journal.file);
     }
+  }
+
+  /** Structured image output is derived from real, saved files; text and journal stay unchanged. */
+  private describeImageResult(botId: string, model: string, text: string): ImageResult {
+    const paths = [...new Set(text.match(/media\/[\w.-]+\.(?:png|jpg|jpeg|gif|webp)/g) ?? [])];
+    const files: ImageFileReference[] = paths.map((relative) => {
+      const actual = this.workspaceFile(botId, relative);
+      const st = fs.statSync(actual);
+      if (st.size <= 0 || st.nlink !== 1) throw new MediaError("生成结果文件无效");
+      let links: { libraryId?: string; unitId?: string } | undefined;
+      try {
+        links = this.o.lookupSaved?.(botId, relative);
+      } catch (e) {
+        log.warn("image result Library lookup unavailable", { bot: botId, message: (e as Error).message });
+      }
+      return {
+        path: relative, kind: "image" as const, mimeType: MIME[path.extname(relative).toLowerCase()],
+        bytes: st.size,
+        ...(links?.libraryId ? { libraryId: links.libraryId } : {}),
+        ...(links?.unitId ? { unitId: links.unitId } : {}),
+      };
+    });
+    if (!files.length) throw new MediaError("生成结果里没有可用的图片文件");
+    return { text, kind: "image", model, files };
+  }
+
+  /** Same execution and paid-work recovery as execute(), but with verified image references. */
+  async executeImageResult(botId: string, model: MediaModel, args: Record<string, unknown>): Promise<ImageResult> {
+    if (model.kind !== "image") throw new MediaError("这里只接受图片模型");
+    const text = await this.execute(botId, model, args);
+    return this.describeImageResult(botId, model.id, text);
+  }
+
+  /** Resume text-only legacy receipts without making another generation request. */
+  async recoverImageResult(botId: string, args: Record<string, unknown>): Promise<ImageResult | undefined> {
+    if (args.request_id === undefined) return undefined;
+    const text = await this.recover(botId, "image", args);
+    if (text === undefined) return undefined;
+    const receipt = new MediaJournal(this.o.workspace(botId), args.request_id).read();
+    return this.describeImageResult(botId, receipt!.model, text);
   }
 
   private fingerprint(kind: MediaKind, model: string, prompt: string, body: unknown, args: Record<string, unknown>): string {

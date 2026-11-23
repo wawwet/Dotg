@@ -11,6 +11,10 @@ on:
       - 'src/library/**'
       - 'src/workspace/**'
       - 'src/app.ts'
+      - 'src/tools/media/**'
+      - 'dsh-runtime/plugins/amb-media.mjs'
+      - 'test/media-image-contract.test.ts'
+      - 'test/media-recovery.test.ts'
       - 'test/formation.test.ts'
       - '.github/workflows/meta-synapse.yml'
   pull_request:
@@ -52,4 +56,4 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: node --check web/ui/main.js && node --check web/ui/screens/sidebar.js
-      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/formation.test.ts test/codraw-layout.test.ts test/board-cards.test.ts
+      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/formation.test.ts test/codraw-layout.test.ts test/board-cards.test.ts test/media-image-contract.test.ts test/media-recovery.test.ts

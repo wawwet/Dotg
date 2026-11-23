@@ -15,6 +15,15 @@ const TEXT_OUT = {
   schema: { type: 'object', additionalProperties: false, properties: { text: { type: 'string', required: true } } },
   render: (_args, value) => [{ type: 'text', text: value.text }],
 }
+// The existing text presentation remains unchanged. Structured data is optional
+// and available to non-chat callers through the same bridge response.
+const IMAGE_OUT = {
+  schema: { type: 'object', additionalProperties: false, properties: {
+    text: { type: 'string', required: true },
+    result: { type: 'object', additionalProperties: true },
+  } },
+  render: TEXT_OUT.render,
+}
 
 export function apply(ctx) {
   const url = process.env.AMB_BRIDGE_URL
@@ -32,7 +41,7 @@ export function apply(ctx) {
     if (!res.ok) throw new Error(`bridge /dsh/media ${res.status}`)
     const r = await res.json()
     if (r.error) throw new Error(String(r.error))
-    return { text: String(r.text ?? '') }
+    return { text: String(r.text ?? ''), ...(op === 'image' && r.result && typeof r.result === 'object' ? { result: r.result } : {}) }
   }
 
   const BODY = {
@@ -72,7 +81,7 @@ export function apply(ctx) {
       endpoint: { type: 'string', enum: ['generations', 'edits'], description: 'For OpenAI Images models only: "edits" when the docs say reference images go to /v1/images/edits. Default generations.' },
       size: { type: 'string', description: 'Optional size such as 1024x1024 for a plain request without body, Images API models only.' },
     },
-    output: TEXT_OUT,
+    output: IMAGE_OUT,
     execute: (args, exec) => run('image', args, exec),
   }))
 
