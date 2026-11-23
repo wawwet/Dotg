@@ -228,7 +228,7 @@ svg.dim .edge:not(.hl) { opacity: .1; }
     fill: none;
     stroke: var(--text-2);
     stroke-opacity: .85;
-    stroke-width: 1.75;
+    stroke-width: 2.25;
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
