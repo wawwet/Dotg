@@ -49,7 +49,9 @@ describe("free Board, independent Workflow card owner", () => {
     expect(board).toContain('outline.setAttribute("class", "board-selection-outline")');
     expect(board).toContain('grip.dataset.boardResize = selection');
     expect(board).toContain('grip.setAttribute("transform",');
-    expect(board).toContain('corner.setAttribute("d", "M-13,9 H0 Q9,9 9,0 V-13")');
+    expect(board).toContain('corner.setAttribute("d", "M-12,-12 H-5 Q12,-12 12,5 V12")');
+    expect(board).toContain('hit.setAttribute("width", "44")');
+    expect(board).toContain('hit.setAttribute("height", "44")');
     expect(board).toContain("showSelectionFrame(next)");
     expect(board).toContain("resize: resizeNode");
     expect(board).toContain("readonly onResize?:");
@@ -63,7 +65,7 @@ describe("free Board, independent Workflow card owner", () => {
     expect(css).toContain("stroke: var(--text-3);");
     expect(css).toContain("stroke: var(--text-2);");
     expect(css).toContain("stroke-width: 1;");
-    expect(css).toContain("stroke-width: 1.75;");
+    expect(css).toContain("stroke-width: 2.25;");
     expect(css).not.toContain("#ffd326");
     expect(css).toContain("cursor: nwse-resize");
     expect(css).not.toContain(".board-resize-top-left");
