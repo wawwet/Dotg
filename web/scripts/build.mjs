@@ -75,7 +75,7 @@ for (const name of boardModules) {
 }
 // One authored Workflow view adapter, sharing the original Board renderer/CSS.
 const workflowCardsSource = await readFile(workflowCardsPath, "utf8");
-if (/\\/\\/\\s*@ts-(?:ignore|nocheck)/.test(workflowCardsSource))
+if (/\/\/\s*@ts-(?:ignore|nocheck)/.test(workflowCardsSource))
   throw new Error("Workflow card source must remain strictly checked TypeScript");
 const workflowCardsEsm = boardTypeScript.transpileModule(workflowCardsSource, {
   fileName: workflowCardsPath,
