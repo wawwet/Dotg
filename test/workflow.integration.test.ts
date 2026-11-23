@@ -4,6 +4,7 @@ import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { synapseActor } from "../src/synapse/Integration.js";
 import { Formation } from "../src/formation/formation.js";
+import { Session } from "../src/session/session.js";
 import { Workflow, workflowFormationOwner } from "../src/workflow/workflow.js";
 import { projectWorkflow } from "../src/workflow/projection.js";
 
@@ -32,6 +33,23 @@ describe("Workflow shares Meta, Synapse and Formation", () => {
     expect(workflow.synapse.meta.store).toBe(store);
     expect(() => workflow.get(created.targetUnitId, stranger)).toThrow("unavailable");
     await expect(formation.commitCreate(plan, actor)).rejects.toThrow("consumed");
+    store.close();
+  });
+
+  it("attaches a reusable Workflow to an existing Session without a new Session store", async () => {
+    const { store, synapse, workflow, formation, actor } = setup();
+    const conversation = store.ensureConversation("one", "web", "console", "Workflow context");
+    const created = await formation.applyCreate({
+      owner: "workflow", kind: "workflow.create", input: { title: "Shared flow" },
+    }, actor);
+    const session = new Session(store, synapse);
+    const linked = session.attach("one", conversation.id, {
+      unitId: created.targetUnitId, label: "@workflow",
+    });
+    expect(linked.unitId).toBe(created.targetUnitId);
+    expect(session.resources("one", conversation.id).map(item => item.unitId))
+      .toContain(created.targetUnitId);
+    expect(workflow.get(created.targetUnitId, actor).title).toBe("Shared flow");
     store.close();
   });
 
