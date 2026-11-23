@@ -11,6 +11,23 @@ export interface FormationIntent {
   readonly input: JsonValue;
 }
 
+/** Creation has no existing target Unit; the trusted owner authorizes the scope. */
+export interface FormationCreateIntent {
+  readonly owner: string;
+  readonly kind: string;
+  readonly input: JsonValue;
+}
+export interface FormationCreatePlan {
+  readonly intent: FormationCreateIntent;
+  readonly owner: string;
+  readonly summary?: JsonValue;
+}
+export interface FormationCreateResult {
+  readonly targetUnitId: string;
+  readonly revision: number;
+  readonly output?: JsonValue;
+}
+
 export interface FormationObservation {
   readonly targetUnitId: string;
   readonly owner: string;
@@ -46,6 +63,9 @@ export interface FormationOwner {
   readonly owner: string;
   preview(intent: FormationIntent, actor: AccessContext): FormationPreview | Promise<FormationPreview>;
   commit(intent: FormationIntent, actor: AccessContext): FormationResult | Promise<FormationResult>;
+  /** Optional owner-authorized create path; no fake target or bypass of permissions. */
+  previewCreate?(intent: FormationCreateIntent, actor: AccessContext): FormationPreview | Promise<FormationPreview>;
+  commitCreate?(intent: FormationCreateIntent, actor: AccessContext): FormationCreateResult | Promise<FormationCreateResult>;
 }
 
 export type FormationListener = (event: FormationEvent) => void;

@@ -2,17 +2,18 @@
 import { assertToken, jsonValue } from "../meta/Contract.js";
 import type { AccessContext } from "../meta/Policy.js";
 import type { Synapse } from "../synapse/Synapse.js";
-import { formationIntent } from "./intent.js";
+import { formationIntent, formationCreateIntent } from "./intent.js";
 import { observeFormation } from "./observe.js";
 import type {
+  FormationCreateIntent, FormationCreatePlan, FormationCreateResult,
   FormationEvent, FormationIntent, FormationListener, FormationObservation,
   FormationOwner, FormationPlan, FormationResult,
 } from "./contracts.js";
 
 export class Formation {
   private readonly owners = new Map<string, FormationOwner>();
-  private readonly issued = new WeakMap<FormationPlan, { actorId: string; scopes: readonly string[] }>();
-  private readonly consumed = new WeakSet<FormationPlan>();
+  private readonly issued = new WeakMap<object, { actorId: string; scopes: readonly string[] }>();
+  private readonly consumed = new WeakSet<object>();
   private readonly listeners = new Set<FormationListener>();
 
   constructor(private readonly synapse: Synapse, owners: readonly FormationOwner[] = []) {
@@ -92,6 +93,58 @@ export class Formation {
     return this.commit(await this.preview(request, actor), actor);
   }
 
+  /** Preview creation without writing or fabricating a target Unit. */
+  async previewCreate(request: FormationCreateIntent, actor: AccessContext): Promise<FormationCreatePlan> {
+    const intent = formationCreateIntent(request);
+    if (!actor?.actorId || !Array.isArray(actor.scopes) || !actor.scopes.length)
+      throw new Error("Formation: invalid create actor");
+    const owner = this.owners.get(intent.owner);
+    if (!owner?.previewCreate || !owner.commitCreate)
+      throw new Error("Formation: owner cannot create resource");
+    const preview = await owner.previewCreate(intent, actor);
+    if (!preview || !Number.isSafeInteger(preview.revision) || preview.revision !== 0)
+      throw new Error("Formation: invalid create preview");
+    const plan = Object.freeze({
+      intent, owner: owner.owner,
+      ...(preview.summary === undefined ? {} : { summary: jsonValue(preview.summary) }),
+    });
+    this.issued.set(plan, { actorId: actor.actorId, scopes: Object.freeze([...actor.scopes]) });
+    return plan;
+  }
+
+  async commitCreate(plan: FormationCreatePlan, actor: AccessContext): Promise<FormationCreateResult> {
+    const issued = this.issued.get(plan);
+    if (!issued) throw new Error("Formation: foreign create plan");
+    if (this.consumed.has(plan)) throw new Error("Formation: consumed create plan");
+    if (issued.actorId !== actor?.actorId || !Array.isArray(actor.scopes) ||
+        issued.scopes.length !== actor.scopes.length ||
+        issued.scopes.some(scope => !actor.scopes.includes(scope)))
+      throw new Error("Formation: create actor mismatch");
+    const owner = this.owners.get(plan.owner);
+    if (!owner?.previewCreate || !owner.commitCreate || plan.owner !== plan.intent.owner)
+      throw new Error("Formation: invalid create owner");
+    await owner.previewCreate(plan.intent, actor);
+    this.consumed.add(plan);
+    const result = await owner.commitCreate(plan.intent, actor);
+    if (!result || !Number.isSafeInteger(result.revision) || result.revision < 0)
+      throw new Error("Formation: invalid create result");
+    const resource = this.observe(result.targetUnitId, actor);
+    if (resource.owner !== owner.owner || resource.unit.revision !== result.revision)
+      throw new Error("Formation: created resource mismatch");
+    const safe: FormationCreateResult = Object.freeze({
+      targetUnitId: resource.targetUnitId,
+      revision: result.revision,
+      ...(result.output === undefined ? {} : { output: jsonValue(result.output) }),
+    });
+    this.changed({ targetUnitId: safe.targetUnitId, owner: owner.owner,
+      kind: plan.intent.kind, revision: safe.revision });
+    return safe;
+  }
+
+  async applyCreate(request: FormationCreateIntent, actor: AccessContext): Promise<FormationCreateResult> {
+    return this.commitCreate(await this.previewCreate(request, actor), actor);
+  }
+
   /**
    * Notifications are advisory, not a second event database. Call this from
    * a trusted owner when a change bypasses Formation (for example a saved file).
@@ -114,5 +167,6 @@ export class Formation {
     return () => { this.listeners.delete(listener); };
   }
 }
-export type { FormationEvent, FormationIntent, FormationObservation, FormationOwner,
+export type { FormationCreateIntent, FormationCreatePlan, FormationCreateResult,
+  FormationEvent, FormationIntent, FormationObservation, FormationOwner,
   FormationPlan, FormationPreview, FormationResult } from "./contracts.js";
