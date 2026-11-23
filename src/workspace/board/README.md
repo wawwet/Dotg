@@ -1,13 +1,13 @@
 # Board — free canvas (Dotg)
 
 Board is a **generic free canvas**, not a graph auto-layout engine.
-Its six TypeScript files are the only core: `board.ts`,
+Its six TypeScript files are the only interaction core: `board.ts`,
 `viewport.ts`, `interaction.ts`, `layout.ts`, `connections.ts`,
 and `navigation.ts`.
 
 - **Position:** each BoardNode has optional `x` and `y` in world coordinates;
   absent values are the origin, never automatically distributed or snapped
-- **Selection:** one click selects an element and shows one thin yellow outline
+- **Selection:** one click selects an element and shows one thin theme-gray outline
   with a single curved grip in its **bottom-right** corner — no multi-handle box
 - **Movement:** dragging the selected element body updates its transform; link traces/ports follow
   without re-rendering every card; dropping commits its current coordinates
@@ -47,14 +47,26 @@ are not yet stored durably**: these are the local session preview until a truste
 Formation/Meta board owner is connected. No parallel database, browser storage
 or fabricated persisted media is introduced.
 
-Workflow remains an optional feature with its own cards and CSS under
-`src/workspace/workflow/ui/`, not a second page or engine. Workflow tools
-can inject their presentation and graph into Board later. No tools, agent
-placement rules, or durable position storage are claimed by this change.
+**One Board folder, multiple presentations.** The original Floorplan
+card preset and its exact visual styling live alongside the core in
+`cards.ts` and `cards.css`. They are optional views over the same
+`BoardGraph` used by native images, frames and text; no workflow owner,
+separate graph, step schema, queue or scheduler is created. The host may call
+`setPresentation(adapter)` on the existing Board handle to switch appearance
+without replacing its resource IDs, graph, selection or editing callbacks.
 
-The original full `board.css` and Workflow `cards.css` values were not
-replaced or recreated. The base page imports only the Board stylesheet;
-Workflow's cards are packaged separately.
+Meta/Library own the underlying content and identity; Synapse resolves
+stable `@` references; Formation commits authorized resource changes.
+The original `frames.ts` remains outside Board as the shared tool capability
+coordinator. Historical workflow Meta resources remain in SQLite and can be
+read through Synapse's read-only legacy provider; new workflow mutations are
+not created through a separate owner. Port links remain ordinary Meta Links.
+
+The optional `cards.js` and `cards.css` are compiled into the same Board
+UI directory. The free `/board/` page is still empty by default and does
+not automatically mount the optional card view or insert demo nodes.
+The original Floorplan `viewer.html` remains a reference and its card
+style values have not been redesigned.
 
 Use `npm run board:check` and `npm run board:build` for Node; the
 Cloudflare Pages build compiles the same checked TypeScript. Both builders
