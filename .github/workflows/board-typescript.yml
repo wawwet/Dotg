@@ -1,0 +1,28 @@
+name: Board TypeScript
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/board/**"
+      - "src/workspace/board/viewport.ts"
+      - "scripts/build-board.mjs"
+      - "test/board-vendored-runtime.test.js"
+      - "test/board-typed-core.test.ts"
+      - "package.json"
+      - ".github/workflows/board-typescript.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run board:check
+      - run: npx vitest run test/board-vendored-runtime.test.js test/board-typed-core.test.ts
+      - run: npm run typecheck

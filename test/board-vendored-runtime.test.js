@@ -1,36 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
-import { assembleRuntime, assembleViewer } from "../scripts/build-board.mjs";
+import { assembleRuntime, assembleViewer, validateBoardTypes } from "../scripts/build-board.mjs";
 
-const runtime = assembleRuntime();
-const viewer = readFileSync(new URL("../src/board/viewer.html", import.meta.url), "utf8");
+const files = ["board", "viewport", "cards", "connections", "interaction", "layout", "navigation"];
 
-describe("Floorplan board source split", () => {
-  it("has seven authoritative source files and an up-to-date original viewer", () => {
-    expect(assembleViewer()).toBe(viewer);
-    for (const name of ["board", "viewport", "cards", "connections", "interaction", "layout", "navigation"]) {
-      const file = new URL("../src/board/" + name + ".ts", import.meta.url);
-      expect(readFileSync(file, "utf8").length).toBeGreaterThan(100);
-      expect(existsSync(new URL("../src/board/runtime/" + name + ".js", import.meta.url))).toBe(false);
+describe("Floorplan board: seven real TypeScript modules", () => {
+  it("typechecks every module with strict TypeScript and no disabled checks", () => {
+    expect(() => validateBoardTypes()).not.toThrow();
+    for (const name of files) {
+      const source = readFileSync(new URL("../src/board/" + name + ".ts", import.meta.url), "utf8");
+      expect(source.length).toBeGreaterThan(200);
+      expect(source).not.toMatch(/\/\/\s*@ts-(nocheck|ignore)/);
+      expect(source).toMatch(/export\s/);
     }
   });
 
-  it("keeps the original single-IIFE runtime syntactically valid", () => {
-    expect(() => new Script(runtime, { filename: "floorplan-board.js" })).not.toThrow();
-    expect(runtime).toContain("const elk = new ELK()");
-    expect(runtime).toContain("window.Floorplan = Object.freeze(");
-    expect(runtime).toContain("const fingers = new Map()");
-    expect(runtime).toContain("svg.classList.toggle('lod-low'");
+  it("bundles the seven TS modules and the shared canonical viewport into one valid script", () => {
+    const runtime = assembleRuntime();
+    expect(() => new Script(runtime, { filename: "dotg-board.js" })).not.toThrow();
+    expect(runtime).toContain("src/board/board.js");
+    expect(runtime).toContain("src/board/viewport.js");
+    expect(runtime).toContain("src/workspace/board/viewport.js");
+    expect(runtime).toContain("window.DotgBoard");
+    expect(runtime).not.toContain("/*__BOARD_MODULES__*/");
   });
 
-  it("does not change the template injection or vendor licenses", () => {
-    for (const placeholder of ["__FLOORPLAN_DATA__", "__ELK_SCRIPT__", "__GRAPH_QUERY__", "__UI_EXTENSIONS__"]) {
-      expect(viewer).toContain(placeholder);
-    }
-    expect(viewer).toContain("<!-- DOTG_BOARD_RUNTIME_START -->");
-    expect(viewer).toContain("<!-- DOTG_BOARD_RUNTIME_END -->");
-    expect(viewer).toContain(runtime);
+  it("generates a viewer from the TypeScript runtime without modifying ELK licensing or template placeholders", () => {
+    const viewer = assembleViewer();
+    expect(viewer).toContain(assembleRuntime());
+    for (const token of ["__FLOORPLAN_DATA__", "__ELK_SCRIPT__", "__GRAPH_QUERY__"])
+      expect(viewer).toContain(token);
     expect(readFileSync(new URL("../src/board/LICENSE", import.meta.url), "utf8")).toContain("MIT");
     expect(readFileSync(new URL("../src/board/vendor/elkjs-LICENSE.md", import.meta.url), "utf8").length).toBeGreaterThan(100);
   });

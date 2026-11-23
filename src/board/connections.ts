@@ -1,52 +1,65 @@
-// @ts-nocheck
-function buildView(container) {
-  if (container === 'q:answer') return buildAnswerView();
-  const isFile = container.startsWith('f:');
-  const visible = visibleKids(container).slice();
-  if (isFile) visible.unshift('m:' + container.slice(2));
-  const ctx = { container, vis: new Set(visible), cchain: new Set(chain(container)) };
-  const agg = new Map(), connectors = new Map();
-  const add = (a, b, l, w = l.w) => {
-    const key = `${a}>${b}>${l.k}`;
-    let e = agg.get(key);
-    if (!e) { e = { id: 'e' + agg.size, a, b, k: l.k, w: 0, links: [] }; agg.set(key, e); }
-    e.w += w; if (!e.links.includes(l)) e.links.push(l);
-  };
-  const conn = (side, entity) => { const id = `x:${side}:${entity}`; if (!connectors.has(id)) connectors.set(id, { id, side, entity }); return id; };
+import type { BoardEdge } from "./board.js";
+import type { PlacedEdge } from "./layout.js";
 
-  for (const l of G.links) {
-    if (!state.kinds[l.k]) continue;
-    if (isFile) {
-      const fid = container, f = files.get(fid.slice(2));
-      if (l.b === fid && l.a !== fid) {
-        const pa = project(l.a, ctx); if (!pa?.outside) continue;
-        const src = conn('in', pa.outside);
-        if (l.calls?.length) { let hit = false; for (const [ri] of l.calls) if (ri != null && ctx.vis.has('r:' + ri)) { add(src, 'r:' + ri, l, 1); hit = true; } if (!hit) add(src, 'm:' + f.p, l); continue; }
-        const targets = new Set();
-        for (const nm of l.names || []) { const i = (f.s || []).findIndex((s) => nm === 'default' ? s[3] : s[0] === nm); if (i >= 0 && ctx.vis.has(`s:${f.p}#${i}`)) targets.add(`s:${f.p}#${i}`); }
-        if (!targets.size) targets.add('m:' + f.p);
-        for (const t of targets) add(src, t, l);
-      } else if (l.a === fid && l.b !== fid) {
-        const pb = project(l.b, ctx); if (!pb?.outside) continue;
-        const dst = conn('out', pb.outside);
-        if (l.calls?.length) { for (const [, line] of l.calls) add(enclosingSymbol(f, line) || 'm:' + f.p, dst, l, 1); continue; }
-        add('m:' + f.p, dst, l);
-      }
-      continue;
-    }
-    const pa = project(l.a, ctx), pb = project(l.b, ctx);
-    if (!pa || !pb) continue;
-    if (pa.item && pb.item) { if (pa.item !== pb.item) add(pa.item, pb.item, l); }
-    else if (pa.item && pb.outside) add(pa.item, conn('out', pb.outside), l);
-    else if (pa.outside && pb.item) add(conn('in', pa.outside), pb.item, l);
+const NS = "http://www.w3.org/2000/svg";
+const colors: Readonly<Record<string, string>> = {
+  import: "#7aa7ff", http: "#7aa7ff", call: "#b49cff",
+  rpc: "#8f9bff", event: "#f19ac7", queue: "#f0c36b",
+  data: "#63d2b8", config: "#6b7280",
+};
+
+function rounded(points: ReadonlyArray<{ x: number; y: number }>): string {
+  if (!points.length) return "";
+  if (points.length === 2) {
+    const [a, b] = points;
+    const dx = (b.x - a.x) * 0.5;
+    return `M${a.x} ${a.y} C${a.x + dx} ${a.y} ${b.x - dx} ${b.y} ${b.x} ${b.y}`;
   }
-  const edges = [...agg.values()];
-  let hidden = 0;
-  if (isFile && visible.length > 22) {
-    const used = new Set(edges.flatMap((e) => [e.a, e.b]));
-    const keep = visible.filter((v) => v.startsWith('m:') || used.has(v));
-    hidden = visible.length - keep.length;
-    visible.length = 0; visible.push(...keep);
+  let path = `M${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1], b = points[i], c = points[i + 1];
+    const before = Math.hypot(b.x - a.x, b.y - a.y);
+    const after = Math.hypot(c.x - b.x, c.y - b.y);
+    const r = Math.min(10, before / 2, after / 2);
+    const enterX = b.x + (a.x - b.x) * r / (before || 1);
+    const enterY = b.y + (a.y - b.y) * r / (before || 1);
+    const exitX = b.x + (c.x - b.x) * r / (after || 1);
+    const exitY = b.y + (c.y - b.y) * r / (after || 1);
+    path += ` L${enterX} ${enterY} Q${b.x} ${b.y} ${exitX} ${exitY}`;
   }
-  return { container, visible, connectors: [...connectors.values()], edges, hidden };
+  const end = points[points.length - 1];
+  return path + ` L${end.x} ${end.y}`;
+}
+
+export function renderConnection(edge: BoardEdge, placement: PlacedEdge): SVGGElement {
+  const group = document.createElementNS(NS, "g");
+  group.dataset.edgeId = edge.id;
+  group.dataset.source = edge.source;
+  group.dataset.target = edge.target;
+  group.style.pointerEvents = "stroke";
+
+  const path = document.createElementNS(NS, "path");
+  path.setAttribute("d", rounded(placement.points));
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", colors[edge.kind ?? ""] ?? "#6f6f6f");
+  path.setAttribute("stroke-width", "1.7");
+  path.setAttribute("opacity", "0.7");
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-linejoin", "round");
+
+  const hit = document.createElementNS(NS, "path");
+  hit.setAttribute("d", path.getAttribute("d") ?? "");
+  hit.setAttribute("fill", "none");
+  hit.setAttribute("stroke", "transparent");
+  hit.setAttribute("stroke-width", "14");
+  group.append(path, hit);
+  return group;
+}
+
+/** Highlight directly on the retained SVG group; no redraw on selection. */
+export function markConnectionSelected(group: SVGGElement, selected: boolean): void {
+  const path = group.firstElementChild;
+  if (!path) return;
+  path.setAttribute("opacity", selected ? "1" : "0.35");
+  path.setAttribute("stroke-width", selected ? "2.5" : "1.7");
 }

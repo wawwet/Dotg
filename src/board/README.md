@@ -1,64 +1,55 @@
 # Board
 
-Vendored from Floorplan (https://github.com/haydenschmitty/floorplan), release 0.11.0,
-upstream commit 94f81b463b7617e06d873ac71323ce71644c8399. MIT License, see LICENSE.
-Keep LICENSE and vendor/elkjs-LICENSE.md with any derived use.
+Lightweight, typed Floorplan-style board presentation for Dotg. Original reference:
+https://github.com/haydenschmitty/floorplan, release 0.11.0, upstream commit
+94f81b463b7617e06d873ac71323ce71644c8399.
 
-Imported as the foundation for Dotg's board: zoom/pan, selection, search, groups,
-inspector, light/dark CSS. Not wired into Dotg yet; the existing board is untouched.
+The source files in this directory are **genuine strict TypeScript**, not JavaScript
+fragments with renamed extensions. Every board module has its own explicit
+imports, exports and data contracts. TypeScript error suppression is not
+allowed. The build validates with the TypeScript compiler before bundling.
 
-## Files
+## Seven authoritative modules
 
-- viewer.html: the board page template (upstream skills/floorplan/assets/viewer.html)
-- graph-query.js: graph query helpers the viewer calls at runtime (assets/graph-query.js)
-- vendor/elk.bundled.js: ELK layout engine, required by viewer.html (assets/vendor/)
-- vendor/elkjs-LICENSE.md: elkjs license
-- ui/05-theme.js: the theme toggle button, Auto/Light/Dark (assets/ui/05-theme.js).
-  Self-contained: talks to the viewer only through window.Floorplan and
-  window.floorplanTheme, both defined by viewer.html itself.
-- logo.png, favicon.png: assets referenced by viewer.html placeholders
+- `board.ts` — typed graph data/entry point, DOM stage, async render lifecycle
+- `viewport.ts` — DOM camera adapter using Dotg's existing workspace viewport math
+- `cards.ts` — safe SVG foreignObject card renderer and selection feedback
+- `connections.ts` — SVG connection paths and highlight state
+- `interaction.ts` — wheel, pointer, drag threshold and two-finger gestures
+- `layout.ts` — typed ELK integration with lightweight fallback
+- `navigation.ts` — nested graph drill-down, breadcrumbs and visible projection
 
-viewer.html is a build template. Upstream scripts/build.mjs inlines data and assets at
-these placeholders: __FLOORPLAN_DATA__ (graph JSON), __ELK_SCRIPT__
-(vendor/elk.bundled.js), __GRAPH_QUERY__ (graph-query.js), __FONTS__,
-__UI_EXTENSIONS__, __FLOORPLAN_TITLE__, __FLOORPLAN_LOGO__, __FLOORPLAN_FAVICON__.
+The implementation uses one SVG stage, one graph input and CSS transforms for
+pan/zoom. ELK recalculates only when the graph or its visible scope changes.
+No iframe, React runtime, duplicate Meta store, independent Synapse graph,
+or replacement for Codraw is introduced.
 
-## Deliberately not imported (upstream paths, can be added later)
+The `src/workspace/board/viewport.ts` module remains the **single authority**
+for world/screen transforms, pan, zoom and pinch math. This board imports it.
 
-- assets/vendor/fonts/ (Inter, JetBrains Mono): the viewer falls back to system fonts
-- assets/ui/*.js other than 05-theme.js: optional extensions (blueprint, glossary,
-  health, recent work, screens, tour, cloud, export)
-- scripts/, assets/serve.mjs, assets/page-safety.mjs, assets/query-cli.mjs: scanner,
-  build, and ask-server pipeline
+The viewer template `viewer.html` retains the Floorplan upstream theme and
+styles as a reference. Its runtime script is generated from the TypeScript
+sources by `scripts/build-board.mjs`; do not hand-edit the generated script.
+The generated viewer expects the upstream `__FLOORPLAN_DATA__` and
+`__ELK_SCRIPT__` build placeholders to be filled before opening it.
+`fromFloorplan()` converts old graph data into generic board nodes/links.
+This only ports the **board** experience; Floorplan's agent, scan, ask,
+blueprint, inspection/search and export tools are intentionally not ported.
+The existing Dotg session board is not replaced in this commit.
 
-## Internal board source (7 files)
+## Commands
 
-The original browser runtime has been separated into seven `.ts` files directly under `src/board/`:
+- `npm run board:check` — strict TS checking and in-memory browser bundle validation
+- `npm run board:build` — typecheck, compile and insert a single browser script into the viewer template
+- `npm run typecheck` — project-wide TypeScript validation
+- `npm test -- test/board-vendored-runtime.test.js` — board compiler and bundle tests
 
-- `board.ts` — bootstrapping, common graph/view helpers, UI chrome, panel and extension API;
-- `connections.ts` — connection aggregation and visible graph projection;
-- `cards.ts` — card markup, metadata, and sizing;
-- `layout.ts` — ELK layout, SVG drawing, edges, hover/tooltip and menus;
-- `viewport.ts` — SVG transform, pan, wheel zoom, two-finger pinch and fit;
-- `navigation.ts` — history/hash, drill-down and centering;
-- `interaction.ts` — selection and connection highlighting.
+The root `build` and `web:build` commands automatically generate the
+browser runtime before building.
 
-**Important:** These seven TypeScript files are build-time source slices of one original
-closure, not separately executable browser modules. They intentionally keep
-upstream JavaScript syntax and use a file-local `// @ts-nocheck` while the
-vendored code is migrated; renaming does not introduce static type coverage.
-The assembler strips this compiler directive and leaves the delivered
-JavaScript byte-for-byte identical. This avoids changing behavior or adding
-bundled code merely to change filenames. The single-IIFE approach
-intentionally preserves the original lexical scope, runtime ordering, bundling
-behavior, rendering model and number of browser requests. `board.ts` contains
-the `/*__BOARD_MODULES__*/` insertion marker; the six focused slices are
-inserted in the order listed in `scripts/build-board.mjs`. Do not load the
-slices with separate script tags.
+## Vendored licenses
 
-Run `npm run board:build` after modifying a source file, and
-`npm run board:check` to verify that the generated `viewer.html` is current.
-`npm test -- --run test/board-vendored-runtime.test.js` validates assembly and
-script syntax. This change does **not** replace or hook up the existing
-`web/ui/screens/board.js` / `src/workspace/board/` board, nor introduce a
-separate state engine or iframe. Synapse and Codraw remain untouched.
+- `LICENSE` — Floorplan (MIT)
+- `vendor/elkjs-LICENSE.md` — ELK.js third-party license
+
+Keep both with derived sources.

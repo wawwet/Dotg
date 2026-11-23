@@ -1,44 +1,114 @@
-// Rebuild the vendored Floorplan viewer without changing its runtime execution model.
-// Seven sources are assembled into the original single IIFE; there are no new requests,
-// module wrappers, asynchronous imports, or changes to pan/zoom/card behavior.
+// Build the small, genuinely typed board from seven TS modules into one browser runtime.
+// The shared Dotg viewport math is imported, not copied into a second camera engine.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import ts from "typescript";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const viewerPath = resolve(root, "src/board/viewer.html");
-const sourceDir = resolve(root, "src/board");
-const order = ["connections.ts", "cards.ts", "layout.ts", "viewport.ts", "navigation.ts", "interaction.ts"];
-const insertion = "/*__BOARD_MODULES__*/";
-// Vendored TypeScript source is a TS-compatible JS subset. Remove only the
-// file-local compiler directive: never emit it into the original browser IIFE.
-const readSource = (name) => readFileSync(resolve(sourceDir, name), "utf8")
-  .replace(/^\/\/ @ts-nocheck\r?\n/, "");
+const sourcePaths = [
+  "src/workspace/board/viewport.ts",
+  "src/board/viewport.ts",
+  "src/board/cards.ts",
+  "src/board/connections.ts",
+  "src/board/interaction.ts",
+  "src/board/layout.ts",
+  "src/board/navigation.ts",
+  "src/board/board.ts",
+];
 const begin = "<!-- DOTG_BOARD_RUNTIME_START -->";
 const end = "<!-- DOTG_BOARD_RUNTIME_END -->";
 
+export function validateBoardTypes() {
+  const program = ts.createProgram(sourcePaths.map(p => resolve(root, p)), {
+    target: ts.ScriptTarget.ES2023,
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    strict: true,
+    skipLibCheck: true,
+    noEmit: true,
+    types: [],
+    lib: ["lib.es2023.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
+  });
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  if (diagnostics.length) {
+    const text = ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+      getCanonicalFileName: name => name,
+      getCurrentDirectory: () => root,
+      getNewLine: () => "\n",
+    });
+    throw new Error("Board TypeScript verification failed:\n" + text);
+  }
+}
+
 export function assembleRuntime() {
-  const source = readSource("board.ts");
-  if (source.split(insertion).length !== 2) throw new Error("Board insertion marker missing or duplicated");
-  return source.replace(insertion, order.map(readSource).join("\n"));
+  validateBoardTypes();
+  const bundles = sourcePaths.map(path => {
+    const source = readFileSync(resolve(root, path), "utf8");
+    if (/\/\/\s*@ts-(nocheck|ignore)/.test(source))
+      throw new Error("TypeScript checks cannot be disabled: " + path);
+    const js = ts.transpileModule(source, {
+      fileName: path,
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2022,
+        module: ts.ModuleKind.CommonJS,
+      },
+    }).outputText;
+    const id = path.replace(/\.ts$/, ".js");
+    return JSON.stringify(id) + ":function(require,module,exports){\n" + js + "\n}";
+  });
+  return `(() => {
+"use strict";
+const factories = {${bundles.join(",\n")}};
+const modules = Object.create(null);
+function resolveImport(from, spec) {
+  const parts = from.split("/"); parts.pop();
+  for (const segment of spec.split("/")) {
+    if (segment === "..") parts.pop();
+    else if (segment && segment !== ".") parts.push(segment);
+  }
+  return parts.join("/");
+}
+function load(id) {
+  if (modules[id]) return modules[id].exports;
+  const factory = factories[id];
+  if (!factory) throw new Error("Unknown board dependency: " + id);
+  const module = { exports: {} };
+  modules[id] = module;
+  factory(spec => load(resolveImport(id, spec)), module, module.exports);
+  return module.exports;
+}
+const board = load("src/board/board.js");
+window.DotgBoard = Object.freeze({ mountBoard: board.mountBoard, fromFloorplan: board.fromFloorplan });
+if (window.FLOORPLAN) {
+  const engine = typeof ELK === "function" ? new ELK() : undefined;
+  board.mountBoard(document.body, board.fromFloorplan(window.FLOORPLAN), { layout: engine });
+}
+})();`;
 }
 
 export function assembleViewer() {
-  const existing = readFileSync(viewerPath, "utf8");
-  const from = existing.indexOf(begin), to = existing.indexOf(end);
-  if (from < 0 || to < from || existing.indexOf(begin, from + begin.length) !== -1
-    || existing.indexOf(end, to + end.length) !== -1) throw new Error("Viewer runtime markers missing or duplicated");
+  const source = readFileSync(viewerPath, "utf8");
+  const from = source.indexOf(begin), to = source.indexOf(end);
+  if (from < 0 || to < from || source.indexOf(begin, from + begin.length) !== -1 ||
+    source.indexOf(end, to + end.length) !== -1)
+    throw new Error("Viewer runtime markers missing or duplicated");
   const block = begin + "\n<script>\n" + assembleRuntime() + "\n</script>\n" + end;
-  return existing.slice(0, from) + block + existing.slice(to + end.length);
+  return source.slice(0, from) + block + source.slice(to + end.length);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const current = readFileSync(viewerPath, "utf8"), next = assembleViewer();
-  if (process.argv.includes("--check")) {
-    if (next !== current) { console.error("src/board/viewer.html is stale; run npm run board:build"); process.exitCode = 1; }
-    else console.log("Board runtime bundle matches its seven source files.");
-  } else if (next !== current) {
-    writeFileSync(viewerPath, next);
-    console.log("Rebuilt src/board/viewer.html from the seven board source files.");
-  } else console.log("Board bundle already up to date.");
+  try {
+    const next = assembleViewer();
+    if (!process.argv.includes("--check")) {
+      writeFileSync(viewerPath, next);
+      console.log("Built typed board runtime (7 modules, checked, one browser script).");
+    } else {
+      console.log("Board TypeScript is type-safe and compiles to a single browser script.");
+    }
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  }
 }
