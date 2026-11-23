@@ -6,7 +6,7 @@ import "./board.css";
  */
 import { renderConnection, updateConnectionPlacement, markConnectionSelected, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction, type DragPhase } from "./interaction.js";
-import { layoutGraph, routeEdge, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
+import { layoutGraph, routeEdge, resizedNode, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
 import { BoardNavigation, readHash, setHash } from "./navigation.js";
 import {
   BoardViewport, freeArea as calculateFreeArea,
@@ -778,11 +778,7 @@ export function mountBoard(
     const original = layout.nodes.find(node => node.id === id);
     if (!original) return;
     // A single bottom-right grip keeps the opposite corner anchored.
-    const next = phase === "cancel" ? original : {
-      ...original,
-      width: Math.max(Math.min(64, original.width), original.width + delta.x),
-      height: Math.max(Math.min(48, original.height), original.height + delta.y),
-    };
+    const next = phase === "cancel" ? original : resizedNode(original, delta);
     updateElementGeometry(id, next);
     if (phase === "commit" &&
         (next.width !== original.width || next.height !== original.height))
