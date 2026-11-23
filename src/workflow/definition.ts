@@ -4,11 +4,12 @@
  */
 import { assertToken, type JsonValue } from "../meta/Contract.js";
 import type { Unit } from "../meta/Unit.js";
+import { RELATIONS } from "../synapse/Relations.js";
 
 export const WORKFLOW_FACET = "workflow";
 export const STEP_FACET = "workflow-step";
 export const PORTS_FACET = "graph-ports"; // Already validated by Meta Link.
-export const FLOW_RELATION = "workflow-flow";
+export const FLOW_RELATION = RELATIONS.workflowFlow;
 export const MAX_STEPS = 128;
 export const MAX_PORTS = 32;
 

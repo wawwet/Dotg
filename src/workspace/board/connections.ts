@@ -53,7 +53,7 @@ export function renderConnection(
   const d = roundedPath(placement.points, 14);
   const g = document.createElementNS(NS, "g");
   g.setAttribute("class", `edge k-${kind}`);
-  g.setAttribute("style", `color:var(--k-${kind})`);
+  g.setAttribute("style", `color:var(--k-${kind}, var(--text-2))`);
   g.dataset.edgeId = edge.id;
   traces.appendChild(g);
 
@@ -63,7 +63,7 @@ export function renderConnection(
   path(g, "hit", d);
   const pg = document.createElementNS(NS, "g");
   pg.setAttribute("class", `edge k-${kind}`);
-  pg.setAttribute("style", `color:var(--k-${kind})`);
+  pg.setAttribute("style", `color:var(--k-${kind}, var(--text-2))`);
   ports.appendChild(pg);
   if (placement.points.length >= 2) {
     circle(pg, placement.points[0]);

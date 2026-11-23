@@ -6,7 +6,7 @@ export function validateDefinition(def: WorkflowDefinition): void {
   const steps = new Map(def.steps.map(step => [step.id, step]));
   if (steps.size !== def.steps.length) throw new Error("Workflow: duplicate step");
   if (def.flows.length > 512) throw new Error("Workflow: flow limit exceeded");
-  const graph = new Map(def.steps.map(step => [step.id, [] as string[]]));
+  const graph = new Map<string, string[]>(def.steps.map(step => [step.id, [] as string[]] as const));
   const occupied = new Set<string>();
   for (const edge of def.flows) {
     const from = steps.get(edge.source), to = steps.get(edge.target);

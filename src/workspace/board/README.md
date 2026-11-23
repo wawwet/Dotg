@@ -9,10 +9,10 @@ TypeScript files below port the board's geometry and interactive presentation.
 
 - `board.ts`: project/file/route/symbol hierarchy, original SVG stage and render lifecycle
 - `viewport.ts`: original `{x,y,k}` transforms, fit, wheel-zoom anchors, pinch and framing
-- `cards.ts`: original icons, card sizes, footer heights, `foreignObject` and 28px gutter
+- `cards.ts`: the optional original Floorplan card presentation adapter, icons, sizes, footers and `foreignObject`
 - `connections.ts`: original `roundedPath`, strokes, port circles and flow overlays
 - `interaction.ts`: original pointer lifecycle, 4px drag threshold, two-finger pan/pinch
-- `layout.ts`: original ELK layered configuration (all original spacing and height rules)
+- `layout.ts`: original ELK layered configuration; receives measured card sizes from an injected presentation
 - `navigation.ts`: graph projection, outside connectors, hierarchy, hash navigation
 
 Only local imports between these files are allowed. There is **no dependency**
@@ -28,11 +28,11 @@ board-only extraction; don't treat the port as those features' replacement.
 ## Stylesheet
 
 `board.css` is the **board-only** styling extracted from the original
-`viewer.html`: dark/light tokens, SVG stage, cards, connection traces, ports,
+`viewer.html`: dark/light tokens, SVG stage, connection traces, ports,
 selection, zoom, LOD, original SVG icons, mouse-only 420ms tooltips,
 context menus, keyboard navigation, responsive description folding and motion.
-All selectors are scoped to the
-`.dotg-board` host. The normal module entry `board.ts` imports the stylesheet;
+The unchanged original card declarations have been moved to `cards.css`.
+Both stylesheets are scoped to the `.dotg-board` host. The normal module entry `board.ts` imports the board stylesheet;
 `scripts/build-board.mjs` injects it exactly once into the standalone generated
 script without an extra network request. The upstream HTML stays as a source
 reference until its template-dependent build path is removed.
@@ -67,7 +67,7 @@ Keep both while deriving this board.
 
 ## Browser preview
 
-The Dotg Cloudflare Pages app exposes `/board/` as a standalone interactive
+Both Dotg Cloudflare Pages and the authenticated Node server expose `/board/` as a standalone interactive
 preview of these seven typed modules. It uses `board.css` and the vendored
 ELK engine from this directory, **not** a new rendering engine, iframe, or
 session graph. The preview's example nodes are the actual source-file names;

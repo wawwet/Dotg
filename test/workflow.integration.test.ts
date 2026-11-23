@@ -64,6 +64,8 @@ describe("Workflow shares Meta, Synapse and Formation", () => {
     const projected = projectWorkflow(def);
     expect(projected.nodes).toHaveLength(2);
     expect(projected.edges[0].id).toBe(def.flows[0].id);
+    expect(workflow.synapse.impact(source, actor).map(x => x.unit.id)).toContain(target);
+    expect(workflow.synapse.lineage(target, actor).map(x => x.unit.id)).toContain(source);
     const stored = store.graph.linksAmong([id, source, target], actor);
     expect(stored.filter(e => e.relation === "contains")).toHaveLength(2);
     expect(stored.filter(e => e.relation === "workflow-flow")).toHaveLength(1);
