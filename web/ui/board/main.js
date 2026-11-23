@@ -51,10 +51,14 @@ function addNode(kind, asset, position) {
 }
 
 const mediaKinds = {
-  image: { accept: "image/*", test: file => file.type.startsWith("image/") },
-  video: { accept: "video/*", test: file => file.type.startsWith("video/") },
-  audio: { accept: "audio/*", test: file => file.type.startsWith("audio/") },
-  moodboard: { accept: "image/*", test: file => file.type.startsWith("image/") },
+  image: { accept: "image/*", test: file =>
+    file.type.startsWith("image/") || (!file.type && /\.(png|jpe?g|webp|gif|bmp|avif|heic)$/i.test(file.name)) },
+  video: { accept: "video/*", test: file =>
+    file.type.startsWith("video/") || (!file.type && /\.(mp4|webm|mov|m4v)$/i.test(file.name)) },
+  audio: { accept: "audio/*", test: file =>
+    file.type.startsWith("audio/") || (!file.type && /\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(file.name)) },
+  moodboard: { accept: "image/*", test: file =>
+    file.type.startsWith("image/") || (!file.type && /\.(png|jpe?g|webp|gif|bmp|avif|heic)$/i.test(file.name)) },
   "3d-object": {
     accept: ".glb,.gltf,model/gltf-binary,model/gltf+json",
     test: file => /\.(glb|gltf)$/i.test(file.name),
