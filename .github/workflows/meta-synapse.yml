@@ -26,7 +26,7 @@ on:
       - 'src/workspace/**'
       - 'web/scripts/build.mjs'
       - 'src/app.ts'
-      - 'test/board.unit.test.ts'
+      - 'test/retired-workspace-board.test.ts'
       - 'web/src/server.ts'
       - 'web/ui/screens/sidebar.js'
       - 'web/ui/main.js'

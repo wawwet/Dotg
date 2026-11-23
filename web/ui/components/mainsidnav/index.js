@@ -4,8 +4,8 @@ import { MainSidNavItem } from "./item.js";
 import { MainSidNavSessions } from "./sessions.js";
 import { useMainSidNavSlide } from "./motion.js";
 
-// Order and wording are exactly the provided navigation snapshot.
-// New side chat is disabled in the source, and Connect stays the hint for
+// The retired Motion action was the old workspace board; it is removed.
+// New side chat remains disabled in the source, and Connect stays the hint for
 // external services; this component never fabricates feature routes.
 export const mainSidNavPrimary = Object.freeze([
   { id: "files", label: "Files" },
