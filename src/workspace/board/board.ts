@@ -60,7 +60,7 @@ export interface BoardPresentation {
 }
 export interface BoardOptions {
   readonly layout: LayoutEngine;
-  readonly presentation: BoardPresentation;
+  readonly presentation?: BoardPresentation;
   readonly onSelect?: (node: BoardNode | null) => void;
   readonly onNavigate?: (containerId: string) => void;
 }
@@ -261,7 +261,7 @@ export function mountBoard(
   const header = container.querySelector<HTMLElement>("header");
 
   let graph = initialGraph;
-  const navigation = new BoardNavigation(graph, options.presentation.floorplan === true);
+  const navigation = new BoardNavigation(graph, options.presentation?.floorplan === true);
   const initialHash = readHash(new Set(graph.nodes.map(node => node.id)));
   navigation.go(initialHash.v);
   const camera = new BoardViewport(svg, vp);
@@ -317,7 +317,7 @@ export function mountBoard(
         button.type = "button";
         button.className = "mi";
         // Icon markup comes only from the original static SVG icon table.
-        button.innerHTML = options.presentation.iconMarkup(option.icon);
+        button.innerHTML = options.presentation?.iconMarkup(option.icon) ?? "";
         const label = document.createElement("span");
         label.textContent = option.label;
         button.append(label);
@@ -569,7 +569,7 @@ export function mountBoard(
       for (const [range, label] of columns) {
         if (!range) continue;
         const [x0, x1] = range, cx = (x0 + x1) / 2;
-        const half = Math.min(options.presentation.textWidth(label, 13, 500) / 2 + 10, (x1 - x0) / 2 - 12);
+        const half = Math.min((options.presentation?.textWidth(label, 13, 500) ?? 0) / 2 + 10, (x1 - x0) / 2 - 12);
         const path = document.createElementNS(ns, "path");
         path.setAttribute("d", `M${x0},${y + 9} v-5 q0,-4 4,-4 H${cx - half} M${cx + half},${y} H${x1 - 4} q4,0 4,4 v5`);
         gCols.append(path);
@@ -611,6 +611,7 @@ export function mountBoard(
     for (const child of positioned.nodes) {
       const node = byNode.get(child.id);
       if (!node) continue;
+      if (!options.presentation) throw new Error("Board: presentation required for cards");
       const g = options.presentation.render(node, child, delay.get(child.id) ?? 0);
       cardLayer.appendChild(g);
       hover(g, node.label, node.description || node.kind || node.type, node.path);
@@ -624,7 +625,8 @@ export function mountBoard(
     const view = navigation.project();
     const loadingTimer = setTimeout(() => loading.classList.add("on"), 160);
     let result: GraphLayout;
-    try { result = await layoutGraph(view.nodes, view.edges, options.layout, options.presentation.measure); }
+    try { result = await layoutGraph(view.nodes, view.edges, options.layout,
+        options.presentation?.measure ?? (() => { throw new Error("Board: presentation required for cards"); })); }
     catch (e) {
       clearTimeout(loadingTimer);
       loading.classList.remove("on");
@@ -639,7 +641,7 @@ export function mountBoard(
     draw(view, result);
     renderContext();
     renderCrumbs();
-    empty.hidden = view.nodes.length > 0;
+    empty.hidden = !options.presentation || view.nodes.length > 0;
     empty.textContent = view.nodes.length ? "" : "Nothing inside.";
     if (!keepTransform) fit(false);
     updateSelection();
