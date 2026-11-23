@@ -1,8 +1,7 @@
 // Free Board: real user-owned media, no demo assets and no parallel engine.
 import { mountBoard } from "./engine/board.js";
 import { ASSET_DIMENSIONS, nativeAssetPresentation } from "./assets.js";
-import { libraryFileUrl, MAX_LIBRARY_UPLOAD_BYTES, uploadLibraryFile } from "../lib/library.js";
-import { api } from "../lib/api.js";
+import { libraryFileUrl, MAX_LIBRARY_UPLOAD_BYTES, uploadLibraryFileTransport } from "../lib/library-transport.js";
 import { frontendOnly } from "../lib/runtime.js";
 
 const host = document.querySelector("#board-app");
@@ -72,7 +71,9 @@ async function botForUploads() {
   const queryBot = new URLSearchParams(window.location.search).get("bot");
   if (queryBot) return (nextBotId = queryBot);
   try {
-    const result = await api("/bots");
+    const response = await fetch("/amb/api/bots");
+    if (!response.ok) throw new Error("Could not read owning bots.");
+    const result = await response.json();
     nextBotId = result.bots?.length === 1 ? result.bots[0].id : "";
   } catch {
     nextBotId = "";
@@ -99,7 +100,7 @@ async function saveFiles(kind, id, files, previewUrls) {
   try {
     const saved = [];
     for (const file of files) {
-      const item = await uploadLibraryFile(botId, file);
+      const item = await uploadLibraryFileTransport(botId, file, navigator.language);
       if (!item?.id) throw new Error("Library did not return a file reference.");
       saved.push(item);
     }
