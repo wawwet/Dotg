@@ -18,6 +18,9 @@ import { MediaJournal, mediaFingerprint, type MediaReceipt } from "./journal.js"
 import { IMAGE_SERVICE_CAPABILITIES, imageModelCapabilities, validateImageRequest, type ImageFileReference, type ImageResult } from "./image.js";
 export { IMAGE_SERVICE_CAPABILITIES, imageModelCapabilities, validateImageRequest } from "./image.js";
 export type { ImageRequest, ImageResult, ImageFileReference, ImageModelCapabilities } from "./image.js";
+import { VIDEO_SERVICE_CAPABILITIES, videoModelCapabilities, validateVideoRequest, videoJobSnapshot, videoProviderDetails, type VideoFileReference, type VideoResult, type VideoJobSnapshot } from "./video.js";
+export { VIDEO_SERVICE_CAPABILITIES, videoModelCapabilities, validateVideoRequest, videoJobSnapshot, videoProviderDetails } from "./video.js";
+export type { VideoRequest, VideoResult, VideoFileReference, VideoModelCapabilities, VideoJobSnapshot, VideoJobState } from "./video.js";
 
 const log = logger("agent.media");
 
@@ -355,6 +358,15 @@ export class MediaService {
     return { service: IMAGE_SERVICE_CAPABILITIES, models: models.map(imageModelCapabilities) };
   }
 
+  /** Video support is the shared service's route; formats and options remain model-specific. */
+  async videoCapabilities(botId: string): Promise<{
+    service: typeof VIDEO_SERVICE_CAPABILITIES;
+    models: ReturnType<typeof videoModelCapabilities>[];
+  }> {
+    const models = await this.models(botId, "video");
+    return { service: VIDEO_SERVICE_CAPABILITIES, models: models.map(videoModelCapabilities) };
+  }
+
   defaultId(kind: MediaKind): string {
     return this.o.defaults?.()[kind] ?? "";
   }
@@ -409,6 +421,7 @@ export class MediaService {
     const model = name ? all.find((m) => m.id === name) : def;
     if (!model) throw new MediaError(`没有这个模型：${name}。可用：${all.map((m) => m.id).join("、")}`);
     if (kind === "image") validateImageRequest(args, model, body);
+    else validateVideoRequest(args, model, body);
     const hasRefs = /"workspace(-base64)?:|"https?:\/\/|"data:/.test(JSON.stringify(body ?? {}));
     const candidates = [def, ...all].filter((m, i, a) => m !== model && a.indexOf(m) === i && (hasRefs || !m.requiresReference)).slice(0, 3);
     const params = describeBody(body) || [typeof args.size === "string" ? args.size : "", Number(args.seconds) > 0 ? t("media.seconds", { n: String(args.seconds) }) : ""].filter(Boolean).join(" · ");
@@ -428,9 +441,13 @@ export class MediaService {
     const body = parseBody(args.body);
     if (model.kind === "image") validateImageRequest(args, model, body);
     const resolved = body ? (this.inline(botId, body) as Record<string, unknown>) : undefined;
-    if (args.request_id === undefined) return model.kind === "image" ? this.image(botId, model, prompt, resolved, args) : this.video(botId, model, prompt, resolved, args);
+    if (args.request_id === undefined) {
+      if (model.kind === "video") validateVideoRequest(args, model, body);
+      return model.kind === "image" ? this.image(botId, model, prompt, resolved, args) : this.video(botId, model, prompt, resolved, args);
+    }
     const resumed = await this.recover(botId, model.kind, { ...args, model: model.id });
-    if (resumed !== undefined) return resumed;
+    if (resumed !== undefined) return resumed; // Old receipts may predate newer catalog constraints.
+    if (model.kind === "video") validateVideoRequest(args, model, body);
     const journal = new MediaJournal(this.o.workspace(botId), args.request_id);
     const receipt: MediaReceipt = { fingerprint: this.fingerprint(model.kind, model.id, prompt, resolved, args), kind: model.kind, model: model.id,
       baseUrl: this.o.baseUrl(), status: "submitting", updatedAt: new Date().toISOString() };
@@ -450,7 +467,7 @@ export class MediaService {
   private describeImageResult(botId: string, model: string, text: string): ImageResult {
     const paths = [...new Set(text.match(/media\/[\w.-]+\.(?:png|jpg|jpeg|gif|webp)/g) ?? [])];
     const files: ImageFileReference[] = paths.map((relative) => {
-      const actual = this.workspaceFile(botId, relative);
+      const actual = this.savedFile(botId, relative);
       const st = fs.statSync(actual);
       if (st.size <= 0 || st.nlink !== 1) throw new MediaError("生成结果文件无效");
       let links: { libraryId?: string; unitId?: string } | undefined;
@@ -484,6 +501,76 @@ export class MediaService {
     if (text === undefined) return undefined;
     const receipt = new MediaJournal(this.o.workspace(botId), args.request_id).read();
     return this.describeImageResult(botId, receipt!.model, text);
+  }
+
+  /** A structured result from the same saved video, without re-encoding or guessing duration. */
+  private describeVideoResult(botId: string, model: string, text: string, receipt?: MediaReceipt): VideoResult {
+    const paths = [...new Set(text.match(/media\/[\w.-]+\.(?:mp4|webm|mov|m4v)/g) ?? [])];
+    const files: VideoFileReference[] = paths.map((relative) => {
+      const actual = this.savedFile(botId, relative);
+      const st = fs.statSync(actual);
+      if (st.size <= 0 || st.nlink !== 1) throw new MediaError("视频结果文件无效");
+      let links: { libraryId?: string; unitId?: string } | undefined;
+      try {
+        links = this.o.lookupSaved?.(botId, relative);
+      } catch (e) {
+        log.warn("video result Library lookup unavailable", { bot: botId, message: (e as Error).message });
+      }
+      return {
+        path: relative, kind: "video" as const, bytes: st.size,
+        ...(MIME[path.extname(relative).toLowerCase()] ? { mimeType: MIME[path.extname(relative).toLowerCase()] } : {}),
+        ...(links?.libraryId ? { libraryId: links.libraryId } : {}),
+        ...(links?.unitId ? { unitId: links.unitId } : {}),
+        ...(receipt?.video?.durationSeconds !== undefined ? { durationSeconds: receipt.video.durationSeconds } : {}),
+        ...(receipt?.video?.resolution ? { resolution: receipt.video.resolution } : {}),
+        ...(receipt?.video?.fps !== undefined ? { fps: receipt.video.fps } : {}),
+      };
+    });
+    if (!files.length) throw new MediaError("生成结果里没有可用的视频文件");
+    return { text, kind: "video", model, status: "saved", files,
+      ...(receipt?.taskId ? { taskId: receipt.taskId } : {}) };
+  }
+
+  /** Shared video execution: same provider POST, journal, polling and recovery as execute(). */
+  async executeVideoResult(botId: string, model: MediaModel, args: Record<string, unknown>): Promise<VideoResult> {
+    if (model.kind !== "video") throw new MediaError("这里只接受视频模型");
+    const text = await this.execute(botId, model, args);
+    const receipt = args.request_id !== undefined ? new MediaJournal(this.o.workspace(botId), args.request_id).read() : undefined;
+    return this.describeVideoResult(botId, model.id, text, receipt);
+  }
+
+  /** Legacy receipts remain text-only on disk; this only enriches the returned projection. */
+  async recoverVideoResult(botId: string, args: Record<string, unknown>): Promise<VideoResult | undefined> {
+    if (args.request_id === undefined) return undefined;
+    const text = await this.recover(botId, "video", args);
+    if (text === undefined) return undefined;
+    const receipt = new MediaJournal(this.o.workspace(botId), args.request_id).read();
+    return this.describeVideoResult(botId, receipt!.model, text, receipt);
+  }
+
+  /** Read an existing video job without polling, submitting, or spending money. */
+  videoJob(botId: string, args: Record<string, unknown>): VideoJobSnapshot | undefined {
+    if (args.request_id === undefined) return undefined;
+    const journal = new MediaJournal(this.o.workspace(botId), args.request_id);
+    const receipt = journal.read();
+    if (!receipt) return undefined;
+    const body = parseBody(args.body);
+    const resolved = body ? this.inline(botId, body) : undefined;
+    const fingerprint = this.fingerprint("video", receipt.model, String(args.prompt ?? "").trim(), resolved, args);
+    if (receipt.kind !== "video" || receipt.fingerprint !== fingerprint || receipt.baseUrl !== this.o.baseUrl() ||
+        (args.model && args.model !== receipt.model))
+      throw new MediaError("request_id 已用于不同的输入或模型；修改内容后必须使用新的任务标识");
+    const snapshot = videoJobSnapshot(receipt);
+    if (snapshot.state === "saved" && typeof receipt.result === "string") {
+      const paths = receipt.result.match(/media\/[\w.-]+\.(?:mp4|webm|mov|m4v)/g) ?? [];
+      if (!paths.length || paths.some(p => {
+        try {
+          const file = this.savedFile(botId, p), stat = fs.statSync(file);
+          return !stat.isFile() || stat.size <= 0 || stat.nlink !== 1;
+        } catch { return true; }
+      })) return { ...snapshot, state: "completed" };
+    }
+    return snapshot;
   }
 
   private fingerprint(kind: MediaKind, model: string, prompt: string, body: unknown, args: Record<string, unknown>): string {
@@ -555,6 +642,22 @@ export class MediaService {
     if (!st.isFile()) throw new MediaError(`不是文件：${rel}`);
     if (st.size > MAX_REFERENCE_BYTES) throw new MediaError(`参考素材太大（${rel}，上限 20 MB）`);
     return real;
+  }
+
+  /** Saved outputs may be much larger than the 20 MB *input reference* limit. */
+  private savedFile(botId: string, relative: string): string {
+    const root = fs.realpathSync(this.o.workspace(botId));
+    let actual: string;
+    try {
+      actual = fs.realpathSync(path.resolve(root, relative));
+    } catch {
+      throw new MediaError("生成结果文件已丢失");
+    }
+    if (!actual.startsWith(root + path.sep)) throw new MediaError("生成结果文件不在工作区内");
+    const stat = fs.statSync(actual);
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size <= 0 || stat.size > MAX_BYTES)
+      throw new MediaError("生成结果文件无效");
+    return actual;
   }
 
   private save(botId: string, kind: MediaKind, data: Buffer, mime: string): string {
@@ -640,7 +743,19 @@ export class MediaService {
         status?: string;
         error?: { message?: string } | null;
         error_message?: string;
+        progress?: number;
+        duration?: number;
+        duration_seconds?: number;
+        fps?: number;
+        resolution?: string;
       };
+      if (journal && receipt) {
+        const details = { ...receipt.video, ...videoProviderDetails(t as Record<string, unknown>) };
+        if (JSON.stringify(details) !== JSON.stringify(receipt.video ?? {})) {
+          receipt.video = details;
+          journal.write(receipt);
+        }
+      }
       if (t.status === "completed" || t.status === "succeeded") break;
       if (t.status === "failed" || t.status === "cancelled") {
         if (journal && receipt) journal.write({ ...receipt, status: "failed" });

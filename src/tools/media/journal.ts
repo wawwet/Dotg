@@ -11,6 +11,14 @@ export interface MediaReceipt {
   status: "submitting" | "pending" | "done" | "failed";
   taskId?: string;
   result?: string;
+  /** Optional status/metadata from the original video job, never request bodies or secrets. */
+  video?: {
+    providerStatus?: string;
+    progress?: number;
+    durationSeconds?: number;
+    resolution?: string;
+    fps?: number;
+  };
   updatedAt: string;
 }
 

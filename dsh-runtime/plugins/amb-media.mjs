@@ -17,7 +17,7 @@ const TEXT_OUT = {
 }
 // The existing text presentation remains unchanged. Structured data is optional
 // and available to non-chat callers through the same bridge response.
-const IMAGE_OUT = {
+const MEDIA_RESULT_OUT = {
   schema: { type: 'object', additionalProperties: false, properties: {
     text: { type: 'string', required: true },
     result: { type: 'object', additionalProperties: true },
@@ -41,7 +41,7 @@ export function apply(ctx) {
     if (!res.ok) throw new Error(`bridge /dsh/media ${res.status}`)
     const r = await res.json()
     if (r.error) throw new Error(String(r.error))
-    return { text: String(r.text ?? ''), ...(op === 'image' && r.result && typeof r.result === 'object' ? { result: r.result } : {}) }
+    return { text: String(r.text ?? ''), ...((op === 'image' || op === 'video') && r.result && typeof r.result === 'object' ? { result: r.result } : {}) }
   }
 
   const BODY = {
@@ -81,13 +81,13 @@ export function apply(ctx) {
       endpoint: { type: 'string', enum: ['generations', 'edits'], description: 'For OpenAI Images models only: "edits" when the docs say reference images go to /v1/images/edits. Default generations.' },
       size: { type: 'string', description: 'Optional size such as 1024x1024 for a plain request without body, Images API models only.' },
     },
-    output: IMAGE_OUT,
+    output: MEDIA_RESULT_OUT,
     execute: (args, exec) => run('image', args, exec),
   }))
 
   ctx.tools.register(defineTool({
     name: 'generate_video',
-    description: 'Generate a short video with a video model on Modelflare. It generates right away; only a high estimated cost (or a bot set to always ask) makes the app ask the user to confirm the model first, who may pick another one or cancel. It can take several minutes. The video is saved in the workspace under media/; deliver it with the present tool. Only use it when the user asks for a video: video generation costs much more than images.',
+    description: 'Generate a short video with a video model on Modelflare. It generates right away; only a high estimated cost (or a bot set to always ask) makes the app ask the user to confirm the model first, who may pick another one or cancel. It can take several minutes. The video is saved in the workspace under media/; deliver it with the present tool. Reference images/video, first/last frames, audio and other parameters belong in the model-specific body where its docs support them. Stable request_id resumes the original task. Only use it when the user asks for a video: generation is expensive.',
     parameters: {
       prompt: { type: 'string', required: true, description: 'What the video should show, in detail. Shown to the user when asked; keep it in sync with the prompt inside body.' },
       request_id: { type: 'string', description: 'Stable identifier for one generation. Reuse it with exactly the same inputs to resume polling/download after a timeout or restart without creating another paid video task. Use a new ID only for a deliberate new take.' },
@@ -96,7 +96,7 @@ export function apply(ctx) {
       seconds: { type: 'number', description: 'Optional length in seconds for a plain request without body.' },
       size: { type: 'string', description: 'Optional size such as 1280x720 for a plain request without body.' },
     },
-    output: TEXT_OUT,
+    output: MEDIA_RESULT_OUT,
     execute: (args, exec) => run('video', args, exec),
   }))
 }
