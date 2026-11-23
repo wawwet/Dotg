@@ -4,3 +4,5 @@ export { workflowInput, stepInput, workflowTitle, readStep,
 export type { WorkflowDefinition, WorkflowStep, WorkflowFlow, WorkflowPort } from "./definition.js";
 export { validateDefinition, validateNewFlow } from "./validation.js";
 export { projectWorkflow } from "./projection.js";
+
+export { workflowPresentation, workflowCardNode } from "./ui/cards.js";

@@ -11,6 +11,8 @@ No Workflow database, independent Graph, execution queue, scheduler or UI runtim
 - `validation.ts`: dependency DAG, port compatibility and input occupancy
 - `workflow.ts`: authorized owner editing and Formation adapter
 - `projection.ts`: read-only Board graph without a second persisted graph
+- `ui/cards.ts`: original reference-backed card presentation, no new CSS
+- `ui/README.md`: provenance of every visual declaration
 - `index.ts`: public module exports
 
 The trusted host registers Workflow as a Synapse provider, and registers

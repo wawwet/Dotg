@@ -7,11 +7,14 @@ export function projectWorkflow(def: WorkflowDefinition): BoardGraph {
     title: def.title,
     nodes: def.steps.map(step => Object.freeze({
       id: step.id, label: step.title, kind: step.kind,
+      description: `${step.kind} · ${Object.keys(step.inputs).length} inputs · ${Object.keys(step.outputs).length} outputs`,
       type: "node" as const,
     })),
     edges: def.flows.map(link => Object.freeze({
       id: link.id, source: link.source, target: link.target,
-      kind: "workflow-flow",
+      // Rendering is visual only: "data" is the original --k-data color.
+      // The persisted relation remains RELATIONS.workflowFlow in Meta.
+      kind: "data", names: [`${link.output} → ${link.input}`],
     })),
   });
 }
