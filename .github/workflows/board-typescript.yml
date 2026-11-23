@@ -16,6 +16,13 @@ on:
       - "test/retired-workspace-board.test.ts"
       - "package.json"
       - ".github/workflows/board-typescript.yml"
+  pull_request:
+    paths:
+      - "src/workspace/board/**"
+      - "scripts/build-board.mjs"
+      - "web/scripts/build.mjs"
+      - "test/board-*.test.*"
+      - ".github/workflows/board-typescript.yml"
   workflow_dispatch:
 permissions:
   contents: read
