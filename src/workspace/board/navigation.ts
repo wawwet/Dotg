@@ -322,12 +322,17 @@ export function mountBoardToolbar(stage: HTMLElement, actions: BoardToolbarActio
     menu.hidden = false;
     button.setAttribute("aria-expanded", "true");
     const stageRect = stage.getBoundingClientRect();
-    const buttonRect = button.getBoundingClientRect();
-    const availableHeight = Math.max(48, buttonRect.top - stageRect.top - 16);
-    menu.style.maxHeight = Math.min(480, availableHeight) + "px";
-    menu.style.width = Math.min(256, Math.max(0, stageRect.width - 16)) + "px";
-    menu.style.left = Math.max(8, Math.min(buttonRect.left - stageRect.left, stageRect.width - menu.offsetWidth - 8)) + "px";
-    menu.style.top = Math.max(8, buttonRect.top - stageRect.top - menu.offsetHeight - 8) + "px";
+    const toolbarRect = toolbar.getBoundingClientRect();
+    // Align the menu's edges with the four-button toolbar, not just the Plus
+    // button. A short viewport scrolls the existing list instead of clipping.
+    const availableHeight = Math.max(48, toolbarRect.top - stageRect.top - 16);
+    menu.style.maxHeight = Math.min(340, availableHeight) + "px";
+    menu.style.width = Math.min(toolbarRect.width, Math.max(0, stageRect.width - 16)) + "px";
+    menu.style.left = Math.max(8, Math.min(
+      toolbarRect.left - stageRect.left + (toolbarRect.width - menu.offsetWidth) / 2,
+      stageRect.width - menu.offsetWidth - 8,
+    )) + "px";
+    menu.style.top = Math.max(8, toolbarRect.top - stageRect.top - menu.offsetHeight - 8) + "px";
     assetButtons[0]?.focus();
   };
   const onOutside = (ev: PointerEvent): void => {
