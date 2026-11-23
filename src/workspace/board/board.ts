@@ -289,7 +289,12 @@ export function mountBoard(
   const navigation = new BoardNavigation(graph, options.presentation?.floorplan === true);
   const initialHash = readHash(new Set(graph.nodes.map(node => node.id)));
   navigation.go(initialHash.v);
-  const camera = new BoardViewport(svg, vp);
+  // Keep the resize marker the same physical pixel size at every zoom.
+  // The viewport still owns pan/zoom; no independent selection camera.
+  let activeGrip: SVGGElement | null = null;
+  const camera = new BoardViewport(svg, vp, transform => {
+    activeGrip?.setAttribute("transform", `scale(${1 / transform.k})`);
+  });
   let layout: GraphLayout | null = null;
   let selection: string | null = initialHash.s;
   let disposed = false;
@@ -467,6 +472,7 @@ export function mountBoard(
 
   function showSelectionFrame(placement?: PlacedNode): void {
     if (!selectionLayer) return;
+    activeGrip = null;
     selectionLayer.replaceChildren();
     const node = placement ?? layout?.nodes.find(item => item.id === selection);
     if (!node || !selection || !cards.has(selection)) return;
@@ -482,17 +488,18 @@ export function mountBoard(
     outline.setAttribute("height", String(node.height + 2));
     outline.setAttribute("rx", String(Math.min(20, node.width / 8, node.height / 8)));
     frame.append(outline);
-    // The source reference's separate top-right curved brace spans about
-    // 50×48 screenshot pixels (x=990..1039, y=145..192). Draw its equivalent
-    // compact 24×24 world-space curve at our agreed bottom-right grip position;
-    // keep the hit target larger than the visible stroke for touch use.
+    // The reference has a SHORT detached quarter-circle brace. Anchor its
+    // lower-right mirror directly to the selected element's corner, then
+    // counter-scale the marker: 21px on screen regardless of board zoom.
+    const anchor = document.createElementNS(ns, "g");
+    anchor.setAttribute("transform", `translate(${node.width},${node.height})`);
     const grip = document.createElementNS(ns, "g");
     grip.setAttribute("class", "board-resize");
     grip.dataset.boardResize = selection;
-    grip.setAttribute("transform", `translate(${node.width},${node.height})`);
+    grip.setAttribute("transform", `scale(${1 / camera.state.k})`);
     const corner = document.createElementNS(ns, "path");
     corner.setAttribute("class", "board-resize-corner");
-    corner.setAttribute("d", "M-12,-12 H-5 Q12,-12 12,5 V12");
+    corner.setAttribute("d", "M-11,10 H-3 Q10,10 10,-3 V-11");
     const hit = document.createElementNS(ns, "rect");
     hit.setAttribute("class", "board-resize-hit");
     hit.setAttribute("x", "-22");
@@ -500,7 +507,9 @@ export function mountBoard(
     hit.setAttribute("width", "44");
     hit.setAttribute("height", "44");
     grip.append(corner, hit);
-    frame.append(grip);
+    anchor.append(grip);
+    frame.append(anchor);
+    activeGrip = grip;
     selectionLayer.append(frame);
   }
 
