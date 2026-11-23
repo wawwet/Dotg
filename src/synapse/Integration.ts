@@ -89,6 +89,24 @@ export class DotgSynapse {
       canRead: (actor, id) => this.owns(actor, id) && !!this.file(id),
       canWrite: (actor, id) => this.owns(actor, id) && !!this.file(id),
     });
+    // Read-only access for pre-unification Meta units. Keep old @ references
+    // resolving without running an independent workflow owner or creating data.
+    const legacyResourceScope = (id: string): string | undefined => {
+      const row = store.db.prepare("SELECT scope FROM meta_units WHERE id = ?")
+        .get(id) as { scope?: string } | undefined;
+      const scope = row?.scope;
+      if (!scope?.startsWith("bot:") || !store.getBot(scope.slice(4))) return;
+      const unit = store.graph.unit(id, { actorId: scope, scopes: [scope] });
+      const ref = unit && resourceOf(unit);
+      return ref?.owner === "workflow" && ref.entityId === id &&
+        (ref.kind === "definition" || ref.kind === "step") ? scope : undefined;
+    };
+    synapse.registerProvider({
+      owner: "workflow",
+      exists: id => legacyResourceScope(id) !== undefined,
+      canRead: (actor, id) => legacyResourceScope(id) === actor,
+      canWrite: () => false,
+    });
   }
 
   private owns(actor: string, id: string): boolean {
