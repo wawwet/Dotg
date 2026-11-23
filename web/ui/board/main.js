@@ -16,11 +16,9 @@ function showError(message) {
 
 if (!host || !empty) {
   throw new Error("Board page is missing its root elements");
-} else if (typeof globalThis.ELK !== "function") {
-  showError("The ELK layout engine could not be loaded.");
 } else {
   try {
-    const handle = mountBoard(host, graph, { layout: new globalThis.ELK() });
+    const handle = mountBoard(host, graph);
     window.addEventListener("pagehide", () => handle.dispose(), { once: true });
   } catch (cause) {
     console.error("Board initialization failed", cause);

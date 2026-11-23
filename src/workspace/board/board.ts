@@ -6,16 +6,19 @@ import "./board.css";
  */
 import { renderConnection, markConnectionSelected, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction } from "./interaction.js";
-import { layoutGraph, type GraphLayout, type LayoutEngine, type PlacedNode, type NodeMeasure } from "./layout.js";
+import { layoutGraph, routeEdge, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
 import { BoardNavigation, readHash, setHash } from "./navigation.js";
 import {
   BoardViewport, freeArea as calculateFreeArea,
-  type FreeArea,
+  type FreeArea, type Point,
 } from "./viewport.js";
 
 export interface BoardNode {
   readonly id: string;
   readonly label: string;
+  /** Position in unscaled canvas coordinates. */
+  readonly x?: number;
+  readonly y?: number;
   readonly description?: string;
   readonly type?: "node" | "dir" | "file" | "module" | "route" | "symbol" | "connector";
   readonly kind?: string;
@@ -59,8 +62,9 @@ export interface BoardPresentation {
   readonly floorplan?: boolean;
 }
 export interface BoardOptions {
-  readonly layout: LayoutEngine;
   readonly presentation?: BoardPresentation;
+  /** Host persists only committed positions, via its existing Formation layer. */
+  readonly onMove?: (node: BoardNode, position: Point) => void;
   readonly onSelect?: (node: BoardNode | null) => void;
   readonly onNavigate?: (containerId: string) => void;
 }
@@ -239,7 +243,7 @@ function required<T extends Element>(root: ParentNode, selector: string): T {
 
 /** Render into the EXISTING viewer.html stage and reuse its CSS/classes/controls. */
 export function mountBoard(
-  container: HTMLElement, initialGraph: BoardGraph, options: BoardOptions,
+  container: HTMLElement, initialGraph: BoardGraph, options: BoardOptions = {},
 ): BoardHandle {
   const boardHadClass = container.classList.contains("dotg-board");
   container.classList.add("dotg-board");
@@ -267,7 +271,7 @@ export function mountBoard(
   const camera = new BoardViewport(svg, vp);
   let layout: GraphLayout | null = null;
   let selection: string | null = initialHash.s;
-  let renderToken = 0, disposed = false;
+  let disposed = false;
   const cards = new Map<string, SVGGElement>();
   const connections = new Map<string, EdgeElements>();
 
@@ -620,48 +624,42 @@ export function mountBoard(
     }
   }
 
-  async function render(keepTransform = false): Promise<void> {
-    const token = ++renderToken;
+  function render(): void {
+    if (disposed) return;
     const view = navigation.project();
-    // An empty Board requires neither a Workflow card renderer nor ELK.
-    // Keep the source stage and its native input/zoom controls mounted.
-    if (!options.presentation && !view.nodes.length && !view.edges.length) {
+    loading.classList.remove("on");
+    if (!view.nodes.length) {
+      hideTip();
       vp.replaceChildren();
       cards.clear();
       connections.clear();
       layout = null;
-      loading.classList.remove("on");
       empty.hidden = true;
-      // Do not leave Floorplan's overview panel on a genuinely empty canvas.
       context.replaceChildren();
       context.style.display = "none";
       crumbs.replaceChildren();
       upButton.hidden = true;
+      svg.classList.remove("dim");
       return;
     }
-    const loadingTimer = setTimeout(() => loading.classList.add("on"), 160);
-    let result: GraphLayout;
-    try { result = await layoutGraph(view.nodes, view.edges, options.layout,
-        options.presentation?.measure ?? (() => { throw new Error("Board: presentation required for cards"); })); }
-    catch (e) {
-      clearTimeout(loadingTimer);
-      loading.classList.remove("on");
+    if (!options.presentation) {
       empty.hidden = false;
-      empty.textContent = "Layout failed: " + (e instanceof Error ? e.message : String(e));
+      empty.textContent = "Board: no card presentation supplied.";
       return;
     }
-    clearTimeout(loadingTimer);
-    loading.classList.remove("on");
-    if (disposed || token !== renderToken) return;
-    layout = result;
-    draw(view, result);
-    context.style.removeProperty("display");
-    renderContext();
-    renderCrumbs();
-    empty.hidden = !options.presentation || view.nodes.length > 0;
-    empty.textContent = view.nodes.length ? "" : "Nothing inside.";
-    if (!keepTransform) fit(false);
-    updateSelection();
+    try {
+      // No ELK or forced rearrangement: graph nodes own their coordinates.
+      layout = layoutGraph(view.nodes, view.edges, options.presentation.measure);
+      draw(view, layout);
+      context.style.removeProperty("display");
+      renderContext();
+      renderCrumbs();
+      empty.hidden = true;
+      updateSelection();
+    } catch (error) {
+      empty.hidden = false;
+      empty.textContent = "Geometry failed: " + (error instanceof Error ? error.message : String(error));
+    }
   }
 
   function go(id: string): void {
@@ -672,7 +670,7 @@ export function mountBoard(
     selection = null;
     options.onNavigate?.(navigation.current);
     setHash(navigation.current, null);
-    void render();
+    render();
   }
 
   function open(id: string): void {
@@ -698,7 +696,7 @@ export function mountBoard(
       selection = from;
       options.onNavigate?.(navigation.current);
       setHash(navigation.current, from);
-      void render();
+      render();
     }
   }
 
@@ -706,7 +704,7 @@ export function mountBoard(
     const current = readHash(new Set(graph.nodes.map(node => node.id)));
     navigation.go(current.v);
     selection = current.s;
-    void render();
+    render();
   };
   window.addEventListener("popstate", popState);
   const onKeyDown = (ev: KeyboardEvent): void => {
@@ -735,15 +733,16 @@ export function mountBoard(
   zoomOut.addEventListener("click", buttons.minus);
   zoomFit.addEventListener("click", buttons.fit);
   upButton.addEventListener("click", buttons.up);
-  void render();
+  render();
 
   return {
-    setGraph(next): void { graph = next; navigation.setGraph(next); selection = null; void render(); },
+    setGraph(next): void { graph = next; navigation.setGraph(next);
+      if (selection && !next.nodes.some(n => n.id === selection)) selection = null;
+      render(); },
     select, go, up, fit,
     dispose(): void {
       if (disposed) return;
       disposed = true;
-      renderToken++;
       detach();
       hideTip();
       closeMenu();

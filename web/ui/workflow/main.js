@@ -8,13 +8,13 @@ const workflowGraph = {
   title: "Workflow · visual preview",
   summary: "Reference styles only. This is not a live Synapse session or execution.",
   nodes: [
-    { id: "input", label: "Input", kind: "input", type: "node",
+    { id: "input", x: 100, y: 120, label: "Input", kind: "input", type: "node",
       description: "Input · 0 inputs · 1 output" },
-    { id: "agent", label: "Agent", kind: "agent", type: "node",
+    { id: "agent", x: 500, y: 120, label: "Agent", kind: "agent", type: "node",
       description: "Agent · 1 input · 1 output" },
-    { id: "approval", label: "Approval", kind: "approval", type: "node",
+    { id: "approval", x: 900, y: 120, label: "Approval", kind: "approval", type: "node",
       description: "Approval · 1 input · 1 output" },
-    { id: "output", label: "Output", kind: "output", type: "node",
+    { id: "output", x: 1300, y: 120, label: "Output", kind: "output", type: "node",
       description: "Output · 1 input · 0 outputs" },
   ],
   edges: [
@@ -42,12 +42,10 @@ if (/AppleWebKit/.test(navigator.userAgent) &&
 
 if (!host || !empty) {
   throw new Error("Workflow page is missing its root elements");
-} else if (typeof globalThis.ELK !== "function") {
-  showError("The ELK layout engine could not be loaded.");
 } else {
   try {
     const handle = mountBoard(host, workflowGraph, {
-      layout: new globalThis.ELK(), presentation: workflowPresentation,
+      presentation: workflowPresentation,
     });
     window.addEventListener("pagehide", () => handle.dispose(), { once: true });
   } catch (cause) {
