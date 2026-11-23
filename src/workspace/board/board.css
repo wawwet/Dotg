@@ -255,7 +255,7 @@ svg.dim .edge:not(.hl) { opacity: .1; }
     width: max-content;
     max-width: calc(100% - 24px);
     border: .5px solid var(--composer-next-border, rgba(255, 255, 255, .15));
-    border-radius: 12px;
+    border-radius: 999px;
     background: var(--composer-next-surface-bg, rgba(33, 33, 33, .28));
     color: var(--text);
     -webkit-backdrop-filter: var(--site-card-blur, blur(40px));
@@ -273,7 +273,7 @@ svg.dim .edge:not(.hl) { opacity: .1; }
     justify-content: center;
     padding: 4px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 999px;
     background: transparent;
     color: inherit;
     cursor: pointer;
