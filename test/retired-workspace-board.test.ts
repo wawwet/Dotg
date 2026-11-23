@@ -19,7 +19,7 @@ describe("workspace Board relocation keeps the retired engine removed", () => {
 
   it("uses the relocated typed Board as the only workspace Board engine", () => {
     for (const file of ["board.ts", "viewport.ts", "cards.ts", "connections.ts",
-      "interaction.ts", "layout.ts", "navigation.ts", "board.css",
+      "interaction.ts", "layout.ts", "navigation.ts", "board.css", "cards.css",
       "viewer.html", "README.md", "LICENSE", "graph-query.js",
       "vendor/elk.bundled.js", "vendor/elkjs-LICENSE.md"]) {
       expect(fs.existsSync(path.join(root, "src/workspace/board", file)), file).toBe(true);

@@ -1,13 +1,14 @@
 // Build the small, genuinely typed board from seven TS modules into one browser runtime.
 // Only the seven src/workspace/board/*.ts files are part of the board; original
 // Floorplan viewer.html is the source for its calculations and presentation.
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const boardCssPath = resolve(root, "src/workspace/board/board.css");
+const cardsCssPath = resolve(root, "src/workspace/board/cards.css");
 const viewerPath = resolve(root, "src/workspace/board/viewer.html"); // upstream reference; never rewritten
 const outputPath = resolve(root, "src/workspace/board/viewer.generated.html");
 const sourcePaths = [
@@ -60,7 +61,7 @@ export function assembleRuntime() {
     const id = path.replace(/\.ts$/, ".js");
     return JSON.stringify(id) + ":function(require,module,exports){\n" + js + "\n}";
   });
-  const css = readFileSync(boardCssPath, "utf8");
+  const css = readFileSync(boardCssPath, "utf8") + "\n" + readFileSync(cardsCssPath, "utf8");
   return `(() => {
 "use strict";
 if (!document.querySelector("style[data-dotg-board-css]")) {
@@ -109,6 +110,26 @@ if (window.FLOORPLAN) {
 })();`;
 }
 
+/** Publish the SAME checked TypeScript and original styles for the Node web server. */
+export function stageBrowserBoard() {
+  validateBoardTypes();
+  const staticBoard = resolve(root, "web/ui/board");
+  const engine = join(staticBoard, "engine");
+  mkdirSync(engine, { recursive: true });
+  for (const file of sourcePaths) {
+    const source = readFileSync(resolve(root, file), "utf8");
+    const esm = ts.transpileModule(source, {
+      fileName: file,
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+    }).outputText.replace(/^import\\s+["']\\.\\/board\\.css["'];?\\s*$/m, "");
+    writeFileSync(join(engine, basename(file).replace(/\\.ts$/, ".js")), esm);
+  }
+  copyFileSync(boardCssPath, join(staticBoard, "board.css"));
+  copyFileSync(cardsCssPath, join(staticBoard, "cards.css"));
+  copyFileSync(resolve(root, "src/workspace/board/vendor/elk.bundled.js"),
+    join(staticBoard, "elk.bundled.js"));
+}
+
 export function assembleViewer() {
   const source = readFileSync(viewerPath, "utf8");
   const from = source.indexOf(begin), to = source.indexOf(end);
@@ -124,6 +145,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const next = assembleViewer();
     if (!process.argv.includes("--check")) {
       writeFileSync(outputPath, next);
+      stageBrowserBoard();
       console.log("Built src/workspace/board/viewer.generated.html from seven checked TypeScript modules.");
     } else {
       console.log("Board TypeScript is type-safe and compiles to a single browser script.");

@@ -19,6 +19,7 @@ describe("/board/ workspace page", () => {
     expect(html).not.toContain('id="boards-header"');
     expect(html).not.toContain('boards-preview-label');
     expect(html).toContain("/amb/static/board/board.css");
+    expect(html).toContain("/amb/static/board/cards.css");
     expect(html).toContain("/amb/static/board/main.js");
     expect(html).toContain("/amb/static/board/elk.bundled.js");
     expect(html).not.toContain("<iframe");
@@ -59,14 +60,15 @@ describe("/board/ workspace page", () => {
 
   it("keeps original, scoped board styles separate from the app stylesheet", () => {
     const css = source("src/workspace/board/board.css");
+    const cards = source("src/workspace/board/cards.css");
     expect(css).toContain(".dotg-board");
     expect(css).toContain("@scope (.dotg-board)");
-    expect(css).toContain(".node .card");
+    expect(cards).toContain(".node .card");
     expect(css).toContain(".edge .trace");
     expect(css).toContain("#viewport.anim");
     expect(css).toContain(".mi-title");
     expect(css).toContain("@keyframes dotg-board-menuIn");
-    expect(css).toContain(".node .card");
+    expect(cards).toContain(".node .card");
     expect(css).toContain(".edge .port");
     expect(css).not.toContain("#boards-header");
     expect(css).not.toContain(".boards-preview-label");
@@ -78,8 +80,16 @@ describe("/board/ workspace page", () => {
       ".mi { width: 100%; display: flex;",
     ]) {
       expect(original).toContain(rule);
-      expect(css).toContain(rule);
+      expect((css + cards)).toContain(rule);
     }
     expect(source("web/ui/index.html")).not.toContain("/amb/static/css/board.css");
+    const nodeServer = source("web/src/server.ts");
+    const packageScripts = JSON.parse(source("package.json")).scripts;
+    expect(nodeServer).toContain('url.pathname === "/board/"');
+    expect(nodeServer).toContain('path.join(uiDir, "board", "index.html")');
+    expect(packageScripts.prestart).toContain("board:build");
+    expect(packageScripts.predev).toContain("board:build");
+    expect(source("scripts/build-board.mjs")).toContain("stageBrowserBoard()");
+
   });
 });

@@ -73,16 +73,19 @@ for (const name of boardModules) {
   execFileSync(process.execPath, ["--check", target], { stdio: "pipe" });
 }
 await cp(join(workspaceBoardRoot, "board.css"), join(boardDir, "board.css"));
+await cp(join(workspaceBoardRoot, "cards.css"), join(boardDir, "cards.css"));
 await cp(join(workspaceBoardRoot, "vendor", "elk.bundled.js"), join(boardDir, "elk.bundled.js"));
 await mkdir(join(output, "board"), { recursive: true });
 await cp(join(src, "board", "index.html"), join(output, "board", "index.html"));
 execFileSync(process.execPath, ["--check", join(boardDir, "main.js")], { stdio: "pipe" });
 const boardHtml = await readFile(join(output, "board", "index.html"), "utf8");
 const boardCss = await readFile(join(boardDir, "board.css"), "utf8");
+const cardsCss = await readFile(join(boardDir, "cards.css"), "utf8");
 if (!boardHtml.includes('id="board-app"') ||
     !boardHtml.includes('/amb/static/board/main.js') ||
+    !boardHtml.includes('/amb/static/board/cards.css') ||
     !boardCss.includes('@scope (.dotg-board)') ||
-    !boardCss.includes('.node .card') ||
+    !cardsCss.includes('.node .card') ||
     !boardCss.includes('.edge .trace'))
   throw new Error("Incomplete /board/ page or original Floorplan board style");
 

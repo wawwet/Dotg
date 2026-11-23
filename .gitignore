@@ -26,3 +26,9 @@ catalog.lock.json
 
 # Built from the seven typed Floorplan board modules; viewer.html remains upstream reference.
 src/workspace/board/viewer.generated.html
+
+# Generated Board web assets (same sources serve Node and Cloudflare Pages).
+web/ui/board/engine/
+web/ui/board/board.css
+web/ui/board/cards.css
+web/ui/board/elk.bundled.js

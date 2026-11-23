@@ -351,6 +351,16 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     }
     if (serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog })) return;
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
+    // Serve the same independently compiled Board page on Node and Cloudflare Pages.
+    // This is after the original authorization check, not an unauthenticated API.
+    if ((req.method === "GET" || req.method === "HEAD") && url.pathname === "/board") {
+      res.writeHead(308, { location: "/board/" + url.search }).end();
+      return;
+    }
+    if ((req.method === "GET" || req.method === "HEAD") &&
+        (url.pathname === "/board/" || url.pathname === "/board/index.html"))
+      return serveFile(res, path.join(uiDir, "board", "index.html"));
+
     // Codraw owns this trusted Three.js test runtime. The UI gets the same
     // source module as the Pages build, not a copy of the rendering logic.
     if (url.pathname === "/amb/static/lib/codraw-three-test.js") {

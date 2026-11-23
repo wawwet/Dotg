@@ -47,8 +47,13 @@ The Cloudflare Pages app publishes a standalone `/board/` route for a live
 browser preview of the typed Floorplan-inspired SVG board. `web/ui/board//`
 contains only the page markup and a small example-graph adapter; it imports
 and runs the **seven modules from `src/workspace/board/`**, compiled to native ESM by
-`web/scripts/build.mjs`. The original ELK vendor and `src/workspace/board/board.css`
+`web/scripts/build.mjs`. The original ELK vendor and `src/workspace/board/board.css` and the exact extracted `cards.css`
 are loaded only on this page. It works without a connected backend, but the
 graph shown is explicitly a source-file preview, **not live session data**.
 The retired workspace-board engine stays removed; the relocated typed Board is now the canonical `src/workspace/board/` source. Cloudflare
 `web/_worker.js` serves `/board/` and `/board//` directly as static assets.
+
+For the original Node web server, `npm start` and `npm run dev` stage the same
+checked Board modules and CSS under `web/ui/board/` before launch, so authenticated
+`/board/` works on Node as well. The generated modules and asset copies are ignored
+by Git; only the canonical TypeScript and source CSS are edited.
