@@ -1,14 +1,15 @@
 // Build the small, genuinely typed board from seven TS modules into one browser runtime.
-// The shared Dotg viewport math is imported, not copied into a second camera engine.
+// Only the seven src/board/*.ts files are part of the board; original
+// Floorplan viewer.html is the source for its calculations and presentation.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const viewerPath = resolve(root, "src/board/viewer.html");
+const viewerPath = resolve(root, "src/board/viewer.html"); // upstream reference; never rewritten
+const outputPath = resolve(root, "src/board/viewer.generated.html");
 const sourcePaths = [
-  "src/workspace/board/viewport.ts",
   "src/board/viewport.ts",
   "src/board/cards.ts",
   "src/board/connections.ts",
@@ -82,8 +83,11 @@ function load(id) {
 const board = load("src/board/board.js");
 window.DotgBoard = Object.freeze({ mountBoard: board.mountBoard, fromFloorplan: board.fromFloorplan });
 if (window.FLOORPLAN) {
-  const engine = typeof ELK === "function" ? new ELK() : undefined;
-  board.mountBoard(document.body, board.fromFloorplan(window.FLOORPLAN), { layout: engine });
+  if (typeof ELK === "undefined") {
+    document.body.innerHTML = '<p style="padding:2rem">Could not load the ELK layout engine. Rebuild the map with build.mjs.</p>';
+  } else {
+    board.mountBoard(document.body, board.fromFloorplan(window.FLOORPLAN), { layout: new ELK() });
+  }
 }
 })();`;
 }
@@ -102,8 +106,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const next = assembleViewer();
     if (!process.argv.includes("--check")) {
-      writeFileSync(viewerPath, next);
-      console.log("Built typed board runtime (7 modules, checked, one browser script).");
+      writeFileSync(outputPath, next);
+      console.log("Built src/board/viewer.generated.html from seven checked TypeScript modules.");
     } else {
       console.log("Board TypeScript is type-safe and compiles to a single browser script.");
     }

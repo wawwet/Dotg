@@ -1,55 +1,55 @@
-# Board
+# Board — Floorplan core for Dotg
 
-Lightweight, typed Floorplan-style board presentation for Dotg. Original reference:
-https://github.com/haydenschmitty/floorplan, release 0.11.0, upstream commit
-94f81b463b7617e06d873ac71323ce71644c8399.
+Source of truth: `viewer.html`, the original Floorplan 0.11.0 viewer
+(upstream commit `94f81b463b7617e06d873ac71323ce71644c8399`).
+The original source and CSS are retained as the reference; the seven strict
+TypeScript files below port the board's geometry and interactive presentation.
 
-The source files in this directory are **genuine strict TypeScript**, not JavaScript
-fragments with renamed extensions. Every board module has its own explicit
-imports, exports and data contracts. TypeScript error suppression is not
-allowed. The build validates with the TypeScript compiler before bundling.
+## Exactly seven TypeScript source modules
 
-## Seven authoritative modules
+- `board.ts`: project/file/route/symbol hierarchy, original SVG stage and render lifecycle
+- `viewport.ts`: original `{x,y,k}` transforms, fit, wheel-zoom anchors, pinch and framing
+- `cards.ts`: original icons, card sizes, footer heights, `foreignObject` and 28px gutter
+- `connections.ts`: original `roundedPath`, strokes, port circles and flow overlays
+- `interaction.ts`: original pointer lifecycle, 4px drag threshold, two-finger pan/pinch
+- `layout.ts`: original ELK layered configuration (all original spacing and height rules)
+- `navigation.ts`: graph projection, outside connectors, hierarchy, hash navigation
 
-- `board.ts` — typed graph data/entry point, DOM stage, async render lifecycle
-- `viewport.ts` — DOM camera adapter using Dotg's existing workspace viewport math
-- `cards.ts` — safe SVG foreignObject card renderer and selection feedback
-- `connections.ts` — SVG connection paths and highlight state
-- `interaction.ts` — wheel, pointer, drag threshold and two-finger gestures
-- `layout.ts` — typed ELK integration with lightweight fallback
-- `navigation.ts` — nested graph drill-down, breadcrumbs and visible projection
+Only local imports between these files are allowed. There is **no dependency**
+on `src/workspace/board/`, no custom fallback layout, no second graph
+persistence engine, no iframe, and no React inside this board. This does not
+delete or rewrite Dotg's existing workspace board.
 
-The implementation uses one SVG stage, one graph input and CSS transforms for
-pan/zoom. ELK recalculates only when the graph or its visible scope changes.
-No iframe, React runtime, duplicate Meta store, independent Synapse graph,
-or replacement for Codraw is introduced.
+The original viewer uses one SVG layer with CSS transform to pan and zoom,
+ELK for changes of visible graph scope, and HTML cards in SVG `foreignObject`.
+The typed renderer follows those same mechanisms. Upstream's analyzer, agent
+workflow, Ask UI, flows, full inspector and extension system are outside this
+board-only extraction; don't treat the port as those features' replacement.
 
-The `src/workspace/board/viewport.ts` module remains the **single authority**
-for world/screen transforms, pan, zoom and pinch math. This board imports it.
+## Reference calculations
 
-The viewer template `viewer.html` retains the Floorplan upstream theme and
-styles as a reference. Its runtime script is generated from the TypeScript
-sources by `scripts/build-board.mjs`; do not hand-edit the generated script.
-The generated viewer expects the upstream `__FLOORPLAN_DATA__` and
-`__ELK_SCRIPT__` build placeholders to be filled before opening it.
-`fromFloorplan()` converts old graph data into generic board nodes/links.
-This only ports the **board** experience; Floorplan's agent, scan, ask,
-blueprint, inspection/search and export tools are intentionally not ported.
-The existing Dotg session board is not replaced in this commit.
+All source ranges below refer to the preserved `viewer.html`:
 
-## Commands
+- Lines 1000–1005: `SIZES`, `NOTE_H`, `FOOT_H`, `TITLE2_H`, `GUTTER`
+- Lines 1090–1119: ELK children and options
+- Lines 1123–1136, 1170–1205: curved connections and original SVG node construction
+- Lines 1333–1430: zoom range `0.08–2.5`, fit, pan, wheel, pinch
+- Lines 1433–1527: navigation, hashes, selected element framing
+- Lines 780–995: original hierarchical view projection and connector rules
 
-- `npm run board:check` — strict TS checking and in-memory browser bundle validation
-- `npm run board:build` — typecheck, compile and insert a single browser script into the viewer template
-- `npm run typecheck` — project-wide TypeScript validation
-- `npm test -- test/board-vendored-runtime.test.js` — board compiler and bundle tests
+## Build and verification
 
-The root `build` and `web:build` commands automatically generate the
-browser runtime before building.
+`viewer.html` is never overwritten by the TypeScript build.
+`npm run board:build` strictly typechecks the seven source files and
+writes `viewer.generated.html` (one generated browser script, no dynamic imports).
+`npm run board:check` verifies types and compilation without writing.
+The root build commands run the builder automatically.
 
-## Vendored licenses
+`npx vitest run test/board-vendored-runtime.test.js test/board-typed-core.test.ts`
+checks the architecture, reference formulas and generated JS syntax.
+These tests are not a substitute for browser performance/visual parity tests.
 
-- `LICENSE` — Floorplan (MIT)
-- `vendor/elkjs-LICENSE.md` — ELK.js third-party license
+## Licenses
 
-Keep both with derived sources.
+Floorplan: `LICENSE` (MIT). ELK.js: `vendor/elkjs-LICENSE.md`.
+Keep both while deriving this board.
