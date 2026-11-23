@@ -23,20 +23,6 @@ describe("Cloudflare Pages /board canonical routing", () => {
     },
   );
 
-  it.each(["/workflow", "/workflow/", "/workflow/index.html"])(
-    "serves independent %s through Pages static assets", async (path) => {
-      const assetFetch = vi.fn(async () => new Response("Workflow page", {
-        status: 200, headers: { "content-type": "text/html; charset=utf-8" },
-      }));
-      const input = request(path);
-      const result = await worker.fetch(input, { ASSETS: { fetch: assetFetch } });
-      expect(result.status).toBe(200);
-      expect(await result.text()).toBe("Workflow page");
-      expect(assetFetch).toHaveBeenCalledTimes(1);
-      expect(assetFetch.mock.calls[0][0]).toBe(input);
-    },
-  );
-
   it("allows exactly one Pages canonical redirect then returns the static page", async () => {
     const assetFetch = vi.fn(async (req) => {
       const url = new URL(req.url);

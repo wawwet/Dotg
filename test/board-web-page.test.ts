@@ -21,24 +21,14 @@ describe("free Board, independent Workflow card owner", () => {
     expect(js).not.toContain("ELK");
   });
 
-  it("keeps Workflow-owned cards available for opt-in overlays", () => {
-    const html = read("web/ui/workflow/index.html");
-    const js = read("web/ui/workflow/main.js");
-    expect(html).toContain('/amb/static/workflow/cards.css');
-    expect(html).not.toContain("elk.bundled.js");
-    expect(js).toContain('import { workflowPresentation } from "./cards.js"');
-    expect(js).toContain("mountBoard(host, workflowGraph");
-    expect(js).not.toContain("ELK");
-    expect(existsSync(path("src/workspace/board/cards.ts"))).toBe(false);
-    expect(existsSync(path("src/workspace/board/cards.css"))).toBe(false);
-    expect(existsSync(path("src/workspace/workflow/ui/cards.ts"))).toBe(true);
-    expect(existsSync(path("src/workspace/workflow/ui/cards.css"))).toBe(true);
-  });
-
   it("compiles typed free-Board modules and removes vendored ELK", () => {
     const build = read("web/scripts/build.mjs");
     const local = read("scripts/build-board.mjs");
     expect(build).toContain("boardTypeScript.getPreEmitDiagnostics(boardProgram)");
+    expect(existsSync(path("web/ui/workflow/index.html"))).toBe(false);
+    expect(existsSync(path("web/ui/workflow/main.js"))).toBe(false);
+    expect(existsSync(path("src/workspace/workflow/ui/cards.ts"))).toBe(true);
+    expect(existsSync(path("src/workspace/workflow/ui/cards.css"))).toBe(true);
     expect(build).toContain('join(engineDir, name + ".js")');
     expect(build).toContain('join(workflowAssetsDir, "cards.js")');
     expect(build).toContain('join(workflowAssetsDir, "cards.css")');

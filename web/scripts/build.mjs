@@ -101,27 +101,19 @@ await cp(join(root, "..", "src", "workspace", "workflow", "ui", "cards.css"),
 await rm(join(boardDir, "elk.bundled.js"), { force: true });
 await mkdir(join(output, "board"), { recursive: true });
 await cp(join(src, "board", "index.html"), join(output, "board", "index.html"));
-await mkdir(join(output, "workflow"), { recursive: true });
-await cp(join(src, "workflow", "index.html"), join(output, "workflow", "index.html"));
-execFileSync(process.execPath, ["--check", join(workflowAssetsDir, "main.js")], { stdio: "pipe" });
 execFileSync(process.execPath, ["--check", join(boardDir, "main.js")], { stdio: "pipe" });
 const boardHtml = await readFile(join(output, "board", "index.html"), "utf8");
 const boardCss = await readFile(join(boardDir, "board.css"), "utf8");
 const cardsCss = await readFile(join(workflowAssetsDir, "cards.css"), "utf8");
-const workflowHtml = await readFile(join(output, "workflow", "index.html"), "utf8");
 const boardMain = await readFile(join(boardDir, "main.js"), "utf8");
-const workflowMain = await readFile(join(workflowAssetsDir, "main.js"), "utf8");
 if (!boardHtml.includes('id="board-app"') ||
     !boardHtml.includes('/amb/static/board/main.js') ||
     boardMain.includes('workflowGraph') || boardMain.includes('workflowPresentation') ||
     boardMain.includes('preview=workflow') || boardHtml.includes('workflow-cards.css') ||
-    !workflowHtml.includes('/amb/static/workflow/main.js') ||
-    !workflowHtml.includes('/amb/static/workflow/cards.css') ||
-    !workflowMain.includes('workflowPresentation') ||
     !boardCss.includes('@scope (.dotg-board)') ||
     !cardsCss.includes('.node .card') ||
     !boardCss.includes('.edge .trace'))
-  throw new Error("Incomplete independent Board/Workflow pages or original Floorplan style");
+  throw new Error("Incomplete free Board or original card styling");
 
 
  

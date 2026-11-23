@@ -361,16 +361,6 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
         (url.pathname === "/board/" || url.pathname === "/board/index.html"))
       return serveFile(res, path.join(uiDir, "board", "index.html"));
 
-    // Workflow is a separate page, never a query-mode inside /board/.
-    // Both pages remain behind the existing Node authorization guard.
-    if ((req.method === "GET" || req.method === "HEAD") && url.pathname === "/workflow") {
-      res.writeHead(308, { location: "/workflow/" + url.search }).end();
-      return;
-    }
-    if ((req.method === "GET" || req.method === "HEAD") &&
-        (url.pathname === "/workflow/" || url.pathname === "/workflow/index.html"))
-      return serveFile(res, path.join(uiDir, "workflow", "index.html"));
-
     // Codraw owns this trusted Three.js test runtime. The UI gets the same
     // source module as the Pages build, not a copy of the rendering logic.
     if (url.pathname === "/amb/static/lib/codraw-three-test.js") {
