@@ -107,8 +107,13 @@ describe("free Board, independent Workflow card owner", () => {
     expect(css).toContain("#board-asset-menu");
     expect(css).toContain("var(--composer-next-surface-bg, rgba(33, 33, 33, .28))");
     expect(css).toContain("var(--site-card-blur, blur(40px))");
-    expect(css).toContain("height: 36px");
-    expect(css).toContain("max-height: 480px");
+    expect(css).toContain("height: 34px");
+    expect(css).toContain("max-height: 340px");
+    expect(css).toContain("width: 200px");
+    expect(css).toContain("font-size: 13px");
+    expect(nav).toContain("toolbarRect = toolbar.getBoundingClientRect()");
+    expect(nav).toContain("menu.style.width = Math.min(toolbarRect.width");
+    expect(nav).toContain("toolbarRect.top - stageRect.top - menu.offsetHeight - 8");
   });
 
   it("preserves the exact original CSS colors, canvas grid and card rules", () => {
