@@ -91,6 +91,8 @@ export interface BoardOptions {
 }
 export interface BoardHandle {
   setGraph(graph: BoardGraph): void;
+  /** Switch only visual presentation: no new graph, resource or execution owner. */
+  setPresentation(presentation: BoardPresentation): void;
   select(id: string | null): void;
   go(id: string): void;
   up(): void;
@@ -286,7 +288,8 @@ export function mountBoard(
   const header = container.querySelector<HTMLElement>("header");
 
   let graph = initialGraph;
-  const navigation = new BoardNavigation(graph, options.presentation?.floorplan === true);
+  let presentation = presentation;
+  const navigation = new BoardNavigation(graph, presentation?.floorplan === true);
   const initialHash = readHash(new Set(graph.nodes.map(node => node.id)));
   navigation.go(initialHash.v);
   // An exact concentric quarter-arc follows the selection's lower-right
@@ -363,7 +366,7 @@ export function mountBoard(
         button.type = "button";
         button.className = "mi";
         // Icon markup comes only from the original static SVG icon table.
-        button.innerHTML = options.presentation?.iconMarkup(option.icon) ?? "";
+        button.innerHTML = presentation?.iconMarkup(option.icon) ?? "";
         const label = document.createElement("span");
         label.textContent = option.label;
         button.append(label);
@@ -657,7 +660,7 @@ export function mountBoard(
       for (const [range, label] of columns) {
         if (!range) continue;
         const [x0, x1] = range, cx = (x0 + x1) / 2;
-        const half = Math.min((options.presentation?.textWidth(label, 13, 500) ?? 0) / 2 + 10, (x1 - x0) / 2 - 12);
+        const half = Math.min((presentation?.textWidth(label, 13, 500) ?? 0) / 2 + 10, (x1 - x0) / 2 - 12);
         const path = document.createElementNS(ns, "path");
         path.setAttribute("d", `M${x0},${y + 9} v-5 q0,-4 4,-4 H${cx - half} M${cx + half},${y} H${x1 - 4} q4,0 4,4 v5`);
         gCols.append(path);
@@ -709,9 +712,9 @@ export function mountBoard(
     for (const child of positioned.nodes) {
       const node = byNode.get(child.id);
       if (!node) continue;
-      if (!options.presentation) throw new Error("Board: presentation required for elements");
-      const intrinsic = options.presentation.measure(node, degree.get(node.id) ?? 0);
-      const original = options.presentation.render(node, {
+      if (!presentation) throw new Error("Board: presentation required for elements");
+      const intrinsic = presentation.measure(node, degree.get(node.id) ?? 0);
+      const original = presentation.render(node, {
         ...child, x: 0, y: 0, width: intrinsic.width, height: intrinsic.height,
       }, delay.get(child.id) ?? 0);
       const element = document.createElementNS(ns, "g");
@@ -757,14 +760,14 @@ export function mountBoard(
       svg.classList.remove("dim");
       return;
     }
-    if (!options.presentation) {
+    if (!presentation) {
       empty.hidden = false;
       empty.textContent = "Board: no card presentation supplied.";
       return;
     }
     try {
       // No ELK or forced rearrangement: graph nodes own their coordinates.
-      layout = layoutGraph(view.nodes, view.edges, options.presentation.measure);
+      layout = layoutGraph(view.nodes, view.edges, presentation.measure);
       draw(view, layout);
       context.style.removeProperty("display");
       renderContext();
@@ -801,7 +804,7 @@ export function mountBoard(
       : node) };
     navigation.setGraph(graph);
     const view = navigation.project();
-    layout = layoutGraph(view.nodes, view.edges, options.presentation!.measure);
+    layout = layoutGraph(view.nodes, view.edges, presentation!.measure);
     const committed = graph.nodes.find(node => node.id === id);
     if (!committed) return;
     if (operation === "move") options.onMove?.(committed, { x: next.x, y: next.y });
@@ -928,6 +931,11 @@ export function mountBoard(
     setGraph(next): void { graph = next; navigation.setGraph(next);
       if (selection && !next.nodes.some(n => n.id === selection)) selection = null;
       render(); },
+    setPresentation(next): void {
+      presentation = next;
+      navigation.setFloorplan(next.floorplan === true);
+      render();
+    },
     select, go, up, fit,
     dispose(): void {
       if (disposed) return;
