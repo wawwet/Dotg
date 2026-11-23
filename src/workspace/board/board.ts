@@ -7,7 +7,7 @@ import "./board.css";
 import { renderConnection, updateConnectionPlacement, markConnectionSelected, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction, type DragPhase } from "./interaction.js";
 import { layoutGraph, routeEdge, resizedNode, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
-import { BoardNavigation, readHash, setHash } from "./navigation.js";
+import { BoardNavigation, mountBoardToolbar, readHash, setHash } from "./navigation.js";
 import {
   BoardViewport, freeArea as calculateFreeArea,
   type FreeArea, type Point,
@@ -72,6 +72,11 @@ export interface BoardOptions {
   readonly onResize?: (node: BoardNode, size: { width: number; height: number }) => void;
   readonly onSelect?: (node: BoardNode | null) => void;
   readonly onNavigate?: (containerId: string) => void;
+  /** Host owns the new-node menu; Board does not fabricate its contents. */
+  readonly onAdd?: () => void;
+  /** The existing agent and preset surfaces belong to the host. */
+  readonly onAgent?: () => void;
+  readonly onPresets?: () => void;
 }
 export interface BoardHandle {
   setGraph(graph: BoardGraph): void;
@@ -845,6 +850,12 @@ export function mountBoard(
   window.addEventListener("blur", onWindowBlur);
   window.addEventListener("keydown", onKeyDown);
   svg.addEventListener("pointerdown", hideTip);
+  const removeToolbar = mountBoardToolbar(stage, {
+    select: () => select(null),
+    add: options.onAdd,
+    agent: options.onAgent,
+    presets: options.onPresets,
+  });
   const detach = attachBoardInteraction(svg, camera, {
     select, open,
     isSelected: id => selection === id,
@@ -873,6 +884,7 @@ export function mountBoard(
       if (disposed) return;
       disposed = true;
       detach();
+      removeToolbar();
       hideTip();
       closeMenu();
       svg.removeEventListener("contextmenu", canvasMenu);
