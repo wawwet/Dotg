@@ -482,20 +482,23 @@ export function mountBoard(
     outline.setAttribute("height", String(node.height + 2));
     outline.setAttribute("rx", String(Math.min(20, node.width / 8, node.height / 8)));
     frame.append(outline);
-    // One curved handle only: bottom-right. It never functions as rotation.
+    // The source reference's separate top-right curved brace spans about
+    // 50×48 screenshot pixels (x=990..1039, y=145..192). Draw its equivalent
+    // compact 24×24 world-space curve at our agreed bottom-right grip position;
+    // keep the hit target larger than the visible stroke for touch use.
     const grip = document.createElementNS(ns, "g");
     grip.setAttribute("class", "board-resize");
     grip.dataset.boardResize = selection;
     grip.setAttribute("transform", `translate(${node.width},${node.height})`);
     const corner = document.createElementNS(ns, "path");
     corner.setAttribute("class", "board-resize-corner");
-    corner.setAttribute("d", "M-13,9 H0 Q9,9 9,0 V-13");
+    corner.setAttribute("d", "M-12,-12 H-5 Q12,-12 12,5 V12");
     const hit = document.createElementNS(ns, "rect");
     hit.setAttribute("class", "board-resize-hit");
-    hit.setAttribute("x", "-19");
-    hit.setAttribute("y", "-19");
-    hit.setAttribute("width", "38");
-    hit.setAttribute("height", "38");
+    hit.setAttribute("x", "-22");
+    hit.setAttribute("y", "-22");
+    hit.setAttribute("width", "44");
+    hit.setAttribute("height", "44");
     grip.append(corner, hit);
     frame.append(grip);
     selectionLayer.append(frame);
