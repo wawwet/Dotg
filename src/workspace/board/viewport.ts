@@ -91,6 +91,7 @@ export class BoardViewport {
   constructor(
     private readonly surface: SVGSVGElement,
     private readonly layer: SVGGElement,
+    private readonly onTransform?: (transform: Transform) => void,
   ) { this.apply(); }
 
   get state(): Transform { return this.t; }
@@ -123,6 +124,7 @@ export class BoardViewport {
     this.layer.style.transform = `translate(${x}px,${y}px) scale(${k})`;
     this.surface.classList.toggle("lod-low", k < 0.42);
     this.surface.classList.toggle("lod-mid", k >= 0.42 && k < 0.65);
+    this.onTransform?.(this.t);
   }
 
   dispose(): void {
