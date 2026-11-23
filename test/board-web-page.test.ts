@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 const path = (p: string) => new URL("../" + p, import.meta.url);
 const read = (p: string): string => readFileSync(path(p), "utf8");
 
-describe("free Board, independent Workflow card owner", () => {
-  it("keeps the /board/ stage empty and excludes any Workflow card assets", () => {
+describe("one Board owner with optional card presentations", () => {
+  it("keeps the /board/ stage empty and optional card rendering unmounted", () => {
     const html = read("web/ui/board/index.html");
     const js = read("web/ui/board/main.js");
     for (const id of ["board-app", "stage", "svg", "viewport",
@@ -27,11 +27,12 @@ describe("free Board, independent Workflow card owner", () => {
     expect(build).toContain("boardTypeScript.getPreEmitDiagnostics(boardProgram)");
     expect(existsSync(path("web/ui/workflow/index.html"))).toBe(false);
     expect(existsSync(path("web/ui/workflow/main.js"))).toBe(false);
-    expect(existsSync(path("src/workspace/workflow/ui/cards.ts"))).toBe(true);
-    expect(existsSync(path("src/workspace/workflow/ui/cards.css"))).toBe(true);
+    expect(existsSync(path("src/workspace/board/cards.ts"))).toBe(true);
+    expect(existsSync(path("src/workspace/board/cards.css"))).toBe(true);
+    expect(existsSync(path("src/workspace/workflow"))).toBe(false);
     expect(build).toContain('join(engineDir, name + ".js")');
-    expect(build).toContain('join(workflowAssetsDir, "cards.js")');
-    expect(build).toContain('join(workflowAssetsDir, "cards.css")');
+    expect(build).toContain('join(boardDir, "cards.js")');
+    expect(build).toContain('join(boardDir, "cards.css")');
     expect(local).toContain("stageBrowserBoard()");
     expect(local).not.toContain("new ELK()");
     expect(build).not.toContain('cp(join(workspaceBoardRoot, "vendor"');
@@ -40,6 +41,9 @@ describe("free Board, independent Workflow card owner", () => {
     expect(read("src/workspace/board/layout.ts")).toContain("readonly BoardNode");
     expect(read("src/workspace/board/layout.ts")).not.toContain("elk.algorithm");
     expect(read("src/workspace/board/board.ts")).toContain("readonly onMove?:");
+    expect(read("src/workspace/board/board.ts")).toContain("setPresentation(presentation: BoardPresentation): void;");
+    expect(read("src/workspace/board/board.ts")).toContain("navigation.setFloorplan(next.floorplan === true)");
+    expect(read("src/workspace/board/navigation.ts")).toContain("setFloorplan(on: boolean)");
   });
 
   it("uses one universal selection overlay and one lower-right handle", () => {
@@ -126,7 +130,7 @@ describe("free Board, independent Workflow card owner", () => {
     expect(nav).toContain("actions.add?.(asset.kind)");
     expect(nav).toContain('document.addEventListener("pointerdown", onOutside, true)');
     expect(nav).toContain('document.addEventListener("keydown", onKey, true)');
-    expect(board).toContain("readonly onAdd?: (kind: BoardAssetKind) => void;");
+    expect(board).toContain("readonly onAdd?: (kind: BoardAssetKind, position: Point) => void;");
     expect(css).toContain("#board-asset-menu");
     expect(css).toContain("var(--composer-next-surface-bg, rgba(33, 33, 33, .28))");
     expect(css).toContain("var(--site-card-blur, blur(40px))");
@@ -196,7 +200,7 @@ describe("free Board, independent Workflow card owner", () => {
 
   it("preserves the exact original CSS colors, canvas grid and card rules", () => {
     const board = read("src/workspace/board/board.css");
-    const cards = read("src/workspace/workflow/ui/cards.css");
+    const cards = read("src/workspace/board/cards.css");
     const reference = read("src/workspace/board/viewer.html");
     for (const rule of ["--r-card: 20px", ".edge .trace",
       "background-size: 24px 24px", "#zoom button { width: 34px; height: 34px;"]) {
