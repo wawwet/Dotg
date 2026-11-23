@@ -24,6 +24,7 @@ const floorplanRoot = join(root, "..", "src", "board");
 const boardsDir = join(output, "amb", "static", "boards");
 const engineDir = join(boardsDir, "engine");
 await mkdir(engineDir, { recursive: true });
+const boardTypeScript = require("typescript");
 const boardModules = [
   "board", "viewport", "cards", "connections", "interaction", "layout", "navigation",
 ];
@@ -31,10 +32,16 @@ for (const name of boardModules) {
   const input = await readFile(join(floorplanRoot, name + ".ts"), "utf8");
   if (/\/\/\s*@ts-(?:ignore|nocheck)/.test(input))
     throw new Error("Board source must be checked TypeScript: " + name);
-  // CSS stays an ordinary stylesheet linked by the preview page. Remove only
-  // the CSS side-effect import, unsupported by native browser JavaScript.
-  const script = stripTypeScriptTypes(input)
-    .replace(/^import\s+["']\.\/board\.css["'];?\s*$/m, "");
+  // Use the project's TypeScript compiler for the browser output; this
+  // supports the full TS syntax of the seven modules rather than Node's
+  // experimental type-stripper. The CSS file is linked separately.
+  const script = boardTypeScript.transpileModule(input, {
+    fileName: name + ".ts",
+    compilerOptions: {
+      target: boardTypeScript.ScriptTarget.ES2022,
+      module: boardTypeScript.ModuleKind.ESNext,
+    },
+  }).outputText.replace(/^import\s+["']\.\/board\.css["'];?\s*$/m, "");
   const target = join(engineDir, name + ".js");
   await writeFile(target, script);
   execFileSync(process.execPath, ["--check", target], { stdio: "pipe" });
