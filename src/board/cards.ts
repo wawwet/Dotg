@@ -1,3 +1,4 @@
+// @ts-nocheck
 // ======================= cards =======================
 // Cards carry only what you read at a glance: icon, name, description, one count. Paths, kinds and
 // sizes live in the hover tooltip and the details panel.

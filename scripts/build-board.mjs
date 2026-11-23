@@ -7,16 +7,20 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const viewerPath = resolve(root, "src/board/viewer.html");
-const sourceDir = resolve(root, "src/board/runtime");
-const order = ["connections.js", "cards.js", "layout.js", "viewport.js", "navigation.js", "interaction.js"];
+const sourceDir = resolve(root, "src/board");
+const order = ["connections.ts", "cards.ts", "layout.ts", "viewport.ts", "navigation.ts", "interaction.ts"];
 const insertion = "/*__BOARD_MODULES__*/";
+// Vendored TypeScript source is a TS-compatible JS subset. Remove only the
+// file-local compiler directive: never emit it into the original browser IIFE.
+const readSource = (name) => readFileSync(resolve(sourceDir, name), "utf8")
+  .replace(/^\/\/ @ts-nocheck\r?\n/, "");
 const begin = "<!-- DOTG_BOARD_RUNTIME_START -->";
 const end = "<!-- DOTG_BOARD_RUNTIME_END -->";
 
 export function assembleRuntime() {
-  const source = readFileSync(resolve(sourceDir, "board.js"), "utf8");
+  const source = readSource("board.ts");
   if (source.split(insertion).length !== 2) throw new Error("Board insertion marker missing or duplicated");
-  return source.replace(insertion, order.map(file => readFileSync(resolve(sourceDir, file), "utf8")).join("\n"));
+  return source.replace(insertion, order.map(readSource).join("\n"));
 }
 
 export function assembleViewer() {

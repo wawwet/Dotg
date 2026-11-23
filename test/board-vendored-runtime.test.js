@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { Script } from "node:vm";
 import { assembleRuntime, assembleViewer } from "../scripts/build-board.mjs";
 
@@ -10,8 +10,9 @@ describe("Floorplan board source split", () => {
   it("has seven authoritative source files and an up-to-date original viewer", () => {
     expect(assembleViewer()).toBe(viewer);
     for (const name of ["board", "viewport", "cards", "connections", "interaction", "layout", "navigation"]) {
-      const file = new URL("../src/board/runtime/" + name + ".js", import.meta.url);
+      const file = new URL("../src/board/" + name + ".ts", import.meta.url);
       expect(readFileSync(file, "utf8").length).toBeGreaterThan(100);
+      expect(existsSync(new URL("../src/board/runtime/" + name + ".js", import.meta.url))).toBe(false);
     }
   });
 

@@ -33,20 +33,25 @@ __UI_EXTENSIONS__, __FLOORPLAN_TITLE__, __FLOORPLAN_LOGO__, __FLOORPLAN_FAVICON_
 
 ## Internal board source (7 files)
 
-The original browser runtime has been separated into `runtime/`:
+The original browser runtime has been separated into seven `.ts` files directly under `src/board/`:
 
-- `board.js` — bootstrapping, common graph/view helpers, UI chrome, panel and extension API;
-- `connections.js` — connection aggregation and visible graph projection;
-- `cards.js` — card markup, metadata, and sizing;
-- `layout.js` — ELK layout, SVG drawing, edges, hover/tooltip and menus;
-- `viewport.js` — SVG transform, pan, wheel zoom, two-finger pinch and fit;
-- `navigation.js` — history/hash, drill-down and centering;
-- `interaction.js` — selection and connection highlighting.
+- `board.ts` — bootstrapping, common graph/view helpers, UI chrome, panel and extension API;
+- `connections.ts` — connection aggregation and visible graph projection;
+- `cards.ts` — card markup, metadata, and sizing;
+- `layout.ts` — ELK layout, SVG drawing, edges, hover/tooltip and menus;
+- `viewport.ts` — SVG transform, pan, wheel zoom, two-finger pinch and fit;
+- `navigation.ts` — history/hash, drill-down and centering;
+- `interaction.ts` — selection and connection highlighting.
 
-**Important:** These seven files are build-time source slices of one original
-closure, not separately executable browser modules. The single-IIFE approach
+**Important:** These seven TypeScript files are build-time source slices of one original
+closure, not separately executable browser modules. They intentionally keep
+upstream JavaScript syntax and use a file-local `// @ts-nocheck` while the
+vendored code is migrated; renaming does not introduce static type coverage.
+The assembler strips this compiler directive and leaves the delivered
+JavaScript byte-for-byte identical. This avoids changing behavior or adding
+bundled code merely to change filenames. The single-IIFE approach
 intentionally preserves the original lexical scope, runtime ordering, bundling
-behavior, rendering model and number of browser requests. `board.js` contains
+behavior, rendering model and number of browser requests. `board.ts` contains
 the `/*__BOARD_MODULES__*/` insertion marker; the six focused slices are
 inserted in the order listed in `scripts/build-board.mjs`. Do not load the
 slices with separate script tags.

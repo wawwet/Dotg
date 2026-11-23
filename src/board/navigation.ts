@@ -1,3 +1,4 @@
+// @ts-nocheck
 // ======================= navigation =======================
 function setHash(container, sel) {
   if (container.startsWith('q:')) return; // answer views are transient

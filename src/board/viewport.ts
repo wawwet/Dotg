@@ -1,3 +1,4 @@
+// @ts-nocheck
 // ======================= pan / zoom =======================
 function applyTransform() {
   const { x, y, k } = state.t;

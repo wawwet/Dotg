@@ -1,3 +1,4 @@
+// @ts-nocheck
 function buildView(container) {
   if (container === 'q:answer') return buildAnswerView();
   const isFile = container.startsWith('f:');

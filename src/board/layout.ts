@@ -1,3 +1,4 @@
+// @ts-nocheck
 // ======================= layout =======================
 const measure = document.createElement('canvas').getContext('2d');
 const textW = (s, px = 12, w = 500) => { measure.font = `${w} ${px}px Inter, system-ui, sans-serif`; return measure.measureText(s).width; };

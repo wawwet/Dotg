@@ -1,3 +1,4 @@
+// @ts-nocheck
 // ======================= selection =======================
 function select(sel) {
   custom.panel = null; state.selected = sel; if (typeof sel === 'string' || sel === null) setHash(state.container, sel); applySelection(); renderPanel();
