@@ -226,16 +226,18 @@ svg.dim .edge:not(.hl) { opacity: .1; }
   }
   .board-resize-corner {
     fill: none;
-    stroke: var(--text-2);
-    stroke-opacity: .85;
-    stroke-width: 2.25;
+    stroke: var(--text-3);
+    stroke-opacity: .9;
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
   }
   .board-resize-hit {
-    fill: transparent;
-    pointer-events: all;
+    fill: none;
+    stroke: transparent;
+    stroke-width: 22;
+    pointer-events: stroke;
     cursor: nwse-resize;
   }
 }
