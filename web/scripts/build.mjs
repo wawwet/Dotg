@@ -102,6 +102,7 @@ await rm(join(boardDir, "elk.bundled.js"), { force: true });
 await mkdir(join(output, "board"), { recursive: true });
 await cp(join(src, "board", "index.html"), join(output, "board", "index.html"));
 execFileSync(process.execPath, ["--check", join(boardDir, "main.js")], { stdio: "pipe" });
+execFileSync(process.execPath, ["--check", join(boardDir, "assets.js")], { stdio: "pipe" });
 const boardHtml = await readFile(join(output, "board", "index.html"), "utf8");
 const boardCss = await readFile(join(boardDir, "board.css"), "utf8");
 const cardsCss = await readFile(join(workflowAssetsDir, "cards.css"), "utf8");
