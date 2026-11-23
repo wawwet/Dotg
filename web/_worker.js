@@ -125,6 +125,14 @@ export default {
             url.pathname === "/board/index.html")) {
       return env.ASSETS.fetch(request);
     }
+    // Standalone Workflow view. It shares Board's renderer but not its page.
+    if ((request.method === "GET" || request.method === "HEAD")
+        && !url.searchParams.has("token")
+        && (url.pathname === "/workflow" ||
+            url.pathname === "/workflow/" ||
+            url.pathname === "/workflow/index.html")) {
+      return env.ASSETS.fetch(request);
+    }
     // A ?token=... visit must reach the original server to establish its
     // HttpOnly amb_token cookie on the Pages domain (src/web/server.ts).
     if (request.method === "GET" || request.method === "HEAD") {
