@@ -85,6 +85,32 @@ describe("free Board, independent Workflow card owner", () => {
     expect(css).toContain("height: 44px");
   });
 
+  it("opens the eight-item Assets menu from Plus using the same glass surface", () => {
+    const nav = read("src/workspace/board/navigation.ts");
+    const board = read("src/workspace/board/board.ts");
+    const css = read("src/workspace/board/board.css");
+    expect(nav).toContain('menu.id = "board-asset-menu"');
+    expect(nav).toContain('button.setAttribute("aria-haspopup", "menu")');
+    expect(nav).toContain('button.setAttribute("aria-expanded", "false")');
+    expect(nav).toContain('{ key: "add", label: "New Node", run: openAssets }');
+    for (const asset of [
+      '"text", label: "Text"', '"image", label: "Image"',
+      '"audio", label: "Audio"', '"video", label: "Video"',
+      '"3d-object", label: "3D Object"', '"style", label: "Style"',
+      '"moodboard", label: "Moodboard"', '"number", label: "Number"',
+    ]) expect(nav).toContain(asset);
+    expect(nav).not.toContain("Kling Element");
+    expect(nav).toContain("actions.add?.(asset.kind)");
+    expect(nav).toContain('document.addEventListener("pointerdown", onOutside, true)');
+    expect(nav).toContain('document.addEventListener("keydown", onKey, true)');
+    expect(board).toContain("readonly onAdd?: (kind: BoardAssetKind) => void;");
+    expect(css).toContain("#board-asset-menu");
+    expect(css).toContain("var(--composer-next-surface-bg, rgba(33, 33, 33, .28))");
+    expect(css).toContain("var(--site-card-blur, blur(40px))");
+    expect(css).toContain("height: 36px");
+    expect(css).toContain("max-height: 480px");
+  });
+
   it("preserves the exact original CSS colors, canvas grid and card rules", () => {
     const board = read("src/workspace/board/board.css");
     const cards = read("src/workspace/workflow/ui/cards.css");
