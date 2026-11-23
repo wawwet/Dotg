@@ -114,6 +114,20 @@ export default {
       }
       return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
     }
+    // Public, static typed board preview. Keep the existing session Board and
+    // all authenticated API routes unchanged; this route contains example data.
+    if ((request.method === "GET" || request.method === "HEAD")
+        && !url.searchParams.has("token")
+        && (url.pathname === "/boards" || url.pathname === "/boards/")) {
+      const target = new URL(url);
+      target.pathname = "/boards/index.html";
+      return env.ASSETS.fetch(new Request(target, request));
+    }
+    if ((request.method === "GET" || request.method === "HEAD")
+        && url.pathname === "/boards/index.html"
+        && !url.searchParams.has("token")) {
+      return env.ASSETS.fetch(request);
+    }
     // A ?token=... visit must reach the original server to establish its
     // HttpOnly amb_token cookie on the Pages domain (src/web/server.ts).
     if (request.method === "GET" || request.method === "HEAD") {

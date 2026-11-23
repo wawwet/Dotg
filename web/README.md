@@ -40,3 +40,15 @@ Set environment variable `DOTG_ORIGIN_URL` to the HTTPS URL of the **running rea
 This is a platform limitation: Pages cannot itself run the existing long-lived Node HTTP process, its native agent subprocesses or persistent local SQLite. Cloudflare Pages serves the real UI and proxies all real API calls/SSE to your backend. **Do not consider the application deployed until that backend is running.**
 
 Keep `AMB_UI_TOKEN` enabled on the backend; visit your Pages URL with `?token=...` once to establish the original HttpOnly cookie. Restrict both Pages and the origin with appropriate access controls before using real agents. Avoid logging or sharing the token.
+
+## /boards preview
+
+The Cloudflare Pages app publishes a standalone `/boards` route for a live
+browser preview of the typed Floorplan-inspired SVG board. `web/ui/boards/`
+contains only the page markup and a small example-graph adapter; it imports
+and runs the **seven modules from `src/board/`**, compiled to native ESM by
+`web/scripts/build.mjs`. The original ELK vendor and `src/board/board.css`
+are loaded only on this page. It works without a connected backend, but the
+graph shown is explicitly a source-file preview, **not live session data**.
+The authenticated session board at `/#/board` is unchanged. Cloudflare
+`web/_worker.js` serves `/boards` and `/boards/` directly as static assets.

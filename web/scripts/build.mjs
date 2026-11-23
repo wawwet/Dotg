@@ -16,6 +16,44 @@ const require = createRequire(import.meta.url);
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
+
+// Publish the seven strictly typed Board modules as native browser ESM only
+// for /boards. The existing session Board stays at #/board, untouched.
+// Neither the Floorplan HTML template nor its generated viewer is required.
+const floorplanRoot = join(root, "..", "src", "board");
+const boardsDir = join(output, "amb", "static", "boards");
+const engineDir = join(boardsDir, "engine");
+await mkdir(engineDir, { recursive: true });
+const boardModules = [
+  "board", "viewport", "cards", "connections", "interaction", "layout", "navigation",
+];
+for (const name of boardModules) {
+  const input = await readFile(join(floorplanRoot, name + ".ts"), "utf8");
+  if (/\/\/\s*@ts-(?:ignore|nocheck)/.test(input))
+    throw new Error("Board source must be checked TypeScript: " + name);
+  // CSS stays an ordinary stylesheet linked by the preview page. Remove only
+  // the CSS side-effect import, unsupported by native browser JavaScript.
+  const script = stripTypeScriptTypes(input)
+    .replace(/^import\s+["']\.\/board\.css["'];?\s*$/m, "");
+  const target = join(engineDir, name + ".js");
+  await writeFile(target, script);
+  execFileSync(process.execPath, ["--check", target], { stdio: "pipe" });
+}
+await cp(join(floorplanRoot, "board.css"), join(boardsDir, "board.css"));
+await cp(join(floorplanRoot, "vendor", "elk.bundled.js"), join(boardsDir, "elk.bundled.js"));
+await mkdir(join(output, "boards"), { recursive: true });
+await cp(join(src, "boards", "index.html"), join(output, "boards", "index.html"));
+execFileSync(process.execPath, ["--check", join(boardsDir, "main.js")], { stdio: "pipe" });
+const boardsHtml = await readFile(join(output, "boards", "index.html"), "utf8");
+const boardsCss = await readFile(join(boardsDir, "board.css"), "utf8");
+if (!boardsHtml.includes('id="boards-app"') ||
+    !boardsHtml.includes('/amb/static/boards/main.js') ||
+    !boardsCss.includes('@scope (.dotg-board)') ||
+    !boardsCss.includes('.node .card') ||
+    !boardsCss.includes('.edge .trace'))
+  throw new Error("Incomplete /boards page or original Floorplan board style");
+
+
  
 // The core TypeScript engine is the single source of interaction/viewport
 // behavior. Generate browser ESM from it; do not maintain a second JS engine.

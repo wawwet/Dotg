@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+
+function source(path: string): string {
+  return readFileSync(new URL("../" + path, import.meta.url), "utf8");
+}
+
+describe("public /boards preview", () => {
+  it("has its own page with the exact typed Board mount points and no iframe", () => {
+    const html = source("web/ui/boards/index.html");
+    for (const id of ["boards-app", "stage", "svg", "viewport", "context",
+      "z-in", "z-out", "z-fit", "crumbs", "btn-up", "loading", "empty"]) {
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(html).toContain("/amb/static/boards/board.css");
+    expect(html).toContain("/amb/static/boards/main.js");
+    expect(html).toContain("/amb/static/boards/elk.bundled.js");
+    expect(html).not.toContain("<iframe");
+    expect(html).not.toContain("__FLOORPLAN_DATA__");
+  });
+
+  it("uses the canonical typed Board, with clearly marked example input only", () => {
+    const main = source("web/ui/boards/main.js");
+    expect(main).toContain('import { mountBoard } from "./engine/board.js"');
+    expect(main).toContain("new globalThis.ELK()");
+    expect(main).toContain("not a live Synapse session");
+    expect(main).toContain("handle.dispose()");
+    expect(main).not.toContain("localStorage");
+    expect(main).not.toContain("sessionStorage");
+  });
+
+  it("builds only seven TS engine modules and retains the existing session board", () => {
+    const build = source("web/scripts/build.mjs");
+    const worker = source("web/_worker.js");
+    expect(build).toContain("const boardModules = [");
+    for (const name of ["board", "viewport", "cards", "connections", "interaction", "layout", "navigation"])
+      expect(source(`src/board/${name}.ts`)).not.toContain("../workspace/board/");
+    expect(build).toContain('join(output, "boards", "index.html")');
+    expect(worker).toContain('url.pathname === "/boards"');
+    expect(worker).toContain('target.pathname = "/boards/index.html"');
+    expect(worker).toContain('url.pathname === "/boards/index.html"');
+    expect(build).toContain('join(root, "..", "src", "workspace", "board"');
+  });
+
+  it("keeps original, scoped board styles separate from the app stylesheet", () => {
+    const css = source("src/board/board.css");
+    expect(css).toContain(".dotg-board");
+    expect(css).toContain("@scope (.dotg-board)");
+    expect(css).toContain(".node .card");
+    expect(css).toContain(".edge .trace");
+    expect(css).toContain("#viewport.anim");
+    expect(css).toContain("#boards-header");
+    expect(source("web/ui/css/board.css")).toContain(".board-page");
+  });
+});

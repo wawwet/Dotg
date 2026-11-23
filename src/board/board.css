@@ -240,3 +240,52 @@ svg.dim .edge:not(.hl) { opacity: .1; }
 @keyframes dotg-board-fadeIn { from { opacity: 0; } }
 @keyframes dotg-board-flow { to { stroke-dashoffset: -24; } }
 @keyframes dotg-board-tipIn { from { opacity: 0; transform: translateY(3px); } }
+
+
+/* Standalone /boards preview header; original board internals retain their CSS. */
+@scope (.dotg-board) {
+  #boards-header {
+    position: absolute; inset: 0 0 auto 0; min-height: 64px; z-index: 12;
+    display: flex; align-items: center; gap: 8px; padding: 12px 20px;
+    color: var(--text); font: 500 13px var(--sans);
+    background: linear-gradient(to bottom, rgba(var(--bg-rgb), .97) 35%, rgba(var(--bg-rgb), 0));
+  }
+  #boards-header a { color: inherit; text-decoration: none; }
+  #boards-header .boards-home { font-weight: 600; letter-spacing: -.02em; }
+  #boards-header .boards-slash { color: var(--text-4); }
+  #boards-header .boards-heading { font-size: 14px; font-weight: 600; }
+  #boards-header .boards-preview-label {
+    margin-left: auto; flex: none; color: var(--text-3);
+    border: 1px solid var(--hair-2); border-radius: 999px;
+    font-size: 11px; padding: 5px 10px;
+  }
+  #boards-header #btn-up {
+    background: none; border: 0; border-radius: 999px; color: var(--text-2);
+    width: 30px; height: 30px; cursor: pointer;
+  }
+  #boards-header #btn-up[hidden] { display: none; }
+  #boards-header #crumbs { display: flex; align-items: center; min-width: 0; overflow: auto; }
+  #boards-header #crumbs .sep { color: var(--text-4); padding: 0 1px; }
+  #boards-header #crumbs button {
+    background: none; border: 0; padding: 6px 10px; border-radius: 999px;
+    cursor: pointer; color: var(--text-3); white-space: nowrap;
+    max-width: 200px; overflow: hidden; text-overflow: ellipsis;
+    transition: background .2s var(--ease), color .2s var(--ease);
+  }
+  #boards-header #crumbs button:hover { background: rgba(var(--ink), .06); color: var(--text); }
+  #boards-header #crumbs button.cur { color: var(--text); }
+  #boards-error {
+    position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 14; padding: 14px 20px; border: 1px solid var(--hair-2);
+    border-radius: var(--r-card); background: var(--surface);
+    color: var(--text); text-align: center; font-size: 13px;
+  }
+  #boards-error[hidden] { display: none; }
+}
+@media (max-width: 700px) {
+  @scope (.dotg-board) {
+    #boards-header { padding: 8px 12px; min-height: 56px; gap: 4px; }
+    #boards-header .boards-preview-label { font-size: 10px; padding: 4px 7px; }
+    #boards-header #crumbs button { max-width: 96px; padding: 5px 7px; }
+  }
+}

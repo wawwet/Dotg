@@ -63,3 +63,13 @@ These tests are not a substitute for browser performance/visual parity tests.
 
 Floorplan: `LICENSE` (MIT). ELK.js: `vendor/elkjs-LICENSE.md`.
 Keep both while deriving this board.
+
+## Browser preview
+
+The Dotg Cloudflare Pages app exposes `/boards` as a standalone interactive
+preview of these seven typed modules. It uses `board.css` and the vendored
+ELK engine from this directory, **not** a new rendering engine, iframe, or
+session graph. The preview's example nodes are the actual source-file names;
+it is not synchronized with a Synapse conversation. The existing session board
+is unaffected. The web build emits native JS modules into
+`/amb/static/boards/engine/` and uses no `viewer.html` input for that page.
