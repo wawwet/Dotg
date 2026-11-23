@@ -38,6 +38,7 @@ describe("Floorplan board source/architecture", () => {
     const runtime = assembleRuntime();
     expect(() => new Script(runtime, { filename: "floorplan-board.js" })).not.toThrow();
     expect(runtime).toContain("src/workspace/board/board.js");
+    expect(runtime).toContain("cards.floorplanPresentation");
     expect(runtime).toContain("src/workspace/board/viewport.js");
     expect(runtime).not.toContain("src/board/viewport.js");
     expect(runtime).toContain("window.DotgBoard");

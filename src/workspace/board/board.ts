@@ -4,10 +4,9 @@ import "./board.css";
  * view projection, render lifecycle and selection. The template viewer.html is
  * the reference; this code does not replace its styling or invent a new UI.
  */
-import { renderCard, textW, iconI } from "./cards.js";
 import { renderConnection, markConnectionSelected, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction } from "./interaction.js";
-import { layoutGraph, type GraphLayout, type LayoutEngine } from "./layout.js";
+import { layoutGraph, type GraphLayout, type LayoutEngine, type PlacedNode, type NodeMeasure } from "./layout.js";
 import { BoardNavigation, readHash, setHash } from "./navigation.js";
 import {
   BoardViewport, freeArea as calculateFreeArea,
@@ -50,8 +49,18 @@ export interface BoardGraph {
   readonly title?: string;
   readonly summary?: string;
 }
+export interface BoardPresentation {
+  /** All card-specific size, markup and icon choices belong to the caller. */
+  readonly measure: NodeMeasure;
+  readonly render: (node: BoardNode, placement: PlacedNode, delayMs: number) => SVGGElement;
+  readonly textWidth: (label: string, px: number, weight: number) => number;
+  readonly iconMarkup: (kind: string) => string;
+  /** Opt in only for Floorplan file/route/symbol navigation compatibility. */
+  readonly floorplan?: boolean;
+}
 export interface BoardOptions {
   readonly layout: LayoutEngine;
+  readonly presentation: BoardPresentation;
   readonly onSelect?: (node: BoardNode | null) => void;
   readonly onNavigate?: (containerId: string) => void;
 }
@@ -252,7 +261,7 @@ export function mountBoard(
   const header = container.querySelector<HTMLElement>("header");
 
   let graph = initialGraph;
-  const navigation = new BoardNavigation(graph);
+  const navigation = new BoardNavigation(graph, options.presentation.floorplan === true);
   const initialHash = readHash(new Set(graph.nodes.map(node => node.id)));
   navigation.go(initialHash.v);
   const camera = new BoardViewport(svg, vp);
@@ -308,7 +317,7 @@ export function mountBoard(
         button.type = "button";
         button.className = "mi";
         // Icon markup comes only from the original static SVG icon table.
-        button.innerHTML = iconI(option.icon);
+        button.innerHTML = options.presentation.iconMarkup(option.icon);
         const label = document.createElement("span");
         label.textContent = option.label;
         button.append(label);
@@ -560,7 +569,7 @@ export function mountBoard(
       for (const [range, label] of columns) {
         if (!range) continue;
         const [x0, x1] = range, cx = (x0 + x1) / 2;
-        const half = Math.min(textW(label, 13, 500) / 2 + 10, (x1 - x0) / 2 - 12);
+        const half = Math.min(options.presentation.textWidth(label, 13, 500) / 2 + 10, (x1 - x0) / 2 - 12);
         const path = document.createElementNS(ns, "path");
         path.setAttribute("d", `M${x0},${y + 9} v-5 q0,-4 4,-4 H${cx - half} M${cx + half},${y} H${x1 - 4} q4,0 4,4 v5`);
         gCols.append(path);
@@ -602,7 +611,7 @@ export function mountBoard(
     for (const child of positioned.nodes) {
       const node = byNode.get(child.id);
       if (!node) continue;
-      const g = renderCard(node, child, delay.get(child.id));
+      const g = options.presentation.render(node, child, delay.get(child.id) ?? 0);
       cardLayer.appendChild(g);
       hover(g, node.label, node.description || node.kind || node.type, node.path);
       g.addEventListener("contextmenu", ev => cardMenu(ev, node));
@@ -615,7 +624,7 @@ export function mountBoard(
     const view = navigation.project();
     const loadingTimer = setTimeout(() => loading.classList.add("on"), 160);
     let result: GraphLayout;
-    try { result = await layoutGraph(view.nodes, view.edges, options.layout); }
+    try { result = await layoutGraph(view.nodes, view.edges, options.layout, options.presentation.measure); }
     catch (e) {
       clearTimeout(loadingTimer);
       loading.classList.remove("on");
@@ -657,11 +666,9 @@ export function mountBoard(
       }
       return;
     }
-    if (id.startsWith("n:") || id.startsWith("d:") || id.startsWith("f:")) {
-      if (graph.nodes.some(n => n.parentId === id)) {
-        go(id);
-        return;
-      }
+    if (graph.nodes.some(n => n.parentId === id)) {
+      go(id);
+      return;
     }
     select(id);
   }

@@ -1,9 +1,8 @@
 /**
  * ELK layout ported from Floorplan viewer.html lines 1090–1119.
- * Card sizes, degree-based heights and every spacing option match upstream.
+ * The caller provides measured card dimensions; ELK spacing stays unchanged.
  * No invented fallback layout and no relayout during pan/zoom.
  */
-import { SIZES, NOTE_H, cardExtraH, textW } from "./cards.js";
 import type { BoardEdge, BoardNode } from "./board.js";
 import type { Bounds, Point, Rect } from "./viewport.js";
 
@@ -62,36 +61,27 @@ export const ELK_OPTIONS: Readonly<Record<string, string>> = {
   "elk.spacing.componentComponent": "80",
   "elk.padding": "[top=40,left=40,bottom=40,right=40]",
 };
-const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
+export interface NodeSize {
+  readonly width: number;
+  readonly height: number;
+  readonly layoutOptions?: Readonly<Record<string, string>>;
+}
+export type NodeMeasure = (node: BoardNode, degree: number) => NodeSize;
 
-export function layoutInput(nodes: readonly BoardNode[], edges: readonly BoardEdge[]): ElkGraph {
+export function layoutInput(nodes: readonly BoardNode[], edges: readonly BoardEdge[], measure: NodeMeasure): ElkGraph {
   const deg = new Map<string, number>();
   const bump = (id: string): void => { deg.set(id, (deg.get(id) ?? 0) + 1); };
   for (const e of edges) { bump(e.source); bump(e.target); }
-  const children: ElkChild[] = [];
-  for (const node of nodes) {
-    if (node.type === "connector") {
-      const side = node.connectorSide === "in" ? "in" : "out";
-      children.push({
-        id: node.id,
-        width: clamp(textW(node.label, 13) + 84, 150, 320),
-        height: Math.max(42, (deg.get(node.id) || 0) * 7 + 14),
-        layoutOptions: {
-          "elk.layered.layering.layerConstraint": side === "in" ? "FIRST_SEPARATE" : "LAST_SEPARATE",
-        },
-      });
-      continue;
-    }
-    const [w, baseHeight] = SIZES[node.type ?? "node"] || SIZES.file;
-    const external = node.type === "node" && node.kind === "external";
-    children.push({
-      id: node.id,
-      width: w,
-      height: Math.max(baseHeight + cardExtraH(node) + (node.note ? NOTE_H : 0),
-        (deg.get(node.id) || 0) * 7 + 28),
-      ...(external ? { layoutOptions: { "elk.layered.layering.layerConstraint": "LAST" } } : {}),
-    });
-  }
+  const children: ElkChild[] = nodes.map(node => {
+    const size = measure(node, deg.get(node.id) ?? 0);
+    if (!size || !Number.isFinite(size.width) || !Number.isFinite(size.height) ||
+        size.width <= 0 || size.height <= 0)
+      throw new Error("Board: invalid measured card size for " + node.id);
+    return {
+      id: node.id, width: size.width, height: size.height,
+      ...(size.layoutOptions ? { layoutOptions: { ...size.layoutOptions } } : {}),
+    };
+  });
   return {
     id: "g", children,
     edges: edges.map(e => ({ id: e.id, sources: [e.source], targets: [e.target] })),
@@ -100,9 +90,9 @@ export function layoutInput(nodes: readonly BoardNode[], edges: readonly BoardEd
 }
 
 export async function layoutGraph(
-  nodes: readonly BoardNode[], edges: readonly BoardEdge[], engine: LayoutEngine,
+  nodes: readonly BoardNode[], edges: readonly BoardEdge[], engine: LayoutEngine, measure: NodeMeasure,
 ): Promise<GraphLayout> {
-  const res = await engine.layout(layoutInput(nodes, edges));
+  const res = await engine.layout(layoutInput(nodes, edges, measure));
   const byId = new Map((res.children || []).map(item => [
     item.id, { id: item.id, x: item.x ?? 0, y: item.y ?? 0, width: item.width, height: item.height },
   ] as const));

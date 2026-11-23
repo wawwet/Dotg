@@ -28,7 +28,9 @@ describe("/board/ workspace page", () => {
   it("uses the canonical typed Board, with clearly marked example input only", () => {
     const main = source("web/ui/board/main.js");
     expect(main).toContain('import { mountBoard } from "./engine/board.js"');
+    expect(main).toContain('import { floorplanPresentation } from "./engine/cards.js"');
     expect(main).toContain("new globalThis.ELK()");
+    expect(main).toContain("presentation: floorplanPresentation");
     expect(main).toContain("not a live Synapse session");
     expect(main).toContain("handle.dispose()");
     expect(main).toContain('const empty = document.querySelector("#empty")');

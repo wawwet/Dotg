@@ -1,6 +1,7 @@
 // /board/ is a standalone, public visual preview of the seven src/workspace/board/*.ts
 // modules. It does not create a second board engine or claim live session data.
 import { mountBoard } from "./engine/board.js";
+import { floorplanPresentation } from "./engine/cards.js";
 
 const host = document.querySelector("#board-app");
 const empty = document.querySelector("#empty");
@@ -42,7 +43,7 @@ if (!host || !empty) {
   showError("The ELK layout engine could not be loaded.");
 } else {
   try {
-    const handle = mountBoard(host, graph, { layout: new globalThis.ELK() });
+    const handle = mountBoard(host, graph, { layout: new globalThis.ELK(), presentation: floorplanPresentation });
     window.addEventListener("pagehide", () => handle.dispose(), { once: true });
   } catch (cause) {
     console.error("Board preview failed", cause);

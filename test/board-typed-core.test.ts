@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fromFloorplan } from "../src/workspace/board/board.js";
 import { BoardNavigation } from "../src/workspace/board/navigation.js";
-import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H } from "../src/workspace/board/cards.js";
+import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H, floorplanPresentation } from "../src/workspace/board/cards.js";
 import { ELK_OPTIONS, layoutGraph, layoutInput, type ElkGraph } from "../src/workspace/board/layout.js";
 import {
   MIN_ZOOM, MAX_ZOOM, zoomTransform, pinchPosition, pinchTransform,
@@ -90,11 +90,17 @@ describe("floorplan viewer.html math parity", () => {
     const input = layoutInput([
       { id: "a", label: "A", type: "node", kind: "external" },
       { id: "b", label: "B", type: "file", endpointCount: 2 },
-    ], [{ id: "e", source: "a", target: "b", kind: "import" }]);
+    ], [{ id: "e", source: "a", target: "b", kind: "import" }], floorplanPresentation.measure);
     expect(input.children[0]).toMatchObject({ width: 300, height: 128,
       layoutOptions: { "elk.layered.layering.layerConstraint": "LAST" } });
     expect(input.children[1]).toMatchObject({ width: 284, height: 110 + 30 });
     expect(input.edges).toEqual([{ id: "e", sources: ["a"], targets: ["b"] }]);
+  });
+
+  it("keeps ELK independent of Floorplan card kinds", () => {
+    const measure = () => ({ width: 410, height: 210 });
+    const result = layoutInput([{ id: "step", label: "Workflow step" }], [], measure);
+    expect(result.children).toEqual([{ id: "step", width: 410, height: 210 }]);
   });
 
   it("keeps the original rounded orthogonal path formula", () => {
@@ -144,7 +150,7 @@ describe("floorplan graph navigation and layout", () => {
         };
       },
     };
-    const result = await layoutGraph(graph.nodes, graph.edges, engine);
+    const result = await layoutGraph(graph.nodes, graph.edges, engine, floorplanPresentation.measure);
     expect(result.bounds).toEqual({ x: 0, y: 0, w: 700, h: 340 });
     expect(result.nodes).toHaveLength(3);
     expect(result.edges[0].points).toHaveLength(4);

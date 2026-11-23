@@ -48,7 +48,7 @@ export class BoardNavigation {
   private children = new Map<string, string[]>();
   private byId = new Map<string, BoardNode>();
 
-  constructor(graph: BoardGraph) { this.graph = graph; this.index(); }
+  constructor(graph: BoardGraph, private readonly floorplan = false) { this.graph = graph; this.index(); }
 
   get current(): string { return this.containerId; }
 
@@ -109,12 +109,12 @@ export class BoardNavigation {
 
   private visibleKids(id: string): string[] {
     return (this.children.get(id) ?? []).filter(child =>
-      this.technical || !child.startsWith("s:"));
+      !this.floorplan || this.technical || !child.startsWith("s:"));
   }
 
   project(): ProjectedGraph {
     const container = this.containerId;
-    const isFile = container.startsWith("f:");
+    const isFile = this.floorplan && container.startsWith("f:");
     const visible = this.visibleKids(container);
     if (isFile) visible.unshift("m:" + container.slice(2));
     const ctx = { vis: new Set(visible), cchain: new Set(this.chain(container)) };
@@ -132,6 +132,10 @@ export class BoardNavigation {
     const edges = new Map<string, BoardEdge>();
     const connectors = new Map<string, BoardNode>();
     const add = (a: string, b: string, link: BoardEdge, w = link.weight ?? 1): void => {
+      if (!this.floorplan && a === link.source && b === link.target) {
+        edges.set(link.id, link);
+        return;
+      }
       const key = `${a}>${b}>${link.kind ?? "import"}`;
       const previous = edges.get(key);
       if (previous) edges.set(key, { ...previous, weight: (previous.weight ?? 0) + w });

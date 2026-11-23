@@ -90,12 +90,20 @@ function load(id) {
   return module.exports;
 }
 const board = load("src/workspace/board/board.js");
-window.DotgBoard = Object.freeze({ mountBoard: board.mountBoard, fromFloorplan: board.fromFloorplan });
+const cards = load("src/workspace/board/cards.js");
+window.DotgBoard = Object.freeze({
+  mountBoard: (container, graph, options) => board.mountBoard(container, graph, {
+    ...options, presentation: options?.presentation ?? cards.floorplanPresentation,
+  }),
+  fromFloorplan: board.fromFloorplan,
+});
 if (window.FLOORPLAN) {
   if (typeof ELK === "undefined") {
     document.body.innerHTML = '<p style="padding:2rem">Could not load the ELK layout engine. Rebuild the map with build.mjs.</p>';
   } else {
-    board.mountBoard(document.body, board.fromFloorplan(window.FLOORPLAN), { layout: new ELK() });
+    board.mountBoard(document.body, board.fromFloorplan(window.FLOORPLAN), {
+      layout: new ELK(), presentation: cards.floorplanPresentation,
+    });
   }
 }
 })();`;

@@ -2,7 +2,7 @@
  * Floorplan viewer.html cards: original kinds, icons, sizes and CSS classes.
  * Port of source lines 742–775 and 997–1061. No invented card dimensions.
  */
-import type { BoardNode } from "./board.js";
+import type { BoardNode, BoardPresentation } from "./board.js";
 import type { PlacedNode } from "./layout.js";
 
 export type CardType = "node" | "dir" | "file" | "module" | "route" | "symbol";
@@ -154,3 +154,36 @@ export function markCardSelected(g: SVGGElement, selected: boolean, highlighted 
   g.classList.toggle("sel", selected);
   g.classList.toggle("hl", selected || highlighted);
 }
+
+/** The preserved Floorplan card preset. Board depends on an injected adapter, never on this file. */
+export const floorplanPresentation: BoardPresentation = Object.freeze({
+  floorplan: true,
+  measure(node, degree) {
+    const clamp = (v: number, min: number, max: number): number =>
+      Math.max(min, Math.min(max, v));
+    if (node.type === "connector") {
+      const side = node.connectorSide === "in" ? "in" : "out";
+      return {
+        width: clamp(textW(node.label, 13) + 84, 150, 320),
+        height: Math.max(42, degree * 7 + 14),
+        layoutOptions: {
+          "elk.layered.layering.layerConstraint":
+            side === "in" ? "FIRST_SEPARATE" : "LAST_SEPARATE",
+        },
+      };
+    }
+    const [width, baseHeight] = SIZES[node.type ?? "node"] || SIZES.file;
+    const external = node.type === "node" && node.kind === "external";
+    return {
+      width,
+      height: Math.max(baseHeight + cardExtraH(node) + (node.note ? NOTE_H : 0),
+        degree * 7 + 28),
+      ...(external ? { layoutOptions: {
+        "elk.layered.layering.layerConstraint": "LAST",
+      } } : {}),
+    };
+  },
+  render: renderCard,
+  textWidth: textW,
+  iconMarkup: iconI,
+});
