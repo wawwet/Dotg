@@ -76,18 +76,22 @@ export function imageModelCapabilities(model: ImageModel): ImageModelCapabilitie
   if (model.route !== "images" && model.route !== "gemini") throw new Error("Model is not an image model");
   const options = model.options;
   const max = options?.max_references;
+  const declared: ImageModelCapabilities["declared"] = {};
+  const sizes = values(options, "sizes");
+  const ratios = values(options, "ratios");
+  const resolutions = values(options, "resolutions");
+  const qualities = values(options, "qualities");
+  if (sizes) declared.sizes = sizes;
+  if (ratios) declared.ratios = ratios;
+  if (resolutions) declared.resolutions = resolutions;
+  if (qualities) declared.qualities = qualities;
+  if (typeof max === "number" && Number.isInteger(max) && max >= 0) declared.maxReferences = max;
   return {
     id: model.id,
     route: model.route,
     requiresReference: model.requiresReference,
     ...(typeof options?.supports_edits === "boolean" ? { edits: options.supports_edits } : {}),
-    declared: {
-      ...(values(options, "sizes") ? { sizes: values(options, "sizes") } : {}),
-      ...(values(options, "ratios") ? { ratios: values(options, "ratios") } : {}),
-      ...(values(options, "resolutions") ? { resolutions: values(options, "resolutions") } : {}),
-      ...(values(options, "qualities") ? { qualities: values(options, "qualities") } : {}),
-      ...(typeof max === "number" && Number.isInteger(max) && max >= 0 ? { maxReferences: max } : {}),
-    },
+    declared,
     ...(options ? { options } : {}),
   };
 }
