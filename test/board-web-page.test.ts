@@ -42,6 +42,29 @@ describe("free Board, independent Workflow card owner", () => {
     expect(read("src/workspace/board/board.ts")).toContain("readonly onMove?:");
   });
 
+  it("uses one universal selection overlay and one lower-right handle", () => {
+    const board = read("src/workspace/board/board.ts");
+    const input = read("src/workspace/board/interaction.ts");
+    const css = read("src/workspace/board/board.css");
+    expect(board).toContain('outline.setAttribute("class", "board-selection-outline")');
+    expect(board).toContain('grip.dataset.boardResize = selection');
+    expect(board).toContain('grip.setAttribute("transform",');
+    expect(board).toContain('corner.setAttribute("d", "M-13,9 H0 Q9,9 9,0 V-13")');
+    expect(board).toContain("showSelectionFrame(next)");
+    expect(board).toContain("resize: resizeNode");
+    expect(board).toContain("readonly onResize?:");
+    expect(board).toContain("contentLayers.set(node.id, content)");
+    expect(input).toContain('readonly resize: (id: string, delta: Point, phase: DragPhase) => void;');
+    expect(input).toContain('callbacks.isSelected(nodeId)');
+    expect(input).toContain('const mode: DragMode =');
+    expect(css).toContain(".board-selection-outline");
+    expect(css).toContain(".board-resize-corner");
+    expect(css).toContain(".board-resize-hit");
+    expect(css).toContain("cursor: nwse-resize");
+    expect(css).not.toContain(".board-resize-top-left");
+    expect(read("web/ui/board/main.js")).toContain("mountBoard(host, graph)");
+  });
+
   it("preserves the exact original CSS colors, canvas grid and card rules", () => {
     const board = read("src/workspace/board/board.css");
     const cards = read("src/workspace/workflow/ui/cards.css");

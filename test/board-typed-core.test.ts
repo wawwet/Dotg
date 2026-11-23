@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fromFloorplan } from "../src/workspace/board/board.js";
 import { BoardNavigation } from "../src/workspace/board/navigation.js";
-import { layoutGraph, routeEdge } from "../src/workspace/board/layout.js";
+import { layoutGraph, routeEdge, resizedNode } from "../src/workspace/board/layout.js";
 import { worldDelta, DRAG_THRESHOLD_PX } from "../src/workspace/board/interaction.js";
 import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H,
   floorplanPresentation } from "../src/workspace/workflow/ui/cards.js";
@@ -55,6 +55,35 @@ describe("free Board geometry, selection and gestures", () => {
     expect(result.bounds.y).toBe(-25);
     expect(result.edges).toHaveLength(1);
     expect(result.edges[0].points.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("resizes arbitrary world-space elements from the single bottom-right grip", () => {
+    const nodes = [
+      { id: "image", label: "Image", type: "image" as const,
+        x: -30, y: 72, width: 180, height: 120 },
+      { id: "frame", label: "Frame", type: "frame" as const,
+        x: 380, y: 50, width: 240, height: 180 },
+    ];
+    const measured = () => ({ width: 300, height: 200 });
+    const graph = layoutGraph(nodes,
+      [{ id: "attached", source: "image", target: "frame" }], measured);
+    expect(graph.nodes).toMatchObject([
+      { x: -30, y: 72, width: 180, height: 120 },
+      { x: 380, y: 50, width: 240, height: 180 },
+    ]);
+    const start = graph.nodes[0];
+    expect(resizedNode(start, { x: 64, y: -30 })).toMatchObject({
+      id: "image", x: -30, y: 72, width: 244, height: 90,
+    });
+    const tiny = resizedNode(start, { x: -2000, y: -2000 });
+    expect(tiny).toMatchObject({ x: -30, y: 72, width: 64, height: 48 });
+    expect(start).toMatchObject({ width: 180, height: 120 });
+    expect(resizedNode(start, worldDelta(100, 50, 2))).toMatchObject({
+      width: 230, height: 145,
+    });
+    const movedLink = routeEdge({ id: "attached", source: "image", target: "frame" },
+      new Map([["image", resizedNode(start, { x: 100, y: 70 })], ["frame", graph.nodes[1]]]));
+    expect(movedLink?.points[0]).not.toEqual(graph.edges[0].points[0]);
   });
 
   it("routes links to current positions and updates after moving only one endpoint", () => {
