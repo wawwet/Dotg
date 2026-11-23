@@ -27,10 +27,11 @@ describe("workspace Board relocation keeps the retired engine removed", () => {
     expect(fs.existsSync(path.join(root, "web/ui/workflow/index.html"))).toBe(false);
     expect(fs.existsSync(path.join(root, "web/ui/workflow/main.js"))).toBe(false);
     expect(read("web/ui/board/main.js").toLowerCase()).not.toContain("workflow");
-    expect(fs.existsSync(path.join(root, "src/workspace/board/cards.ts"))).toBe(false);
-    expect(fs.existsSync(path.join(root, "src/workspace/board/cards.css"))).toBe(false);
-    expect(fs.existsSync(path.join(root, "src/workspace/workflow/ui/cards.ts"))).toBe(true);
-    expect(fs.existsSync(path.join(root, "src/workspace/workflow/ui/cards.css"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "src/workspace/board/cards.ts"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "src/workspace/board/cards.css"))).toBe(true);
+    expect(fs.existsSync(path.join(root, "src/workspace/workflow"))).toBe(false);
+    expect(read("src/app.ts")).not.toContain("workflowFormationOwner");
+    expect(read("src/workspace/board/board.ts")).toContain("setPresentation(next): void");
     expect(read("web/_worker.js")).toContain('url.pathname === "/board"');
     expect(read("web/_worker.js")).toContain('url.pathname === "/board/"');
     expect(read("web/scripts/build.mjs")).toContain('join(root, "..", "src", "workspace", "board")');

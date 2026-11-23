@@ -1,4 +1,4 @@
-// Build six generic Board TS modules and an optional Workflow card renderer.
+// Build six generic Board TS modules and an optional card-view renderer.
 // The original
 // Floorplan viewer.html is the source for its calculations and presentation.
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -8,9 +8,9 @@ import ts from "typescript";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const boardCssPath = resolve(root, "src/workspace/board/board.css");
-const cardsCssPath = resolve(root, "src/workspace/workflow/ui/cards.css");
+const cardsCssPath = resolve(root, "src/workspace/board/cards.css");
 const viewerPath = resolve(root, "src/workspace/board/viewer.html");
-const workflowCardsPath = resolve(root, "src/workspace/workflow/ui/cards.ts");
+const boardCardsPath = resolve(root, "src/workspace/board/cards.ts");
 const outputPath = resolve(root, "src/workspace/board/viewer.generated.html");
 const sourcePaths = [
   "src/workspace/board/viewport.ts",
@@ -20,7 +20,7 @@ const sourcePaths = [
   "src/workspace/board/navigation.ts",
   "src/workspace/board/board.ts",
 ];
-const runtimeSourcePaths = [...sourcePaths, "src/workspace/workflow/ui/cards.ts"];
+const runtimeSourcePaths = [...sourcePaths, "src/workspace/board/cards.ts"];
 const begin = "<!-- DOTG_BOARD_RUNTIME_START -->";
 const end = "<!-- DOTG_BOARD_RUNTIME_END -->";
 
@@ -104,10 +104,11 @@ window.DotgBoard = Object.freeze({
 export function stageBrowserBoard() {
   validateBoardTypes();
   const staticBoard = resolve(root, "web/ui/board");
-  const staticWorkflow = resolve(root, "web/ui/workflow");
+  const retiredWorkflow = resolve(root, "web/ui/workflow");
   const engine = join(staticBoard, "engine");
   mkdirSync(engine, { recursive: true });
-  mkdirSync(staticWorkflow, { recursive: true });
+  // Old generated workflow bundles are no longer part of the standalone UI.
+  rmSync(retiredWorkflow, { recursive: true, force: true });
   for (const file of sourcePaths) {
     const source = readFileSync(resolve(root, file), "utf8");
     const esm = ts.transpileModule(source, {
@@ -116,19 +117,19 @@ export function stageBrowserBoard() {
     }).outputText.replace(/^import\s+["']\.\/board\.css["'];?\s*$/m, "");
     writeFileSync(join(engine, basename(file).replace(/\.ts$/, ".js")), esm);
   }
-  // Stage the Workflow-owned card renderer independently of the Board core.
-  const workflowCardsSource = readFileSync(workflowCardsPath, "utf8");
-  const workflowCardsEsm = ts.transpileModule(workflowCardsSource, {
-    fileName: workflowCardsPath,
+  // Stage optional card presentation into the SAME Board UI folder.
+  const boardCardsSource = readFileSync(boardCardsPath, "utf8");
+  const boardCardsEsm = ts.transpileModule(boardCardsSource, {
+    fileName: boardCardsPath,
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
   }).outputText;
-  writeFileSync(join(staticWorkflow, "cards.js"), workflowCardsEsm);
+  writeFileSync(join(staticBoard, "cards.js"), boardCardsEsm);
   copyFileSync(boardCssPath, join(staticBoard, "board.css"));
-  copyFileSync(cardsCssPath, join(staticWorkflow, "cards.css"));
-  // Explicitly clear all retired card paths from the generic Board page.
+  copyFileSync(cardsCssPath, join(staticBoard, "cards.css"));
+  // Explicitly clear retired duplicate engine and workflow card paths.
   rmSync(join(staticBoard, "workflow-cards.css"), { force: true });
   rmSync(join(engine, "workflow-cards.js"), { force: true });
-  rmSync(join(staticBoard, "cards.css"), { force: true });
+  // Keep the single optional Board card stylesheet.
   rmSync(join(engine, "cards.js"), { force: true });
   rmSync(join(staticBoard, "elk.bundled.js"), { force: true });
 }

@@ -5,7 +5,7 @@ import { BoardNavigation } from "../src/workspace/board/navigation.js";
 import { layoutGraph, routeEdge, resizedNode } from "../src/workspace/board/layout.js";
 import { worldDelta, DRAG_THRESHOLD_PX } from "../src/workspace/board/interaction.js";
 import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H,
-  floorplanPresentation } from "../src/workspace/workflow/ui/cards.js";
+  floorplanPresentation } from "../src/workspace/board/cards.js";
 import { MIN_ZOOM, MAX_ZOOM, zoomTransform, pinchPosition, pinchTransform,
   fitTransform, bringIntoView, centerOn, freeArea } from "../src/workspace/board/viewport.js";
 import { roundedPath } from "../src/workspace/board/connections.js";

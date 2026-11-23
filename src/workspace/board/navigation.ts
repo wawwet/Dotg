@@ -48,7 +48,7 @@ export class BoardNavigation {
   private children = new Map<string, string[]>();
   private byId = new Map<string, BoardNode>();
 
-  constructor(graph: BoardGraph, private readonly floorplan = false) { this.graph = graph; this.index(); }
+  constructor(graph: BoardGraph, private floorplan = false) { this.graph = graph; this.index(); }
 
   get current(): string { return this.containerId; }
 
@@ -71,6 +71,8 @@ export class BoardNavigation {
     if (this.containerId !== "root" && !this.byId.has(this.containerId)) this.containerId = "root";
   }
 
+  /** View options may switch without replacing the canonical graph. */
+  setFloorplan(on: boolean): void { this.floorplan = on; }
   setTechnical(on: boolean): void { this.technical = on; }
   setConnectionVisible(kind: string, on: boolean): void { this.kinds.set(kind, on); }
 

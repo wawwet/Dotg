@@ -1,9 +1,10 @@
 /**
- * Workflow-owned Floorplan reference cards: original icons, sizes and CSS classes.
- * Port of source lines 742–775 and 997–1061. No invented card dimensions.
+ * Optional Board card appearance, alongside native frame/media presentation.
+ * The same BoardNode/BoardGraph render in either view; no workflow data owner.
+ * Values and SVG geometry are the original Floorplan reference.
  */
-import type { BoardNode, BoardPresentation } from "../../board/board.js";
-import type { PlacedNode } from "../../board/layout.js";
+import type { BoardNode, BoardPresentation } from "./board.js";
+import type { PlacedNode } from "./layout.js";
 
 export type CardType = "node" | "dir" | "file" | "module" | "route" | "symbol";
 export const SIZES: Readonly<Record<CardType, readonly [number, number]>> = { node: [300, 128], dir: [272, 110], file: [284, 110], module: [284, 110], route: [300, 128], symbol: [260, 100] };
@@ -164,26 +165,17 @@ export const floorplanPresentation: BoardPresentation = Object.freeze({
     const clamp = (v: number, min: number, max: number): number =>
       Math.max(min, Math.min(max, v));
     if (node.type === "connector") {
-      const side = node.connectorSide === "in" ? "in" : "out";
       return {
         width: clamp(textW(node.label, 13) + 84, 150, 320),
         height: Math.max(42, degree * 7 + 14),
-        layoutOptions: {
-          "elk.layered.layering.layerConstraint":
-            side === "in" ? "FIRST_SEPARATE" : "LAST_SEPARATE",
-        },
       };
     }
     const type = node.type ?? "node";
     const [width, baseHeight] = type in SIZES ? SIZES[type as CardType] : SIZES.file;
-    const external = node.type === "node" && node.kind === "external";
     return {
       width,
       height: Math.max(baseHeight + cardExtraH(node) + (node.note ? NOTE_H : 0),
         degree * 7 + 28),
-      ...(external ? { layoutOptions: {
-        "elk.layered.layering.layerConstraint": "LAST",
-      } } : {}),
     };
   },
   render: renderCard,
@@ -218,8 +210,7 @@ const referenceKinds: Readonly<Record<string, string>> = Object.freeze({
 });
 
 export function workflowCardNode(node: BoardNode): BoardNode {
-  // Only the visual card kind changes. The canonical Unit/Facet step kind
-  // remains in WorkflowDefinition, never stored as a Floorplan visual kind.
+  // Map visual icon names only; preserve the canonical node identity and kind.
   const iconKind = referenceKinds[node.kind ?? ""] ?? "misc";
   return Object.freeze({ ...node, type: "node", kind: iconKind });
 }

@@ -5,13 +5,13 @@ import { assembleRuntime, assembleViewer, validateBoardTypes } from "../scripts/
 
 const names = ["board", "viewport", "connections", "interaction", "layout", "navigation"];
 const boardStyle = new URL("../src/workspace/board/board.css", import.meta.url);
-const cardStyle = new URL("../src/workspace/workflow/ui/cards.css", import.meta.url);
+const cardStyle = new URL("../src/workspace/board/cards.css", import.meta.url);
 const boardPath = (name) => new URL("../src/workspace/board/" + name + ".ts", import.meta.url);
 
 describe("Floorplan board source/architecture", () => {
-  it("keeps six strict Board modules and delegates card ownership to Workflow", () => {
+  it("keeps six strict Board modules and one optional card presentation", () => {
     expect(() => validateBoardTypes()).not.toThrow();
-    expect(readFileSync(new URL("../src/workspace/workflow/ui/cards.ts", import.meta.url), "utf8")).toContain("export function renderCard(");
+    expect(readFileSync(new URL("../src/workspace/board/cards.ts", import.meta.url), "utf8")).toContain("export function renderCard(");
     for (const name of names) {
       const source = readFileSync(boardPath(name), "utf8");
       expect(source.length).toBeGreaterThan(200);
@@ -34,7 +34,7 @@ describe("Floorplan board source/architecture", () => {
     const runtime = assembleRuntime();
     expect(runtime).toContain("data-dotg-board-css");
     expect(runtime).toContain("src/workspace/board/board.css");
-    expect(runtime).not.toContain("src/workspace/workflow/ui/cards.css");
+    expect(runtime).not.toContain("src/workspace/board/cards.css");
     expect(runtime).not.toContain("floorplanPresentation");
   });
 
@@ -42,7 +42,7 @@ describe("Floorplan board source/architecture", () => {
     const runtime = assembleRuntime();
     expect(() => new Script(runtime, { filename: "floorplan-board.js" })).not.toThrow();
     expect(runtime).toContain("src/workspace/board/board.js");
-    expect(runtime).not.toContain("src/workspace/workflow/ui/cards.js");
+    expect(runtime).not.toContain("src/workspace/board/cards.js");
     expect(runtime).toContain("src/workspace/board/viewport.js");
     expect(runtime).not.toContain("src/workspace/board/cards.js");
     expect(runtime).not.toContain("src/board/viewport.js");

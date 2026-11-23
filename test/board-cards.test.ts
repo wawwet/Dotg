@@ -3,20 +3,19 @@ import { existsSync, readFileSync } from "node:fs";
 import {
   workflowCardNode, workflowPresentation, floorplanPresentation,
   cardHTML, renderCard, SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H,
-} from "../src/workspace/workflow/ui/cards.js";
-import { projectWorkflow } from "../src/workspace/workflow/projection.js";
+} from "../src/workspace/board/cards.js";
 const file = (path: string) => new URL("../" + path, import.meta.url);
 const source = (path: string): string => readFileSync(file(path), "utf8");
 
-describe("Workflow owns all Floorplan reference card presentation", () => {
+describe("Board owns optional card presentation for the same graph", () => {
   it("has its own full card HTML, CSS and metrics, no Board card dependency", () => {
-    const ts = source("src/workspace/workflow/ui/cards.ts");
-    const css = source("src/workspace/workflow/ui/cards.css");
+    const ts = source("src/workspace/board/cards.ts");
+    const css = source("src/workspace/board/cards.css");
     const board = source("src/workspace/board/board.ts");
     const boardCss = source("src/workspace/board/board.css");
     const viewer = source("src/workspace/board/viewer.html");
-    expect(existsSync(file("src/workspace/board/cards.ts"))).toBe(false);
-    expect(existsSync(file("src/workspace/board/cards.css"))).toBe(false);
+    expect(existsSync(file("src/workspace/board/cards.ts"))).toBe(true);
+    expect(existsSync(file("src/workspace/board/cards.css"))).toBe(true);
     expect(ts).toContain("export function renderCard(");
     expect(ts).toContain("export function cardHTML(");
     expect(ts).toContain("const ICON_PATHS");
@@ -76,26 +75,28 @@ describe("Workflow owns all Floorplan reference card presentation", () => {
     expect(cardHTML(other)).toContain("var(--n-misc)");
   });
 
-  it("projects typed Workflow edges only as Board presentation, not executable state", () => {
-    const projected = projectWorkflow({
-      id: "workflow:one", revision: 0, title: "Production",
-      steps: [
-        { id: "first", title: "Source", kind: "input",
-          inputs: {}, outputs: { text: { type: "text" } } },
-        { id: "second", title: "Agent", kind: "agent",
-          inputs: { prompt: { type: "text" } }, outputs: {} },
+  it("changes only card appearance, preserving canonical BoardGraph identities", () => {
+    const graph = {
+      title: "Production",
+      nodes: [
+        { id: "first", label: "Source", kind: "input", x: 20, y: 40 },
+        { id: "second", label: "Agent", kind: "agent", x: 500, y: 40 },
       ],
-      flows: [{ id: "link:one", source: "first", target: "second",
-        output: "text", input: "prompt" }],
-    });
-    expect(projected.nodes).toHaveLength(2);
-    expect(projected.nodes[1]).toMatchObject({
-      id: "second", type: "node", kind: "agent",
-      description: "agent · 1 inputs · 0 outputs",
-    });
-    expect(projected.edges).toEqual([{
-      id: "link:one", source: "first", target: "second",
-      kind: "data", names: ["text → prompt"],
+      edges: [{ id: "link:one", source: "first", target: "second", kind: "data" }],
+    };
+    const mapped = graph.nodes.map(workflowCardNode);
+    expect(mapped.map(n => n.id)).toEqual(graph.nodes.map(n => n.id));
+    expect(mapped.map(n => n.kind)).toEqual(["data", "worker"]);
+    expect(graph.nodes.map(n => n.kind)).toEqual(["input", "agent"]);
+    expect(graph.edges).toEqual([{
+      id: "link:one", source: "first", target: "second", kind: "data",
     }]);
+    const board = source("src/workspace/board/board.ts");
+    expect(board).toContain("setPresentation(next): void");
+    expect(board).toContain("let presentation = options.presentation;");
+    expect(board).not.toContain("let presentation = presentation;");
+    expect(board).toContain("navigation.setFloorplan(next.floorplan === true)");
+    expect(source("src/app.ts")).not.toContain("workflowFormationOwner");
   });
+
 });

@@ -48,8 +48,12 @@ Both Cloudflare Pages and the authenticated Node server serve the same
 six typed Board modules and the unmodified source `board.css`.
 No ELK library, fixed layout, or second renderer is shipped.
 
-Card content remains owned by Workflow in `src/workspace/workflow/ui/`.
-Those source CSS and TypeScript files are compiled as optional assets for
-future tools; there is no separate `/workflow/` page. The Board stays generic
-and free to pan, zoom, select and drag elements supplied by a host feature.
-Graph writes and saving remain the responsibility of Formation/Meta.
+The same `src/workspace/board/` folder owns the six generic Board
+core modules, `board.css`, and optional `cards.ts` / `cards.css` UI
+presentations. The card preset is compiled into the existing Board asset
+directory; there is no separate Workflow code, graph, or `/workflow/` page.
+The Board stays generic and free to pan, zoom, select and drag resources;
+hosts can switch `BoardHandle.setPresentation()` without changing the graph.
+Resource content, links and mutations continue to use Meta, Synapse,
+Formation and Library; shared frame tool capabilities remain in
+`src/workspace/frames.ts`.

@@ -1,4 +1,4 @@
-/* Exact Floorplan card rules extracted from board.css, no token or declaration changes. */
+/* Original Floorplan card-view rules, owned by Board; values unchanged. */
 @scope (.dotg-board) {
 /* ---------- cards ---------- */
 .node foreignObject { pointer-events: none; overflow: visible; }
