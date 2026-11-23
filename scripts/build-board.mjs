@@ -1,31 +1,31 @@
 // Build the small, genuinely typed board from seven TS modules into one browser runtime.
 // Only the seven src/workspace/board/*.ts files are part of the board; original
 // Floorplan viewer.html is the source for its calculations and presentation.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const boardCssPath = resolve(root, "src/workspace/board/board.css");
-const cardsCssPath = resolve(root, "src/workspace/board/cards.css");
+const cardsCssPath = resolve(root, "src/workspace/workflow/ui/cards.css");
 const viewerPath = resolve(root, "src/workspace/board/viewer.html");
 const workflowCardsPath = resolve(root, "src/workspace/workflow/ui/cards.ts"); // upstream reference; never rewritten
 const outputPath = resolve(root, "src/workspace/board/viewer.generated.html");
 const sourcePaths = [
   "src/workspace/board/viewport.ts",
-  "src/workspace/board/cards.ts",
   "src/workspace/board/connections.ts",
   "src/workspace/board/interaction.ts",
   "src/workspace/board/layout.ts",
   "src/workspace/board/navigation.ts",
   "src/workspace/board/board.ts",
 ];
+const runtimeSourcePaths = [...sourcePaths, "src/workspace/workflow/ui/cards.ts"];
 const begin = "<!-- DOTG_BOARD_RUNTIME_START -->";
 const end = "<!-- DOTG_BOARD_RUNTIME_END -->";
 
 export function validateBoardTypes() {
-  const program = ts.createProgram([...sourcePaths.map(p => resolve(root, p)), workflowCardsPath], {
+  const program = ts.createProgram(runtimeSourcePaths.map(p => resolve(root, p)), {
     target: ts.ScriptTarget.ES2023,
     module: ts.ModuleKind.NodeNext,
     moduleResolution: ts.ModuleResolutionKind.NodeNext,
@@ -48,7 +48,7 @@ export function validateBoardTypes() {
 
 export function assembleRuntime() {
   validateBoardTypes();
-  const bundles = sourcePaths.map(path => {
+  const bundles = runtimeSourcePaths.map(path => {
     const source = readFileSync(resolve(root, path), "utf8");
     if (/\/\/\s*@ts-(nocheck|ignore)/.test(source))
       throw new Error("TypeScript checks cannot be disabled: " + path);
@@ -92,11 +92,9 @@ function load(id) {
   return module.exports;
 }
 const board = load("src/workspace/board/board.js");
-const cards = load("src/workspace/board/cards.js");
+const cards = load("src/workspace/workflow/ui/cards.js");
 window.DotgBoard = Object.freeze({
-  mountBoard: (container, graph, options) => board.mountBoard(container, graph, {
-    ...options, presentation: options?.presentation ?? cards.floorplanPresentation,
-  }),
+  mountBoard: board.mountBoard,
   fromFloorplan: board.fromFloorplan,
 });
 if (window.FLOORPLAN) {
@@ -122,8 +120,8 @@ export function stageBrowserBoard() {
     const esm = ts.transpileModule(source, {
       fileName: file,
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-    }).outputText.replace(/^import\\s+["']\\.\\/board\\.css["'];?\\s*$/m, "");
-    writeFileSync(join(engine, basename(file).replace(/\\.ts$/, ".js")), esm);
+    }).outputText.replace(/^import\s+["']\.\/board\.css["'];?\s*$/m, "");
+    writeFileSync(join(engine, basename(file).replace(/\.ts$/, ".js")), esm);
   }
   // Workflow presentation is emitted alongside Board cards; keep the original
   // source import for TypeScript, map its browser location only at build time.
@@ -131,10 +129,12 @@ export function stageBrowserBoard() {
   const workflowCardsEsm = ts.transpileModule(workflowCardsSource, {
     fileName: workflowCardsPath,
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText.replaceAll('from "../../board/cards.js"', 'from "./cards.js"');
+  }).outputText;
   writeFileSync(join(engine, "workflow-cards.js"), workflowCardsEsm);
   copyFileSync(boardCssPath, join(staticBoard, "board.css"));
-  copyFileSync(cardsCssPath, join(staticBoard, "cards.css"));
+  copyFileSync(cardsCssPath, join(staticBoard, "workflow-cards.css"));
+  rmSync(join(staticBoard, "cards.css"), { force: true });
+  rmSync(join(engine, "cards.js"), { force: true });
   copyFileSync(resolve(root, "src/workspace/board/vendor/elk.bundled.js"),
     join(staticBoard, "elk.bundled.js"));
 }
@@ -155,7 +155,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!process.argv.includes("--check")) {
       writeFileSync(outputPath, next);
       stageBrowserBoard();
-      console.log("Built src/workspace/board/viewer.generated.html from seven checked TypeScript modules.");
+      console.log("Built src/workspace/board/viewer.generated.html from six Board modules and Workflow-owned cards.");
     } else {
       console.log("Board TypeScript is type-safe and compiles to a single browser script.");
     }
