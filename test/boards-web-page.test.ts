@@ -39,8 +39,10 @@ describe("public /boards preview", () => {
       expect(source(`src/board/${name}.ts`)).not.toContain("../workspace/board/");
     expect(build).toContain('join(output, "boards", "index.html")');
     expect(worker).toContain('url.pathname === "/boards"');
-    expect(worker).toContain('target.pathname = "/boards/index.html"');
+    expect(worker).toContain('url.pathname === "/boards/"');
     expect(worker).toContain('url.pathname === "/boards/index.html"');
+    expect(worker).toContain("return env.ASSETS.fetch(request);");
+    expect(worker).not.toContain('target.pathname = "/boards/index.html"');
     expect(build).toContain('join(root, "..", "src", "workspace", "board"');
   });
 
