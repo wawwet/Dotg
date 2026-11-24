@@ -45,7 +45,7 @@ TOOLS = ["sparks.json", "seeds.json", "make.py", "capture.mjs", "qc.py", "scene_
          "asset_search.py", "deal.py", "dice.py", "footage_cut.py", "type_deal.py", "type_refs.py", "type_extract.py",
          "captions.py", "styles.py", "moves.py", "formats.py", "direction.py", "beat_grid.py", "lyrics_align.py", "voice_treat.py", "ref_video.py",
          "keys.py", "tts.py", "snapshot.py", "usage.py", "fonts.py", "words_check.py", "handoff.py", "samples.py", "sounds.py", "brief.py"]
-ENGINE = ["index.html", "scene.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs"]
+ENGINE = ["index.html", "scene.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs", "drawing.mjs"]
 TYPE_KIT = [("references", "type-library.json"), ("templates", "type-specimen.html"), ("starter", "type.mjs")]   # into tools/ for deal.py type
 DIRS = ["refs", "refs/type", "notes", "assets", "audio", "research", "review", "renders", "logs", "tools", "engine"]
 # direction.py in Quick mode too: the measuring library ref_video.py uses
@@ -106,11 +106,40 @@ def copy(src, dst, made):
     made.append(shown(dst))
 
 
+def inline_drawing(template):
+    """Embed the shared drawing factory without changing Quick's classic script API."""
+    source = Path(KIT, "starter", "drawing.mjs").read_text(encoding="utf-8")
+    source, imports = re.subn(r"^import \{ clamp, hash \} from './motion\.mjs';\n",
+                              "", source, flags=re.M)
+    source, exports = re.subn(r"^export function createDrawing\(", "function createDrawing(",
+                              source, flags=re.M)
+    if imports != 1 or exports != 1 or re.search(r"^\s*(?:import|export)\b", source, re.M) or "</script" in source.lower():
+        raise ValueError("Quick drawing: unexpected module structure")
+    names = "poly, resampleShape, morphShape, fillShape, shade, EMOTIONS, actionPose, characterLimb, characterDot, character, characterFace, characterHair, modelSheet"
+    inline = ("// ---- DRAWING RUNTIME: inlined from starter/drawing.mjs ----\n"
+              + "const { " + names + " } = (() => {\n" + source
+              + "\nreturn createDrawing({ cast: CAST, palette: PALETTE, look: LOOK, seed: SEED, hash1 });\n})();\n")
+    def replace_slice(text, start, end, replacement):
+        if text.count(start) != 1 or text.count(end) != 1:
+            raise ValueError("Quick drawing: unexpected source boundaries")
+        a, b = text.index(start), text.index(end)
+        if a >= b:
+            raise ValueError("Quick drawing: source boundaries out of order")
+        return text[:a] + replacement + text[b:]
+    template = replace_slice(template, "// Shape morph:", "// Light sweep:", inline)
+    # The original shade implementation is now in the shared factory.
+    # Match only the old top-level declaration, not the indented factory body.
+    template = replace_slice(template, "\nfunction shade(hex, light) {", "\nfunction inkLine(", "")
+    template = replace_slice(template, "\n// ---- Characters (KIT/references/characters.md):", "const MODEL_SHEET =",
+                             "\n// ---- Characters (shared drawing runtime above) ----\n")
+    return template
+
+
 def quick_source():
     """Inline the canonical type runtime into a new standalone Quick film.
 
-    The checked-in Quick template remains the unchanged reference. Its drawing
-    and sound code stays in place; only the two typography slices are replaced.
+    The checked-in Quick template remains the unchanged reference. Shared
+    typography and drawing functions are embedded; sound stays unchanged.
     """
     template = Path(KIT, "templates", "quick", "film.html").read_text(encoding="utf-8")
     source = Path(KIT, "starter", "type.mjs").read_text(encoding="utf-8")
@@ -133,8 +162,8 @@ def quick_source():
     if not a < b < c < d:
         raise ValueError("Quick typography: source boundaries out of order")
     first, rest = body.split(loading)
-    return (template[:a] + "// ---- TYPE RUNTIME: inlined from starter/type.mjs ----\n"
-            + first + template[b:c] + loading + rest.rstrip() + "\n\n" + template[d:])
+    return inline_drawing(template[:a] + "// ---- TYPE RUNTIME: inlined from starter/type.mjs ----\n"
+                          + first + template[b:c] + loading + rest.rstrip() + "\n\n" + template[d:])
 
 
 def copy_quick(dst, made):
