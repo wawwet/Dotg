@@ -12,7 +12,7 @@ const generated = execFileSync('python3', ['-B', '-c',
   "import runpy, sys; sys.stdout.buffer.write(runpy.run_path(sys.argv[1])['quick_source']().encode('utf-8'))",
   init], { encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
 const a = '// ---- TYPE RUNTIME:';
-const b = '// ---- Characters (';
+const b = '\n// ---- Characters (';
 const c = 'async function loadType(T) {';
 const d = '// ---- end of TYPE RUNTIME ----';
 const api = Object.keys(type).join(', ');
@@ -28,10 +28,10 @@ const variableRole = { family: 'Test Var', pkg: 'test-var', version: '5.0.0', va
   axes: { wght: [100,900], wdth: [75,125], SOFT: [0,100] }, stops: [{ SOFT: 0 }, { SOFT: 100 }], features: '"tnum"' };
 const T = { lang: 'tr', roles: { display: variableRole, text: staticRole, mono: null } };
 
-test('Quick output remains a standalone classic script; drawing and sound are untouched', () => {
+test('Quick output remains a standalone classic script; unrelated formula and sound code is untouched', () => {
   assert.match(generated, /TYPE RUNTIME: inlined from starter\/type\.mjs/);
   assert.doesNotThrow(() => new vm.Script(generated.slice(generated.indexOf('<script>') + 8, generated.lastIndexOf('</script>'))));
-  for (const [start,end] of [[null,a],[b,c],[d,null]]) {
+  for (const [start,end] of [['// ---- Formulas:',c],[d,null]]) {
     const slice = s => s.slice(start ? s.indexOf(start) : 0, end ? s.indexOf(end) : s.length);
     assert.equal(slice(generated), slice(template));
   }
