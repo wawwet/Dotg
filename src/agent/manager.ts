@@ -17,7 +17,7 @@ import type { MediaModel, MediaPlan, MediaService, ImageResult, VideoResult } fr
 import type { LibraryTools } from "../tools/library/index.js";
 import type { Session } from "../session/session.js";
 import type { CodrawProjects } from "../codraw/project.js";
-import { capabilityRequest, isNetworkCapability, type Framer } from "../tools/framer/index.js";
+import { capabilityRequest, capabilityAccess, type Framer } from "../tools/framer/index.js";
 import type { Frames } from "../workspace/frames.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";
 import type { SkillDrafts, SkillRecords } from "../skills/drafts.js";
@@ -1346,7 +1346,10 @@ export class AgentManager {
     const capability = capabilityRequest(input);
     const operation = (input as { operation?: unknown } | null)?.operation;
     if (capability) {
-      if (isNetworkCapability(input)) {
+      const access = capabilityAccess(input);
+      if (access === "write" && (this.settings(botId).permission === "readonly" || (bot.app && !bot.app.permissions.includes("workspace-write"))))
+        throw new Error("Framer: workspace-write permission required");
+      if (access === "network") {
         if (this.settings(botId).permission === "readonly" || (bot.app && !bot.app.permissions.includes("network")))
           throw new Error("Framer: network permission required");
         // Catalog bots use the existing first-use approval gate for network

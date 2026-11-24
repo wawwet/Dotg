@@ -7,7 +7,7 @@ import type { CodrawProjects } from "../../codraw/project.js";
 import type { Formation } from "../../formation/formation.js";
 import { assertToken } from "../../meta/Contract.js";
 import { FramerCapabilities, capabilityRequest } from "./caps.js";
-export { isNetworkCapability, capabilityRequest } from "./caps.js";
+export { isNetworkCapability, capabilityRequest, capabilityAccess } from "./caps.js";
 
 export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   kind: "framer" as const,
@@ -113,7 +113,7 @@ export class Framer {
   discover(group?: string) { return this.capabilities.discover(group); }
   async invoke(botId: string, conversationId: string, input: unknown) {
     const capability = capabilityRequest(input);
-    if (capability) return this.capabilities.invoke(capability);
+    if (capability) return this.capabilities.invoke(capability, { botId, conversationId, codraw: this.codraw });
     validateFramerRequest(input);
     return this.codraw.creative(botId, conversationId, input, this.formation, validateFramerRequest);
   }

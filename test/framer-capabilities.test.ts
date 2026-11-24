@@ -8,7 +8,8 @@ describe("shared Framer creative capabilities", () => {
     const c = new FramerCapabilities(kit);
     const data = c.discover();
     expect(new Set(data.capabilities.map(x => x.id)).size).toBe(data.capabilities.length);
-    expect(data.capabilities.map(x => x.group)).toContain("Quality");
+    expect(data.unintegrated.map(x => x.group)).toContain("Quality");
+    expect(data.capabilities.every(x => x.mode !== "pending" && !Object.hasOwn(x, "run"))).toBe(true);
     expect(c.discover("Effects").capabilities.every(x => x.group === "Effects")).toBe(true);
     const styles = await c.invoke({ operation: "use", capabilityId: "style.list" }) as any;
     expect(styles.items).toHaveLength(58);
@@ -27,7 +28,8 @@ describe("shared Framer creative capabilities", () => {
     expect(selection).toMatchObject({ kind: "authoring-selection", applied: false, parameters: { intensity: 0.7 } });
     await expect(c.invoke({ operation: "use", capabilityId: "effects.bloom", parameters: { threshold: 2 } })).rejects.toThrow("invalid");
     await expect(c.invoke({ operation: "use", capabilityId: "effects.bloom", parameters: { shell: "bad" } })).rejects.toThrow("unknown parameter");
-    await expect(c.invoke({ operation: "use", capabilityId: "sound.mix" })).rejects.toThrow("not-integrated");
+    await expect(c.invoke({ operation: "use", capabilityId: "sound.instruments" })).rejects.toThrow("not-integrated");
+    await expect(c.invoke({ operation: "use", capabilityId: "sound.mix", parameters: { duration: 2, layers: [{ unitId: "bad", file: "/etc/passwd" }] } })).rejects.toThrow("unknown parameter");
     await expect(c.invoke({ operation: "use", capabilityId: "style.read", parameters: { id: "../SKILL" } })).rejects.toThrow("unknown style");
   });
   it("routes audio query through a single bounded original-script adapter", async () => {

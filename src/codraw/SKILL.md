@@ -18,8 +18,12 @@ and music search uses Codraw's existing script without downloading audio.
 Availability is a host capability indication, not an access grant. Effects,
 camera, materials and motion selections return authoring data; use the
 referenced Codraw implementation in the scene and commit with edit. Never
-claim a selection has already modified the scene. Pending capabilities
-describe original production tools without claiming a wired execution path.
+claim a selection has already modified the scene. Unintegrated capabilities are returned separately, not in the selectable catalog.
+Reference measurement, beat analysis, WAV mixing and mastering run the original
+Codraw scripts over session-linked Library Unit IDs. Mix and master return new
+Library audio Units; reuse those Units as assets. No caller file path or FFmpeg
+filter string is accepted. Audio inputs are bounded PCM WAV; visual references
+are PNG/JPEG. These operations do not modify a scene automatically.
 
 For general editable drawings, illustrations, procedural art, 3D or motion
 sketches, use the native `framer` tool instead of creating a film project.
