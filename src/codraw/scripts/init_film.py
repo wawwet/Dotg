@@ -45,7 +45,7 @@ TOOLS = ["sparks.json", "seeds.json", "make.py", "capture.mjs", "qc.py", "scene_
          "asset_search.py", "deal.py", "dice.py", "footage_cut.py", "type_deal.py", "type_refs.py", "type_extract.py",
          "captions.py", "styles.py", "moves.py", "formats.py", "direction.py", "beat_grid.py", "lyrics_align.py", "voice_treat.py", "ref_video.py",
          "keys.py", "tts.py", "snapshot.py", "usage.py", "fonts.py", "words_check.py", "handoff.py", "samples.py", "sounds.py", "brief.py"]
-ENGINE = ["index.html", "scene.html", "looks.mjs", "camera.mjs", "type.mjs"]
+ENGINE = ["index.html", "scene.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs"]
 TYPE_KIT = [("references", "type-library.json"), ("templates", "type-specimen.html"), ("starter", "type.mjs")]   # into tools/ for deal.py type
 DIRS = ["refs", "refs/type", "notes", "assets", "audio", "research", "review", "renders", "logs", "tools", "engine"]
 # direction.py in Quick mode too: the measuring library ref_video.py uses

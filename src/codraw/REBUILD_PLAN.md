@@ -1,6 +1,6 @@
 # Codraw Rebuild Plan — Inside Dotg
 
-**Status:** All four architectural decisions adopted. Phase 1 is in progress on its implementation branch; runtime validation has not passed and no later phase has started. See [Phase 1 evidence](docs/baseline.md).
+**Status:** All four architectural decisions adopted. Phase 1 remains in progress and runtime acceptance is not established. User-directed Phase 2 work has begun on a separate experimental branch; it is not an accepted migration or permission to bypass the Phase 1 gate. See [Phase 1 evidence](docs/baseline.md).
 
 **Baseline:** `main` at [`021ff351ab27a6878311fe02c2131a01bece701d`](https://github.com/wawwet/Dotg/commit/021ff351ab27a6878311fe02c2131a01bece701d) (wawwet/Dotg).
 
@@ -861,7 +861,7 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 
 - This plan is built on an inventory of the actual source at baseline `021ff351`.
 - Running all tools, isolation, and removing duplication have not yet been proven.
-- Phase 1 has begun on `codraw/phase-1-baseline`; see [baseline evidence](docs/baseline.md). No later-phase implementation or runtime pass is claimed.
+- Phase 1 evidence remains on `codraw/phase-1-baseline`; see [baseline evidence](docs/baseline.md). The separate `codraw/phase-2-unification` branch contains an initial experimental motion extraction at the user's direction. Quick remains the unchanged standalone reference; camera imports the common math and Film scaffolding includes the dependency. No runtime acceptance, deletion of legacy Quick functions or merge is authorised by this work.
 - Decision 1 (Baseline) is adopted: mandatory minimum isolation, Canvas2D, native WebGL2 and frame capture pass gates, complete required coverage, evidence-based result classification, CI diagnosis and preservation criteria. No baseline results have been established yet.
 - Decision 2 (Source and Parameters) is adopted, including first-class multi-file Sources, declarative discovery and revision ownership. Exact API signatures and serialization are implementation details.
 - Decision 3 (Execution and Isolation) is adopted, including reuse of the existing Chromium/CDP runner, explicit execution triggers, bounded dependency retries, fail-closed behaviour and minimum/hardened isolation gates. Initial resource targets remain provisional and untested.
