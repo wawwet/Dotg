@@ -422,7 +422,11 @@ Library stores/registers file and asset content and resolves access. Meta retain
 - Running and exporting use a selected immutable revision rather than mutable working files. Keep the same work identity across revisions. Outputs record the revision, effective parameters, execution settings, resolved dependencies and asset identities/digests as available. Recording this evidence improves reproducibility but does not guarantee identical pixels or samples.
 - Existing single-HTML works retain their identity and remain valid; migrate their existing definition and revision history without requiring a directory expansion or breaking Quick/Film compatibility.
 
-#### Phase 3 acceptance
+#### Phase 3 implementation status
+
+The initial migration extracts the existing revision store into `source.ts`, capture planning into `runtime.ts`, and still-output publication into `output.ts`. `index.ts` exposes the public entry point; `scene.ts` still coordinates the existing Session/Formation transaction. Legacy source revision hashes and physical paths are retained. The inspect response exposes a validated, derived Source definition; it does not persist a second record. The validator accepts nested file membership and typed parameters as data, with owner-supplied checks for file and asset references. Multi-file persistence/editing, complete revision resolution, runtime control, and migration of the remaining entry points are not implemented in this increment. Actual typecheck, integration tests, Phase 2 acceptance and isolated execution must still be verified.
+
+### Phase 3 acceptance
 
 Before declaring this phase complete, demonstrate definition validation without executing author code; acceptance of minimal and nested multi-file definitions by the same interface; rejection of invalid entries, unsafe paths, invalid parameter values and unauthorised asset references; stable identity across single-to-multi-file evolution; coherent revision creation and conflict handling; and preservation of existing single-file sources. Runtime tests requiring the hardened execution contract are completed in Phases 4 and 10. No new repository folders are required merely to implement this contract.
 

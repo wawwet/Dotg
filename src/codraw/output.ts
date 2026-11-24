@@ -23,6 +23,7 @@ export const sourceResponse = (owner: CodrawOwner, botId: string, store: Store, 
 
 export async function capturedOutput(owner: CodrawOwner, botId: string, store: Store, asset: Asset,
   data: CreativeData, request: Extract<FramerRequest, {operation: "prepare" | "publish"}>, update: Commit) {
+  if (asset.revision === undefined) throw new Error("Framer: missing asset revision");
   const { open, read, directory } = store;
   const hash = sourceDigest;
   const source = open(data, request.sourceRevision);

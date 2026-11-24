@@ -49,7 +49,7 @@ type SourceAccess = {
   readonly file?: (assetId: string, digest: string, bytes: number) => boolean;
   readonly asset?: (unitId: string) => boolean;
 };
-const invalid = (label: string): never => { throw new Error("Codraw Source: invalid " + label); };
+function invalid(label: string): never { throw new Error("Codraw Source: invalid " + label); }
 function record(value: unknown, allowed?: readonly string[]): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
       (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) invalid("record");
@@ -100,7 +100,7 @@ export function validateSourceDefinition(input: unknown, access: SourceAccess = 
   if (s.version !== 1 || !sourceMemberPath(s.entry)) invalid("entry");
   if (!integer(s.width,1,8192) || !integer(s.height,1,8192) || Number(s.width)*Number(s.height)>33_554_432)
     invalid("dimensions");
-  if (!["2d","3d","shader","motion"].includes(String(s.contentKind)) || typeof s.contentKind !== "string")
+  if (typeof s.contentKind !== "string" || !["2d","3d","shader","motion"].includes(s.contentKind))
     invalid("content kind");
   const members = new Set<string>();
   let bytes = 0;
