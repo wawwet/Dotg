@@ -106,6 +106,45 @@ def copy(src, dst, made):
     made.append(shown(dst))
 
 
+def quick_source():
+    """Inline the canonical type runtime into a new standalone Quick film.
+
+    The checked-in Quick template remains the unchanged reference. Its drawing
+    and sound code stays in place; only the two typography slices are replaced.
+    """
+    template = Path(KIT, "templates", "quick", "film.html").read_text(encoding="utf-8")
+    source = Path(KIT, "starter", "type.mjs").read_text(encoding="utf-8")
+    body, sep, exports = source.rpartition("\nexport {")
+    if not sep or not re.fullmatch(r"[^{}]+\};\s*", exports):
+        raise ValueError("Quick typography: unexpected module exports")
+    # Classic inline scripts cannot use import.meta. Relative font URLs are
+    # already relative to film.html, unlike the engine/ and type/ modules.
+    body, count = re.subn(r"^const resolveLocalFont = [^\n]+;$",
+                          "const resolveLocalFont = (file) => file;", body, flags=re.M)
+    if count != 1 or "import.meta" in body or "</script" in body.lower():
+        raise ValueError("Quick typography: unsafe or missing inline adapter")
+    split = "// Loads every role;"
+    start = "// ---- TYPE RUNTIME:"
+    drawing = "// ---- Characters ("
+    loading = "async function loadType(T) {"
+    end = "// ---- end of TYPE RUNTIME ----"
+    if body.count(split) != 1 or any(template.count(m) != 1 for m in (start, drawing, loading, end)):
+        raise ValueError("Quick typography: unexpected source boundaries")
+    a, b, c, d = (template.index(m) for m in (start, drawing, loading, end))
+    if not a < b < c < d:
+        raise ValueError("Quick typography: source boundaries out of order")
+    first, rest = body.split(split)
+    return (template[:a] + "// ---- TYPE RUNTIME: inlined from starter/type.mjs ----\n"
+            + first + template[b:c] + split + rest.rstrip() + "\n\n" + template[d:])
+
+
+def copy_quick(dst, made):
+    if os.path.exists(dst):
+        return
+    Path(dst).write_text(quick_source(), encoding="utf-8")
+    made.append(shown(dst))
+
+
 def update_tools(root):
     if not os.path.isdir(os.path.join(root, "tools")):
         raise SystemExit(f"{root} has no tools/ folder; it is not a film made by this kit")
@@ -353,7 +392,10 @@ def create_dotg(root, title, quick, workspace):
             selected += [(f"starter/{e}", f"engine/{e}") for e in ENGINE]
 
         for source, dest in selected:
-            copy(os.path.join(KIT, source), os.path.join(root, dest), made)
+            if source == "templates/quick/film.html":
+                copy_quick(os.path.join(root, dest), made)
+            else:
+                copy(os.path.join(KIT, source), os.path.join(root, dest), made)
 
         state_file = os.path.join(root, "STATE.md")
         state = Path(state_file).read_text(encoding="utf-8")
@@ -496,7 +538,7 @@ def main():
             copy(os.path.join(fmt, "source", "engine/looks.mjs"), os.path.join(root, "engine/looks.mjs"), made)
     if a.quick:
         copy(os.path.join(KIT, "templates", "quick", "STATE.md"), os.path.join(root, "STATE.md"), made)
-        copy(os.path.join(KIT, "templates", "quick", "film.html"), os.path.join(root, "film.html"), made)
+        copy_quick(os.path.join(root, "film.html"), made)
         copy(os.path.join(KIT, "templates", "LICENSES.csv"), os.path.join(root, "LICENSES.csv"), made)
     else:
         for t in TEMPLATES:
