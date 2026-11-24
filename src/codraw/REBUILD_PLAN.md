@@ -1,6 +1,6 @@
 # Codraw Rebuild Plan — Inside Dotg
 
-**Status:** Plan for review — Baseline (Decision 1), Source architecture (Decision 2), and Execution & Isolation (Decision 3) adopted; Decision 4 remains open. No implementation or runtime tests have started under this plan.
+**Status:** All four architectural decisions adopted (Baseline, Source & Parameters, Execution & Isolation, Legacy Scripts). Implementation and runtime validation have not started; Phase 1 is the next implementation gate.
 
 **Baseline:** `main` at [`021ff351ab27a6878311fe02c2131a01bece701d`](https://github.com/wawwet/Dotg/commit/021ff351ab27a6878311fe02c2131a01bece701d) (wawwet/Dotg).
 
@@ -78,7 +78,7 @@ These corrections supersede earlier drafts of this plan:
 
 ## 4. Architectural Decisions
 
-Decisions 1, 2 and 3 are adopted. Decision 4 must still be closed in writing before implementation. Adopted architectural rules are binding for the rebuild; illustrative filenames, examples and implementation signatures are not final API schemas.
+All four architectural decisions are adopted. Implementation proceeds in the established phase order, subject to the mandatory baseline and isolation gates. Adopted architectural rules are binding for the rebuild; illustrative filenames, examples and implementation signatures are not final API schemas.
 
 ### Decision 1 — Baseline: what counts as "working"? (Adopted)
 
@@ -115,10 +115,17 @@ The detailed contract, storage boundary, illustrative organisation and acceptanc
 
 Phase 4 contains the detailed execution contract, trigger matrix, initial budget policy, baseline evidence and acceptance gates. The architecture and behaviour are adopted; specific platform enforcement mechanisms and calibrated limits remain implementation and validation work, not a claim that the existing runner is already safe.
 
-### Decision 4 — Creative Rules in Legacy Scripts
+### Decision 4 — Creative Rules in Legacy Scripts (Adopted)
 
-- Before removing responsibilities from `guard.py`, `make.py`, and `keys.py`, list explicitly which useful creative rules they contain that are not available elsewhere.
-- Do not delete the last group of scripts directly — especially `keys.py`, which other tools call.
+- Preserve the creative knowledge, working algorithms, technical validation and production safeguards of Cinecode. Remove inherited ownership of agent sessions, approvals, permissions, usage, credentials and revision storage; these belong to existing Dotg systems.
+- Keep the current `scripts/` organisation and implementation languages during migration. Do not rewrite Python to TypeScript merely for uniformity; do not introduce a parallel runtime, scheduler, agent manager, credential store, history engine or mandatory film workflow.
+- Separate technical correctness from creative judgement. Technical output validity, authorised access and execution safety are hard requirements. Film-specific rhythm, narration, direction, taste, sound and review heuristics remain optional creative guidance/checks when the author requests applicable work. They must not block unrelated static drawing, design, 3D or other Sources.
+- Retain and adapt useful production operations in `make.py` only where their behaviour is not already provided by the existing Codraw execution/output code or specialised scripts. Keep a single owner for each shared operation; reuse actual algorithms rather than rebuilding them blindly.
+- Preserve useful creative rules embedded in `guard.py` through existing references, skills and relevant optional production checks, without adopting its Claude-specific hooks, transcript parsing, implicit stage gates or fail-open security logic.
+- `keys.py` is a live credential dependency, not a creative engine. Do not delete it before migrating and testing its consumers (`tts.py`, `asset_search.py`, and host integration). Use existing Dotg-authorised provider credentials, not a new Codraw credential store or unrestricted inherited environment.
+- Remove legacy administration only after verifying consumers, equivalent existing ownership, compatibility and regression evidence. A file's final retention or removal follows responsibility transfer and dependency checks, not a target file count.
+
+Phase 5 records the source-backed inventory, preservation map, migration sequence and acceptance gates. The architectural decisions are closed; exact function consolidation, environment enforcement, compatibility testing and deletion eligibility remain evidence-driven implementation work.
 
 ---
 
@@ -576,9 +583,102 @@ Keep the `scripts/` folder at first, and keep the current implementation languag
 | Initialisation | `init_film.py` | Remove dependence on it from general creation; keep old projects working |
 | Production orchestration | `make.py` | Extract useful production logic; remove the imposed film cycle |
 | Creative context | `brief.py`, `formats.py` | Adapt to Dotg tasks and Library |
-| Legacy administration | `guard.py`, `hook.cjs`, `handoff.py`, `snapshot.py`, `usage.py`, `keys.py` | Remove their independent responsibilities after handling dependencies |
+| Legacy administration | `guard.py`, `hook.cjs`, `handoff.py`, `snapshot.py`, `usage.py`, `keys.py` | Retire independent ownership only after preserving useful rules, migrating consumers and proving compatibility; see the detailed inventory below |
 
-Do not delete the last group directly, especially `keys.py`, which other tools call. Keep any useful creative rules inside `guard.py` and `make.py` if they are not available elsewhere, without keeping the old agent management.
+### Source-backed legacy inventory and preservation policy
+
+This inventory is based on inspection of the current repository sources before adopting Decision 4 (including `guard.py`, `make.py`, `keys.py`, their named consumers, and the existing specialised checks). It identifies concrete responsibility groups and known overlaps, not a claim that every function has been executed or that identical algorithms have been proven equivalent. During Phases 1, 2 and 5, compare implementations and callers before consolidating. A reference document that describes a check is not proof of an equivalent executable check.
+
+#### `guard.py` — retain creative intent, retire Claude administration
+
+The existing guard is a Claude Code event hook (`prompt`, `tool`, `stop`), operating on film directories, tool names, transcripts and temporary state. It is not a general Codraw execution or security boundary; its exception handler normally exits successfully on internal errors. Do not adopt that fail-open behaviour for any Dotg permission, isolation or publication check.
+
+| Existing implementation / evidence | Preservation and destination |
+| --- | --- |
+| `card_unwritten`, `build_rules_unread`, `writes_picture` | Preserve intentional choices of medium, finishing and motion devices, including a deliberate choice of none; reuse existing `references/finish.md`, `motion-design.md`, `craft.md` and film guidance where covered. Preserve any missing useful guidance there. Do not require STATE.md, a director card or a pre-code approval for general Sources. |
+| `ideas_unprepared`, `idea_prep_missing`, `idea_unprepared`, `overlap_checked`, `habit_image_unasked` | Preserve exploration of distinct ideas, avoiding unrequested habitual imagery, and respecting the user's own direction; use existing creative references and `deal.py`/style knowledge. No mandatory rounds, keyword gates, prediction workflow or transcript heuristics. |
+| `board_unprepared` | Preserve reference diversity and the user's choice of medium/look; existing `direction.py`, `deal.py` and style resources are relevant. A direction board is optional creative work, not the Dotg Board or a runtime prerequisite. |
+| `gates` keep-list check for revision notes | Preserve explicitly requested unchanged parts when editing. Apply through existing task context, Source revision and Formation edit scope. No forced notes/round-N.md format. |
+| `cold_read_missing`, `script_sha`, `noted`, `script_rows`, `script_unread` | Preserve independent script comprehension, complete material shown for review, and review tied to the actual revision. Use existing Session/task context and optional film-review guidance; no transcript polling, minimum report byte counts or unconditional film approval gate. |
+| `gates` draft checks and long-film comprehension review | Retain relevant technical cut checks via existing quality tools, and optional independent comprehension review for narrative work. Report unresolved issues honestly. Do not treat duration thresholds or review-file timestamps as general publication authority. |
+| `unshown`, `delivery_choices`, `open_gate`, `stop`, `approved_and_idle` | Preserve the intent of showing the actual deliverable before asking for feedback and respecting approval/stop requests. Existing Session, agent and UI ownership; no Claude SendUserFile/wrap_up protocol, forced review buttons or automatic next-stage progression. |
+| `key_touch`, key-file and shell regex rules | Preserve secret non-disclosure, but enforce it at the actual Dotg authorisation, credential and isolated resource boundaries. Regex-based transcript/tool policing is not security enforcement. |
+| `helper_brief`, `helper_bounds`, `scoped_handoff` | Preserve clear task scope and completion expectations; use existing agent task machinery and `brief.py --dotg`. Do not copy helper routing, model-selection defaults, call-count bookkeeping or shared-film-file locks. |
+| `image_size`, image-size checks, `prompt`, `once`, `seen`, language/context checks | Keep useful review thumbnails through `qc.py thumb` and concise task context through existing host facilities. Legacy 1.2-megapixel, 25-call and 160K/260K-token policies are not adopted as Codraw limits. Do not create a separate language detector, chat budget system or temporary guard state. |
+
+Where a creative rule is already represented in a reference, keep one authoritative version and add only missing substance after comparison. The user's creative choices remain controlling; advisory rules are not mandatory restrictions. Security and execution checks are governed by Decision 3, not by the former hook.
+
+#### `make.py` — preserve production and quality, not a required film cycle
+
+The current script orchestrates stills, draft, final and cut checking. It invokes the existing capture, mix, mastering and QC tools, contains additional checks of its own, and conditionally publishes a validated output using temporary-file replacement. Preserve useful operations and evidence; do not make `STATE.md`, `shots.json`, draft approval, a viewer report or a film mode prerequisites of general Source execution.
+
+| Existing functions / operation | Responsibility to retain | Existing owner or destination |
+| --- | --- | --- |
+| `frame_size`, `even`, `probe`, `variant_of` | Intrinsic output size, optional aspect variants, encoder-compatible dimensions and source probing | Source definition / Runtime / Output; do not impose film aspect presets on all works |
+| `render`, `stills`, `check`, `Step.run` | Capture selected frames, render picture, capture audio, mix/master, mux, inspect and report | Existing `capture.mjs`, `mix.py`, `master_audio.py`, `qc.py`; Runtime coordinates and Output publishes. Retain required sequencing as optional operations, not mandatory stills→draft→final |
+| `delivers`, temporary delivery copy and atomic `os.replace` | Valid output is published only after checks; failed/partial output must not replace the last valid result | Output / Library, with exact Source revision and Formation commit where appropriate; do not transplant film-specific gate predicates as a universal validity test |
+| `disk_short`, `missing_tools`, `unplugged_line`, `read_json` | Resource/prerequisite diagnostics, safe input validation and explicit failures | Runtime and existing authorised environment checks; validate estimates/limits against Decision 3, rather than inheriting film-specific budgets |
+| `too_dark_line`, `blank_line`, `report_lines`, `small_sheet` | Measured darkness/blank/freeze/repetition diagnostics, contact sheets and useful QC reports | Compare with `qc.py` black/bright/freeze/dup/hook/sheet and `scene_check.py` action/repeats. Preserve missing measurements once; intentional black/static content must not be universally rejected |
+| `av_start_line`, `sound_sync_line`, `lead_silence` | A/V start alignment, effect onset timing and trim-aware silence detection | Technical audio/quality tools (`master_audio.py`, `qc.py`, `scene_check.py`, `mix.py`) where equivalent; retain missing executable checks in the relevant existing script. Legacy 20/40 ms thresholds are contextual defaults, not fixed universal limits |
+| `sound_budget_line`, `sound_buried_line`, `sound_thin_line`, `peaks`, `sound_source_line`, `sound_by_choice` | Sound balance, audibility, sparse/overloaded sound design, respecting chosen silence or music-only work | Existing audio/QC tools and optional sound guidance; preserve genuinely missing measurements, avoid mandatory soundtrack or external samples |
+| `music_palette`, `progression_shape`, `music_choice_line`, `music_line`, `own_music_file`, `sound_plan` | Chosen music source, musical structure/rhythm, licensing, preserving the user's own track, optional mixing | Existing sound/reference guidance, `beat_grid.py`, `mix.py`, `sounds.py`, `samples.py`, Library asset records. No global shown-music history as a second catalog or enforced taste rule |
+| `rhythm_line`, `tempo_card`, `bounds_of`, `motion_per_second`, `rests_line` | Scene timing, pacing variation, rests and motion-versus-speech analysis | Compare with `validate_shots.py`, `scene_check.py`, `beat_grid.py`; keep additional useful measurements, film pacing thresholds as optional judgement |
+| `voice_spans`, `layer_seconds`, `script_table_spans`, `text_spans`, `narration_line`, `ending_need`, `ending_line`, `words_before_card`, `end_card_line` | Narration/text timing, readable holds, room for endings | Existing captions/shot validation/writing guidance and applicable optional film checks; retain missing timing calculations. Legacy 2/4/6-second ending targets are creative heuristics, not universal duration laws |
+| `text_line`, `words_line` | Text inspection/readability and writing checks | Reuse capture text-check, `type.mjs`, `words_check.py` and existing typography/writing guidance; avoid duplicating parsers. Language/style preferences must remain optional and support the user's language |
+| `taste_line`, `ai_palette_line`, `cliche_line`, `colour_line`, `old_cg_line`, `format_copy_line`, `view_line` | Creative review of palette, clichés, effects, visual direction and reuse | Preserve meaningful advice in existing looks/style/creative references; optional measured review where useful. Never prohibit a palette, style, effect or user-requested repetition as a general rule |
+| `credits_file`, poster generation, `cover_platforms`, loop checks | Attribution, optional poster/cover variants, loop continuity | Library provenance/licences, Output and existing QC tools; variants only when requested, not mandatory film deliverables |
+| `mark_running`, `clear_running`, `wait_cmd`, `next_version`, `draft_gate`, `notes_since`, `viewer_report`, `guard_off`, `remember_film`, `show`, `finish` | Retain useful cancellation, diagnostics and coherent output/revision bookkeeping, not the old host orchestration | Existing Runtime lifecycle, Framer, Session, Library and Source revisions. Retire independent PID/status files, numbered-delivery authority, viewer/approval protocol and global history only after their consumers are migrated |
+
+These are responsibility-level assignments, not instructions to duplicate the listed functions into new files. Some rules already exist in references or specialised scripts; compare the actual behaviour first. Where an executable check is unique, keep its working implementation or extract it into its existing responsible module/script with a regression fixture. Do not silently downgrade a useful measured check into a prose note. Creative review signals remain distinct from technical validity and security gates. An optional film workflow may still compose existing operations via Framer without becoming a new engine.
+
+#### `keys.py` — live dependency, not creative knowledge
+
+The inspected implementation resolves credentials via environment → current film `.env` → `CINECODE_KEYS` or `~/.cinecode/keys.env`; it also implements credential presence reporting, local store writes, import/remove and editor/terminal interaction. Its local-store mode and non-printing conventions do not by themselves establish Dotg scope or isolation.
+
+Verified current consumers:
+
+| Consumer | Dependency | Required migration |
+| --- | --- | --- |
+| `asset_search.py` | imports `keys`, calls `keys.get("PIXABAY_API_KEY")` | Supply authorised asset-search provider credentials through the existing host; preserve usable search and clear missing-credential diagnostics |
+| `tts.py` | imports `keys`, calls `keys.get` for Gemini/ElevenLabs | Preserve TTS and provider selection; pass only authorised provider credentials to the trusted helper, never to the Source |
+| `runtime.ts` | explicitly sets `CINECODE_KEYS` to a controlled path for script execution | Review the actual host invocation and migrate its compatibility path together with the consumers; do not assume the current path is the final credential architecture |
+| `init_film.py`, `SKILL.md`, inherited documentation and tests | tool inventory, key setup instructions and standalone compatibility | Update references/installation inventories only after verifying the new authorised provider path |
+
+Preserve provider resolution and clear non-secret missing-key diagnostics; do not transfer a second key database, automatic local `.env` lookup or global home-directory access into general Codraw execution. Use the existing Dotg provider/credential mechanism where verified suitable. If an authorised provider credential mechanism is absent, record the affected capability as blocked rather than inventing an unscoped store or leaking keys. A compatibility adapter, if necessary, must be minimal, scoped, and temporary or explicitly justified within the existing architecture. Verify all direct, indirect, dynamic and installed-skill consumers before removing `keys.py` or any of its compatibility functions. Never read, print, migrate or delete actual user secrets as part of a source refactor without appropriate separate authorisation.
+
+#### Remaining administrative and context scripts
+
+| File | Existing responsibility | Adopted disposition |
+| --- | --- | --- |
+| `hook.cjs` | Claude hook bridge, Python executable discovery and global cache | Retire Dotg hook integration; reuse existing Runtime prerequisite checks. Preserve standalone compatibility only until consumers/inventory are addressed |
+| `handoff.py` | Claude session handoff, terminal/editor/clipboard integration | Session and existing agent continuity; no Claude-specific child-session or clipboard mechanism in Codraw |
+| `snapshot.py` | Local per-film Git snapshots of text | Use existing Source revision integrity, Formation and Library; no nested Git repositories or second history mechanism |
+| `usage.py` | Reads Claude transcripts and estimates token usage/cost | Outside Codraw; existing agent/model usage facilities own accounting. Do not copy pricing tables or transcript access |
+| `brief.py` | Formats helper/task briefs; existing `--dotg` mode emits a compact brief for `task_start` | Keep the useful side-effect-free Dotg brief; do not reintroduce model/agent routing or a new task manager |
+| `formats.py` | Reusable creative formats/styles, currently with a legacy global saved-format location | Preserve creative reuse as existing authorised Library/skill/reference content, not a new style store or training system |
+| `init_film.py` | Optional Quick/Film scaffold; existing `--dotg` mode avoids copied tools, agent files and Git | Keep old work compatible and the optional useful template operation. General Source creation does not depend on film scaffolding |
+
+The native section of `SKILL.md` already disallows using Claude hooks/handoff/usage as substitutes for Dotg host security or lifecycle, and already directs scoped production briefs to Dotg's task tools. Retain this boundary. Do not delete old files merely because they are not used by the native path; inspect standalone/installed-skill and compatibility consumers first.
+
+### Migration order and dependency gate
+
+1. Phase 1: inventory actual functions, call sites, shell/subprocess invocations, documentation, staging/installer manifests, templates and tests; record behavioural references or evidenced failures/blockers. Preserve licences and known legacy projects.
+2. Phase 2: compare overlap before extracting shared drawing, motion, typography and sound helpers. One implementation per genuinely shared responsibility; preserve necessary technique-specific differences.
+3. Phases 3–4: establish Source/Runtime/Output ownership, authorised input/credential boundaries, verified process lifecycle, diagnostics and coherent revision/publication rules. No dependency on Claude hooks for safety.
+4. Phase 5: adapt one responsibility group at a time in the existing files; reuse specialised algorithms and existing references. Keep old/new paths only during necessary migration, not as parallel permanent engines. Test optional film and general Source operations separately.
+5. Migrate every credential consumer and verify authorised success, missing/denied credential failure and non-disclosure before retiring legacy credential lookup. Do not expose any secret to untrusted Source execution.
+6. Remove a legacy file or responsibility only when actual remaining callers are migrated or a documented compatibility boundary is retained, the useful behaviour is preserved and tested, and relevant guards pass. Update SKILL.md, initialisation/staging lists, references and tests consistently. No wholesale deletion or forced file-count reduction.
+
+### Phase 5 acceptance (adopted)
+
+- Each inspected legacy responsibility has an explicit keep/adapt/retire/compatibility disposition, evidence of its current callers and an identified existing owner. Verify the inventory against actual source and installed/staged paths at implementation time.
+- Technical checks retained from `make.py` have representative positive and negative fixtures, including output failure preserving the previous valid result, A/V and audio timing where supported, and diagnostic reporting. Compare equivalent implementations before removing duplicates.
+- Optional film creative guidance remains accessible; static, modular, 3D and other non-film Sources are not forced through film stages, script approvals, direction cards, fixed taste rules or legacy session gates.
+- Asset search and TTS use authorised scoped provider credentials, report missing credentials without secret values, and cannot bypass the runtime isolation policy. `keys.py` cannot be retired while unresolved live consumers remain.
+- Dotg Session, agent task/permission machinery, Formation, Meta, Synapse, Library, Source revisions and Runtime retain their existing respective ownership. No independent Claude lifecycle, usage/accounting, local Git history, credential store, project manager, scheduler or parallel graphics runner is introduced.
+- Existing useful Quick/Film works and tool entry points remain compatible or have an explicit tested migration. Removed paths have no unresolved required references; regression tests and architectural guards remain intact.
+
+Decision 4 authorises this migration policy, not immediate deletion or implementation. No legacy script has been changed by adopting this plan, and no behavioural equivalence or runtime success is claimed.
 
 ---
 
@@ -726,7 +826,7 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 2. **Unification** — unify duplicated executable functions and extract the useful ones from the templates.
 3. **Core** — rebuild Source, Runtime, and Output with the adopted single-entry, multi-file-capable Source definition.
 4. **Execution** — adapt the existing Chromium/CDP runner, harden isolation, enforce the adopted trigger and dependency-failure policy, benchmark provisional limits, and unify the per-Source running contract.
-5. **Scripts** — adapt the scripts and remove intrusive responsibilities.
+5. **Scripts** — preserve verified creative algorithms, technical checks and optional film guidance; migrate credential and other legacy consumers to existing Dotg owners before retiring independent administrative responsibilities (Decision 4).
 6. **Templates** — separate the runtime environment from the content.
 7. **Knowledge** — develop knowledge and link assets.
 8. **Editing** — pin down editing, versions, and work continuity.
@@ -765,4 +865,5 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 - Decision 1 (Baseline) is adopted: mandatory minimum isolation, Canvas2D, native WebGL2 and frame capture pass gates, complete required coverage, evidence-based result classification, CI diagnosis and preservation criteria. No baseline results have been established yet.
 - Decision 2 (Source and Parameters) is adopted, including first-class multi-file Sources, declarative discovery and revision ownership. Exact API signatures and serialization are implementation details.
 - Decision 3 (Execution and Isolation) is adopted, including reuse of the existing Chromium/CDP runner, explicit execution triggers, bounded dependency retries, fail-closed behaviour and minimum/hardened isolation gates. Initial resource targets remain provisional and untested.
-- Next step: close Decision 4 (Legacy Scripts) in Section 4 in writing before implementation.
+- Decision 4 (Legacy Scripts) is adopted: source-backed preservation map, optional creative guidance, technical quality checks, live credential dependencies and evidence-gated migration/retirement. No script has been removed or changed.
+- All four architectural decisions are closed. Next implementation step: Phase 1 — establish the operational Baseline under demonstrated minimum isolation. No automatic agent execution, later-phase refactor or legacy deletion may bypass its applicable gates.
