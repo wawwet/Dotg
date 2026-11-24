@@ -6,6 +6,7 @@ import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import type { JsonValue } from "../meta/Contract.js";
 import { codrawKit } from "../skills/codraw.js";
+import { sourceDigest, sourceMemberPath, type CreativeData, type sourceStore } from "./source.js";
 
 const exec = promisify(execFile);
 
@@ -61,6 +62,11 @@ export class CodrawRuntime {
 
   constructor(private readonly kit: () => string = codrawKit,
     private readonly search: SearchFn = searchAudio) {}
+
+  /** Load the exact revision through the owner-scoped Source store, never eval. */
+  static loadSource(store: ReturnType<typeof sourceStore>, data: CreativeData, revision: string) {
+    return new LoadedSource(store.open(data, revision));
+  }
 
   interpreter() {
     if (this.python === null) this.python = (process.platform === "win32" ? ["python", "py"] : ["python3", "python"])
@@ -125,4 +131,89 @@ export function capturePlan(frameUnitId: string, source: { sourceRevision: strin
         "&frames=" + count + "&fps=" + (source.composition.timeline?.fps ?? 1)],
     note: "Run the installed Codraw skill script from the bot workspace using the existing approved shell. This is a plan, not a completed render." };
 
+}
+
+type OpenedSource = ReturnType<ReturnType<typeof sourceStore>["open"]>;
+export type RuntimeOperation = "load" | "initialize" | "render" | "update" | "resize" |
+  "play" | "pause" | "seek" | "inspect" | "dispose" | "capture" | "audio";
+const temporalOperations = new Set<string>(["play","pause","seek"]);
+const baseOperations = ["load","render","inspect","dispose"] as const;
+
+/**
+ * One ephemeral, verified Source revision, in the trusted host. This is NOT
+ * a browser session. The existing capture runner will be adapted in Phase 4.
+ * No author code, filesystem lookup, network request or subprocess is performed
+ * by this handle. Disposal only releases the host's snapshot, not stored files.
+ */
+export class LoadedSource {
+  private snapshot: OpenedSource | undefined;
+  private readonly revision: string;
+  constructor(source: OpenedSource) {
+    this.snapshot = structuredClone(source);
+    this.revision = source.sourceRevision;
+  }
+
+  private current(): OpenedSource {
+    if (!this.snapshot) throw new Error("Codraw Runtime: disposed");
+    return this.snapshot;
+  }
+
+  /** Trusted host only; callers cannot mutate the loaded snapshot. */
+  readSource(): OpenedSource { return structuredClone(this.current()); }
+
+  /** Resolve exact revision membership, not an arbitrary workspace path. */
+  member(relative: string): string {
+    const source = this.current();
+    if (!sourceMemberPath(relative)) throw new Error("Codraw Runtime: invalid member path");
+    const declared = source.definition.files.find(f => f.path === relative);
+    const content = source.source
+      ? source.source.files.find(f => f.path === relative)?.content
+      : relative === source.definition.entry ? source.sourceHtml : undefined;
+    if (!declared || content === undefined) throw new Error("Codraw Runtime: undeclared member");
+    if (Buffer.byteLength(content,"utf8") !== declared.bytes || sourceDigest(content) !== declared.digest)
+      throw new Error("Codraw Runtime: member integrity failure");
+    return content;
+  }
+
+  inspect() {
+    if (!this.snapshot) return { sourceRevision:this.revision, state:"disposed" as const,
+      declared:[] as string[], verified:[] as string[], available:[] as string[],
+      execution:"unavailable" as const, diagnostics:[] as string[] };
+    const source = this.snapshot;
+    const declared = [...new Set([...baseOperations, ...(source.definition.capabilities ?? [])])]
+      .filter(op => source.definition.timeline !== undefined || !temporalOperations.has(op));
+    return { sourceRevision:this.revision, state:"loaded" as const, declared,
+      // 'verified' means verified in an executing renderer, not an author declaration.
+      verified:[] as string[], available:["load","inspect","dispose"],
+      execution:"unavailable" as const,
+      diagnostics:["Authorized isolated execution is not integrated; no Source code has run."] };
+  }
+
+  /** Phase 3 gate: do not misrepresent a load as an executable preview. */
+  requireExecution(operation: RuntimeOperation): never {
+    const source = this.current();
+    if (temporalOperations.has(operation) && !source.definition.timeline)
+      throw new Error("Codraw Runtime: temporal operation on static Source");
+    throw new Error("Codraw Runtime: " + operation + " requires the authorized revision runtime");
+  }
+
+  /** Preserve only the pre-existing manual legacy still capture contract. */
+  legacyCapturePlan(frameUnitId: string, frame: number, out: string, outputPath: string) {
+    const source = this.current();
+    if (source.source) this.requireExecution("capture");
+    return capturePlan(frameUnitId,source,frame,this.frameCount(),out,outputPath);
+  }
+
+  frameCount(): number {
+    const timeline = this.current().composition.timeline;
+    return timeline ? Math.round(timeline.durationSeconds * timeline.fps) : 1;
+  }
+
+  assertFrame(frame: number): void {
+    if (!Number.isSafeInteger(frame) || frame < 0 || frame >= this.frameCount())
+      throw new Error("Framer: frame outside timeline");
+  }
+
+  /** Idempotent: never deletes committed Source files or Library assets. */
+  dispose(): void { this.snapshot = undefined; }
 }

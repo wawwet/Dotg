@@ -72,6 +72,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(next.frameUnitId).toBe(first.frameUnitId);
     expect(next.definition.values).toEqual({light:0.8});
     expect(next.definition.files).toHaveLength(2);
+    expect(next.executionState).toMatchObject({state:"loaded",execution:"unavailable",verified:[]});
     expect(next.sourcePath).toMatch(/\/index\.html$/);
     const sibling = path.join(f.workspace("one"),path.dirname(next.sourcePath),"characters/actor.js");
     expect(fs.readFileSync(sibling,"utf8")).toBe(source.files[1].content);
@@ -99,6 +100,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const f = fixture();
     const first = await f.invoke(request) as any;
     expect(first.sourceHtml).toBe(request.sourceHtml);
+    expect(first.executionState).toMatchObject({state:"loaded",execution:"unavailable",verified:[],available:["load","inspect","dispose"]});
     expect(first.sourceRevision).toMatch(/^[a-f0-9]{64}$/);
     expect(first.composition).toEqual(composition);
     expect(first.definition).toMatchObject({ version: 1, entry: "index.html", ...composition,
