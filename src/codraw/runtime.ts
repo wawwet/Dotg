@@ -113,3 +113,16 @@ export class CodrawRuntime {
     return this.search(kind, query, limit, this.sourcePath("scripts/asset_search.py"), python);
   }
 }
+
+/** A preparation plan only; execution must be admitted by the authorized shell. */
+export function capturePlan(frameUnitId: string, source: { sourceRevision: string; sourcePath: string;
+  composition: { width: number; height: number; timeline?: { fps: number } } },
+  frame: number, count: number, out: string, outputPath: string) {
+  return { frameUnitId, sourceRevision: source.sourceRevision, frame, outputPath,
+    execution: "authorized-shell-required", script: "scripts/capture.mjs",
+    args: ["--url", source.sourcePath, "--out", out, "--frames", String(frame), "--format", "png",
+      "--params", "w=" + source.composition.width + "&h=" + source.composition.height +
+        "&frames=" + count + "&fps=" + (source.composition.timeline?.fps ?? 1)],
+    note: "Run the installed Codraw skill script from the bot workspace using the existing approved shell. This is a plan, not a completed render." };
+
+}
