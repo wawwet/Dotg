@@ -6,6 +6,8 @@
 import type { CodrawProjects } from "../../codraw/project.js";
 import type { Formation } from "../../formation/formation.js";
 import { assertToken } from "../../meta/Contract.js";
+import { FramerCapabilities, capabilityRequest } from "./capabilities.js";
+export { isNetworkCapability, capabilityRequest } from "./capabilities.js";
 
 export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   kind: "framer" as const,
@@ -106,8 +108,12 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
 
 /** Only the admitted host supplies the bot and conversation. */
 export class Framer {
-  constructor(private readonly codraw: CodrawProjects, private readonly formation: Formation) {}
+  constructor(private readonly codraw: CodrawProjects, private readonly formation: Formation,
+    private readonly capabilities = new FramerCapabilities()) {}
+  discover(group?: string) { return this.capabilities.discover(group); }
   async invoke(botId: string, conversationId: string, input: unknown) {
+    const capability = capabilityRequest(input);
+    if (capability) return this.capabilities.invoke(capability);
     validateFramerRequest(input);
     return this.codraw.creative(botId, conversationId, input, this.formation, validateFramerRequest);
   }

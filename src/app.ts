@@ -211,6 +211,7 @@ export class App {
   readonly session: Session;
   /** Film projects are canonical Library assets attached to existing Sessions. */
   readonly codraw: CodrawProjects;
+  readonly framer: Framer;
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
@@ -315,6 +316,7 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId));
     // One Formation authority for resources; display modes never register owners.
     this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
+    this.framer = new Framer(this.codraw, this.formation);
     this.frames = new Frames(this.session, this.library, this.synapse,
       frameToolSources(drawingTools(this.library, this.synapse), codrawFrameTools(this.library)));
     this.outbox = new Outbox(this.store);
@@ -376,7 +378,7 @@ export class App {
       session: this.session,
       library: new LibraryTools(this.library),
       codraw: this.codraw,
-      framer: new Framer(this.codraw, this.formation),
+      framer: this.framer,
       frames: this.frames,
       dataDir: config.dataDir,
       runtimeDir: config.agent.mode === "dsh" ? locateDshRuntime(findAppRoot()) : undefined,

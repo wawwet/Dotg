@@ -20,9 +20,12 @@ export function apply(ctx) {
 
   ctx.tools.register(defineTool({
     name: 'framer',
-    description: 'Author editable creative scenes (2D, 3D, motion and shaders) with Codraw. Create or edit full HTML/JS scene source, inspect a saved revision, prepare a single PNG capture with the existing Codraw script, or publish an agent-produced PNG. Source must expose READY, renderFrame(index), captureFrame(index, mime, quality). Prepare returns a plan only: use the existing permission-gated shell and installed Codraw skill for actual capture. Never claim a render before it exists. Inspect before editing; reuse frameUnitId and expectedRevision. Interactive preview and video export are not integrated here.',
+    description: 'Discover and use Framer creative capabilities (styles, fonts, sounds, motion, effects, references). Call discover first and use capabilityId and parameters from the shared catalog. Authoring selections are not applied effects; incorporate them in the scene source. Author editable creative scenes (2D, 3D, motion and shaders) with Codraw. Create or edit full HTML/JS scene source, inspect a saved revision, prepare a single PNG capture with the existing Codraw script, or publish an agent-produced PNG. Source must expose READY, renderFrame(index), captureFrame(index, mime, quality). Prepare returns a plan only: use the existing permission-gated shell and installed Codraw skill for actual capture. Never claim a render before it exists. Inspect before editing; reuse frameUnitId and expectedRevision. Interactive preview and video export are not integrated here.',
     parameters: {
-      operation: { type: 'string', enum: ['create', 'inspect', 'edit', 'prepare', 'publish'], required: true },
+      operation: { type: 'string', enum: ['discover', 'describe', 'use', 'create', 'inspect', 'edit', 'prepare', 'publish'], required: true },
+      group: { type: 'string', description: 'Optional capability group for discover.' },
+      capabilityId: { type: 'string', description: 'Capability ID returned by discover, for describe/use.' },
+      parameters: { type: 'object', description: 'Use the parameter schema returned by the catalog.', additionalProperties: true },
       title: { type: 'string', description: 'Required for create.' },
       frameUnitId: { type: 'string', description: 'Existing creative scene Unit ID, except create.' },
       expectedRevision: { type: 'number', description: 'Required for edit: latest asset revision.' },

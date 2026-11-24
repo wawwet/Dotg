@@ -10,6 +10,17 @@ description: >-
 
 ## Creative scenes in Dotg
 
+The native Framer tool also provides shared discovery: call
+`framer({operation:"discover"})`, optionally with a group, then
+`describe` or `use` with the returned capabilityId and parameters. Style
+recipes and bundled typography are direct catalog operations. Open sound
+and music search uses Codraw's existing script without downloading audio.
+Availability is a host capability indication, not an access grant. Effects,
+camera, materials and motion selections return authoring data; use the
+referenced Codraw implementation in the scene and commit with edit. Never
+claim a selection has already modified the scene. Pending capabilities
+describe original production tools without claiming a wired execution path.
+
 For general editable drawings, illustrations, procedural art, 3D or motion
 sketches, use the native `framer` tool instead of creating a film project.
 Use a complete HTML source with the existing Codraw READY/renderFrame/captureFrame

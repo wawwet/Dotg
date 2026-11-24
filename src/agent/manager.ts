@@ -17,7 +17,7 @@ import type { MediaModel, MediaPlan, MediaService, ImageResult, VideoResult } fr
 import type { LibraryTools } from "../tools/library/index.js";
 import type { Session } from "../session/session.js";
 import type { CodrawProjects } from "../codraw/project.js";
-import type { Framer } from "../tools/framer/index.js";
+import { capabilityRequest, isNetworkCapability, type Framer } from "../tools/framer/index.js";
 import type { Frames } from "../workspace/frames.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";
 import type { SkillDrafts, SkillRecords } from "../skills/drafts.js";
@@ -1337,6 +1337,30 @@ export class AgentManager {
     } catch (e) { return { error: (e as Error).message }; }
   }
 
+  /** Shared admission for the authenticated UI and the existing agent bridge. */
+  async framerInvoke(botId: string, conversationId: string, input: unknown) {
+    if (!this.o.framer) throw new Error("Framer: unavailable");
+    const bot = this.o.store.getBot(botId);
+    if (!bot || this.o.store.getConversation(conversationId)?.botId !== botId)
+      throw new Error("Framer: unauthorized conversation");
+    const capability = capabilityRequest(input);
+    const operation = (input as { operation?: unknown } | null)?.operation;
+    if (capability) {
+      if (isNetworkCapability(input)) {
+        if (this.settings(botId).permission === "readonly" || (bot.app && !bot.app.permissions.includes("network")))
+          throw new Error("Framer: network permission required");
+        // Catalog bots use the existing first-use approval gate for network
+        // tools; do not provide an unapproved host-side alternate route.
+        if (bot.app) throw new Error("Framer: catalog-bot audio search needs existing network approval integration");
+      }
+    } else if (operation !== "inspect") {
+      if (this.settings(botId).permission === "readonly") throw new Error("Framer: this bot is read-only");
+      if (bot.app && !bot.app.permissions.includes("workspace-write"))
+        throw new Error("Framer: this bot has no workspace-write permission");
+    }
+    return this.o.framer.invoke(botId, conversationId, input);
+  }
+
   /** New production projects are registered by the trusted host, not by scripts inside DSH. */
   private async codrawOp(b: any): Promise<{ text?: string; error?: string }> {
     const botId = String(b?.botId ?? "");
@@ -1351,17 +1375,8 @@ export class AgentManager {
     if (!conversationId || this.o.store.getConversation(conversationId)?.botId !== botId)
       return { error: "Codraw: unauthorized conversation" };
     if (String(b?.op ?? "") === "framer") {
-      if (!this.o.framer) return { error: "Framer: unavailable" };
-      const operation = b?.args?.operation;
-      if (operation !== "inspect") {
-        if (this.settings(botId).permission === "readonly") return { error: "Framer: this bot is read-only" };
-        const app = this.o.store.getBot(botId)?.app;
-        if (app && !app.permissions.includes("workspace-write"))
-          return { error: "Framer: this bot has no workspace-write permission" };
-      }
       try {
-        const result = await this.o.framer.invoke(botId, conversationId, b.args);
-        return { text: JSON.stringify(result) };
+        return { text: JSON.stringify(await this.framerInvoke(botId, conversationId, b.args)) };
       } catch (e) { return { error: (e as Error).message }; }
     }
     if (String(b?.op ?? "") === "preview") {
