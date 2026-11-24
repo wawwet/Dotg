@@ -1,5 +1,197 @@
-/** Public Codraw entry point. Existing owners retain identity and authorisation. */
-export { CodrawProjects, type CodrawProject, type CreateCodrawProject, type CodrawOwner } from "./project.js";
+/**
+ * Codraw production-project owner adapter. No second project database/graph:
+ * project identity is a Library asset, files are in the owning bot workspace,
+ * and the current work scope is the existing Session/Synapse graph.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import type { Library } from "../library/Library.js";
+import type { Asset } from "../library/Asset.js";
+import type { Session } from "../session/session.js";
+import { codrawKit } from "../skills/codraw.js";
+import type { FramerRequest } from "../tools/framer/index.js";
+import type { Formation } from "../formation/formation.js";
+import type { JsonValue } from "../meta/Contract.js";
+import { synapseActor } from "../synapse/Integration.js";
+import { sourceStore, normalizeSource, type CreativeData } from "./source.js";
+import { capturedOutput, sourceResponse } from "./output.js";
+import { processMedia } from "./media.js";
+import { scaffoldProduction } from "./runtime.js";
+
+export interface CodrawProject {
+  readonly project: Asset;
+  readonly sourceUnitId: string;
+  readonly stateUnitId: string;
+  readonly path: string;
+  readonly mode: "quick" | "film";
+  readonly sessionId: string;
+}
+
+export interface CreateCodrawProject {
+  readonly botId: string;
+  readonly conversationId: string;
+  readonly title: string;
+  readonly mode: "quick" | "film";
+}
+
+/** Existing project owner context; no additional store or registration. */
+export interface CodrawOwner {
+  readonly session: Session;
+  readonly library: Library;
+  readonly workspace: (botId: string) => string;
+  readonly kit: () => string;
+  allocate(botId: string, conversationId: string): {
+    scope: ReturnType<Session["current"]>;
+    ownedRoot: string;
+    relative: string;
+    target: string;
+  };
+}
+
+
+/** A thin adapter around the original Python kit's Dotg-only scaffold mode. */
+export class CodrawProjects {
+  constructor(
+    private readonly session: Session,
+    private readonly library: Library,
+    private readonly workspace: (botId: string) => string,
+    private readonly kit: () => string = () => codrawKit(),
+  ) {}
+
+  async create(input: CreateCodrawProject): Promise<CodrawProject> {
+    const { botId, conversationId, mode } = input;
+    const title = input.title?.trim();
+    if (!title || title.length > 160 || [...title].some(c => c.charCodeAt(0) < 32))
+      throw new Error("Codraw: invalid title");
+    if (mode !== "quick" && mode !== "film") throw new Error("Codraw: invalid production mode");
+
+    const { scope, ownedRoot, relative, target } = this.allocate(botId, conversationId);
+
+    const result = await scaffoldProduction(this.kit(),target,ownedRoot,title,mode);
+    // Register actual owned files only; preserve them if indexing fails.
+    const sourcePath = relative + "/" + result.source;
+    const statePath = relative + "/" + result.state;
+    const source = this.library.index(botId, sourcePath);
+    const state = this.library.index(botId, statePath);
+    if (!source || !state) throw new Error("Codraw: production files could not be indexed");
+    const project = this.library.createAsset(botId, {
+      name: title, kind: "scene",
+      properties: { engine: "codraw", mode, projectPath: relative,
+        sourcePath, statePath },
+      sourceUnitId: source.unitId,
+    });
+    this.session.attach(botId, conversationId, { unitId: project.unitId, label: title });
+    this.session.attach(botId, conversationId, { unitId: source.unitId, label: result.source });
+    this.session.attach(botId, conversationId, { unitId: state.unitId, label: result.state });
+
+    // The project belongs to Library and is attached to the canonical Session.
+    // It does not create a second spatial placement or board graph.
+    return Object.freeze({
+      project, sourceUnitId: source.unitId, stateUnitId: state.unitId,
+      path: relative, mode, sessionId: scope.id,
+    });
+  }
+  /** Shared allocator; creative scenes do not scaffold an unrelated film. */
+  private allocate(botId: string, conversationId: string) {
+    // Conversation must actually belong to this bot. DSH session IDs and
+    // caller-supplied work scope IDs are not trusted as authorization tokens.
+    const scope = this.session.current(botId, conversationId);
+    const workspace = this.workspace(botId);
+    fs.mkdirSync(workspace, { recursive: true, mode: 0o700 });
+    const ownedRoot = fs.realpathSync(workspace);
+    const relative = path.posix.join("codraw", scope.id.slice(2), randomUUID());
+    const parent = path.join(ownedRoot, "codraw", scope.id.slice(2));
+    fs.mkdirSync(parent, { recursive: true, mode: 0o700 });
+    const actualParent = fs.realpathSync(parent);
+    if (!actualParent.startsWith(ownedRoot + path.sep))
+      throw new Error("Codraw: unsafe project parent");
+    const target = path.join(actualParent, path.basename(relative));
+    if (fs.existsSync(target)) throw new Error("Codraw: project already exists");
+    return { scope, ownedRoot, relative, target };
+  }
+
+  private get owner(): CodrawOwner {
+    return { session: this.session, library: this.library, workspace: this.workspace,
+      kit: this.kit, allocate: (botId, conversationId) => this.allocate(botId, conversationId) };
+  }
+
+  creative(botId: string, conversationId: string, request: FramerRequest,
+    formation: Formation, validate: (input: unknown) => void) {
+    return creative(this.owner, botId, conversationId, request, formation, validate);
+  }
+
+  media(botId: string, conversationId: string, operation: "measure" | "beats" | "mix" | "master",
+    params: Readonly<Record<string, JsonValue>>, python: string) {
+    return processMedia(this.owner, botId, conversationId, operation, params, python);
+  }
+}
+
+async function creative(owner: CodrawOwner, botId: string, conversationId: string,
+  request: FramerRequest, formation: Formation, validate: (input: unknown) => void) {
+  const scope = owner.session.current(botId, conversationId);
+  const store = sourceStore(owner, botId, conversationId, validate);
+  const { save, open } = store;
+  const response = (asset: Asset, data: CreativeData, revision = data.sourceRevision) =>
+    sourceResponse(owner, botId, store, asset, data, revision);
+  const update = async (asset: Asset, data: CreativeData, expectedRevision: number) => {
+    await formation.apply({ targetUnitId: asset.unitId, kind: "asset.update", expectedRevision,
+      input: { patch: { properties: data as unknown as JsonValue } } }, synapseActor(botId));
+    const fresh = owner.library.getAsset(asset.id, botId);
+    if (!fresh) throw new Error("Framer: committed asset unavailable");
+    return fresh;
+  };
+
+  if (request.operation === "create") {
+    const snapshot = request.source !== undefined ? store.bundle(request.composition, request.runtime, request.source) :
+      normalizeSource(request.composition, request.runtime, request.sourceHtml!);
+    const { relative, target } = owner.allocate(botId, conversationId);
+    // Shared allocator verifies owner root; use exclusive creation.
+    fs.mkdirSync(target, { mode: 0o700 });
+    const initial = save(relative, snapshot);
+    const data: CreativeData = { engine: "codraw", mode: "creative", projectPath: relative,
+      sourceRevision: initial.revision, revisions: [initial.revision], outputs: [] };
+    const asset = owner.library.createAsset(botId, { name: request.title.trim(), kind: "scene",
+      properties: data as unknown as Readonly<Record<string, JsonValue>> });
+    owner.session.attach(botId, conversationId, { unitId: asset.unitId, label: asset.name });
+    return response(asset, data);
+  }
+
+  const asset = owner.library.assetForUnit(botId, request.frameUnitId);
+  const data = asset?.properties as unknown as CreativeData | undefined;
+  const prefix = "codraw/" + scope.id.slice(2) + "/";
+  if (!asset || asset.storage !== "meta" || asset.kind !== "scene" || asset.revision === undefined ||
+      !data || data.engine !== "codraw" || data.mode !== "creative" ||
+      typeof data.projectPath !== "string" || !data.projectPath.startsWith(prefix) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(data.projectPath.slice(prefix.length)) ||
+      !Array.isArray(data.revisions) || !data.revisions.every(r => typeof r === "string" && /^[a-f0-9]{64}$/.test(r)) ||
+      !data.revisions.includes(data.sourceRevision) || !Array.isArray(data.outputs) ||
+      !owner.session.hasResource(botId, conversationId, asset.unitId))
+    throw new Error("Framer: unavailable or unauthorized creative scene");
+
+  if (request.operation === "inspect") return response(asset, data, request.sourceRevision);
+  if (request.operation === "edit") {
+    if (asset.revision !== request.expectedRevision) throw new Error("Framer: stale revision");
+    const prior = open(data, data.sourceRevision);
+    const composition = request.composition ?? prior.composition, runtime = request.runtime ?? prior.runtime;
+    // A legacy HTML edit changes only the entry of an existing bundle; it
+    // cannot silently drop sibling files, metadata or effective parameters.
+    const input = request.source ?? (prior.source && { ...prior.source,
+      files: prior.source.files.map(f => f.path === prior.source!.entry && request.sourceHtml !== undefined
+        ? { ...f, content:request.sourceHtml } : f) });
+    const snapshot = input ? store.bundle(composition,runtime,input) :
+      normalizeSource(composition,runtime,request.sourceHtml ?? prior.sourceHtml);
+    const next = save(data.projectPath,snapshot);
+    if (next.revision === data.sourceRevision) return response(asset, data);
+    const revisions = data.revisions.includes(next.revision) ? data.revisions : [...data.revisions, next.revision];
+    if (revisions.length > 128) throw new Error("Framer: revision limit reached");
+    const changed = { ...data, sourceRevision: next.revision, revisions };
+    return response(await update(asset, changed, request.expectedRevision), changed);
+  }
+
+  return capturedOutput(owner, botId, store, asset, data, request, update);
+}
+
 export { CodrawRuntime, type RuntimeOperation, type SearchFn } from "./runtime.js";
 export { codrawFrameTools } from "./frames.js";
 export { validateSourceDefinition, validateSourceInput, sourceMemberPath, type SourceInput, type SourceDefinition, type SourceFile, type SourceParameter, type SourceValue } from "./source.js";

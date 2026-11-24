@@ -217,3 +217,46 @@ export class LoadedSource {
   /** Idempotent: never deletes committed Source files or Library assets. */
   dispose(): void { this.snapshot = undefined; }
 }
+
+/** Existing production scaffold; never runs author-provided source. */
+export async function scaffoldProduction(kit: string, target: string, ownedRoot: string,
+  title: string, mode: "quick" | "film"): Promise<{ mode: string; source: string; state: string; created: string[] }> {
+  type Scaffold = { mode: string; source: string; state: string; created: string[] };
+  const script = path.join(kit, "scripts", "init_film.py");
+  if (!fs.statSync(script).isFile()) throw new Error("Codraw: missing project initializer");
+  const args = [script, target, "--dotg", "--workspace", ownedRoot, "--title", title,
+    ...(mode === "quick" ? ["--quick"] : [])];
+
+  // Python only scaffolds the original film templates. It does NOT persist
+  // identity, manage a session, authorize access, or run an agent.
+  let result: Scaffold;
+  try {
+    let output: string | undefined;
+    for (const interpreter of (process.platform === "win32" ? ["py", "python"] : ["python3", "python"])) {
+      try {
+        const run = await exec(interpreter, args, {
+          cwd: ownedRoot, timeout: 30_000, maxBuffer: 1024 * 1024,
+          encoding: "utf8", windowsHide: true,
+        });
+        output = String(run.stdout);
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+    }
+    if (!output) throw new Error("Codraw: Python 3 is required for project initialization");
+    result = JSON.parse(output) as Scaffold;
+    if (result.mode !== mode ||
+      result.source !== (mode === "quick" ? "film.html" : "engine/scene.html") ||
+      result.state !== "STATE.md" || !Array.isArray(result.created)) {
+      throw new Error("Codraw: invalid initializer output");
+    }
+  } catch (error) {
+    // This path is a freshly generated UUID inside the verified bot workspace;
+    // never remove the parent, the workspace, or any previously existing film.
+    if (fs.existsSync(target)) fs.rmSync(target, { recursive: true, force: true });
+    throw error;
+  }
+
+  return result;
+}

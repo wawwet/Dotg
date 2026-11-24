@@ -12,7 +12,7 @@ import { Library, libraryFormationOwner } from "../src/library/Library.js";
 import { Formation } from "../src/formation/formation.js";
 import { Session } from "../src/session/session.js";
 import { UserSkills } from "../src/skills/service.js";
-import { CodrawProjects } from "../src/codraw/project.js";
+import { CodrawProjects } from "../src/codraw/index.js";
 import { Framer, FramerCapabilities, FRAMER_SERVICE_CAPABILITIES, validateFramerRequest } from "../src/tools/framer/index.js";
 
 const kit = path.resolve("src/codraw");

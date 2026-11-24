@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import type { FramerComposition, FramerRuntime } from "../tools/framer/index.js";
-import type { CodrawOwner } from "./project.js";
+import type { CodrawOwner } from "./index.js";
 
 export const sourceDigest = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
 export const normalizeSource = (composition: FramerComposition, runtime: FramerRuntime, sourceHtml: string) => ({

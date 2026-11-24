@@ -3,11 +3,9 @@
  * Codraw owns production files and capture; the existing Library, Session and
  * Formation own identity, authorization and commits. No Board dependency.
  */
-import type { CodrawProjects } from "../../codraw/project.js";
-import { validateSourceInput, type SourceInput } from "../../codraw/source.js";
+import { CodrawRuntime, validateSourceInput, type CodrawProjects, type SourceInput, type SearchFn } from "../../codraw/index.js";
 import type { Formation } from "../../formation/formation.js";
 import { assertToken, type JsonValue } from "../../meta/Contract.js";
-import { CodrawRuntime, type SearchFn } from "../../codraw/runtime.js";
 import { codrawKit } from "../../skills/codraw.js";
 import { CAPS, UNINTEGRATED, type Capability, type Field, type Parameters } from "./caps.js";
 
