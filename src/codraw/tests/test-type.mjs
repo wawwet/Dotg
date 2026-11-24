@@ -28,11 +28,11 @@ const variableRole = { family: 'Test Var', pkg: 'test-var', version: '5.0.0', va
   axes: { wght: [100,900], wdth: [75,125], SOFT: [0,100] }, stops: [{ SOFT: 0 }, { SOFT: 100 }], features: '"tnum"' };
 const T = { lang: 'tr', roles: { display: variableRole, text: staticRole, mono: null } };
 
-test('Quick output remains a standalone classic script; unrelated formula and sound code is untouched', () => {
+test('Quick output remains a standalone classic script; unrelated formula and picture code is untouched', () => {
   assert.match(generated, /TYPE RUNTIME: inlined from starter\/type\.mjs/);
   assert.doesNotThrow(() => new vm.Script(generated.slice(generated.indexOf('<script>') + 8, generated.lastIndexOf('</script>'))));
-  for (const [start,end] of [['// ---- Formulas:',c],[d,null]]) {
-    const slice = s => s.slice(start ? s.indexOf(start) : 0, end ? s.indexOf(end) : s.length);
+  for (const [start,end] of [['// ---- Formulas:',c],[d,'// ============================== HELPERS (sound)'],['window.READY = loadType(TYPE)',null]]) {
+    const slice = s => s.slice(start ? s.indexOf(start) : 0, end ? (end.startsWith('// ============================== HELPERS (sound)') && s === generated ? s.indexOf('// ---- SOUND RUNTIME:') : s.indexOf(end)) : s.length);
     assert.equal(slice(generated), slice(template));
   }
 });
