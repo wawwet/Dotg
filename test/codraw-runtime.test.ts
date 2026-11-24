@@ -28,6 +28,11 @@ describe("Codraw verified revision runtime foundation",()=>{
     expect(opened).toBe(1);
     expect(loaded.member("index.html")).toBe(html);
     expect(loaded.member("nested/draw.js")).toBe(code);
+    const transfer=loaded.fixtureResources();
+    expect(transfer).toMatchObject({sourceRevision:revision,entry:"index.html",width:80,height:60});
+    expect(transfer.files).toHaveLength(2);
+    expect(transfer.files.find(f=>f.path==="nested/draw.js")?.content).toBe(code);
+    expect(JSON.stringify(transfer)).not.toContain("sourcePath");
     for(const p of ["../other.js","/index.html","nested//draw.js","missing.js","INDEX.HTML"])
       expect(()=>loaded.member(p)).toThrow();
     (value.source.files[0] as {content:string}).content="mutated";
@@ -48,6 +53,7 @@ describe("Codraw verified revision runtime foundation",()=>{
     expect(loaded.inspect().declared).toContain("play");
     expect(loaded.inspect().verified).toEqual([]);
     expect(loaded.frameCount()).toBe(48);
+    expect(()=>loaded.fixtureResources()).toThrow(/temporal fixture/);
     expect(()=>loaded.assertFrame(47)).not.toThrow();
     for(const frame of [-1,48,0.5,NaN]) expect(()=>loaded.assertFrame(frame)).toThrow(/outside timeline/);
     expect(()=>loaded.requireExecution("play")).toThrow(/authorized revision runtime/);

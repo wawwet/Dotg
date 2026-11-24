@@ -175,6 +175,21 @@ export class LoadedSource {
     return content;
   }
 
+  /** Transfer data only, no workspace paths, credentials or execution grant.
+   * Phase 4 fixture delivery accepts self-contained static revisions only.
+   */
+  fixtureResources() {
+    const source = this.current(), definition = source.definition;
+    if (definition.timeline) throw new Error("Codraw Runtime: temporal fixture delivery is not integrated");
+    if (definition.dependencies?.length || definition.assets?.length)
+      throw new Error("Codraw Runtime: dependency or asset delivery is not authorized yet");
+    if (Object.keys(definition.parameters ?? {}).length)
+      throw new Error("Codraw Runtime: parameter delivery is not integrated");
+    return {version:1 as const,sourceRevision:source.sourceRevision,entry:definition.entry,
+      width:definition.width,height:definition.height,
+      files:definition.files.map(f=>({path:f.path,digest:f.digest,bytes:f.bytes,content:this.member(f.path)}))};
+  }
+
   inspect() {
     if (!this.snapshot) return { sourceRevision:this.revision, state:"disposed" as const,
       declared:[] as string[], verified:[] as string[], available:[] as string[],

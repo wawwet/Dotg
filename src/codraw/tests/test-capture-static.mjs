@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,5 +31,45 @@ test('reviewed static page without cinematic hooks captures the exact dimensions
     const info=JSON.parse(readFileSync(status,'utf8'));
     assert.equal(info.state,'done');assert.equal(info.renderer,'browser-static');
     assert.equal(info.frames,undefined);assert.equal(info.fps,undefined);
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
+
+function resourcePackage(files) {
+  return {version:1,sourceRevision:'a'.repeat(64),entry:'index.html',width:80,height:60,
+    files:Object.entries(files).map(([path,content])=>({path,content,bytes:Buffer.byteLength(content),digest:createHash('sha256').update(content).digest('hex')}))};
+}
+test('revision fixture rejects damaged and conflicting packages before opening Chrome',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'codraw-revision-package-'));
+  try{
+    const file=join(dir,'package.json');
+    const base=resourcePackage({'index.html':'<h1>Fixture</h1>','nested/draw.js':'export const x=1'});
+    const variants=[
+      {...base,entry:'missing.html'},
+      {...base,files:[...base.files,{...base.files[0],path:'../escape.html'}]},
+      {...base,files:[...base.files,{...base.files[1],path:'NESTED/other.js'}]},
+      {...base,files:[{...base.files[0],content:'changed'},base.files[1]]},
+    ];
+    for(const v of variants){
+      writeFileSync(file,JSON.stringify(v));
+      const result=run(['--revision-fixture',file,'--out',join(dir,'out')]);
+      assert.equal(result.status,2,result.stderr);assert.match(result.stderr,/revision-fixture/);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
+test('reviewed revision imports JS and CSS without filesystem delivery',
+  {skip:!chrome || process.env.CODRAW_TEST_STATIC_BROWSER!=='1'},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'codraw-revision-fixture-'));
+  try{
+    const file=join(dir,'package.json'),out=join(dir,'out'),status=join(dir,'status.json');
+    writeFileSync(file,JSON.stringify(resourcePackage({
+      'index.html':'<!doctype html><link rel="icon" href="data:,"><link rel="stylesheet" href="nested/style.css"><script type="module" src="nested/draw.js"></script><body></body>',
+      'nested/style.css':'html,body {margin:0;background:#376bd5}',
+      'nested/draw.js':'document.body.textContent="Module loaded";',
+    })));
+    const result=run(['--revision-fixture',file,'--out',out,'--status',status],{...process.env,CHROME_PATH:chrome});
+    assert.equal(result.status,0,result.stderr+result.stdout);
+    const info=JSON.parse(readFileSync(status,'utf8'));
+    assert.deepEqual(info.servedMembers,['index.html','nested/draw.js','nested/style.css']);
+    const png=readFileSync(join(out,'000000.png'));assert.equal(png.readUInt32BE(16),80);assert.equal(png.readUInt32BE(20),60);
   }finally{rmSync(dir,{recursive:true,force:true})}
 });

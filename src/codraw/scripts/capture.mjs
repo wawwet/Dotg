@@ -37,18 +37,24 @@
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, rmSync, statSync, writeFileSync, writeSync, renameSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, lstatSync, readFileSync, readSync, readdirSync, rmSync, statSync, writeFileSync, writeSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const args = parseArgs(process.argv.slice(2));
 if (args.help || args.h) { usage(null); }
-if (typeof args.url !== 'string' || !args.url.trim()) usage('missing --url value');
+// Explicit reviewed fixture only. A resource package is data, never an execution grant.
+const revisionFixture = args['revision-fixture'] === undefined ? null : readRevisionFixture(args['revision-fixture']);
+if (revisionFixture) {
+  for (const key of ['url','static','params']) if (args[key] !== undefined)
+    usage('--revision-fixture cannot be combined with --' + key);
+} else if (typeof args.url !== 'string' || !args.url.trim()) usage('missing --url value');
 for (const key of ['out', 'video', 'audio', 'status', 'params']) {
   if (args[key] !== undefined && (typeof args[key] !== 'string' || !args[key].trim())) usage(`--${key} needs a value`);
 }
-const staticSize = args.static === undefined ? null : parseStaticSize(args.static);
+const staticSize = revisionFixture ? {width:revisionFixture.width,height:revisionFixture.height} :
+  args.static === undefined ? null : parseStaticSize(args.static);
 if (args.static !== undefined && !staticSize) usage('--static needs WIDTHxHEIGHT within the composition budget');
 if (staticSize) {
   // A static image is not a one-frame film. Do not accept temporal or
@@ -57,7 +63,7 @@ if (staticSize) {
     if (args[key] !== undefined) usage('--static does not support --' + key);
   }
   if (!args.probe && !args.out) usage('--static needs --out or --probe');
-  if (!buildUrl(args.url,args.params).startsWith('file:')) usage('--static requires a reviewed local HTML fixture');
+  if (!revisionFixture && !buildUrl(args.url,args.params).startsWith('file:')) usage('--static requires a reviewed local HTML fixture');
 }
 const workers = +(args.workers ?? 1);
 // One frame, READY or one audio chunk gets this long (CINECODE_FRAME_TIMEOUT seconds, default 180); the whole
@@ -80,12 +86,12 @@ if (args.frames !== undefined && (typeof args.frames !== 'string' ||
 const ext = format === 'jpeg' || format === 'jpg' ? 'jpg' : 'png';
 const mime = ext === 'jpg' ? 'image/jpeg' : 'image/png';
 
-const pageUrl = buildUrl(args.url, args.params);
+const pageUrl = revisionFixture ? 'https://codraw.invalid/' + revisionFixture.entry : buildUrl(args.url, args.params);
 const chrome = findChrome();
 const extraFlags = typeof args.flags === 'string' ? args.flags.split(/\s+/).filter(Boolean) : [];
 const statusFile = typeof args.status === 'string' ? resolve(args.status) : null;
 const status = { state: 'starting', url: pageUrl, out: args.out ? resolve(args.out) : null, pid: process.pid,
-  started_at: new Date().toISOString() };
+  started_at: new Date().toISOString(), ...(revisionFixture ? {sourceRevision:revisionFixture.sourceRevision,delivery:'reviewed-fixture-cdp'} : {}) };
 writeStatus();
 // A failed run closes Chrome and gives its helper processes a moment to stop writing before the profile is removed.
 const fail = (e) => {
@@ -124,6 +130,7 @@ if (staticSize) {
   log('static: ' + info.width + 'x' + info.height + ' (' + info.renderer + ')');
   if (!args.probe) {
     const buffer = await first.screenshot();
+    first.assertResources();
     const out = resolve(args.out);
     mkdirSync(out,{recursive:true});
     const file = join(out,'000000.'+ext);
@@ -131,6 +138,7 @@ if (staticSize) {
     renameSync(file+'.part',file);
     status.output = file;
   }
+  first.assertResources();
   await first.close();
   Object.assign(status,{state:'done',finished_at:new Date().toISOString()});
   writeStatus();
@@ -452,12 +460,29 @@ async function openPage(chromePath, url) {
   const pageExceptions = [];
   const loadedUrls = new Set([url]);
   const loadedDocuments = new Set();
+  const deniedResources = new Set();
+  const servedResources = new Set();
   ws.onmessage = (m) => {
     const msg = JSON.parse(typeof m.data === 'string' ? m.data : m.data.toString());
     if (msg.id && pending.has(msg.id)) {
       const { ok, fail } = pending.get(msg.id);
       pending.delete(msg.id);
       msg.error ? fail(new Error(msg.error.message)) : ok(msg.result);
+    } else if (revisionFixture && msg.method === 'Fetch.requestPaused') {
+      const {requestId,request} = msg.params;
+      const resource = fixtureResource(revisionFixture,request.url,request.method);
+      if (!resource) {
+        deniedResources.add('undeclared or unsupported request');
+        void send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'}).catch(fail);
+      } else {
+        servedResources.add(resource.path);
+        void send('Fetch.fulfillRequest',{requestId,responseCode:200,responseHeaders:[
+          {name:'Content-Type',value:resource.mime},
+          {name:'Cache-Control',value:'no-store'},
+          {name:'X-Content-Type-Options',value:'nosniff'},
+          {name:'Content-Security-Policy',value:"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; media-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"},
+        ],body:Buffer.from(resource.content,'utf8').toString('base64')}).catch(fail);
+      }
     } else if (msg.method === 'Page.lifecycleEvent' && msg.params.name === 'load') {
       loadedDocuments.add(msg.params.loaderId);
     } else if (msg.method === 'Network.responseReceived' && msg.params.response.status >= 200 && msg.params.response.status < 400) {
@@ -491,6 +516,10 @@ async function openPage(chromePath, url) {
   await send('Runtime.enable');
   await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: true });
+  if (revisionFixture) {
+    await send('Network.setBypassServiceWorker',{bypass:true});
+    await send('Fetch.enable',{patterns:[{urlPattern:'*',requestStage:'Request'}]});
+  }
   if (staticSize) {
     // Set the viewport before navigation. CDP is used as a control channel,
     // not as proof of OS-level containment.
@@ -530,6 +559,12 @@ async function openPage(chromePath, url) {
   }
 
   return {
+    assertResources() {
+      if (!revisionFixture) return;
+      if (deniedResources.size || !servedResources.has(revisionFixture.entry))
+        throw new Error('revision fixture resource denied or entry not delivered');
+      status.servedMembers=[...servedResources].sort();
+    },
     localFiles() {
       return [...new Set([...loadedUrls].filter((u) => u.startsWith('file:')).map((u) => fileURLToPath(new URL(u))))].sort();
     },
@@ -599,6 +634,73 @@ function buildUrl(u, params) {
   return base.href;
 }
 
+// This boundary deliberately accepts only inline UTF-8 source members.
+function fixturePath(value) {
+  return typeof value==='string' && value.length<=400 && value.split('/').length<=5 &&
+    value.split('/').every(p=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(p) &&
+      !p.endsWith('.') && !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(p));
+}
+function readRevisionFixture(filename) {
+  if (typeof filename!=='string' || !filename.trim()) usage('--revision-fixture needs a JSON file');
+  try {
+    // Reject symlinks and bound bytes before and after reading.
+    const stat=lstatSync(filename);
+    if (!stat.isFile() || stat.size>16*1024*1024) throw Error('fixture package budget');
+    const bytes=readFileSync(filename);
+    if (bytes.length>16*1024*1024) throw Error('fixture package budget');
+    return validateRevisionFixture(JSON.parse(bytes.toString('utf8')));
+  } catch(e) { usage('--revision-fixture: '+e.message); }
+}
+function validateRevisionFixture(v) {
+  const validKeys=(o,keys)=>o && typeof o==='object' && !Array.isArray(o) &&
+    Object.keys(o).length===keys.length && Object.keys(o).every(k=>keys.includes(k));
+  if (!validKeys(v,['version','sourceRevision','entry','width','height','files']) || v.version!==1 ||
+    !/^[a-f0-9]{64}$/.test(v.sourceRevision) || typeof v.sourceRevision!=='string' ||
+    !Number.isSafeInteger(v.width)||!Number.isSafeInteger(v.height)||
+    !parseStaticSize(v.width+'x'+v.height)||!fixturePath(v.entry)||! /\.html?$/i.test(v.entry) ||
+    !Array.isArray(v.files)||v.files.length<1||v.files.length>64) throw Error('invalid package');
+  let total=0;
+  const seen=new Map(), members=new Map();
+  for (const f of v.files) {
+    if (!validKeys(f,['path','digest','bytes','content'])||!fixturePath(f.path)||
+      typeof f.content!=='string'||f.content.includes('\0')||Buffer.from(f.content,'utf8').toString('utf8')!==f.content||
+      typeof f.digest!=='string'||! /^[a-f0-9]{64}$/.test(f.digest)||
+      !Number.isSafeInteger(f.bytes)||f.bytes<0||f.bytes>256*1024||
+      Buffer.byteLength(f.content,'utf8')!==f.bytes||sha(Buffer.from(f.content,'utf8'))!==f.digest)
+      throw Error('invalid member or digest');
+    const parts=f.path.split('/');
+    for(let i=1;i<=parts.length;i++) {
+      const prefix=parts.slice(0,i).join('/'),key=prefix.toLowerCase();
+      if(seen.has(key)&&seen.get(key)!==prefix) throw Error('ambiguous member path');
+      seen.set(key,prefix);
+    }
+    if(members.has(f.path)||[...members.keys()].some(k=>k.startsWith(f.path+'/')||f.path.startsWith(k+'/')))
+      throw Error('conflicting member path');
+    total+=f.bytes;
+    if(total>2*1024*1024) throw Error('member byte budget');
+    members.set(f.path,f);
+  }
+  if(!members.get(v.entry)?.content.trim()) throw Error('missing entry');
+  return {...v,members};
+}
+function fixtureResource(fixture,url,method) {
+  if(method!=='GET'||typeof url!=='string') return;
+  // No decoding, fallback, query-dependent routing or filesystem resolution.
+  const prefix='https://codraw.invalid/';
+  if(!url.startsWith(prefix)) return;
+  const path=url.slice(prefix.length);
+  if(!fixturePath(path)) return;
+  const member=fixture.members.get(path);
+  if(!member) return;
+  const extension=path.split('.').pop().toLowerCase();
+  const mime={html:'text/html; charset=utf-8',htm:'text/html; charset=utf-8',
+    js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',
+    css:'text/css; charset=utf-8',json:'application/json',svg:'image/svg+xml',
+    glsl:'text/plain; charset=utf-8',vert:'text/plain; charset=utf-8',frag:'text/plain; charset=utf-8',
+    txt:'text/plain; charset=utf-8',wgsl:'text/plain; charset=utf-8'}[extension]??'text/plain; charset=utf-8';
+  return {...member,mime};
+}
+
 function parseStaticSize(value) {
   if (typeof value !== 'string' || !/^\d{1,4}x\d{1,4}$/.test(value)) return null;
   const [width,height]=value.split('x').map(Number);
@@ -628,7 +730,8 @@ function usage(msg) {
     '                        [--format png|jpeg] [--quality 0.95] [--params "w=1920&h=804"] [--probe] [--verify] [--text-check 0.5]\n' +
     '                        [--status progress.json] [--flags "--extra-chrome-flag ..."] [--frames "0,48,96"]\n' +
     '                        [--video picture.mp4 [--crf 17] [--maxrate 10M]] [--fresh] [--audio sound.wav]\n' +
-    '       reviewed local static fixture: node capture.mjs --url page.html --static 800x600 --out <dir>');
+    '       reviewed local static fixture: node capture.mjs --url page.html --static 800x600 --out <dir>\n' +
+    '       reviewed revision fixture: node capture.mjs --revision-fixture package.json --out <dir>');
   process.exit(msg ? 2 : 0);
 }
 function log(s) { console.log(`[capture] ${s}`); }
