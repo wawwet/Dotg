@@ -59,6 +59,9 @@ print(json.dumps({'uid': os.getuid(), 'memory_limit': memory, 'pids_limit': pids
 class Blocked(RuntimeError):
     pass
 
+class ContainmentError(RuntimeError):
+    """Fatal host boundary or cleanup failure; never continue to another fixture."""
+
 class Sandbox:
     def __init__(self, image, source, output):
         if not shutil.which("docker"):
@@ -119,13 +122,19 @@ class Sandbox:
                     or config["Config"]["User"] != "65534:65534"
                     or mounts != {"/source": ("bind", str(self.source), False),
                                   "/output": ("bind", str(self.output), True)}):
-                raise Blocked("container configuration does not meet baseline policy")
+                raise ContainmentError("container configuration does not meet baseline policy")
             try:
                 p = subprocess.run([*self.cli, "start", "-a", name], capture_output=True,
                                    timeout=timeout)
             except subprocess.TimeoutExpired:
                 if expect_timeout:
-                    return {"deadline_terminated": True, "seconds": time.monotonic() - started}
+                    state = json.loads(self.docker("inspect", "--format", "{{json .State}}", name))
+                    logs = self.docker("logs", name)
+                    if not state["Running"] or "DESCENDANT_STARTED" not in logs:
+                        raise ContainmentError("timeout fixture did not demonstrate a live child before removal")
+                    return {"deadline_reached_with_live_container": True,
+                            "descendant_start_reported": True,
+                            "seconds_before_cleanup": time.monotonic() - started}
                 raise Blocked(f"execution exceeded {timeout}s; container removed") from None
             if expect_timeout:
                 raise Blocked("termination fixture exited before deadline")
@@ -138,7 +147,10 @@ class Sandbox:
         finally:
             # Killing the attached client alone does not kill Chrome or its children.
             # Removal is mandatory; inability to confirm it aborts the harness.
-            self.docker("rm", "-f", name)
+            try:
+                self.docker("rm", "-f", name)
+            except Blocked as exc:
+                raise ContainmentError(f"mandatory container cleanup failed for {name}: {exc}") from exc
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -177,8 +189,8 @@ def main():
             sandbox = Sandbox(args.image, source.resolve(), outputs.resolve())
             report["checks"]["host_preflight"] = sandbox.run("python3", ["-c", PREFLIGHT, str(sentinel)], 15)
             report["checks"]["forced_termination"] = sandbox.run(
-                "python3", ["-c", "import subprocess,time; subprocess.Popen(['sleep','60']); time.sleep(60)"],
-                2, expect_timeout=True)
+                "python3", ["-c", "import subprocess,time; subprocess.Popen(['sleep','60']); print('DESCENDANT_STARTED',flush=True); time.sleep(60)"],
+                5, expect_timeout=True)
             # A controlled browser probe, not an agent-authored Source. Host checks
             # precede even this probe. Legacy capture remains unchanged.
             probe = source / "isolation-probe.html"
@@ -202,7 +214,7 @@ window.captureFrame = () => document.getElementById('c').toDataURL();
                 except Blocked as exc:
                     report["checks"][name] = {"status": "Blocked or failed; investigate", "reason": str(exc)}
             report["status"] = "Evidence collected; review required"
-    except (Blocked, OSError, ValueError, KeyError) as exc:
+    except (Blocked, ContainmentError, OSError, ValueError, KeyError) as exc:
         report["reason"] = str(exc)
     finally:
         # Keep logs separate from the container-writable output directory.
