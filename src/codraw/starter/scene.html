@@ -27,6 +27,7 @@
 import * as THREE from 'three';
 import { LOOKS, buildLook, makeMaterial, heldTime, drawOverlay } from './looks.mjs';
 import { loadType, typeCheck, TYPE_FALLBACK } from './type.mjs';
+import { EASE, hash as seededHash } from './motion.mjs';
 
 const q = new URLSearchParams(location.search);
 const W = +q.get('w') || 1920, H = +q.get('h') || 1080, SEED = +q.get('seed') || 7;
@@ -59,7 +60,7 @@ ground.receiveShadow = true;
 
 // Named camera moves (dolly, orbit, dolly zoom, rack focus, handheld, FPV, retime): ./camera.mjs, references/camera-moves.md
 const setTime = (t, frame) => {                              // every pixel is a function of t (and frame) only
-  const u = t / DURATION, s = 0.35 * u + 0.65 * u * u * (3 - 2 * u);   // already moving on frame 0
+  const u = t / DURATION, s = EASE.inertia(u);   // already moving on frame 0
   const r = (W > H ? 10.5 : 12) - s * 2.0;                    // orbit + push in
   camera.position.set(Math.sin(0.4 - s * 0.9) * r, 2.6 - s * 0.6, Math.cos(0.4 - s * 0.9) * r);
   camera.lookAt(0.2, 1.0, 0);
@@ -89,7 +90,7 @@ const SAMPLES = Math.max(1, Math.round(+(q.get('samples') ?? look.render.motionS
 const OPEN = (look.render.shutterDeg ?? 180) / 360, WEAVE = +(q.get('weave') ?? look.post?.weave ?? 0) || 0;
 const acc = document.createElement('canvas'); acc.width = W; acc.height = H;
 const ga = acc.getContext('2d');
-const hash = (n) => { const s = Math.sin(n * 127.1 + SEED * 311.7) * 43758.5453; return s - Math.floor(s); };
+const hash = n => seededHash(n, SEED);
 // Blur only where something moves: the first and last sub-frames are compared at 64 px wide; under STILL (mean
 // difference, 0-255) the frame keeps one sharp render, so a mostly still shot costs little render time.
 const STILL = 0.6, probe = document.createElement('canvas');

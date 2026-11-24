@@ -45,7 +45,7 @@ TOOLS = ["sparks.json", "seeds.json", "make.py", "capture.mjs", "qc.py", "scene_
          "asset_search.py", "deal.py", "dice.py", "footage_cut.py", "type_deal.py", "type_refs.py", "type_extract.py",
          "captions.py", "styles.py", "moves.py", "formats.py", "direction.py", "beat_grid.py", "lyrics_align.py", "voice_treat.py", "ref_video.py",
          "keys.py", "tts.py", "snapshot.py", "usage.py", "fonts.py", "words_check.py", "handoff.py", "samples.py", "sounds.py", "brief.py"]
-ENGINE = ["index.html", "scene.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs", "drawing.mjs", "sound.mjs"]
+ENGINE = ["index.html", "scene.html", "p5.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs", "drawing.mjs", "sound.mjs"]
 TYPE_KIT = [("references", "type-library.json"), ("templates", "type-specimen.html"), ("starter", "type.mjs")]   # into tools/ for deal.py type
 DIRS = ["refs", "refs/type", "notes", "assets", "audio", "research", "review", "renders", "logs", "tools", "engine"]
 # direction.py in Quick mode too: the measuring library ref_video.py uses
@@ -106,6 +106,28 @@ def copy(src, dst, made):
     made.append(shown(dst))
 
 
+def inline_motion(template):
+    """Share deterministic motion math while retaining Quick's seeded API."""
+    source = Path(KIT, "starter", "motion.mjs").read_text(encoding="utf-8")
+    source, exports = re.subn(r"^export (?=(?:const|function) )", "", source, flags=re.M)
+    if exports != 9 or re.search(r"^\s*(?:import|export)\b", source, re.M) or "</script" in source.lower():
+        raise ValueError("Quick motion: unexpected module structure")
+    start = "function rng(salt)"
+    camera = "// ---- Camera (2.5D)."
+    retime_start = "// Speed ramp / slow motion / time-lapse / freeze frame:"
+    retime_end = "// Draw one depth plane"
+    if any(template.count(m) != 1 for m in (start, camera, retime_start, retime_end)):
+        raise ValueError("Quick motion: unexpected source boundaries")
+    a, b, c, d = (template.index(m) for m in (start, camera, retime_start, retime_end))
+    if not a < b < c < d:
+        raise ValueError("Quick motion: source boundaries out of order")
+    inline = ("// ---- MOTION RUNTIME: inlined from starter/motion.mjs ----\n"
+              + "const { rng, hash1, noise1, clamp, lerp, EASE, MOTION, retime } = (() => {\n"
+              + source + "\nreturn { rng: salt => rng(salt, SEED), hash1: n => hash(n, SEED), "
+              + "noise1: x => noise(x, SEED), clamp, lerp, EASE, MOTION: createMotion(SEED), retime };\n})();\n\n")
+    return template[:a] + inline + template[b:c] + template[d:]
+
+
 def inline_drawing(template):
     """Embed the shared drawing factory without changing Quick's classic script API."""
     source = Path(KIT, "starter", "drawing.mjs").read_text(encoding="utf-8")
@@ -164,7 +186,7 @@ def quick_source():
     """Inline the canonical type runtime into a new standalone Quick film.
 
     The checked-in Quick template remains the unchanged reference. Shared
-    typography, drawing and sound functions are embedded.
+    motion, typography, drawing and sound functions are embedded.
     """
     template = Path(KIT, "templates", "quick", "film.html").read_text(encoding="utf-8")
     source = Path(KIT, "starter", "type.mjs").read_text(encoding="utf-8")
@@ -187,8 +209,8 @@ def quick_source():
     if not a < b < c < d:
         raise ValueError("Quick typography: source boundaries out of order")
     first, rest = body.split(loading)
-    return inline_sound(inline_drawing(template[:a] + "// ---- TYPE RUNTIME: inlined from starter/type.mjs ----\n"
-                          + first + template[b:c] + loading + rest.rstrip() + "\n\n" + template[d:]))
+    return inline_motion(inline_sound(inline_drawing(template[:a] + "// ---- TYPE RUNTIME: inlined from starter/type.mjs ----\n"
+                          + first + template[b:c] + loading + rest.rstrip() + "\n\n" + template[d:])))
 
 
 def copy_quick(dst, made):

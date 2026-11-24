@@ -278,6 +278,10 @@ Extract the existing audio implementation inside Quick from the film context. Ke
 
 **Completion condition:** templates can use the extracted functions without keeping duplicated implementations, and results match the operational reference.
 
+**Experimental implementation (Phase 2 branch):** `starter/motion.mjs`, `drawing.mjs`, `sound.mjs` and `type.mjs` supply the shared functions. New Quick films embed their code via the existing scaffold and preserve their standalone classic-script interface; the checked-in Quick template is an unchanged comparison reference. Three.js shares the existing motion math and keeps its own rendering/look path. Native WebGL shaders and p5 use their own drawing APIs; no new renderer is introduced. Film scaffolding includes p5 and the shared modules. The source-level equivalence tests live under `tests/test-{motion,type,drawing,sound}.mjs`.
+
+**Acceptance remains open:** actual Chromium/Canvas2D/WebGL and offline audio output equivalence, font loading and Arabic shaping/RTL, and Phase 1 baseline/runtime gates have not been established. The generated Quick source contains inlined code by design; the reference remains separate. No deletion of that reference, merge or progression to Phase 3 is authorized.
+
 ---
 
 ## 7. Phase 3 — Rebuild Codraw Core

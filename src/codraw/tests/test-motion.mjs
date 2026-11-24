@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import * as motion from '../starter/motion.mjs';
 import * as camera from '../starter/camera.mjs';
 
@@ -65,4 +67,34 @@ test('speed ramps and all six motion functions match Quick', () => {
 test('Film scaffold includes the camera dependency', () => {
   const init = readFileSync(new URL('../scripts/init_film.py', import.meta.url), 'utf8');
   assert.match(init, /^ENGINE = \[[^\n]*"camera\.mjs"[^\n]*"motion\.mjs"/m);
+});
+
+test('new Quick output uses canonical motion and keeps its seeded API', () => {
+  const init = fileURLToPath(new URL('../scripts/init_film.py', import.meta.url));
+  const generated = execFileSync('python3', ['-B','-c',
+    "import runpy, sys; sys.stdout.buffer.write(runpy.run_path(sys.argv[1])['quick_source']().encode('utf-8'))", init],
+    { encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
+  const start = generated.indexOf('// ---- MOTION RUNTIME:');
+  const end = generated.indexOf('// ---- Camera (2.5D).',start);
+  assert.ok(start >= 0 && end > start);
+  for (const seed of [0,7,123]) {
+    const next = vm.runInNewContext(generated.slice(start,end) +
+      '\n;({ rng, hash1, noise1, clamp, lerp, EASE, MOTION, retime })', { SEED:seed });
+    const old = reference(seed);
+    for (const t of [0,0.23,0.5,1,2]) {
+      assert.equal(next.hash1(t),old.hash1(t));
+      assert.equal(next.noise1(t),old.noise1(t));
+      assert.equal(next.EASE.inertia(t),old.EASE.inertia(t));
+      assert.equal(next.MOTION.stagger(2,5,t,'random'),old.MOTION.stagger(2,5,t,'random'));
+      assert.equal(next.retime(t,[[0,1],[2,0],[3,2]]),old.retime(t,[[0,1],[2,0],[3,2]]));
+      const a=next.rng(12),b=old.rng(12);
+      for(let i=0;i<32;i++) assert.equal(a(),b());
+    }
+  }
+  assert.equal((generated.match(/^function retime\(/gm)||[]).length,1);
+  assert.doesNotThrow(()=>new vm.Script(generated.slice(generated.indexOf('<script>')+8,generated.lastIndexOf('</script>'))));
+  const scene=readFileSync(new URL('../starter/scene.html',import.meta.url),'utf8');
+  assert.match(scene,/import \{ EASE, hash as seededHash \} from '\.\/motion\.mjs'/);
+  const scaffold=readFileSync(new URL('../scripts/init_film.py',import.meta.url),'utf8');
+  assert.match(scaffold,/^ENGINE = \[[^\n]*"p5\.html"[^\n]*"drawing\.mjs"[^\n]*"sound\.mjs"/m);
 });
