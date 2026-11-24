@@ -1382,21 +1382,6 @@ export class AgentManager {
         return { text: JSON.stringify(await this.framerInvoke(botId, conversationId, b.args)) };
       } catch (e) { return { error: (e as Error).message }; }
     }
-    if (String(b?.op ?? "") === "preview") {
-      const args = b?.args;
-      if (!args || typeof args !== "object" || Array.isArray(args) ||
-          Object.keys(args).some(key => !["projectUnitId", "limit"].includes(key)) ||
-          typeof args.projectUnitId !== "string" || !/^r:[0-9a-f]{40}$/.test(args.projectUnitId))
-        return { error: "Codraw: invalid preview request" };
-      if (!this.o.frames) return { error: "Codraw: frame host unavailable" };
-      try {
-        const result = await this.o.frames.invoke({
-          botId, conversationId, assetUnitId: args.projectUnitId,
-          capability: "codraw.media.list",
-        }, args.limit === undefined ? {} : { limit: args.limit });
-        return { text: JSON.stringify(result) };
-      } catch (e) { return { error: (e as Error).message }; }
-    }
     if (this.settings(botId).permission === "readonly")
       return { error: "Codraw: this bot is read-only" };
     const app = this.o.store.getBot(botId)?.app;

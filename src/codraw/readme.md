@@ -9,8 +9,8 @@ repository root `cincode/` to `src/codraw/` without splitting its source.
 - `SKILL.md`: local skill identifier `codraw`.
 
 Formation coordinates edits; Library owns assets and files; Synapse/Meta
-authorize and identify resources; Session scopes work; Frames exposes authorized
-output from those resources without a workspace board.
+authorize and identify resources; Session scopes work; Codraw Output records
+published results in Library without a workspace board.
 
 Original Cinecode runtime environment variables (`CINECODE_*`) and
 generated film project conventions are retained for compatibility.
@@ -21,7 +21,7 @@ Sarp Yıldız. See the upstream repository for the original source manual and
 ## Dotg project initialization
 
 The existing DSH `codraw_project` tool calls the trusted
-`CodrawProjects` adapter (`src/codraw/project.ts`). After verifying the
+`CodrawProjects` adapter (`src/codraw/index.ts`). After verifying the
 owning bot and conversation, the adapter invokes the original
 `scripts/init_film.py --dotg --workspace ...` scaffold. This mode generates
 only film-specific templates and starter scene sources inside the bot's
@@ -35,22 +35,13 @@ does not invent another identity, graph or filesystem. The standalone
 initializer without `--dotg` remains unchanged.
 
 Python 3 is needed by this scaffold on the trusted host; drawing/rendering
-runtime and Frames integration are separate concerns.
+runtime and output publication are separate concerns.
 
-## Session-linked Frames (native media access)
+## Session-linked output
 
-`src/codraw/frames.ts` is the existing capability adapter plugged into
-`Frames` alongside Brush. On project creation, Library owns the one
-canonical `scene` resource and Session attaches the project, source and
-state Units using Synapse/Meta. **No board, spatial placement or duplicate
-graph is created.**
-
-The `codraw_project` tool returns `projectUnitId`. The
-`codraw_previews` tool accepts that same ID and verifies that the asset
-is linked to the requesting conversation's Session before discovering
-rendered frames/videos in `review/`, `renders/` and `frames/`.
-Library retains the verified file bytes and ownership; Frames owns only
-transient, authorized tool activations.
+The project, source and state retain their canonical Library and Session identities.
+Framer inspection returns recorded output for supported creative sources. The former
+Codraw-specific Frames preview adapter and its separate preview tool have been removed.
 
 The previously embedded Board preview and Three.js Board smoke-test page
 have been removed. Codraw's independent render/capture workflow and

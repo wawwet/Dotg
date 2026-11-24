@@ -74,30 +74,4 @@ export function apply(ctx) {
       return { text: String(data.text ?? '') }
     },
   }))
-  ctx.tools.register(defineTool({
-    name: 'codraw_previews',
-    description: 'List verified frames and rendered videos from a Codraw project attached to this chat Session. Does not execute project code or create a renderer. Requires the project Unit ID from codraw_project.',
-    parameters: {
-      projectUnitId: { type: 'string', required: true,
-        description: 'Existing project Unit ID returned by codraw_project.' },
-      limit: { type: 'number', description: 'Maximum 80 render artifacts to list.' },
-    },
-    output: OUT,
-    execute: async (args, exec) => {
-      const res = await fetch(url + '/dsh/codraw', {
-        method: 'POST',
-        headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
-        body: JSON.stringify({
-          botId, sessionId: String(exec.agent?.session?.id ?? ''),
-          op: 'preview', args,
-        }),
-        signal: exec.signal,
-      })
-      if (!res.ok) throw new Error('Codraw bridge returned ' + res.status)
-      const data = await res.json()
-      if (data.error) throw new Error(String(data.error))
-      return { text: String(data.text ?? '') }
-    },
-  }))
-
 }

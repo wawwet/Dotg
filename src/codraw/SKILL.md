@@ -49,7 +49,7 @@ integrated into Framer; the existing film tools remain available separately.
 
 ## Project creation in Dotg (required)
 
-**Session and Frames:** `codraw_project` returns `projectUnitId`, not a placement ID. The trusted host creates the canonical Library scene and attaches the project, source and state to the active Session through Meta and Synapse. Render with Codraw's authorized capture/make/QC scripts and then call `codraw_previews` with that project Unit ID to discover verified media through Frames and Library.
+**Session and Library:** `codraw_project` returns `projectUnitId`, not a placement ID. The trusted host creates the canonical Library scene and attaches the project, source and state to the active Session through Meta and Synapse. Render with Codraw's authorized capture/make/QC scripts; supported creative-source outputs are recorded through Framer and Library.
 
 **Do not execute generated HTML/JavaScript in Dotg's privileged UI origin** or add an iframe, parallel renderer or store. A visual preview requires rendered artifacts; there is no automatic browser playback on the removed workspace board.
 
