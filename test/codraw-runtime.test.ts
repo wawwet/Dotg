@@ -97,6 +97,18 @@ describe("Codraw reviewed fixture resource resolution",()=>{
     ]);
     expect(JSON.stringify(pkg)).not.toContain("sourcePath");
   });
+  it("admits every dependency before any download",async()=>{
+    const value=snapshot();
+    const second={...dep,url:dep.url.replace("three.module.js","three.core.js")};
+    const loaded=new LoadedSource({...value,definition:{...value.definition,dependencies:[dep,second]}});
+    let calls=0;
+    await expect(loaded.resolveFixtureResources({approveDependency:d=>d.url===dep.url,
+      fetch:async()=>{calls++;return response();}})).rejects.toThrow(/not authorized/);
+    expect(calls).toBe(0);
+    const pkg=await loaded.resolveFixtureResources({approveDependency:()=>true,fetch:async()=>{calls++;return response();}});
+    expect(calls).toBe(2);
+    expect(pkg.resources.map(x=>x.url)).toEqual([dep.url,second.url]);
+  });
   it("retries transient errors at most twice and refuses redirects without retries",async()=>{
     const loaded=new LoadedSource(withResources(),()=>({unitId,assetId,mime:"image/png",bytes:image}));
     let calls=0;

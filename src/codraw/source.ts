@@ -151,20 +151,28 @@ export function validateSourceDefinition(input: unknown, access: SourceAccess = 
   const capabilities = list(s.capabilities ?? [],32);
   if (capabilities.some(c => !token(c)) || new Set(capabilities).size !== capabilities.length ||
       (s.timeline === undefined && capabilities.some(c => ["play","pause","seek"].includes(String(c))))) invalid("capability");
-  const names = new Set<string>();
+  const names = new Map<string,{version:string;urls:Set<string>}>();
   for (const raw of list(s.dependencies ?? [],32)) {
     const d = record(raw,["name","version","url"]);
     if (typeof d.name !== "string" || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(d.name) ||
-        d.name.length > 128 || names.has(d.name) || typeof d.version !== "string" ||
+        d.name.length > 128 || typeof d.version !== "string" ||
         !/^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?(?:\+[0-9a-z.-]+)?$/i.test(d.version) || d.version.length > 80)
       invalid("dependency");
-    names.add(String(d.name));
     if (d.url !== undefined) {
       if (!stringValue(d.url,2048)) invalid("dependency URL");
       let url: URL;
       try { url = new URL(String(d.url)); } catch { return invalid("dependency URL"); }
       if (url.protocol !== "https:" || url.username || url.password) invalid("dependency URL");
     }
+    // Explicit transitive modules of one package may share its exact version.
+    // Mixing versions or duplicating URLs remains invalid.
+    const name=String(d.name), version=String(d.version), member=String(d.url ?? "");
+    const prior=names.get(name);
+    if (prior) {
+      if (prior.version!==version || !member || prior.urls.has("") || prior.urls.has(member))
+        invalid("duplicate or conflicting dependency");
+      prior.urls.add(member);
+    } else names.set(name,{version,urls:new Set([member])});
   }
   const assets = list(s.assets ?? [],64);
   if (new Set(assets).size !== assets.length || assets.some(id =>

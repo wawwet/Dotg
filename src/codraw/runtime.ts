@@ -283,12 +283,17 @@ export class LoadedSource {
     let remaining=8*1024*1024-base.files.reduce((sum,f)=>sum+f.bytes,0);
     const resources: FixtureResource[]=[];
     const urls=new Set<string>();
-    for (const dependency of definition.dependencies ?? []) {
+    const admitted=(definition.dependencies ?? []).map(dependency=>{
       const url=pinnedDependencyUrl(dependency);
       if (urls.has(url)) throw new Error("Codraw Runtime: duplicate dependency URL");
       urls.add(url);
       if (policy.approveDependency(Object.freeze({...dependency,url}))!==true)
         throw new Error("Codraw Runtime: dependency not authorized: "+dependency.name+"@"+dependency.version);
+      return {...dependency,url};
+    });
+    // Complete admission before making any network request.
+    for (const dependency of admitted) {
+      const {url}=dependency;
       const resolved=await downloadFixtureDependency(url,Math.min(remaining,2*1024*1024),deadline,policy.fetch ?? fetch);
       remaining-=resolved.bytes.length;
       resources.push({kind:"dependency",name:dependency.name,version:dependency.version,url,

@@ -12,6 +12,13 @@ describe("Codraw declarative Source", () => {
       parameters: {light:{type:"number",default:0.8,min:0,max:2}}, values:{light:1.2},
       capabilities:["render","seek"], dependencies:[{name:"three",version:"0.186.1"}] })).not.toThrow();
   });
+  it("allows explicit modules of a single pinned package version",()=>{
+    const a={name:"three",version:"0.180.0",url:"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"};
+    const b={...a,url:"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js"};
+    expect(()=>validateSourceDefinition({...base,dependencies:[a,b]})).not.toThrow();
+    expect(()=>validateSourceDefinition({...base,dependencies:[a,a]})).toThrow(/dependency/);
+    expect(()=>validateSourceDefinition({...base,dependencies:[a,{...b,version:"0.179.0"}]})).toThrow(/dependency/);
+  });
   it("rejects invalid paths, conflicts, missing entry and budgets", () => {
     for (const path of ["../x.js","/x.js","a//b.js","a/../b.js","C:\\x.js","a%2fb.js","CON.js","a."])
       expect(sourceMemberPath(path)).toBe(false);
