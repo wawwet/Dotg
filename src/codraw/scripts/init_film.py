@@ -45,7 +45,7 @@ TOOLS = ["sparks.json", "seeds.json", "make.py", "capture.mjs", "qc.py", "scene_
          "asset_search.py", "deal.py", "dice.py", "footage_cut.py", "type_deal.py", "type_refs.py", "type_extract.py",
          "captions.py", "styles.py", "moves.py", "formats.py", "direction.py", "beat_grid.py", "lyrics_align.py", "voice_treat.py", "ref_video.py",
          "keys.py", "tts.py", "snapshot.py", "usage.py", "fonts.py", "words_check.py", "handoff.py", "samples.py", "sounds.py", "brief.py"]
-ENGINE = ["index.html", "scene.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs", "drawing.mjs"]
+ENGINE = ["index.html", "scene.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs", "drawing.mjs", "sound.mjs"]
 TYPE_KIT = [("references", "type-library.json"), ("templates", "type-specimen.html"), ("starter", "type.mjs")]   # into tools/ for deal.py type
 DIRS = ["refs", "refs/type", "notes", "assets", "audio", "research", "review", "renders", "logs", "tools", "engine"]
 # direction.py in Quick mode too: the measuring library ref_video.py uses
@@ -135,11 +135,36 @@ def inline_drawing(template):
     return template
 
 
+def inline_sound(template):
+    """Inline the Web Audio helpers; leave the film's renderAudio orchestration in place."""
+    source = Path(KIT, "starter", "sound.mjs").read_text(encoding="utf-8")
+    source, imports = re.subn(r"^import \{ clamp, rng as seededRng \} from './motion\.mjs';\n",
+                              "", source, flags=re.M)
+    source, exports = re.subn(r"^export function createSound\(", "function createSound(",
+                              source, flags=re.M)
+    if imports != 1 or exports != 1 or re.search(r"^\s*(?:import|export)\b", source, re.M) or "</script" in source.lower():
+        raise ValueError("Quick sound: unexpected module structure")
+    names = "noiseBuffer, env, pad, kick, tick, hit, riser, whoosh, air, pluck, lead, foley, ambience, setRoomIn, makeRoom, wet, sfx, spans, beats, NOTE_PC, midiOfName, hz, CHORD, chord, chordAt, grid, snare, hat, clap, sub808, bass, stab, checkArrangement, duck, loadSamples, noteName, midiOf, sample, loadAudio"
+    start = "// ============================== HELPERS (sound) =============================="
+    end = "window.renderAudio = async () => {"
+    room_line = "ROOM_IN = makeRoom(ctx, bus);"
+    if any(template.count(m) != 1 for m in (start, end, room_line)):
+        raise ValueError("Quick sound: unexpected source boundaries")
+    a, b = template.index(start), template.index(end)
+    if a >= b:
+        raise ValueError("Quick sound: source boundaries out of order")
+    inline = ("// ---- SOUND RUNTIME: inlined from starter/sound.mjs ----\n"
+              + "const { " + names + " } = (() => {\n" + source
+              + "\nreturn createSound({ seed: SEED, duration: DURATION, bpm: BPM, beat0: BEAT0, "
+              + "arrangement: ARRANGEMENT, instruments: INSTRUMENTS, room: ROOM, random: rng });\n})();\n")
+    return (template[:a] + inline + template[b:]).replace(room_line, "setRoomIn(ctx, makeRoom(ctx, bus));")
+
+
 def quick_source():
     """Inline the canonical type runtime into a new standalone Quick film.
 
     The checked-in Quick template remains the unchanged reference. Shared
-    typography and drawing functions are embedded; sound stays unchanged.
+    typography, drawing and sound functions are embedded.
     """
     template = Path(KIT, "templates", "quick", "film.html").read_text(encoding="utf-8")
     source = Path(KIT, "starter", "type.mjs").read_text(encoding="utf-8")
@@ -162,8 +187,8 @@ def quick_source():
     if not a < b < c < d:
         raise ValueError("Quick typography: source boundaries out of order")
     first, rest = body.split(loading)
-    return inline_drawing(template[:a] + "// ---- TYPE RUNTIME: inlined from starter/type.mjs ----\n"
-                          + first + template[b:c] + loading + rest.rstrip() + "\n\n" + template[d:])
+    return inline_sound(inline_drawing(template[:a] + "// ---- TYPE RUNTIME: inlined from starter/type.mjs ----\n"
+                          + first + template[b:c] + loading + rest.rstrip() + "\n\n" + template[d:]))
 
 
 def copy_quick(dst, made):
