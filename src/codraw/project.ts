@@ -12,6 +12,11 @@ import type { Library } from "../library/Library.js";
 import type { Asset } from "../library/Asset.js";
 import type { Session } from "../session/session.js";
 import { codrawKit } from "../skills/codraw.js";
+import type { FramerRequest } from "../tools/framer/index.js";
+import type { Formation } from "../formation/formation.js";
+import type { JsonValue } from "../meta/Contract.js";
+import { creative } from "./scene.js";
+import { processMedia } from "./media.js";
 
 export interface CodrawProject {
   readonly project: Asset;
@@ -27,6 +32,20 @@ export interface CreateCodrawProject {
   readonly conversationId: string;
   readonly title: string;
   readonly mode: "quick" | "film";
+}
+
+/** Existing project owner context; no additional store or registration. */
+export interface CodrawOwner {
+  readonly session: Session;
+  readonly library: Library;
+  readonly workspace: (botId: string) => string;
+  readonly kit: () => string;
+  allocate(botId: string, conversationId: string): {
+    scope: ReturnType<Session["current"]>;
+    ownedRoot: string;
+    relative: string;
+    target: string;
+  };
 }
 
 type Scaffold = { mode: string; source: string; state: string; created: string[] };
@@ -48,20 +67,7 @@ export class CodrawProjects {
       throw new Error("Codraw: invalid title");
     if (mode !== "quick" && mode !== "film") throw new Error("Codraw: invalid production mode");
 
-    // Conversation must actually belong to this bot. DSH session IDs and
-    // caller-supplied work scope IDs are not trusted as authorization tokens.
-    const scope = this.session.current(botId, conversationId);
-    const workspace = this.workspace(botId);
-    fs.mkdirSync(workspace, { recursive: true, mode: 0o700 });
-    const ownedRoot = fs.realpathSync(workspace);
-    const relative = path.posix.join("codraw", scope.id.slice(2), randomUUID());
-    const parent = path.join(ownedRoot, "codraw", scope.id.slice(2));
-    fs.mkdirSync(parent, { recursive: true, mode: 0o700 });
-    const actualParent = fs.realpathSync(parent);
-    if (!actualParent.startsWith(ownedRoot + path.sep))
-      throw new Error("Codraw: unsafe project parent");
-    const target = path.join(actualParent, path.basename(relative));
-    if (fs.existsSync(target)) throw new Error("Codraw: project already exists");
+    const { scope, ownedRoot, relative, target } = this.allocate(botId, conversationId);
 
     const script = path.join(this.kit(), "scripts", "init_film.py");
     if (!fs.statSync(script).isFile()) throw new Error("Codraw: missing project initializer");
@@ -126,5 +132,38 @@ export class CodrawProjects {
       project, sourceUnitId: source.unitId, stateUnitId: state.unitId,
       path: relative, mode, sessionId: scope.id,
     });
+  }
+  /** Shared allocator; creative scenes do not scaffold an unrelated film. */
+  private allocate(botId: string, conversationId: string) {
+    // Conversation must actually belong to this bot. DSH session IDs and
+    // caller-supplied work scope IDs are not trusted as authorization tokens.
+    const scope = this.session.current(botId, conversationId);
+    const workspace = this.workspace(botId);
+    fs.mkdirSync(workspace, { recursive: true, mode: 0o700 });
+    const ownedRoot = fs.realpathSync(workspace);
+    const relative = path.posix.join("codraw", scope.id.slice(2), randomUUID());
+    const parent = path.join(ownedRoot, "codraw", scope.id.slice(2));
+    fs.mkdirSync(parent, { recursive: true, mode: 0o700 });
+    const actualParent = fs.realpathSync(parent);
+    if (!actualParent.startsWith(ownedRoot + path.sep))
+      throw new Error("Codraw: unsafe project parent");
+    const target = path.join(actualParent, path.basename(relative));
+    if (fs.existsSync(target)) throw new Error("Codraw: project already exists");
+    return { scope, ownedRoot, relative, target };
+  }
+
+  private get owner(): CodrawOwner {
+    return { session: this.session, library: this.library, workspace: this.workspace,
+      kit: this.kit, allocate: (botId, conversationId) => this.allocate(botId, conversationId) };
+  }
+
+  creative(botId: string, conversationId: string, request: FramerRequest,
+    formation: Formation, validate: (input: unknown) => void) {
+    return creative(this.owner, botId, conversationId, request, formation, validate);
+  }
+
+  media(botId: string, conversationId: string, operation: "measure" | "beats" | "mix" | "master",
+    params: Readonly<Record<string, JsonValue>>, python: string) {
+    return processMedia(this.owner, botId, conversationId, operation, params, python);
   }
 }

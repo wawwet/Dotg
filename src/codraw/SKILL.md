@@ -8,6 +8,45 @@ description: >-
 
 ## Dotg native skill contract
 
+## Creative scenes in Dotg
+
+The native Framer tool also provides shared discovery: call
+`framer({operation:"discover"})`, optionally with a group, then
+`describe` or `use` with the returned capabilityId and parameters. Style
+recipes and bundled typography are direct catalog operations. Open sound
+and music search uses Codraw's existing script without downloading audio.
+Availability is a host capability indication, not an access grant. Effects,
+camera, materials and motion selections return authoring data; use the
+referenced Codraw implementation in the scene and commit with edit. Never
+claim a selection has already modified the scene. Unintegrated capabilities are returned separately, not in the selectable catalog.
+Reference measurement, beat analysis, WAV mixing and mastering run the original
+Codraw scripts over session-linked Library Unit IDs. Mix and master return new
+Library audio Units; reuse those Units as assets. No caller file path or FFmpeg
+filter string is accepted. Audio inputs are bounded PCM WAV; visual references
+are PNG/JPEG. These operations do not modify a scene automatically.
+
+For general editable drawings, illustrations, procedural art, 3D or motion
+sketches, use the native `framer` tool instead of creating a film project.
+Use a complete HTML source with the existing Codraw READY/renderFrame/captureFrame
+contract. Read `starter/p5.html` for a pinned p5.js example; use Canvas2D,
+Three.js or shaders directly where appropriate. This starter is not a new
+renderer and p5 availability is not guaranteed. Use explicit frame time and
+seed; do not rely on the p5 animation loop or accumulated mutable state.
+
+Create returns one scene Unit ID and the source revision. Inspect that Unit
+before editing and send the returned expectedRevision with the changed source.
+Do not overwrite a committed source file with the shell: Framer snapshots the
+submitted HTML and composition. External dependencies are not frozen by that
+snapshot. For a still, call prepare with the committed source revision and
+zero-based frame. If it returns a reused output, use that existing file.
+Otherwise run its capture arguments with the installed Codraw capture script
+through Dotg's existing authorized shell, then publish the same revision and
+frame. Prepare does not execute a render; publish checks file identity, PNG
+header, dimensions and digest, not isolated renderer attestation. Present the
+returned actual media through the existing delivery tool. Do not open generated
+HTML in the privileged UI. Video export and interactive viewing are not yet
+integrated into Framer; the existing film tools remain available separately.
+
 ## Project creation in Dotg (required)
 
 **Session and Frames:** `codraw_project` returns `projectUnitId`, not a placement ID. The trusted host creates the canonical Library scene and attaches the project, source and state to the active Session through Meta and Synapse. Render with Codraw's authorized capture/make/QC scripts and then call `codraw_previews` with that project Unit ID to discover verified media through Frames and Library.

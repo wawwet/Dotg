@@ -12,6 +12,11 @@ on:
       - 'src/workspace/**'
       - 'src/app.ts'
       - 'src/tools/media/**'
+      - 'src/tools/framer/**'
+      - 'test/framer-contract.test.ts'
+      - 'test/framer-capabilities.test.ts'
+      - 'web/src/routes/framer.ts'
+      - 'dsh-runtime/plugins/amb-codraw.mjs'
       - 'dsh-runtime/plugins/amb-media.mjs'
       - 'test/media-image-contract.test.ts'
       - 'test/media-video-contract.test.ts'
@@ -37,6 +42,11 @@ on:
       - 'web/ui/main.js'
       - 'web/ui/index.html'
       - 'src/tools/media/**'
+      - 'src/tools/framer/**'
+      - 'test/framer-contract.test.ts'
+      - 'test/framer-capabilities.test.ts'
+      - 'web/src/routes/framer.ts'
+      - 'dsh-runtime/plugins/amb-codraw.mjs'
       - 'dsh-runtime/plugins/amb-media.mjs'
       - 'test/media-video-contract.test.ts'
       - 'web/src/routes/library.ts'
@@ -59,4 +69,13 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: node --check web/ui/main.js && node --check web/ui/screens/sidebar.js
-      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/formation.test.ts test/codraw-layout.test.ts test/board-cards.test.ts test/media-image-contract.test.ts test/media-video-contract.test.ts test/media-recovery.test.ts
+      - run: node --check dsh-runtime/plugins/amb-codraw.mjs
+      - name: Fetch pinned p5 test dependency (not a production install)
+        run: |
+          mkdir -p "$RUNNER_TEMP/framer-p5"
+          npm pack p5@2.4.0 --pack-destination "$RUNNER_TEMP/framer-p5"
+          tar -xzf "$RUNNER_TEMP/framer-p5/p5-2.4.0.tgz" -C "$RUNNER_TEMP/framer-p5"
+          echo "FRAMER_P5_JS=$RUNNER_TEMP/framer-p5/package/lib/p5.js" >> "$GITHUB_ENV"
+          echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          echo "FRAMER_REQUIRE_CHROME=1" >> "$GITHUB_ENV"
+      - run: npx vitest run test/meta-synapse.test.ts test/synapse-integration.test.ts test/library.test.ts test/library-assets.test.ts test/formation.test.ts test/codraw-layout.test.ts test/board-cards.test.ts test/media-image-contract.test.ts test/media-video-contract.test.ts test/media-recovery.test.ts test/framer-contract.test.ts test/framer-capabilities.test.ts

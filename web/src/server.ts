@@ -21,6 +21,7 @@ import { lang, normalizeLang, requestLang, t } from "../../src/i18n/index.js";
 import { HttpError, NOTION_CALLBACK, send, webEvent, consoleConvId, isLoopback, type Route, type WebContext } from "./http.js";
 import { systemRoutes } from "./routes/system.js";
 import { modelsRoutes } from "./routes/models.js";
+import { framerRoutes } from "./routes/framer.js";
 import { accountRoutes } from "./routes/account.js";
 import { feedbackRoutes } from "./routes/feedback.js";
 import { settingsRoutes } from "./routes/settings.js";
@@ -258,7 +259,7 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     publicGroup,
     groupMembers,
   };
-  const routes: Route[] = [systemRoutes(ctx), modelsRoutes(ctx), accountRoutes(ctx), feedbackRoutes(ctx), settingsRoutes(ctx), aboutMeRoutes(ctx), collabRoutes(ctx), computerRoutes(ctx), channelsRoutes(ctx), connectionsRoutes(ctx), appsRoutes(ctx), tasksRoutes(ctx), routinesRoutes(ctx), chatRoutes(ctx, filePreviews), libraryRoutes(ctx), botsRoutes(ctx, filePreviews), skillInstallsRoutes(ctx), mySkillsRoutes(ctx)];
+  const routes: Route[] = [systemRoutes(ctx), modelsRoutes(ctx), framerRoutes(ctx), accountRoutes(ctx), feedbackRoutes(ctx), settingsRoutes(ctx), aboutMeRoutes(ctx), collabRoutes(ctx), computerRoutes(ctx), channelsRoutes(ctx), connectionsRoutes(ctx), appsRoutes(ctx), tasksRoutes(ctx), routinesRoutes(ctx), chatRoutes(ctx, filePreviews), libraryRoutes(ctx), botsRoutes(ctx, filePreviews), skillInstallsRoutes(ctx), mySkillsRoutes(ctx)];
 
   async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {
     const p = url.pathname.slice("/amb/api".length);

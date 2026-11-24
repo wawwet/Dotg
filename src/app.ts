@@ -11,6 +11,7 @@ import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session/session.js";
 import { CodrawProjects } from "./codraw/project.js";
+import { Framer } from "./tools/framer/index.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Frames, frameToolSources } from "./workspace/frames.js";
 import { codrawFrameTools } from "./codraw/frames.js";
@@ -210,6 +211,7 @@ export class App {
   readonly session: Session;
   /** Film projects are canonical Library assets attached to existing Sessions. */
   readonly codraw: CodrawProjects;
+  readonly framer: Framer;
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
@@ -314,6 +316,7 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId));
     // One Formation authority for resources; display modes never register owners.
     this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
+    this.framer = new Framer(this.codraw, this.formation);
     this.frames = new Frames(this.session, this.library, this.synapse,
       frameToolSources(drawingTools(this.library, this.synapse), codrawFrameTools(this.library)));
     this.outbox = new Outbox(this.store);
@@ -375,6 +378,7 @@ export class App {
       session: this.session,
       library: new LibraryTools(this.library),
       codraw: this.codraw,
+      framer: this.framer,
       frames: this.frames,
       dataDir: config.dataDir,
       runtimeDir: config.agent.mode === "dsh" ? locateDshRuntime(findAppRoot()) : undefined,
