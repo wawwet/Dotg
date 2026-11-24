@@ -1,6 +1,6 @@
 # Codraw Rebuild Plan — Inside Dotg
 
-**Status:** Plan for review — Source architecture (Decision 2) adopted; Decisions 1, 3 and 4 remain open. No implementation or runtime tests have started under this plan.
+**Status:** Plan for review — Source architecture (Decision 2) and Execution & Isolation (Decision 3) adopted; Decisions 1 and 4 remain open. No implementation or runtime tests have started under this plan.
 
 **Baseline:** `main` at [`021ff351ab27a6878311fe02c2131a01bece701d`](https://github.com/wawwet/Dotg/commit/021ff351ab27a6878311fe02c2131a01bece701d) (wawwet/Dotg).
 
@@ -69,7 +69,7 @@ These corrections supersede earlier drafts of this plan:
    - Any additional library is used by the agent as the work requires.
    - Codraw imposes no specific libraries and does not need to load them all at startup.
    - **Pin the version of the library used in the source, not the library inside the project.** Each executed source records the actual dependency versions it used, to improve reproducibility. Pinning a version alone does not guarantee identical results: browser version, GPU, fonts, timing, seed/randomness, and network can also change the output. No absolute reproducibility guarantee is given.
-   - **Open risk:** a CDN outage can break re-running a source. This is recorded as an open risk, to be handled as an explicit, diagnosable failure (with the required library version recorded) in Phase 4 — not by mandatory local vendoring.
+   - **Open risk:** a CDN outage can break re-running a Source. Use the adopted bounded retry and fail-closed policy in Decision 3. Never silently replace the requested version, bypass isolation, or require mandatory local vendoring.
 3. **Minimum isolation comes before Phase 1 runtime tests, not in Phase 4.** Isolation is not deferred entirely to Phase 4. Before any runtime test in Phase 1, agent-authored code must run isolated in Chromium/CDP: no unrestricted host file access or direct outbound network access, a time limit, and forced termination of hung execution. Only explicitly authorised Source files and Library assets are exposed by the trusted host; the trusted host may retrieve explicitly authorised versioned CDN dependencies on demand. This does not give the Source arbitrary network access. Phase 4 hardens isolation; it does not introduce it.
 4. **No single mandatory running contract.** `window.READY`, `window.renderFrame`, `window.captureFrame`, and `window.renderAudio` are optional capabilities, discovered per Source type — not a fixed interface with mandatory functions. A static drawing needs only Render and Inspect, not Play, Seek, or Audio. The contract is declarative capability discovery before execution, followed by verification during authorised execution, not a uniform mandatory interface.
 5. **One Source, one entry, any number of linked files within operational limits.** Single-file and multi-file works are equally valid. A Source grows naturally with the work. There is no mandatory project directory tree or separate project engine. Decision 2 is adopted in Section 4 and detailed in Phase 3.
@@ -78,7 +78,7 @@ These corrections supersede earlier drafts of this plan:
 
 ## 4. Architectural Decisions
 
-Decision 2 is adopted. Decisions 1, 3 and 4 must still be closed in writing before implementation. Adopted architectural rules are binding for the rebuild; illustrative filenames, examples and implementation signatures are not final API schemas.
+Decisions 2 and 3 are adopted. Decisions 1 and 4 must still be closed in writing before implementation. Adopted architectural rules are binding for the rebuild; illustrative filenames, examples and implementation signatures are not final API schemas.
 
 ### Decision 1 — Baseline: what counts as "working"?
 
@@ -96,11 +96,17 @@ Decision 2 is adopted. Decisions 1, 3 and 4 must still be closed in writing befo
 
 The detailed contract, storage boundary, illustrative organisation and acceptance criteria are in Phase 3. The precise serialized field names and API signatures are implementation details, not a second open architectural decision.
 
-### Decision 3 — Execution and Isolation
+### Decision 3 — Execution and Isolation (Adopted)
 
-- **Decided:** a minimum isolation level is required before any Phase 1 runtime test (see Section 3.3): isolated Chromium/CDP execution, no unrestricted host file access or direct outbound network access, authorised input delivery by the trusted host, a time limit, and forced termination. What remains open is the exact resource limits, concrete sandbox enforcement, dependency retrieval policy and hardening required before automatic execution.
-- Is automatic execution allowed in Phase 1 at all, or manual only until the minimum isolation is proven?
-- A CDN failure must produce an explicit, diagnosable error (see Section 3.2), not a silent failure.
+- Reuse the existing Chromium/CDP execution and capture implementation in `scripts/capture.mjs`. Adapt its cinematic assumptions to the general Source contract; do not create a second execution engine, one runner per drawing library, or a separate process-management subsystem.
+- Framer is the sole creative request surface. Codraw runs only in response to an authorised execution request; creation, saving, inspection of declarations, and opening saved work do not implicitly execute author code. An authorised combined create-and-render request or live preview may execute without a separate approval for every frame, but only after isolation is demonstrated.
+- Minimum enforced isolation precedes the first Phase 1 runtime test. Phase 1 uses manually initiated, reviewed fixtures inside the isolated environment; no automatic agent-authored execution until the relevant isolation tests pass. Phase 4 strengthens and generalises this boundary.
+- No unrestricted host filesystem or direct outbound network access from the Source. The trusted host supplies only explicitly authorised revision members, Library assets and versioned dependencies. No mandatory local installation or vendor bundle.
+- Establish configurable initial resource targets: 30 seconds for initialisation, 10 seconds for an individual frame, 64 MiB total Source size, and 512 MiB execution memory. These are provisional test targets, not proven limits or claims of current enforcement. Export has a separately bounded overall deadline. Enforce memory at the execution-environment level, not through CDP alone.
+- Dependency resolution fails closed. For a transient delivery failure, allow at most two retries after the first attempt, within the existing deadline, using the same authorised dependency and exact requested version. No retry for policy violations or permanently invalid requests. On failure, report diagnostics to Framer, preserve the Source and last valid output, and never substitute a different version or relax isolation.
+- Browser execution and native scripts require their own appropriate isolation controls. Terminate hung execution and all associated resources, including subprocesses; cleanup and bounded resource enforcement must be proven before enabling automatic execution.
+
+Phase 4 contains the detailed execution contract, trigger matrix, initial budget policy, baseline evidence and acceptance gates. The architecture and behaviour are adopted; specific platform enforcement mechanisms and calibrated limits remain implementation and validation work, not a claim that the existing runner is already safe.
 
 ### Decision 4 — Creative Rules in Legacy Scripts
 
@@ -136,7 +142,7 @@ Before rewriting anything, pin the current version as a comparison reference.
 
 ### Minimum isolation (required before any runtime test)
 
-No template or script runs unisolated in Phase 1. Before the first runtime test, agent-authored browser code runs in isolated Chromium/CDP with no unrestricted host file access or direct outbound network access, a time limit, and forced termination of hung execution. Only authorised Source files, assets and explicitly authorised dependency responses may be delivered by the trusted host. Native scripts (including Python and FFmpeg) require separate bounded process isolation; Chromium/CDP does not isolate them. This minimum is a precondition for the tests above, not a later phase. If a dependency cannot be delivered under this policy, record the test as blocked with a diagnostic; do not bypass isolation.
+No template or script runs unisolated in Phase 1. Before the first runtime test, agent-authored browser code runs in isolated Chromium/CDP with no unrestricted host file access or direct outbound network access, a time limit, and forced termination of hung execution. Only authorised Source files, assets and explicitly authorised dependency responses may be delivered by the trusted host. Native scripts (including Python and FFmpeg) require separate bounded process isolation; Chromium/CDP does not isolate them. This minimum is a precondition for the tests above, not a later phase. Phase 1 runtime tests are manually initiated with reviewed fixtures. Demonstrate containment and enforced deadlines using controlled test fixtures before any automatic execution of agent-authored work. If the host cannot enforce the minimum boundary or a dependency cannot be delivered under this policy, record the test as blocked with a diagnostic; do not bypass isolation. Phase 1 must record the existing runner's measured behaviour and evaluate the provisional resource targets in Decision 3; the final Baseline success threshold remains Decision 1.
 
 **Completion condition:** an operational reference exists that the new implementation can be compared against, and any function that does not currently work is documented instead of assumed to succeed.
 
@@ -405,7 +411,93 @@ Load the exact selected Source revision and resolve relative imports from its ex
 
 ### Isolation and safety
 
-Phase 4 hardens the minimum isolation already required before Phase 1 runtime tests (see Section 3.3). Agent-authored code source must not run directly inside the trusted application context. Control access to files, network, and assets, plus memory and time limits, and termination of hung execution. Use the Chromium and CDP already present in `capture.mjs`, but review file-access and isolation options before allowing automatic execution.
+Phase 4 hardens the minimum isolation already required before Phase 1 runtime tests (see Section 3.3 and Decision 3). Agent-authored code must never run in the trusted application context. The trusted host remains responsible for authorisation, input delivery, resource enforcement and lifecycle supervision. Chromium/CDP is the execution/control mechanism, not a complete security boundary by itself.
+
+#### Existing implementation and required adaptation
+
+The current `scripts/capture.mjs` (reviewed on main before this documentation update) already provides headless Chromium, CDP over WebSocket, temporary browser profiles, frame capture, optional audio export, timeouts, error reporting and browser cleanup. It uses no additional npm runtime dependency. Retain and adapt the useful execution code; no second browser runner or separate isolation subsystem is required.
+
+| Current behaviour | Required generalisation |
+| --- | --- |
+| Requires `window.READY` and `window.captureFrame` before proceeding | Resolve declared Source capabilities and verify only those required for the requested operation during authorised execution. |
+| READY metadata requires frames and fps | Require time metadata only for temporal work. Static Source dimensions do not imply a timeline. |
+| Optional `window.renderAudio` | Keep audio optional, only for Sources that support it. |
+| `CINECODE_FRAME_TIMEOUT` defaults to 180 seconds for an evaluation (frame, READY or audio chunk) | Separate initialisation, frame, audio/processing and overall export budgets; evaluate the new provisional targets rather than silently imposing them on all existing works. |
+| Starts Chrome with `--allow-file-access-from-files` | Remove unrestricted file access from the untrusted Source execution path; deliver only authorised revision resources. |
+| Kills tracked browsers on exit and attempts temporary profile cleanup | Preserve useful cleanup; ensure cancellation, deadlines and failures terminate all associated child processes and release resources, not merely reject a CDP promise. |
+| Existing runner has no proven per-Source file/network allowlist or enforced total memory cap | Establish and test these boundaries before permitting automatic execution. |
+
+The existing capture tool is not proof of live preview, general static rendering, isolation or hard resource enforcement. Existing cinematic Sources may continue to use their supported hooks; they are not the mandatory contract for every Source.
+
+#### Runtime lifecycle and optional operations
+
+`runtime.ts` owns the general lifecycle: Load → Initialise as needed → Execute/Render → Inspect → Dispose. Reuse `capture.mjs` implementation where applicable; avoid duplicate control paths. Load selects a specific authorised revision and resolves its inputs. Inspect of the declarative definition requires no execution; inspection of a running instance is an authorised runtime operation.
+
+Static work needs only the basic lifecycle (Load, Render, Inspect and Dispose; initialisation is internal as needed). Temporal playback, pause, seek, frame capture, audio and live parameter updates apply only when declared, relevant and verified. No mandatory `READY`, `captureFrame`, timeline or audio hook for static work. A static export still requires a supported output/capture path. Unsupported operations return an explicit diagnostic rather than creating a synthetic timeline or claiming success. Do not discover declarations by evaluating arbitrary author code.
+
+#### Execution triggers (adopted)
+
+| Request or event | Behaviour |
+| --- | --- |
+| Create Source or save an edit | Persist the authorised revision only; no implicit execution. |
+| Read definition, declared parameters or capabilities | Data-only inspection; no execution. |
+| Open saved work | Return the last valid saved output and its revision; no automatic Source execution. If no output exists, indicate that explicitly. |
+| Framer Render request | Execute the selected revision after permission, capability and isolation checks. |
+| Framer Preview request | Start an authorised, isolated preview of the selected Source. |
+| Parameter change during an authorised preview | Update automatically only if the verified Source supports it; otherwise report that reinitialisation or a new execution is required. Transient preview changes do not commit a revision. |
+| Framer Export request | Execute the selected revision using the relevant export budget and capability; publish only validated output. |
+| Combined create-and-render or other explicitly authorised execution request from an agent | Allowed once the required isolation has been proven; no extra human approval per frame when existing Dotg authority already covers the operation. |
+| Cancel, timeout, failure or end of preview | Stop the run and release its resources; do not leave an unsupervised background execution. |
+
+All execution requests, including updates within a preview, remain bound to the initiating actor, bot/session scope, selected revision and approved resources. Opening, saving, a graph link or a Source declaration never grants execution authority. Phase 1 remains restricted to manual reviewed test fixtures; automatic agent execution is gated on demonstrated containment and relevant resource controls, not merely on implementing an API or on the passage of a phase.
+
+#### Files, dependencies and network
+
+- Default deny. Resolve the selected revision's normalised relative paths and approved Library references through existing authority checks. Reject traversal, absolute host paths, symlink escapes and cross-work or cross-bot access without explicit authorisation. Do not expose credentials, environment variables, application cookies, privileged APIs or arbitrary file bridges.
+- Supply only the authorised files/assets through an isolated resource-delivery boundary. The Source may use relative imports and declared resources without inheriting access to the rest of the host filesystem.
+- Block direct outbound networking from author code, including attempts through browser resource loads, redirects, workers or alternate request mechanisms. The trusted host may retrieve explicitly authorised versioned dependencies on demand; enforce the same policy across redirects and transitive requests. The author cannot turn this into a general network proxy. The exact mechanism must be verified against the target host and fail closed when unavailable.
+- Use native browser facilities and on-demand CDN libraries; no mandatory npm installation, mandatory local vendoring or single imposed library. Record requested and resolved dependency identities and available content evidence for the selected execution.
+- For a transient dependency delivery failure, allow an initial attempt plus **at most two retries**, using the same authorised dependency/version and bounded by the run deadline. Never retry indefinitely, retry an access denial, silently substitute a library/version, bypass policy or extend the resource budget to conceal failure. Record the requested dependency, failure stage, attempts and actionable reason without exposing secrets.
+- If delivery fails, return a structured failure to Framer. The Source revision and the last valid published output remain intact and identifiable. Partial, timed-out or invalid output must not replace a valid output.
+
+#### Initial execution budgets (provisional)
+
+| Resource | Initial target | Enforcement and meaning |
+| --- | ---: | --- |
+| Initialisation | 30 seconds | Bounded loading/initialisation of an execution; dependency retries do not reset the deadline. |
+| Individual frame | 10 seconds | Per requested frame/render operation, not the entire animation or film. |
+| Total Source size | 64 MiB | Aggregate declared revision file contents, checked before execution; not a per-file allowance. Assets and fetched resources require separate bounded limits. |
+| Execution memory | 512 MiB | Initial target for the execution's resource envelope; validate using the relevant host-level enforcement across its process group, not merely a JavaScript heap setting or CDP metric. |
+| Dependency retries | 2 | Maximum retries after the initial attempt for transient failures only. |
+
+30 seconds and 10 seconds are stricter than the existing 180-second evaluation default. These are **initial configurable targets to benchmark**, not established performance guarantees or evidence of present enforcement. Do not apply them retroactively to the legacy capture CLI without testing. No caller may bypass host-authorised resource maxima by supplying its own configuration. Record effective limits and observed failures. Calibration and exact host mechanisms are implementation work; do not treat an unsupported limit as successfully enforced.
+
+Bound whole-export time separately based on the work and authorised environment; do not use the 10-second frame target as the total export deadline. Audio processing, download sizes, output dimensions/bytes, number of files, concurrency and native subprocesses also require explicit bounded policies before the relevant capability is enabled. Do not invent final numeric values for those not yet agreed. Measure representative 2D, 3D, shader, temporal and audio works to establish practical defaults.
+
+#### Process isolation and cleanup
+
+Reuse existing process and temporary-profile cleanup where useful. Browser execution requires an appropriately isolated and supervised environment, with the browser sandbox enabled where supported, no trusted application origin, no shared privileged browser profile, and independently enforced file/network/resource boundaries. CDP controls execution and reports diagnostics; a CDP timeout is not termination and CDP cannot by itself enforce a total process memory budget.
+
+Native Python, FFmpeg and other authorised helpers are not isolated by Chromium. Run them under their own bounded host process containment with only approved inputs/outputs, a deadline, controlled environment and network policy, and termination of their subprocesses. Do not expose an arbitrary shell bridge to the Source. Reuse current Dotg authority and supervision facilities where available; do not create a second process-management subsystem.
+
+On success, error, cancellation, timeout or abnormal exit, close execution handles, stop associated browser/native descendants, release temporary profiles and staging resources, and preserve durable Library-managed Source/output records. If the environment cannot enforce the required controls, the relevant execution capability is unavailable; do not claim safe operation or fall back to an unisolated runner.
+
+#### Diagnostics and Phase 4 acceptance
+
+Return through Framer the selected revision, requested operation, execution stage, effective budgets and relevant safe error information (such as source-relative file/line, missing dependency/version, unsupported capability, timeout, resource exhaustion, cancellation or policy denial). Keep detailed diagnostics scoped to the authorised caller; never expose other works' paths, secrets or forbidden resource existence.
+
+Before enabling automatic execution or completing Phase 4, demonstrate:
+
+- The same runtime path supports authorised static single-file and modular Sources, and temporal/audio work where supported; no mandatory cinematic hooks for static work.
+- Declaration discovery does not execute source; declared support that cannot be verified returns an explicit failure.
+- Create/save/open/definition inspection do not execute code; explicit authorised requests and supported live preview updates do, and unauthorised requests do not.
+- Allowed revision imports, Library assets and approved dependency delivery work, while unsafe paths, unapproved imports, direct network access and privilege escapes are denied.
+- Temporary dependency failure performs at most two bounded retries after the first attempt; permanent/policy failures do not retry. No version substitution. Failed execution leaves the last valid output and Source unchanged.
+- Actual deadline and memory enforcement, cancellation and hung-execution termination are tested at the host level, including browser descendants and native helpers. Resources are released and repeated runs do not leave orphan processes or profiles.
+- The provisional budgets are measured and calibrated for the real target environment; record which capabilities remain blocked rather than treating untested controls as passing.
+- Output is validated and linked to the exact authorised revision and effective execution inputs. No partial output is published as a successful replacement.
+
+These are acceptance requirements, not completed tests. Implementation must remain inside the existing Codraw/Framer responsibilities and reuse current runner code where appropriate. No new folders, alternate rendering engines, independent scheduler, Board or Workspace execution path are introduced by this decision.
 
 ---
 
@@ -495,7 +587,7 @@ The existence of a file or a description of a capability is not proof that it wo
 
 ### `index.ts`
 
-Receives capability requests, validates them, and calls Codraw using Dotg's current permissions and context. Framer creates no drawing engine and contains no duplicated Codraw implementation.
+Receives capability requests, validates them, and calls Codraw using Dotg's current permissions and context. Framer creates no drawing engine and contains no duplicated Codraw implementation. Apply the adopted execution trigger matrix in Phase 4: no implicit execution on save/open/definition inspection; execute only authorised requests and supported updates within an authorised preview. Surface failure diagnostics and preserve the last valid output.
 
 Framer Composer design and its link to Board come after the execution contract is complete, not during the rebuild of the foundation. Board may display a resulting frame; it is not part of Codraw's architecture.
 
@@ -517,8 +609,8 @@ We need real runtime tests, not tests that only verify that files exist.
 6. **Audio** — composing, mixing, and synchronising sound.
 7. **Source editing** — create a single-file Source, grow it into a nested multi-file Source and edit, add, rename and remove individual members while retaining work identity. Test declarative parameter discovery without evaluation, validation and supported preview/update behaviour.
 8. **Revision integrity** — bind output to the complete immutable Source revision (definition, file membership/content, effective parameters), actual resolved dependencies, assets and execution settings; verify older revisions are unaffected by later edits and stale updates conflict. These records improve reproducibility, not guarantee identical output on re-run (see Section 3.2).
-9. **Diagnostics** — receiving code, loading, and execution errors.
-10. **Isolation** — reject unsafe entry/member paths, traversal, unauthorised assets and undeclared imports; prevent unrestricted host file/network access, enforce resource limits and terminate hung execution. Verify approved resource delivery separately from outbound Source networking.
+9. **Diagnostics** — report code, loading, dependency/version, policy, unsupported-operation, timeout and resource errors with the affected execution stage; test bounded retries and fail-closed behaviour without losing the last valid output.
+10. **Isolation** — reject unsafe entry/member paths, traversal, unauthorised assets and undeclared imports; prevent unrestricted host file/network access, enforce host-level resource limits and terminate hung execution and descendants. Verify approved resource delivery separately from outbound Source networking; test native helper containment, cleanup and explicit execution triggers as specified in Phase 4.
 11. **Export** — producing images, video, and audio.
 12. **Integration** — working in harmony with Formation, Library, Session, and Synapse.
 
@@ -577,7 +669,7 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 1. **Baseline** — pin down and test what exists, under minimum isolation (see Section 3.3).
 2. **Unification** — unify duplicated executable functions and extract the useful ones from the templates.
 3. **Core** — rebuild Source, Runtime, and Output with the adopted single-entry, multi-file-capable Source definition.
-4. **Execution** — harden isolation and unify the per-source library running contract.
+4. **Execution** — adapt the existing Chromium/CDP runner, harden isolation, enforce the adopted trigger and dependency-failure policy, benchmark provisional limits, and unify the per-Source running contract.
 5. **Scripts** — adapt the scripts and remove intrusive responsibilities.
 6. **Templates** — separate the runtime environment from the content.
 7. **Knowledge** — develop knowledge and link assets.
@@ -597,6 +689,9 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 - No mandatory local library pinning.
 - No mandatory single HTML file, mandatory source directory layout, parallel project manager, source metadata authority or history engine.
 - No execution of arbitrary author code for parameter or capability discovery.
+- No implicit execution on create/save/open; no automatic agent execution before proven isolation; no unrestricted host file or direct outbound network access from Source code.
+- No silent dependency substitution, unbounded retries, unisolated fallback or claim that CDP alone enforces memory/process containment.
+- No second browser runner, separate execution engine per graphics library or parallel process-management subsystem.
 - Floorplan is deferred as a separate later initiative; no integration, extraction or dependency on it in this rebuild.
 - No Workspace; Board is display only, not part of Codraw.
 - No film production cycle imposed on all work.
@@ -611,4 +706,5 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 - Running all tools, isolation, and removing duplication have not yet been proven.
 - Implementation has not started; updates so far are to the planning document only.
 - Decision 2 (Source and Parameters) is adopted, including first-class multi-file Sources, declarative discovery and revision ownership. Exact API signatures and serialization are implementation details.
-- Next step: close Decisions 1, 3 and 4 in Section 4 in writing before implementation.
+- Decision 3 (Execution and Isolation) is adopted, including reuse of the existing Chromium/CDP runner, explicit execution triggers, bounded dependency retries, fail-closed behaviour and minimum/hardened isolation gates. Initial resource targets remain provisional and untested.
+- Next step: close Decisions 1 (Baseline) and 4 (Legacy Scripts) in Section 4 in writing before implementation.
