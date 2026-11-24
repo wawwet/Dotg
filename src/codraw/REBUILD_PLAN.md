@@ -68,8 +68,10 @@ These corrections supersede earlier drafts of this plan:
    - Three.js, p5.js, and Postprocessing load on demand, with pinned versions, from CDN.
    - Any additional library is used by the agent as the work requires.
    - Codraw imposes no specific libraries and does not need to load them all at startup.
-   - **Pin the version of the library used in the source, not the library inside the project.** Each executed source records the actual dependency versions it used, so an old source does not change its output when re-run.
+   - **Pin the version of the library used in the source, not the library inside the project.** Each executed source records the actual dependency versions it used, to improve reproducibility. Pinning a version alone does not guarantee identical results: browser version, GPU, fonts, timing, seed/randomness, and network can also change the output. No absolute reproducibility guarantee is given.
    - **Open risk:** a CDN outage can break re-running a source. This is recorded as an open risk, to be handled as an explicit, diagnosable failure (with the required library version recorded) in Phase 4 — not by mandatory local vendoring.
+3. **Minimum isolation comes before Phase 1 runtime tests, not in Phase 4.** Isolation is not deferred entirely to Phase 4. Before any runtime test in Phase 1, agent-authored code must run isolated in Chromium/CDP: no file or network access, a time limit, and forced termination of hung execution. Phase 4 hardens isolation; it does not introduce it.
+4. **No single mandatory running contract.** `window.READY`, `window.renderFrame`, `window.captureFrame`, and `window.renderAudio` are optional capabilities, discovered per Source type — not a fixed interface with mandatory functions. A static drawing needs only Render and Inspect, not Play, Seek, or Audio. The contract is capability discovery, not a uniform mandatory interface.
 
 ---
 
@@ -90,8 +92,8 @@ These four decisions must be closed in writing before implementation. They are p
 
 ### Decision 3 — Execution and Isolation
 
-- What are the exact Chromium/CDP limits: file access, network access, memory, time, and termination of a hung execution?
-- Is automatic execution allowed in Phase 1 at all, or manual only until isolation is proven?
+- **Decided:** a minimum isolation level is required before any Phase 1 runtime test (see Section 3.3): isolated Chromium/CDP execution, no file or network access, a time limit, and forced termination. What remains open is the exact hardened limits for Phase 4: memory limits and the full file/network access policy.
+- Is automatic execution allowed in Phase 1 at all, or manual only until the minimum isolation is proven?
 - A CDN failure must produce an explicit, diagnosable error (see Section 3.2), not a silent failure.
 
 ### Decision 4 — Creative Rules in Legacy Scripts
@@ -125,6 +127,10 @@ Before rewriting anything, pin the current version as a comparison reference.
 | `templates/quick/film.html` | Canvas2D and Web Audio |
 | `scripts/capture.mjs` | Frame capture and export |
 | `scripts/mix.py` | Audio processing and mixing |
+
+### Minimum isolation (required before any runtime test)
+
+No template or script runs unisolated in Phase 1. Before the first runtime test, agent-authored code runs in isolated Chromium/CDP with no file or network access, a time limit, and forced termination of hung execution. This minimum is a precondition for the tests above, not a later phase.
 
 **Completion condition:** an operational reference exists that the new implementation can be compared against, and any function that does not currently work is documented instead of assumed to succeed.
 
@@ -250,7 +256,7 @@ Changes from a script runner and file reader into the actual owner of running th
 | Dispose | Free resources |
 | Diagnostics | Provide errors and warnings |
 
-These are proposed conceptual operations, not final code signatures. Do not impose all operations on every source.
+These are proposed conceptual operations, not final code signatures. Do not impose all operations on every source: operations are discovered per Source type. A static drawing needs only Load, Initialise, Render, Inspect, and Dispose — not Play, Pause, Seek, or audio operations.
 
 ### `output.ts` — Output
 
@@ -272,15 +278,15 @@ New and old files may coexist only during migration. In the end, do not keep two
 
 ## 8. Phase 4 — Unify Running Graphic Libraries
 
-Codraw does not draw instead of the libraries; it provides a unified running contract for a Source that uses them. Build on the existing contract — `window.READY`, `window.renderFrame`, `window.captureFrame`, `window.renderAudio` — and develop what is missing gradually instead of discarding it entirely.
+Codraw does not draw instead of the libraries; it provides a running contract for a Source that uses them, discovered per Source type. Build on the existing contract — `window.READY`, `window.renderFrame`, `window.captureFrame`, `window.renderAudio` — and develop what is missing gradually instead of discarding it entirely. None of these functions is mandatory for every Source: a Source exposes only the operations its kind needs (see Section 3.4).
 
 ### Dependencies
 
-Study how to pin library versions and guarantee their availability instead of unconditional reliance on CDN — by recording the version used in the Source (see Section 3.2), not by mandatory local vendoring. Link every execution to the actual dependency versions it used.
+Study how to record library versions and improve their availability instead of unconditional reliance on CDN — by recording the version used in the Source (see Section 3.2), not by mandatory local vendoring. Link every execution to the actual dependency versions it used. Recording a version improves reproducibility; it does not guarantee identical results, because browser version, GPU, fonts, timing, seed/randomness, and network can also affect the output.
 
 ### Isolation and safety
 
-Agent-authored code source must not run directly inside the trusted application context. Control access to files, network, and assets, plus memory and time limits, and termination of hung execution. Use the Chromium and CDP already present in `capture.mjs`, but review file-access and isolation options before allowing automatic execution.
+Phase 4 hardens the minimum isolation already required before Phase 1 runtime tests (see Section 3.3). Agent-authored code source must not run directly inside the trusted application context. Control access to files, network, and assets, plus memory and time limits, and termination of hung execution. Use the Chromium and CDP already present in `capture.mjs`, but review file-access and isolation options before allowing automatic execution.
 
 ---
 
@@ -389,7 +395,7 @@ We need real runtime tests, not tests that only verify that files exist.
 5. **Motion** — playing and moving between time moments.
 6. **Audio** — composing, mixing, and synchronising sound.
 7. **Source editing** — editing the Source while the work's identity continues.
-8. **Revision integrity** — linking output to its version and dependencies.
+8. **Revision integrity** — linking output to its version and dependencies, recorded to improve reproducibility. This does not guarantee identical output on re-run (see Section 3.2).
 9. **Diagnostics** — receiving code, loading, and execution errors.
 10. **Isolation** — preventing unauthorised access to resources.
 11. **Export** — producing images, video, and audio.
@@ -447,10 +453,10 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 
 ## Execution Order (Approved for Discussion)
 
-1. **Baseline** — pin down and test what exists.
+1. **Baseline** — pin down and test what exists, under minimum isolation (see Section 3.3).
 2. **Unification** — unify duplicated executable functions and extract the useful ones from the templates.
 3. **Core** — rebuild Source, Runtime, and Output.
-4. **Execution** — unify and secure the library running contract.
+4. **Execution** — harden isolation and unify the per-source library running contract.
 5. **Scripts** — adapt the scripts and remove intrusive responsibilities.
 6. **Templates** — separate the runtime environment from the content.
 7. **Knowledge** — develop knowledge and link assets.
@@ -471,6 +477,7 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 - No Workspace; Board is display only, not part of Codraw.
 - No film production cycle imposed on all work.
 - The existence of a file is not proof that a capability works.
+- No absolute guarantee of identical results on re-run; version recording improves reproducibility only.
 
 ---
 
