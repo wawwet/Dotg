@@ -2,3 +2,4 @@
 export { CodrawProjects, type CodrawProject, type CreateCodrawProject, type CodrawOwner } from "./project.js";
 export { CodrawRuntime, type SearchFn } from "./runtime.js";
 export { codrawFrameTools } from "./frames.js";
+export { validateSourceDefinition, sourceMemberPath, type SourceDefinition, type SourceFile, type SourceParameter, type SourceValue } from "./source.js";

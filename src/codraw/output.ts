@@ -6,7 +6,6 @@ import { sourceDigest, type CreativeData, type sourceStore } from "./source.js";
 import { capturePlan } from "./runtime.js";
 
 type Store = ReturnType<typeof sourceStore>;
-type OpenedSource = ReturnType<Store["open"]>;
 type Commit = (asset: Asset, data: CreativeData, expectedRevision: number) => Promise<Asset>;
 
 export const sourceResponse = (owner: CodrawOwner, botId: string, store: Store, asset: Asset, data: CreativeData, revision = data.sourceRevision) => ({

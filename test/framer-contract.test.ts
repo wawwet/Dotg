@@ -68,6 +68,8 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(first.sourceHtml).toBe(request.sourceHtml);
     expect(first.sourceRevision).toMatch(/^[a-f0-9]{64}$/);
     expect(first.composition).toEqual(composition);
+    expect(first.definition).toMatchObject({ version: 1, entry: "index.html", ...composition,
+      files: [{ path: "index.html", assetId: first.artifact.assetId, digest: first.artifact.digest }] });
     expect(f.library.assetForUnit("one", first.frameUnitId)).toMatchObject({ kind: "scene", storage: "meta" });
     expect(f.session.hasResource("one", f.conversation.id, first.frameUnitId)).toBe(true);
     const changed = await f.invoke({ operation: "edit", frameUnitId: first.frameUnitId,
