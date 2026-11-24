@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LoadedSource } from "../src/codraw/runtime.js";
+import { LoadedSource, pinnedDependencyUrl } from "../src/codraw/runtime.js";
 import { normalizeBundle, sourceDigest, type CreativeData, type sourceStore } from "../src/codraw/source.js";
 import { CodrawRuntime } from "../src/codraw/runtime.js";
 
@@ -65,5 +65,45 @@ describe("Codraw verified revision runtime foundation",()=>{
       f.path==="nested/draw.js"?{...f,content:"tampered"}:f)}};
     const loaded=new LoadedSource(damaged);
     expect(()=>loaded.member("nested/draw.js")).toThrow(/integrity failure/);
+  });
+});
+
+describe("Codraw reviewed fixture resource resolution",()=>{
+  const dep={name:"three",version:"0.180.0",url:"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"};
+  const unitId="r:"+"b".repeat(40), assetId="a:"+"c".repeat(40);
+  const image=Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]);
+  const withResources=()=>{const value=snapshot();return {...value,definition:{...value.definition,dependencies:[dep],assets:[unitId]}};};
+  const response=()=>new Response("export const x=1",{headers:{"content-type":"application/javascript"}});
+  it("accepts only exact pinned CDN files",()=>{
+    expect(pinnedDependencyUrl(dep)).toBe(dep.url);
+    for(const url of ["https://unpkg.com/three@latest/build/three.module.js","https://example.org/three@0.180.0/build/three.module.js",
+      dep.url+"?module",dep.url.replace("0.180.0","0.179.0"),dep.url.replace("build/","../")])
+      expect(()=>pinnedDependencyUrl({...dep,url})).toThrow();
+  });
+  it("requires trusted approval before network access and rechecks assets",async()=>{
+    let calls=0,reads=0;
+    const loaded=new LoadedSource(withResources(),(id,max)=>{
+      expect(id).toBe(unitId);expect(max).toBeGreaterThan(image.length);reads++;
+      return {unitId,assetId,mime:"image/png",bytes:image};
+    });
+    const transport:typeof fetch=async()=>{calls++;return response();};
+    await expect(loaded.resolveFixtureResources({approveDependency:()=>false,fetch:transport})).rejects.toThrow(/not authorized/);
+    expect(calls).toBe(0);expect(reads).toBe(0);
+    const pkg=await loaded.resolveFixtureResources({approveDependency:d=>d.url===dep.url,fetch:transport});
+    expect(calls).toBe(1);expect(reads).toBe(1);
+    expect(pkg.resources).toEqual([
+      expect.objectContaining({kind:"dependency",version:dep.version,url:dep.url,digest:sourceDigest("export const x=1"),attempts:1}),
+      expect.objectContaining({kind:"asset",unitId,assetId,digest:sourceDigest(image),url:"https://codraw.invalid/__codraw_assets/"+unitId.slice(2)})
+    ]);
+    expect(JSON.stringify(pkg)).not.toContain("sourcePath");
+  });
+  it("retries transient errors at most twice and refuses redirects without retries",async()=>{
+    const loaded=new LoadedSource(withResources(),()=>({unitId,assetId,mime:"image/png",bytes:image}));
+    let calls=0;
+    await expect(loaded.resolveFixtureResources({approveDependency:()=>true,fetch:async()=>{calls++;return new Response("",{status:503});}})).rejects.toThrow(/3 attempts/);
+    expect(calls).toBe(3);
+    calls=0;
+    await expect(loaded.resolveFixtureResources({approveDependency:()=>true,fetch:async()=>{calls++;return new Response(null,{status:302,headers:{location:"https://example.org/x.js"}});}})).rejects.toThrow(/denied/);
+    expect(calls).toBe(1);
   });
 });

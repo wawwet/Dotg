@@ -462,6 +462,7 @@ async function openPage(chromePath, url) {
   const loadedDocuments = new Set();
   const deniedResources = new Set();
   const servedResources = new Set();
+  const servedResolved = new Set();
   ws.onmessage = (m) => {
     const msg = JSON.parse(typeof m.data === 'string' ? m.data : m.data.toString());
     if (msg.id && pending.has(msg.id)) {
@@ -475,13 +476,17 @@ async function openPage(chromePath, url) {
         deniedResources.add('undeclared or unsupported request');
         void send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'}).catch(fail);
       } else {
-        servedResources.add(resource.path);
+        if(resource.kind) servedResolved.add(resource.url);
+        else servedResources.add(resource.path);
         void send('Fetch.fulfillRequest',{requestId,responseCode:200,responseHeaders:[
           {name:'Content-Type',value:resource.mime},
           {name:'Cache-Control',value:'no-store'},
           {name:'X-Content-Type-Options',value:'nosniff'},
-          {name:'Content-Security-Policy',value:"default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; media-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"},
-        ],body:Buffer.from(resource.content,'utf8').toString('base64')}).catch(fail);
+          {name:'Access-Control-Allow-Origin',value:'https://codraw.invalid'},
+          {name:'Content-Security-Policy',value:"default-src 'none'; script-src 'self' 'unsafe-inline' "+
+            [...revisionFixture.resolvedResources.values()].filter(r=>r.kind==='dependency').map(r=>r.url).join(' ')+
+            "; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; media-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"},
+        ],body:resource.contentBase64}).catch(fail);
       }
     } else if (msg.method === 'Page.lifecycleEvent' && msg.params.name === 'load') {
       loadedDocuments.add(msg.params.loaderId);
@@ -564,6 +569,10 @@ async function openPage(chromePath, url) {
       if (deniedResources.size || !servedResources.has(revisionFixture.entry))
         throw new Error('revision fixture resource denied or entry not delivered');
       status.servedMembers=[...servedResources].sort();
+      status.resolvedResources=[...servedResolved].sort().map(url=>{
+        const {contentBase64,...evidence}=revisionFixture.resolvedResources.get(url);
+        return evidence;
+      });
     },
     localFiles() {
       return [...new Set([...loadedUrls].filter((u) => u.startsWith('file:')).map((u) => fileURLToPath(new URL(u))))].sort();
@@ -654,7 +663,7 @@ function readRevisionFixture(filename) {
 function validateRevisionFixture(v) {
   const validKeys=(o,keys)=>o && typeof o==='object' && !Array.isArray(o) &&
     Object.keys(o).length===keys.length && Object.keys(o).every(k=>keys.includes(k));
-  if (!validKeys(v,['version','sourceRevision','entry','width','height','files']) || v.version!==1 ||
+  if (!validKeys(v,['version','sourceRevision','entry','width','height','files',...(v?.resources===undefined?[]:['resources'])]) || v.version!==1 ||
     !/^[a-f0-9]{64}$/.test(v.sourceRevision) || typeof v.sourceRevision!=='string' ||
     !Number.isSafeInteger(v.width)||!Number.isSafeInteger(v.height)||
     !parseStaticSize(v.width+'x'+v.height)||!fixturePath(v.entry)||! /\.html?$/i.test(v.entry) ||
@@ -681,10 +690,51 @@ function validateRevisionFixture(v) {
     members.set(f.path,f);
   }
   if(!members.get(v.entry)?.content.trim()) throw Error('missing entry');
-  return {...v,members};
+  const resources=new Map();
+  const input=v.resources??[];
+  if (!Array.isArray(input)||input.length>96) throw Error('invalid resolved resources');
+  for(const resource of input){
+    const common=['kind','url','mime','digest','bytes','contentBase64'];
+    const dependency=resource?.kind==='dependency';
+    if (!validKeys(resource,[...common,...(dependency?['name','version','attempts']:['unitId','assetId'])])||
+        typeof resource.url!=='string'||resources.has(resource.url)||
+        typeof resource.digest!=='string'||! /^[a-f0-9]{64}$/.test(resource.digest)||
+        !Number.isSafeInteger(resource.bytes)||resource.bytes<1||resource.bytes>(dependency?2:4)*1024*1024||
+        typeof resource.contentBase64!=='string'||resource.contentBase64.length!==Math.ceil(resource.bytes/3)*4)
+      throw Error('invalid resolved resource');
+    const bytes=Buffer.from(resource.contentBase64,'base64');
+    if(bytes.length!==resource.bytes||bytes.toString('base64')!==resource.contentBase64||sha(bytes)!==resource.digest)
+      throw Error('resolved resource digest mismatch');
+    total+=bytes.length;
+    if(total>8*1024*1024) throw Error('resolved resource budget');
+    if(dependency){
+      if(typeof resource.name!=='string'||! /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(resource.name)||
+          typeof resource.version!=='string'||! /^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/i.test(resource.version)||
+          !Number.isSafeInteger(resource.attempts)||resource.attempts<1||resource.attempts>3||
+          resource.mime!=='text/javascript; charset=utf-8') throw Error('invalid dependency evidence');
+      const prefix=['https://cdn.jsdelivr.net/npm/','https://unpkg.com/'].map(p=>p+resource.name+'@'+resource.version+'/')
+        .find(p=>resource.url.startsWith(p));
+      const member=prefix&&resource.url.slice(prefix.length);
+      const content=bytes.toString('utf8');
+      if(!member||!fixturePath(member)||! /\.m?js$/i.test(member)||new URL(resource.url).href!==resource.url||
+        !content.trim()||content.includes('\0')||!Buffer.from(content,'utf8').equals(bytes)) throw Error('invalid dependency resource');
+    }else{
+      if(resource.kind!=='asset'||typeof resource.unitId!=='string'||! /^r:[a-f0-9]{40}$/.test(resource.unitId)||
+        typeof resource.assetId!=='string'||! /^a:[a-f0-9]{40}$/.test(resource.assetId)||
+        resource.url!=='https://codraw.invalid/__codraw_assets/'+resource.unitId.slice(2)||
+        !((resource.mime==='image/png'&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||
+          (resource.mime==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255)))
+        throw Error('invalid Library asset');
+    }
+    resources.set(resource.url,resource);
+  }
+  return {...v,members,resolvedResources:resources};
 }
 function fixtureResource(fixture,url,method) {
   if(method!=='GET'||typeof url!=='string') return;
+  // Exact pre-resolved bytes only. The browser never asks the host to fetch.
+  const resolved=fixture.resolvedResources.get(url);
+  if(resolved) return resolved;
   // No decoding, fallback, query-dependent routing or filesystem resolution.
   const prefix='https://codraw.invalid/';
   if(!url.startsWith(prefix)) return;
@@ -698,7 +748,7 @@ function fixtureResource(fixture,url,method) {
     css:'text/css; charset=utf-8',json:'application/json',svg:'image/svg+xml',
     glsl:'text/plain; charset=utf-8',vert:'text/plain; charset=utf-8',frag:'text/plain; charset=utf-8',
     txt:'text/plain; charset=utf-8',wgsl:'text/plain; charset=utf-8'}[extension]??'text/plain; charset=utf-8';
-  return {...member,mime};
+  return {...member,mime,contentBase64:Buffer.from(member.content,'utf8').toString('base64')};
 }
 
 function parseStaticSize(value) {

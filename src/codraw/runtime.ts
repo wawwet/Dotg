@@ -6,7 +6,7 @@ import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import type { JsonValue } from "../meta/Contract.js";
 import { codrawKit } from "../skills/codraw.js";
-import { sourceDigest, sourceMemberPath, type CreativeData, type sourceStore } from "./source.js";
+import { sourceDigest, sourceMemberPath, type CreativeData, type sourceStore, type SourceDefinition } from "./source.js";
 
 const exec = promisify(execFile);
 
@@ -65,7 +65,7 @@ export class CodrawRuntime {
 
   /** Load the exact revision through the owner-scoped Source store, never eval. */
   static loadSource(store: ReturnType<typeof sourceStore>, data: CreativeData, revision: string) {
-    return new LoadedSource(store.open(data, revision));
+    return new LoadedSource(store.open(data, revision),store.fixtureAsset);
   }
 
   interpreter() {
@@ -133,6 +133,86 @@ export function capturePlan(frameUnitId: string, source: { sourceRevision: strin
 
 }
 
+
+type Dependency = NonNullable<SourceDefinition["dependencies"]>[number];
+type FixtureResource = {url:string;mime:string;digest:string;bytes:number;contentBase64:string} & (
+  {kind:"dependency";name:string;version:string;attempts:number} |
+  {kind:"asset";unitId:string;assetId:string});
+export interface FixtureResourcePolicy {
+  /** Host-side admission only; never constructed from agent request fields. */
+  readonly approveDependency: (dependency: Readonly<Dependency & {url:string}>) => boolean;
+  /** Trusted transport injection for tests. Production uses the host fetch. */
+  readonly fetch?: typeof fetch;
+}
+
+/** Initial reviewed-fixture policy: exact npm package/version and explicit JS file on these CDNs.
+ * No arbitrary hosts, redirects, ranges, query options, aliases or unversioned downloads.
+ */
+export function pinnedDependencyUrl(dependency: Dependency): string {
+  const {name,version,url}=dependency;
+  if (!url || !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(name) ||
+      !/^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/i.test(version)) throw new Error("Codraw Runtime: explicit pinned dependency URL required");
+  const prefixes=["https://cdn.jsdelivr.net/npm/","https://unpkg.com/"].map(p=>p+name+"@"+version+"/");
+  const prefix=prefixes.find(p=>url.startsWith(p));
+  const member=prefix && url.slice(prefix.length);
+  if (!member || !sourceMemberPath(member) || !/\.m?js$/i.test(member) ||
+      new URL(url).href!==url) throw new Error("Codraw Runtime: dependency URL does not match approved package/version policy");
+  return url;
+}
+
+async function downloadFixtureDependency(url:string,maxBytes:number,deadline:number,transport:typeof fetch) {
+  if (maxBytes<=0) throw new Error("Codraw Runtime: resource budget exceeded");
+  let attempts=0;
+  while (attempts<3 && Date.now()<deadline) {
+    attempts++;
+    const signal=AbortSignal.timeout(Math.max(1,Math.min(10000,deadline-Date.now())));
+    let response: Response;
+    try {
+      response=await transport(url,{method:"GET",redirect:"manual",credentials:"omit",cache:"no-store",signal,
+        headers:{Accept:"text/javascript, application/javascript"}});
+    } catch {
+      if (attempts<3 && Date.now()<deadline) continue;
+      throw new Error("Codraw Runtime: dependency transport failed after "+attempts+" attempts");
+    }
+    if ([408,429,500,502,503,504].includes(response.status)) {
+      await response.body?.cancel().catch(()=>{});
+      if (attempts<3 && Date.now()<deadline) continue;
+      throw new Error("Codraw Runtime: dependency unavailable after "+attempts+" attempts (HTTP "+response.status+")");
+    }
+    const mime=response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+    const length=response.headers.get("content-length");
+    if (response.status!==200 || response.redirected || (response.url && response.url!==url) ||
+        !["text/javascript","application/javascript","application/ecmascript","text/ecmascript"].includes(mime ?? "") ||
+        !response.body || (length!==null && (!/^\d+$/.test(length)||Number(length)>maxBytes))) {
+      await response.body?.cancel().catch(()=>{});
+      throw new Error("Codraw Runtime: dependency response denied");
+    }
+    const reader=response.body.getReader(), chunks:Buffer[]=[];
+    let size=0;
+    try {
+      for (;;) {
+        const {done,value}=await reader.read();
+        if (done) break;
+        size+=value.byteLength;
+        if (size>maxBytes) throw new Error("Codraw Runtime: dependency byte budget exceeded");
+        chunks.push(Buffer.from(value));
+      }
+    } catch (error) {
+      // Budget and malformed content are permanent failures, never retried.
+      await reader.cancel().catch(()=>{});
+      if (error instanceof Error && error.message==="Codraw Runtime: dependency byte budget exceeded") throw error;
+      if (attempts<3 && Date.now()<deadline) continue;
+      throw new Error("Codraw Runtime: dependency body failed after "+attempts+" attempts");
+    } finally { reader.releaseLock(); }
+    const bytes=Buffer.concat(chunks,size), content=bytes.toString("utf8");
+    if (!size || !content.trim() || content.includes("\0") || !Buffer.from(content,"utf8").equals(bytes))
+      throw new Error("Codraw Runtime: invalid dependency content");
+    if (Date.now()>=deadline) throw new Error("Codraw Runtime: dependency deadline exceeded");
+    return {bytes,attempts};
+  }
+  throw new Error("Codraw Runtime: dependency deadline exceeded");
+}
+
 type OpenedSource = ReturnType<ReturnType<typeof sourceStore>["open"]>;
 export type RuntimeOperation = "load" | "initialize" | "render" | "update" | "resize" |
   "play" | "pause" | "seek" | "inspect" | "dispose" | "capture" | "audio";
@@ -148,7 +228,7 @@ const baseOperations = ["load","render","inspect","dispose"] as const;
 export class LoadedSource {
   private snapshot: OpenedSource | undefined;
   private readonly revision: string;
-  constructor(source: OpenedSource) {
+  constructor(source: OpenedSource, private readonly readAsset?: ReturnType<typeof sourceStore>["fixtureAsset"]) {
     this.snapshot = structuredClone(source);
     this.revision = source.sourceRevision;
   }
@@ -175,19 +255,62 @@ export class LoadedSource {
     return content;
   }
 
-  /** Transfer data only, no workspace paths, credentials or execution grant.
-   * Phase 4 fixture delivery accepts self-contained static revisions only.
-   */
-  fixtureResources() {
+  /** Transfer data only, no workspace paths, credentials or execution grant. */
+  private fixtureBase() {
     const source = this.current(), definition = source.definition;
     if (definition.timeline) throw new Error("Codraw Runtime: temporal fixture delivery is not integrated");
-    if (definition.dependencies?.length || definition.assets?.length)
-      throw new Error("Codraw Runtime: dependency or asset delivery is not authorized yet");
     if (Object.keys(definition.parameters ?? {}).length)
       throw new Error("Codraw Runtime: parameter delivery is not integrated");
     return {version:1 as const,sourceRevision:source.sourceRevision,entry:definition.entry,
       width:definition.width,height:definition.height,
       files:definition.files.map(f=>({path:f.path,digest:f.digest,bytes:f.bytes,content:this.member(f.path)}))};
+  }
+
+  /** Keep the original synchronous self-contained fixture contract. */
+  fixtureResources() {
+    const base=this.fixtureBase(), definition=this.current().definition;
+    if (definition.dependencies?.length || definition.assets?.length)
+      throw new Error("Codraw Runtime: use the trusted resource resolver");
+    return base;
+  }
+
+  /** Only trusted host callers supply approval. A Source declaration is not permission.
+   * No browser is started here; the result is an ephemeral reviewed-fixture package.
+   */
+  async resolveFixtureResources(policy: FixtureResourcePolicy) {
+    const base=this.fixtureBase(), definition=this.current().definition;
+    const deadline=Date.now()+30000;
+    let remaining=8*1024*1024-base.files.reduce((sum,f)=>sum+f.bytes,0);
+    const resources: FixtureResource[]=[];
+    const urls=new Set<string>();
+    for (const dependency of definition.dependencies ?? []) {
+      const url=pinnedDependencyUrl(dependency);
+      if (urls.has(url)) throw new Error("Codraw Runtime: duplicate dependency URL");
+      urls.add(url);
+      if (policy.approveDependency(Object.freeze({...dependency,url}))!==true)
+        throw new Error("Codraw Runtime: dependency not authorized: "+dependency.name+"@"+dependency.version);
+      const resolved=await downloadFixtureDependency(url,Math.min(remaining,2*1024*1024),deadline,policy.fetch ?? fetch);
+      remaining-=resolved.bytes.length;
+      resources.push({kind:"dependency",name:dependency.name,version:dependency.version,url,
+        mime:"text/javascript; charset=utf-8",digest:sourceDigest(resolved.bytes),bytes:resolved.bytes.length,
+        contentBase64:resolved.bytes.toString("base64"),attempts:resolved.attempts});
+    }
+    // Resolve assets last, rechecking their Session/Synapse authority after any network work.
+    for (const unitId of definition.assets ?? []) {
+      if (!this.readAsset) throw new Error("Codraw Runtime: Library resource resolver unavailable");
+      if (remaining<=0 || Date.now()>=deadline) throw new Error("Codraw Runtime: resource budget exceeded");
+      const asset=this.readAsset(unitId,Math.min(remaining,4*1024*1024));
+      remaining-=asset.bytes.length;
+      resources.push({kind:"asset",unitId,assetId:asset.assetId,
+        url:"https://codraw.invalid/__codraw_assets/"+unitId.slice(2),
+        mime:asset.mime,digest:sourceDigest(asset.bytes),bytes:asset.bytes.length,contentBase64:asset.bytes.toString("base64")});
+    }
+    this.current(); // reject a handle disposed during resolution
+    if (Date.now()>=deadline) throw new Error("Codraw Runtime: resource deadline exceeded");
+    const packageData={...base,resources};
+    if (Buffer.byteLength(JSON.stringify(packageData),"utf8")>16*1024*1024)
+      throw new Error("Codraw Runtime: fixture package budget exceeded");
+    return packageData;
   }
 
   inspect() {

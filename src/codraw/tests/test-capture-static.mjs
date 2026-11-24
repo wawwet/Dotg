@@ -73,3 +73,19 @@ test('reviewed revision imports JS and CSS without filesystem delivery',
     const png=readFileSync(join(out,'000000.png'));assert.equal(png.readUInt32BE(16),80);assert.equal(png.readUInt32BE(20),60);
   }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('resolved dependency evidence is verified before Chromium opens',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'codraw-resolved-package-'));
+  try{
+    const file=join(dir,'package.json'),content='export const x=1';
+    const resource={kind:'dependency',name:'three',version:'0.180.0',
+      url:'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js',mime:'text/javascript; charset=utf-8',
+      bytes:Buffer.byteLength(content),digest:createHash('sha256').update(content).digest('hex'),
+      contentBase64:Buffer.from(content).toString('base64'),attempts:1};
+    for(const invalid of [{...resource,digest:'b'.repeat(64)},{...resource,url:resource.url+'?module'},{...resource,attempts:4}]){
+      writeFileSync(file,JSON.stringify({...resourcePackage({'index.html':'<h1>fixture</h1>'}),resources:[invalid]}));
+      const r=run(['--revision-fixture',file,'--out',join(dir,'out')]);assert.equal(r.status,2,r.stderr);
+      assert.match(r.stderr,/revision-fixture/);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
