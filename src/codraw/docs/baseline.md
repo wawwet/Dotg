@@ -35,3 +35,15 @@ The available local environment has Node 22.16.0, Chromium 144, FFmpeg and FFpro
 | Audio mixing | Blocked | Native helper process isolation prerequisite not demonstrated |
 
 These are prerequisite assessments, not attempted graphical or audio executions. No measured output, timing or memory result is available. Required coverage and the three minimum pass gates remain unsatisfied. No later-phase migration is authorised by this evidence.
+
+## Manual containment harness (implementation candidate)
+
+`tests/baseline.py` is a test-only harness that invokes the existing `scripts/capture.mjs`, not an application runner. It uses a reviewed, already-provisioned local Linux OCI image with Node 22+, Chromium with its sandbox enabled, Python and FFmpeg. Docker is one test-host option, not a production dependency or architectural requirement. It never pulls an image or passes a no-sandbox flag. It stages only the fixed reviewed fixtures; starts containers without external networking, host capabilities or privileged access; uses a read-only source mount and disposable output; checks effective cgroup limits, host sentinel isolation and a controlled timeout/descendant cleanup fixture before the controlled browser probe and template runs. If any required control is unavailable, stop and record the blocker.
+
+Run manually on an appropriate test host, substituting the verified local immutable image ID:
+
+```sh
+python3 src/codraw/tests/baseline.py --image sha256:<reviewed-image-id> --out /path/to/new-evidence-directory
+```
+
+The harness is an initial candidate for minimum containment, not proof of a safe production runtime. Its actual Docker/Chromium execution, cleanup and fixture outputs are not yet verified. No authorised CDN delivery is implemented in this harness; Three.js and p5.js still require that prerequisite. It collects candidate Canvas2D/WebGL2 capture outputs for decoded/content review and does not satisfy the full seven-check matrix, audio checks or Phase 1 acceptance by itself. The existing 180-second capture evaluation default is unchanged; the harness applies a separate bounded overall deadline and provisional 512 MiB container limit. No workflow is enabled to run this automatically.
