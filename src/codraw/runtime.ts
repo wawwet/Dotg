@@ -201,6 +201,7 @@ export class LoadedSource {
   legacyCapturePlan(frameUnitId: string, frame: number, out: string, outputPath: string) {
     const source = this.current();
     if (source.source) this.requireExecution("capture");
+    this.assertFrame(frame);
     return capturePlan(frameUnitId,source,frame,this.frameCount(),out,outputPath);
   }
 

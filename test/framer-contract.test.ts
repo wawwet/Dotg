@@ -155,6 +155,7 @@ describe("Framer with the original Codraw capture process (trusted test scene on
     expect(run.status, run.stderr + run.stdout).toBe(0);
     const output = await f.invoke({ operation: "publish", ...target }) as any;
     expect(output.provenance).toBe("agent-reported");
+    expect(output.settings).toEqual({width:80,height:60,fps:1,runtime:"canvas2d",format:"png"});
     expect(output.reused).toBe(false);
     expect(f.library.getAsset(output.assetId, "one")?.kind).toBe("image");
     const again = await f.invoke({ operation: "prepare", ...target }) as any;
@@ -162,6 +163,12 @@ describe("Framer with the original Codraw capture process (trusted test scene on
     expect(again.args).toBeUndefined();
     const saved = await f.invoke({ operation: "inspect", frameUnitId: first.frameUnitId }) as any;
     expect(saved.outputs).toHaveLength(1);
+    expect(saved.lastValidOutput).toMatchObject({assetId:output.assetId,sourceRevision:first.sourceRevision,current:true});
+    const edited=await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:saved.revision,sourceHtml:html("blue")}) as any;
+    expect(edited.lastValidOutput).toMatchObject({assetId:output.assetId,sourceRevision:first.sourceRevision,current:false});
+    fs.writeFileSync(path.join(f.workspace("one"),plan.outputPath),"damaged");
+    const inspected=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
+    expect(inspected.lastValidOutput).toBeNull();
   }, 60_000);
   it.skipIf(!p5File && process.env.FRAMER_REQUIRE_CHROME !== "1")("p5 starter renders deterministic frames with explicit time", () => {
     expect(chrome).toBeTruthy();

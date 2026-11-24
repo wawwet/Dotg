@@ -12,7 +12,10 @@ export const normalizeSource = (composition: FramerComposition, runtime: FramerR
       fps: composition.timeline.fps } } : {}) }, runtime, sourceHtml,
 });
 export type SourceSnapshot = ReturnType<typeof normalizeSource>;
-export type StoredOutput = { sourceRevision: string; frame: number; assetId: string; unitId: string; digest: string };
+export type StoredOutput = { sourceRevision: string; frame: number; assetId: string; unitId: string; digest: string;
+  // Optional for compatibility with pre-unification output records.
+  settings?: { width: number; height: number; fps: number; runtime: FramerRuntime; format: "png" };
+};
 export type CreativeData = { engine: "codraw"; mode: "creative"; projectPath: string;
   sourceRevision: string; revisions: string[]; outputs: StoredOutput[] };
 
