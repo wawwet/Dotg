@@ -27,6 +27,8 @@ export async function capturedOutput(owner: CodrawOwner, botId: string, store: S
   const { open, read, directory } = store;
   const hash = sourceDigest;
   const source = open(data, request.sourceRevision);
+  // Do not send multi-file author code to the old unrestricted capture path.
+  if (source.source) throw new Error("Framer: structured Source execution requires the authorized revision runtime");
   const frame = request.frame ?? 0;
   const count = source.composition.timeline ?
     Math.round(source.composition.timeline.durationSeconds * source.composition.timeline.fps) : 1;

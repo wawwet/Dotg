@@ -62,6 +62,39 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
       { operation: "edit", frameUnitId: "r:123", expectedRevision: 2 },
     ]) expect(() => validateFramerRequest(invalid)).toThrow();
   });
+  it("evolves a legacy HTML scene into a verified nested Source without changing identity", async () => {
+    const f = fixture();
+    const first = await f.invoke(request) as any;
+    const source = {entry:"index.html",files:[{path:"index.html",content:'<script type="module" src="./characters/actor.js"></script>'},
+      {path:"characters/actor.js",content:"export const color = 'blue';"}],
+      parameters:{light:{type:"number",default:0.8,min:0,max:2}}};
+    const next = await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,source}) as any;
+    expect(next.frameUnitId).toBe(first.frameUnitId);
+    expect(next.definition.values).toEqual({light:0.8});
+    expect(next.definition.files).toHaveLength(2);
+    expect(next.sourcePath).toMatch(/\/index\.html$/);
+    const sibling = path.join(f.workspace("one"),path.dirname(next.sourcePath),"characters/actor.js");
+    expect(fs.readFileSync(sibling,"utf8")).toBe(source.files[1].content);
+    expect((await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any).sourceHtml).toBe(request.sourceHtml);
+    const edited = await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:next.revision,sourceHtml:html("green")}) as any;
+    expect(edited.definition.files).toHaveLength(2);
+    expect(edited.source.files.find((x:any)=>x.path==="characters/actor.js").content).toBe(source.files[1].content);
+    await expect(f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:next.revision,source})).rejects.toThrow(/stale/);
+    await expect(f.invoke({operation:"prepare",frameUnitId:first.frameUnitId,sourceRevision:next.sourceRevision})).rejects.toThrow(/authorized revision runtime/);
+    fs.writeFileSync(sibling,"tampered");
+    await expect(f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:next.sourceRevision})).rejects.toThrow(/revision has changed/);
+  });
+  it("validates structured create and rejects unowned references or unsafe membership", async () => {
+    const f = fixture();
+    const source = {entry:"index.html",files:[{path:"index.html",content:html("red")}]};
+    const input = {operation:"create",title:"Bundle",composition,runtime:"canvas2d",source};
+    const first = await f.invoke(input) as any;
+    expect(first.source.entry).toBe("index.html");
+    await expect(f.invoke({...input,source:{...source,assets:["r:"+"a".repeat(40)]}})).rejects.toThrow(/unauthorized asset/);
+    await expect(f.invoke({...input,source:{...source,files:[...source.files,{path:"../escape.js",content:"x"}]}})).rejects.toThrow();
+    await expect(f.invoke({...input,sourceHtml:html("red")})).rejects.toThrow(/choose source/);
+    await expect(f.framer.invoke("one",f.other.id,{operation:"inspect",frameUnitId:first.frameUnitId})).rejects.toThrow(/unauthorized/);
+  });
   it("creates one scene, saves immutable source versions, preserves identity and rejects stale edits", async () => {
     const f = fixture();
     const first = await f.invoke(request) as any;

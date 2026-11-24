@@ -168,7 +168,78 @@ export function validateSourceDefinition(input: unknown, access: SourceAccess = 
       typeof id !== "string" || !/^r:[a-f0-9]{40}$/.test(id) || !access.asset?.(id))) invalid("unauthorized asset");
 }
 
-export function sourceStore(owner: CodrawOwner, botId: string, validate: (input: unknown) => void) {
+/** Author input: complete membership, not a patch against mutable files. */
+export type SourceInput = Omit<SourceDefinition, "version" | "files" | "width" | "height" | "contentKind" | "timeline"> & {
+  readonly files: readonly { readonly path: string; readonly content: string }[];
+};
+type BundleSnapshot = SourceSnapshot & { source: SourceInput; definition: SourceDefinition };
+
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (value !== null && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    return "{" + Object.keys(obj).sort().map(k => JSON.stringify(k) + ":" + canonical(obj[k])).join(",") + "}";
+  }
+  const encoded = JSON.stringify(value);
+  if (encoded === undefined) invalid("non-JSON value");
+  return encoded;
+}
+
+/** Build a validated revision from content, never from caller-supplied digests. */
+export function normalizeBundle(composition: FramerComposition, runtime: FramerRuntime,
+  input: unknown, access: SourceAccess = {}): BundleSnapshot {
+  const raw = record(input, ["entry","files","parameters","values","capabilities","dependencies","assets"]);
+  const files = list(raw.files,64).map(item => {
+    const f = record(item, ["path","content"]);
+    if (!sourceMemberPath(f.path) || !stringValue(f.content,256*1024) ||
+        Buffer.byteLength(f.content,"utf8") > 256*1024) invalid("file content");
+    return { path: f.path, content: f.content };
+  }).sort((a,b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+  const entry = raw.entry;
+  if (typeof entry !== "string" || !/\.html?$/i.test(entry)) invalid("browser entry");
+  const entryFile = files.find(f => f.path === entry);
+  if (!entryFile?.content.trim()) invalid("entry content");
+  // Reject case-ambiguous directory prefixes as well as duplicate file paths.
+  const prefixes = new Map<string,string>();
+  for (const f of files) {
+    const parts = f.path.split("/");
+    for (let i=1; i<=parts.length; i++) {
+      const prefix = parts.slice(0,i).join("/"), key = prefix.toLowerCase();
+      if (prefixes.has(key) && prefixes.get(key) !== prefix) invalid("ambiguous path casing");
+      prefixes.set(key,prefix);
+    }
+  }
+  const snapshot = normalizeSource(composition,runtime,entryFile.content);
+  const { files: _files, ...metadata } = raw;
+  const definition: unknown = { version: 1, ...metadata, ...snapshot.composition,
+    files: files.map(f => ({ path:f.path, digest:sourceDigest(f.content), bytes:Buffer.byteLength(f.content,"utf8") })) };
+  validateSourceDefinition(definition,access);
+  // Defaults become explicit effective values in the committed revision.
+  const values = Object.fromEntries(Object.entries(definition.parameters ?? {})
+    .map(([id,p]) => [id,definition.values?.[id] ?? p.default]));
+  const effective = definition.parameters === undefined ? definition : { ...definition, values };
+  const { version: _version, width: _width, height: _height, contentKind: _kind, timeline: _timeline,
+    files: _members, ...settings } = effective;
+  const source: SourceInput = { ...settings, files };
+  return { ...snapshot, source, definition: effective };
+}
+
+/** Validate the request shape. Owner access is checked again by sourceStore. */
+export function validateSourceInput(input: unknown, composition?: FramerComposition): asserts input is SourceInput {
+  // Edit may omit composition: actual dimensions/timeline are validated with the prior revision.
+  const raw = record(input);
+  const fallback: FramerComposition = { width:1,height:1,contentKind:"2d",
+    ...(Array.isArray(raw.capabilities) && raw.capabilities.some(c => ["play","pause","seek"].includes(c))
+      ? {timeline:{durationSeconds:1,fps:1}} : {}) };
+  normalizeBundle(composition ?? fallback,"canvas2d",input,{asset:()=>true});
+}
+
+export function sourceStore(owner: CodrawOwner, botId: string, conversationId: string,
+  validate: (input: unknown) => void) {
+  const access: SourceAccess = { asset: unitId =>
+    owner.session.hasResource(botId,conversationId,unitId) && !!owner.library.assetForUnit(botId,unitId) };
+  const bundle = (composition: FramerComposition, runtime: FramerRuntime, input: unknown) =>
+    normalizeBundle(composition,runtime,input,access);
   const hash = sourceDigest;
   const root = () => fs.realpathSync(owner.workspace(botId));
   const directory = (relative: string, create = false): string => {
@@ -205,7 +276,27 @@ export function sourceStore(owner: CodrawOwner, botId: string, validate: (input:
         throw new Error("Framer: immutable source collision");
     }
   };
-  const save = (projectPath: string, snapshot: SourceSnapshot) => {
+  const save = (projectPath: string, snapshot: SourceSnapshot | BundleSnapshot) => {
+    if ("source" in snapshot) {
+      // A single manifest is authoritative. All member bytes are covered by
+      // the digest of that manifest, and paths stay relative to its entry.
+      const spec = { version:1, composition:snapshot.composition, runtime:snapshot.runtime,
+        definition:snapshot.definition };
+      const manifest = canonical(spec);
+      if (Buffer.byteLength(manifest,"utf8") > 512*1024) invalid("manifest budget");
+      const revision = hash(manifest), base = projectPath + "/source/" + revision;
+      for (const file of snapshot.source.files) write(base + "/" + file.path,file.content);
+      write(base + ".json",manifest);
+      const sourcePath = base + "/" + snapshot.source.entry;
+      const source = owner.library.index(botId,sourcePath);
+      if (!source) throw new Error("Framer: could not index source");
+      // Register each real member with the existing Library provider.
+      for (const file of snapshot.source.files) {
+        if (!owner.library.index(botId,base + "/" + file.path)) invalid("source member unavailable");
+      }
+      return { revision, sourcePath, sourceUnitId:source.unitId,
+        artifact:{assetId:source.id,revision,digest:hash(snapshot.sourceHtml),mediaType:"text/html"} };
+    }
     const { sourceHtml, ...spec } = snapshot;
     const manifest = JSON.stringify(spec);
     const revision = hash(JSON.stringify(snapshot));
@@ -219,9 +310,37 @@ export function sourceStore(owner: CodrawOwner, botId: string, validate: (input:
   };
   const open = (data: CreativeData, revision: string) => {
     if (!data.revisions.includes(revision)) throw new Error("Framer: unknown committed revision");
-    const sourcePath = data.projectPath + "/source/" + revision + ".html";
+    const base = data.projectPath + "/source/" + revision;
+    const manifest = read(base + ".json",512*1024).toString("utf8");
+    const parsed = record(JSON.parse(manifest));
+    if (parsed.version === 1) {
+      if (hash(manifest) !== revision || canonical(parsed) !== manifest) invalid("source revision has changed");
+      const spec = record(parsed,["version","composition","runtime","definition"]);
+      const definition = spec.definition;
+      validateSourceDefinition(definition,access);
+      const files = definition.files.map(f => {
+        const bytes = read(base + "/" + f.path,256*1024);
+        if (bytes.length !== f.bytes || hash(bytes) !== f.digest) invalid("source revision has changed");
+        const content = bytes.toString("utf8");
+        if (!Buffer.from(content,"utf8").equals(bytes)) invalid("source encoding");
+        return { path:f.path, content };
+      });
+      const { version:_version, width:_width, height:_height, contentKind:_kind, timeline:_timeline,
+        files:_members, ...settings } = definition;
+      const input = { ...settings,files };
+      const entry = files.find(f => f.path === definition.entry);
+      validate({operation:"create",title:"Stored scene",composition:spec.composition,runtime:spec.runtime,source:input});
+      const snapshot = bundle(spec.composition as FramerComposition,spec.runtime as FramerRuntime,input);
+      if (!entry || canonical(snapshot.definition) !== canonical(definition)) invalid("source definition changed");
+      const sourcePath = base + "/" + definition.entry;
+      const source = owner.library.index(botId,sourcePath);
+      if (!source) invalid("source unavailable");
+      return { ...snapshot, sourceRevision:revision,sourcePath,sourceUnitId:source.unitId,
+        artifact:{assetId:source.id,revision,digest:hash(entry.content),mediaType:"text/html"} };
+    }
+    const sourcePath = base + ".html";
     const sourceHtml = read(sourcePath, 256 * 1024).toString("utf8");
-    const spec = JSON.parse(read(data.projectPath + "/source/" + revision + ".json", 16384).toString("utf8")) as Omit<SourceSnapshot, "sourceHtml">;
+    const spec = parsed as unknown as Omit<SourceSnapshot, "sourceHtml">;
     validate({ operation: "create", title: "Stored scene", composition: spec.composition, runtime: spec.runtime, sourceHtml });
     const snapshot = normalizeSource(spec.composition, spec.runtime, sourceHtml);
     if (hash(JSON.stringify(snapshot)) !== revision) throw new Error("Framer: source revision has changed");
@@ -235,9 +354,9 @@ export function sourceStore(owner: CodrawOwner, botId: string, validate: (input:
       ...snapshot.composition };
     validateSourceDefinition(definition, { file: (id, expectedDigest, size) =>
       id === source.id && expectedDigest === digest && size === bytes });
-    return { ...snapshot, sourceRevision: revision, sourcePath, sourceUnitId: source.unitId, definition,
+    return { ...snapshot, source: undefined, sourceRevision: revision, sourcePath, sourceUnitId: source.unitId, definition,
       artifact: { assetId: source.id, revision, digest, mediaType: "text/html" } };
   };
 
-  return { directory, read, save, open };
+  return { directory, read, save, open, bundle };
 }

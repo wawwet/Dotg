@@ -12,7 +12,7 @@ import { capturedOutput, sourceResponse } from "./output.js";
 export async function creative(owner: CodrawOwner, botId: string, conversationId: string,
   request: FramerRequest, formation: Formation, validate: (input: unknown) => void) {
   const scope = owner.session.current(botId, conversationId);
-  const store = sourceStore(owner, botId, validate);
+  const store = sourceStore(owner, botId, conversationId, validate);
   const { save, open } = store;
   const response = (asset: Asset, data: CreativeData, revision = data.sourceRevision) =>
     sourceResponse(owner, botId, store, asset, data, revision);
@@ -25,10 +25,12 @@ export async function creative(owner: CodrawOwner, botId: string, conversationId
   };
 
   if (request.operation === "create") {
+    const snapshot = request.source !== undefined ? store.bundle(request.composition, request.runtime, request.source) :
+      normalizeSource(request.composition, request.runtime, request.sourceHtml!);
     const { relative, target } = owner.allocate(botId, conversationId);
     // Shared allocator verifies owner root; use exclusive creation.
     fs.mkdirSync(target, { mode: 0o700 });
-    const initial = save(relative, normalizeSource(request.composition, request.runtime, request.sourceHtml));
+    const initial = save(relative, snapshot);
     const data: CreativeData = { engine: "codraw", mode: "creative", projectPath: relative,
       sourceRevision: initial.revision, revisions: [initial.revision], outputs: [] };
     const asset = owner.library.createAsset(botId, { name: request.title.trim(), kind: "scene",
@@ -53,8 +55,15 @@ export async function creative(owner: CodrawOwner, botId: string, conversationId
   if (request.operation === "edit") {
     if (asset.revision !== request.expectedRevision) throw new Error("Framer: stale revision");
     const prior = open(data, data.sourceRevision);
-    const next = save(data.projectPath, normalizeSource(request.composition ?? prior.composition,
-      request.runtime ?? prior.runtime, request.sourceHtml ?? prior.sourceHtml));
+    const composition = request.composition ?? prior.composition, runtime = request.runtime ?? prior.runtime;
+    // A legacy HTML edit changes only the entry of an existing bundle; it
+    // cannot silently drop sibling files, metadata or effective parameters.
+    const input = request.source ?? (prior.source && { ...prior.source,
+      files: prior.source.files.map(f => f.path === prior.source!.entry && request.sourceHtml !== undefined
+        ? { ...f, content:request.sourceHtml } : f) });
+    const snapshot = input ? store.bundle(composition,runtime,input) :
+      normalizeSource(composition,runtime,request.sourceHtml ?? prior.sourceHtml);
+    const next = save(data.projectPath,snapshot);
     if (next.revision === data.sourceRevision) return response(asset, data);
     const revisions = data.revisions.includes(next.revision) ? data.revisions : [...data.revisions, next.revision];
     if (revisions.length > 128) throw new Error("Framer: revision limit reached");

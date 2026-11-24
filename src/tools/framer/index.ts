@@ -4,6 +4,7 @@
  * Formation own identity, authorization and commits. No Board dependency.
  */
 import type { CodrawProjects } from "../../codraw/project.js";
+import { validateSourceInput, type SourceInput } from "../../codraw/source.js";
 import type { Formation } from "../../formation/formation.js";
 import { assertToken, type JsonValue } from "../../meta/Contract.js";
 import { CodrawRuntime, type SearchFn } from "../../codraw/runtime.js";
@@ -33,9 +34,9 @@ export interface FramerComposition {
 interface Target { readonly frameUnitId: string }
 interface Version extends Target { readonly sourceRevision: string }
 export type FramerRequest =
-  | { readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime; readonly sourceHtml: string }
+  | ({ readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime } & ({ readonly sourceHtml: string; readonly source?: never } | { readonly source: SourceInput; readonly sourceHtml?: never }))
   | (Target & { readonly operation: "inspect"; readonly sourceRevision?: string })
-  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string })
+  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput })
   | (Version & { readonly operation: "prepare"; readonly frame?: number })
   | (Version & { readonly operation: "publish"; readonly frame?: number });
 
@@ -80,22 +81,29 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
   const r = record(input);
   member(r.operation, FRAMER_SERVICE_CAPABILITIES.operations, "operation");
   if (r.operation === "create") {
-    only(r, ["operation", "title", "composition", "runtime", "sourceHtml"]);
+    only(r, ["operation", "title", "composition", "runtime", "sourceHtml", "source"]);
     if (typeof r.title !== "string" || !r.title.trim() || r.title.length > 160 ||
         [...r.title].some(c => c.charCodeAt(0) < 32)) throw new Error("Framer: invalid title");
     validateFramerComposition(r.composition);
     member(r.runtime, FRAMER_SERVICE_CAPABILITIES.runtimes, "runtime");
-    html(r.sourceHtml);
+    if (r.source !== undefined) {
+      if (r.sourceHtml !== undefined) throw new Error("Framer: choose source or sourceHtml");
+      validateSourceInput(r.source,r.composition);
+    } else html(r.sourceHtml);
     return;
   }
   assertToken(r.frameUnitId, "frame Unit ID");
   if (r.operation === "edit") {
-    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml"]);
+    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml", "source"]);
     integer(r.expectedRevision, "revision", 0, Number.MAX_SAFE_INTEGER);
-    if (r.composition === undefined && r.runtime === undefined && r.sourceHtml === undefined)
+    if (r.composition === undefined && r.runtime === undefined && r.sourceHtml === undefined && r.source === undefined)
       throw new Error("Framer: empty edit");
     if (r.composition !== undefined) validateFramerComposition(r.composition);
     if (r.runtime !== undefined) member(r.runtime, FRAMER_SERVICE_CAPABILITIES.runtimes, "runtime");
+    if (r.source !== undefined) {
+      if (r.sourceHtml !== undefined) throw new Error("Framer: choose source or sourceHtml");
+      validateSourceInput(r.source,r.composition);
+    }
     if (r.sourceHtml !== undefined) html(r.sourceHtml);
     return;
   }
