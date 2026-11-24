@@ -11,6 +11,7 @@ import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session/session.js";
 import { CodrawProjects } from "./codraw/project.js";
+import { Framer } from "./tools/framer/index.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Frames, frameToolSources } from "./workspace/frames.js";
 import { codrawFrameTools } from "./codraw/frames.js";
@@ -375,6 +376,7 @@ export class App {
       session: this.session,
       library: new LibraryTools(this.library),
       codraw: this.codraw,
+      framer: new Framer(this.codraw, this.formation),
       frames: this.frames,
       dataDir: config.dataDir,
       runtimeDir: config.agent.mode === "dsh" ? locateDshRuntime(findAppRoot()) : undefined,

@@ -147,6 +147,19 @@ export class Session {
     return Object.freeze({ unitId: resolved.unitId, ...resolved.resource });
   }
 
+  /** Exact membership check; unlike a listing, never truncates at a page limit. */
+  hasResource(botId: string, conversationId: string, unitId: string): boolean {
+    const scope = this.current(botId, conversationId);
+    const actor = synapseActor(botId);
+    const graph = this.store.graph;
+    const edge = graph.link(edgeId(scope.id, unitId), actor);
+    const unit = graph.unit(unitId, actor);
+    const ref = unit && resourceOf(unit);
+    return !!edge && edge.from === scope.id && edge.to === unitId &&
+      edge.relation === SESSION_RELATIONS.resource && !!unit && unit.scope === scope.scope &&
+      !!ref && this.synapse.providers.readable(actor.actorId, ref);
+  }
+
   /**
    * Read linked resources, rechecking the original Synapse owner on every read.
    * A missing/revoked resource is never exposed just because its Link remains.
