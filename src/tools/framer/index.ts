@@ -6,8 +6,8 @@
 import type { CodrawProjects } from "../../codraw/project.js";
 import type { Formation } from "../../formation/formation.js";
 import { assertToken } from "../../meta/Contract.js";
-import { FramerCapabilities, capabilityRequest } from "./capabilities.js";
-export { isNetworkCapability, capabilityRequest } from "./capabilities.js";
+import { FramerCapabilities, capabilityRequest } from "./caps.js";
+export { isNetworkCapability, capabilityRequest } from "./caps.js";
 
 export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   kind: "framer" as const,

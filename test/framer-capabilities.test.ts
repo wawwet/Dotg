@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import path from "node:path";
-import { FramerCapabilities, capabilityRequest, isNetworkCapability } from "../src/tools/framer/capabilities.js";
+import { FramerCapabilities, capabilityRequest, isNetworkCapability } from "../src/tools/framer/caps.js";
 const kit = () => path.resolve("src/codraw");
 
 describe("shared Framer creative capabilities", () => {
