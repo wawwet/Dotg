@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Deterministic frame capture from a web page with headless Chrome. Zero npm dependencies (Node 22+).
 //
-// The page must expose:
+// Legacy cinematic pages expose:
 //   window.READY             Promise resolving to { frames, fps, width, height, renderer }
 //   window.captureFrame(i)   renders frame i and returns a data URL (PNG or JPEG)
+// Reviewed static fixture: --static WIDTHxHEIGHT captures the browser viewport without READY or timeline hooks.
+// Manual fixture mode only. This CLI is not a host isolation boundary or an automatic agent execution path.
 //
 // Usage:
 //   node capture.mjs --url engine/index.html --out frames/shot01 [--workers 3] [--start 0] [--end 143]
@@ -45,6 +47,17 @@ if (args.help || args.h) { usage(null); }
 if (typeof args.url !== 'string' || !args.url.trim()) usage('missing --url value');
 for (const key of ['out', 'video', 'audio', 'status', 'params']) {
   if (args[key] !== undefined && (typeof args[key] !== 'string' || !args[key].trim())) usage(`--${key} needs a value`);
+}
+const staticSize = args.static === undefined ? null : parseStaticSize(args.static);
+if (args.static !== undefined && !staticSize) usage('--static needs WIDTHxHEIGHT within the composition budget');
+if (staticSize) {
+  // A static image is not a one-frame film. Do not accept temporal or
+  // browser flag overrides in this reviewed-fixture path.
+  for (const key of ['video','audio','verify','text-check','frames','start','end','workers','flags','fresh']) {
+    if (args[key] !== undefined) usage('--static does not support --' + key);
+  }
+  if (!args.probe && !args.out) usage('--static needs --out or --probe');
+  if (!buildUrl(args.url,args.params).startsWith('file:')) usage('--static requires a reviewed local HTML fixture');
 }
 const workers = +(args.workers ?? 1);
 // One frame, READY or one audio chunk gets this long (CINECODE_FRAME_TIMEOUT seconds, default 180); the whole
@@ -105,6 +118,24 @@ process.on('exit', () => {
 const t0 = Date.now();
 const first = await openPage(chrome, pageUrl);
 const info = await first.ready();
+if (staticSize) {
+  // The static path reports dimensions only; no invented fps/frame count.
+  Object.assign(status,{renderer:info.renderer,width:info.width,height:info.height});
+  log('static: ' + info.width + 'x' + info.height + ' (' + info.renderer + ')');
+  if (!args.probe) {
+    const buffer = await first.screenshot();
+    const out = resolve(args.out);
+    mkdirSync(out,{recursive:true});
+    const file = join(out,'000000.'+ext);
+    writeFileSync(file+'.part',buffer);
+    renameSync(file+'.part',file);
+    status.output = file;
+  }
+  await first.close();
+  Object.assign(status,{state:'done',finished_at:new Date().toISOString()});
+  writeStatus();
+  process.exit(0);
+}
 if (!info || !['frames', 'width', 'height'].every((k) => Number.isSafeInteger(info[k]) && info[k] > 0) ||
     !Number.isFinite(info.fps) || info.fps <= 0) {
   throw new Error('READY must provide positive integer frames/width/height and a positive fps');
@@ -376,11 +407,12 @@ async function openPage(chromePath, url) {
     '--use-mock-keychain', '--password-store=basic',   // never ask the system keychain (a macOS dialog)
     '--hide-scrollbars', '--enable-gpu', '--ignore-gpu-blocklist',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-    '--allow-file-access-from-files',
+    // Retain legacy behavior only for the existing manual cinematic path.
+    ...(!staticSize ? ['--allow-file-access-from-files'] : []),
   ];
   if (process.platform === 'darwin') flags.push('--use-angle=metal');
   flags.push(...extraFlags);
-  const proc = spawn(chromePath, [...flags, url], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const proc = spawn(chromePath, [...flags, staticSize ? 'about:blank' : url], { stdio: ['ignore', 'ignore', 'pipe'] });
   browsers.push(proc);
   let stderr = '';
   proc.stderr.on('data', (d) => { stderr += d; if (stderr.length > 20000) stderr = stderr.slice(-20000); });
@@ -419,12 +451,15 @@ async function openPage(chromePath, url) {
   const pageErrors = [];
   const pageExceptions = [];
   const loadedUrls = new Set([url]);
+  const loadedDocuments = new Set();
   ws.onmessage = (m) => {
     const msg = JSON.parse(typeof m.data === 'string' ? m.data : m.data.toString());
     if (msg.id && pending.has(msg.id)) {
       const { ok, fail } = pending.get(msg.id);
       pending.delete(msg.id);
       msg.error ? fail(new Error(msg.error.message)) : ok(msg.result);
+    } else if (msg.method === 'Page.lifecycleEvent' && msg.params.name === 'load') {
+      loadedDocuments.add(msg.params.loaderId);
     } else if (msg.method === 'Network.responseReceived' && msg.params.response.status >= 200 && msg.params.response.status < 400) {
       loadedUrls.add(msg.params.response.url);
     } else if (msg.method === 'Runtime.exceptionThrown') {
@@ -439,7 +474,7 @@ async function openPage(chromePath, url) {
   };
   // A call that never answers (a frame that never finishes, a texture that never loads, a lost WebGL context) fails
   // after `ms` instead of hanging the render for hours; a crashed page fails every waiting call at once.
-  const send = (method, params = {}, ms = 0) => new Promise((ok, fail) => {
+  const send = (method, params = {}, ms = staticSize ? 30000 : 0) => new Promise((ok, fail) => {
     const i = ++id;
     const t = ms ? setTimeout(() => {
       pending.delete(i);
@@ -456,18 +491,42 @@ async function openPage(chromePath, url) {
   await send('Runtime.enable');
   await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: true });
-  await send('Page.reload', { ignoreCache: true });   // reload so errors thrown during first load are reported
-
-  // Wait for the page script to define READY.
-  const loadDeadline = Date.now() + 30000;
-  for (;;) {
-    const r = await send('Runtime.evaluate', { expression: 'typeof window.READY !== "undefined" && typeof window.captureFrame === "function"', returnByValue: true });
-    if (r.result?.value === true) break;
-    if (pageErrors.length || Date.now() > loadDeadline) {
-      proc.kill('SIGTERM');
-      throw new Error(`page never defined window.READY / window.captureFrame\n${[...new Set(pageErrors)].join('\n') || '(no page error reported)'}`);
+  if (staticSize) {
+    // Set the viewport before navigation. CDP is used as a control channel,
+    // not as proof of OS-level containment.
+    await send('Page.enable');
+    await send('Page.setLifecycleEventsEnabled',{enabled:true});
+    await send('Emulation.setDeviceMetricsOverride',{
+      width:staticSize.width,height:staticSize.height,deviceScaleFactor:1,mobile:false,
+    });
+    const loadDeadline = Date.now()+30000;
+    const navigation = await send('Page.navigate',{url},Math.max(1,loadDeadline-Date.now()));
+    if (navigation.errorText || !navigation.loaderId) throw new Error('static fixture navigation failed');
+    while (!loadedDocuments.has(navigation.loaderId)) {
+      if (proc.exitCode !== null || Date.now()>=loadDeadline) throw new Error('static fixture load timed out');
+      await sleep(50);
     }
-    await sleep(100);
+    const ready = await send('Runtime.evaluate',{
+      expression:'(async()=>{if(document.fonts) await document.fonts.ready;return {url:location.href,ready:document.readyState}})()',
+      awaitPromise:true,returnByValue:true,
+    },Math.max(1,loadDeadline-Date.now()));
+    if (ready.exceptionDetails || ready.result?.value?.url !== url || ready.result?.value?.ready !== 'complete' ||
+        pageExceptions.length) throw new Error('static fixture did not load cleanly: '+pageErrors.slice(0,4).join('\n'));
+  } else {
+    await send('Page.reload', { ignoreCache: true });   // reload so errors thrown during first load are reported
+
+    // Wait for the page script to define READY.
+    const loadDeadline = Date.now() + 30000;
+    for (;;) {
+      const r = await send('Runtime.evaluate', { expression: 'typeof window.READY !== "undefined" && typeof window.captureFrame === "function"', returnByValue: true });
+      if (r.result?.value === true) break;
+      if (pageErrors.length || Date.now() > loadDeadline) {
+        proc.kill('SIGTERM');
+        throw new Error(`page never defined window.READY / window.captureFrame\n${[...new Set(pageErrors)].join('\n') || '(no page error reported)'}`);
+      }
+      await sleep(100);
+    }
+
   }
 
   return {
@@ -482,6 +541,7 @@ async function openPage(chromePath, url) {
     // A page that throws while loading (a syntax error in a module, a scene that fails as it builds) never resolves
     // READY: it fails a few seconds after the error, with the error, instead of after the whole frame timeout.
     async ready() {
+      if (staticSize) return {...staticSize,renderer:'browser-static'};
       const settled = this.eval('window.READY');
       for (;;) {
         if (await Promise.race([settled.then(() => true, () => true), sleep(250).then(() => false)])) return settled;
@@ -489,6 +549,16 @@ async function openPage(chromePath, url) {
           throw new Error(`the page threw while loading and never became READY:\n${[...new Set(pageExceptions.map((e) => e.text))].join('\n')}`);
         }
       }
+    },
+    async screenshot() {
+      if (!staticSize) throw new Error('viewport capture is only available in static fixture mode');
+      const result = await send('Page.captureScreenshot',{
+        format:ext==='jpg'?'jpeg':'png',...(ext==='jpg'?{quality:Math.round(quality*100)}:{}),
+        fromSurface:true,captureBeyondViewport:false,
+        clip:{x:0,y:0,width:staticSize.width,height:staticSize.height,scale:1},
+      },10000);
+      if (typeof result.data!=='string' || !result.data.length) throw new Error('static capture returned no image');
+      return Buffer.from(result.data,'base64');
     },
     async close() {
       try { ws.close(); } catch { /* ignore */ }
@@ -529,6 +599,13 @@ function buildUrl(u, params) {
   return base.href;
 }
 
+function parseStaticSize(value) {
+  if (typeof value !== 'string' || !/^\d{1,4}x\d{1,4}$/.test(value)) return null;
+  const [width,height]=value.split('x').map(Number);
+  if (width<1 || height<1 || width>8192 || height>8192 || width*height>33554432) return null;
+  return {width,height};
+}
+
 function parseArgs(argv) {
   const o = {};
   const alwaysValue = new Set(['flags']);            // its value itself starts with "--"
@@ -550,7 +627,8 @@ function usage(msg) {
     'usage: node capture.mjs --url <page.html|http://...> --out <dir> [--workers N] [--start A] [--end B]\n' +
     '                        [--format png|jpeg] [--quality 0.95] [--params "w=1920&h=804"] [--probe] [--verify] [--text-check 0.5]\n' +
     '                        [--status progress.json] [--flags "--extra-chrome-flag ..."] [--frames "0,48,96"]\n' +
-    '                        [--video picture.mp4 [--crf 17] [--maxrate 10M]] [--fresh] [--audio sound.wav]');
+    '                        [--video picture.mp4 [--crf 17] [--maxrate 10M]] [--fresh] [--audio sound.wav]\n' +
+    '       reviewed local static fixture: node capture.mjs --url page.html --static 800x600 --out <dir>');
   process.exit(msg ? 2 : 0);
 }
 function log(s) { console.log(`[capture] ${s}`); }

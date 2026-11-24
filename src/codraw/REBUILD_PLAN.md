@@ -472,6 +472,10 @@ New and old files may coexist only during migration. In the end, do not keep two
 
 Codraw does not draw instead of the libraries; it provides a running contract for a Source that uses them, discovered per Source type. Build on the existing contract — `window.READY`, `window.renderFrame`, `window.captureFrame`, `window.renderAudio` — and develop what is missing gradually instead of discarding it entirely. None of these functions is mandatory for every Source: a Source exposes only the operations its kind needs (see Section 3.4).
 
+### Phase 4 implementation — initial increment
+
+The existing `scripts/capture.mjs` has an explicit manual `--static WIDTHxHEIGHT` path for reviewed local HTML fixtures. It uses the same Chrome/CDP session, sets intrinsic viewport dimensions before navigation, waits for document load and fonts, and captures the viewport without requiring `window.READY`, `window.captureFrame`, fps, or a timeline. The static path does not use `--allow-file-access-from-files` or arbitrary flag overrides; it rejects temporal/audio export options. Its document-load and screenshot timeouts are provisional, not a proven whole-process deadline. It is **not** an isolation boundary and must not be invoked automatically on agent-authored Sources. The legacy cinematic path remains unchanged in behavior. Actual browser verification and the host file/network/memory containment gates remain open. No new browser runner or dependency was introduced.
+
 ### Dependencies
 
 Study how to record library versions and improve their availability instead of unconditional reliance on CDN — by recording the version used in the Source (see Section 3.2), not by mandatory local vendoring. Link every execution to the actual dependency versions it used. Recording a version improves reproducibility; it does not guarantee identical results, because browser version, GPU, fonts, timing, seed/randomness, and network can also affect the output.
