@@ -77,7 +77,7 @@ const CATALOG: readonly Capability[] = [
   effect("bloom", "Bloom", { threshold: num("Luminance threshold", 0, 1), smoothing: num("Smoothing", 0, 1),
     intensity: num("Intensity", 0), radius: num("Radius", 0, 1) }),
   effect("chromatic", "Chromatic aberration", { pixels: num("Pixels at 1080p", 0) }),
-  effect("dof", "Depth of field", { focus: num("Focus distance", 0), focalLength: num("Focal length", 0), bokehScale: num("Bokeh scale", 0) }),
+  effect("dof", "Depth of field", { focus: num("Focus distance", 0), range: num("Focus range", 0), bokeh: num("Bokeh scale", 0) }),
   effect("tiltShift", "Tilt shift", { focusArea: num("Focus area", 0, 1), feather: num("Feather", 0, 1) }),
   effect("grain", "Film grain", { intensity: num("Intensity", 0), size: num("Grain size", 0), chroma: num("Color grain", 0, 1), hold: num("Frames to hold", 1) }),
   effect("vignette", "Vignette", { offset: num("Offset", 0, 1), darkness: num("Darkness", 0, 1) }),
@@ -210,7 +210,7 @@ async function searchAudio(kind: "sound" | "music", q: string, limit: number, sc
         licence: text(r.licence), licenceUrl: publicUrl(r.licence_url), page,
         ...(typeof r.duration === "number" && Number.isFinite(r.duration) ? { duration: r.duration } : {}) }];
     });
-    return { kind, query: q, results, diagnostics: run.stdout.split("\n").filter(line => line.includes(": skipped (")).slice(0, 4),
+    return { kind, query: q, results, diagnostics: String(run.stdout).split("\n").filter(line => line.includes(": skipped (")).slice(0, 4),
       downloaded: false, note: "Search candidates only; verify the source license before importing or using media." };
   } finally { fs.rmSync(cwd, { recursive: true, force: true }); }
 }
