@@ -13,8 +13,7 @@ import { Formation } from "../src/formation/formation.js";
 import { Session } from "../src/session/session.js";
 import { UserSkills } from "../src/skills/service.js";
 import { CodrawProjects } from "../src/codraw/project.js";
-import { Framer, FRAMER_SERVICE_CAPABILITIES, validateFramerRequest } from "../src/tools/framer/index.js";
-import { FramerCapabilities } from "../src/tools/framer/caps.js";
+import { Framer, FramerCapabilities, FRAMER_SERVICE_CAPABILITIES, validateFramerRequest } from "../src/tools/framer/index.js";
 
 const kit = path.resolve("src/codraw");
 const composition = { width: 80, height: 60, contentKind: "2d" as const };

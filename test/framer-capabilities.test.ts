@@ -1,9 +1,34 @@
 import { describe, expect, it, vi } from "vitest";
 import path from "node:path";
-import { FramerCapabilities, capabilityRequest, isNetworkCapability } from "../src/tools/framer/caps.js";
+import fs from "node:fs";
+import { CAPS, UNINTEGRATED } from "../src/tools/framer/caps.js";
+import { FramerCapabilities, capabilityRequest, isNetworkCapability } from "../src/tools/framer/index.js";
 const kit = () => path.resolve("src/codraw");
 
 describe("shared Framer creative capabilities", () => {
+  it("keeps one pure catalog, with executable handlers only for direct caps", () => {
+    const all = [...CAPS, ...UNINTEGRATED];
+    expect(new Set(all.map(c => c.id)).size).toBe(all.length);
+    expect(CAPS.every(c => c.mode !== "pending")).toBe(true);
+    expect(UNINTEGRATED.every(c => c.mode === "pending" && !c.run)).toBe(true);
+    expect(CAPS.every(c => (typeof c.run === "function") === (c.mode === "direct"))).toBe(true);
+    for (const c of all) for (const source of c.source)
+      expect(fs.statSync(path.join(kit(), source)).isFile()).toBe(true);
+    for (const name of ["caps.ts", "index.ts"]) {
+      const code = fs.readFileSync(path.resolve("src/tools/framer", name), "utf8");
+      expect(code).not.toMatch(/from ["']node:(?:fs|child_process|os)["']/);
+    }
+  });
+
+  it("returns independent descriptions instead of exposing the canonical definitions", () => {
+    const c = new FramerCapabilities(kit);
+    const first = c.discover("Effects").capabilities[0];
+    const original = first.parameters;
+    const snapshot = JSON.stringify(original);
+    (original as Record<string, unknown>).injected = true;
+    expect(JSON.stringify(c.discover("Effects").capabilities[0].parameters)).toBe(snapshot);
+  });
+
   it("uses canonical Codraw catalogs rather than copied lists", async () => {
     const c = new FramerCapabilities(kit);
     const data = c.discover();
