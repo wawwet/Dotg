@@ -123,19 +123,18 @@ def quick_source():
                           "const resolveLocalFont = (file) => file;", body, flags=re.M)
     if count != 1 or "import.meta" in body or "</script" in body.lower():
         raise ValueError("Quick typography: unsafe or missing inline adapter")
-    split = "// Loads every role;"
     start = "// ---- TYPE RUNTIME:"
     drawing = "// ---- Characters ("
     loading = "async function loadType(T) {"
     end = "// ---- end of TYPE RUNTIME ----"
-    if body.count(split) != 1 or any(template.count(m) != 1 for m in (start, drawing, loading, end)):
+    if body.count(loading) != 1 or any(template.count(m) != 1 for m in (start, drawing, loading, end)):
         raise ValueError("Quick typography: unexpected source boundaries")
     a, b, c, d = (template.index(m) for m in (start, drawing, loading, end))
     if not a < b < c < d:
         raise ValueError("Quick typography: source boundaries out of order")
-    first, rest = body.split(split)
+    first, rest = body.split(loading)
     return (template[:a] + "// ---- TYPE RUNTIME: inlined from starter/type.mjs ----\n"
-            + first + template[b:c] + split + rest.rstrip() + "\n\n" + template[d:])
+            + first + template[b:c] + loading + rest.rstrip() + "\n\n" + template[d:])
 
 
 def copy_quick(dst, made):
