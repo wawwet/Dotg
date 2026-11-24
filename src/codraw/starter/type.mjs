@@ -1,6 +1,6 @@
 // Typography runtime: the TYPE block -> FontFace (pinned Fontsource CDN or local fonts/), type set in Canvas 2D by role,
 // type motion (stagger, masks, baseline shifts, axis breathing) and a type check (glyphs, phone size, contrast, line
-// length). Same code in film.html (inline), starter/type.mjs and the type specimen. KIT/references/typography.md.
+// length). Shared source for Film, type specimens and newly scaffolded Quick films. KIT/references/typography.md.
 //
 // TYPE = { lang: 'tr', roles: { display: ROLE, text: ROLE, mono: ROLE | null } }
 // ROLE (Fontsource, numbers from references/type-library.json):
@@ -29,6 +29,9 @@ const STRETCH = [[50, 'ultra-condensed'], [62.5, 'extra-condensed'], [75, 'conde
 const stopKey = (stop) => Object.entries(stop).map(([k, v]) => `${k}${v}`).join(',');
 const typeRole = (T, name) => (T && T.roles && T.roles[name]) || null;
 
+// Film engine and specimen modules live one level below the film folder.
+const resolveLocalFont = (file) => /^(https?:|file:|\/)/.test(file) ? file : new URL(file, new URL('../', import.meta.url)).href;
+
 function roleFaces(r) {                       // every FontFace one role needs: subsets × cuts × axis stops
   const subs = r.subsets || ['latin', 'latin-ext'], ranged = subs.length > 1, out = [];
   for (const style of r.styles || ['normal']) {
@@ -41,8 +44,7 @@ function roleFaces(r) {                       // every FontFace one role needs: 
   for (const v of variants) {
     if (r.files) {
       for (const [w, file] of Object.entries(r.files)) {
-        // local files are named from the film folder (fonts/…); this module sits one level down (engine/, type/)
-        const url = /^(https?:|file:|\/)/.test(file) ? file : new URL(file, new URL('../', import.meta.url)).href;
+        const url = resolveLocalFont(file);
         out.push([v.name, url, { ...base, ...v.extra, weight: w === 'var' ? wr : String(w), ...(w === 'var' && sr ? { stretch: sr } : {}) }]);
       }
       continue;
