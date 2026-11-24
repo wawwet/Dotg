@@ -1,6 +1,6 @@
 # Codraw Rebuild Plan — Inside Dotg
 
-**Status:** Plan for review — Source architecture (Decision 2) and Execution & Isolation (Decision 3) adopted; Decisions 1 and 4 remain open. No implementation or runtime tests have started under this plan.
+**Status:** Plan for review — Baseline (Decision 1), Source architecture (Decision 2), and Execution & Isolation (Decision 3) adopted; Decision 4 remains open. No implementation or runtime tests have started under this plan.
 
 **Baseline:** `main` at [`021ff351ab27a6878311fe02c2131a01bece701d`](https://github.com/wawwet/Dotg/commit/021ff351ab27a6878311fe02c2131a01bece701d) (wawwet/Dotg).
 
@@ -78,12 +78,19 @@ These corrections supersede earlier drafts of this plan:
 
 ## 4. Architectural Decisions
 
-Decisions 2 and 3 are adopted. Decisions 1 and 4 must still be closed in writing before implementation. Adopted architectural rules are binding for the rebuild; illustrative filenames, examples and implementation signatures are not final API schemas.
+Decisions 1, 2 and 3 are adopted. Decision 4 must still be closed in writing before implementation. Adopted architectural rules are binding for the rebuild; illustrative filenames, examples and implementation signatures are not final API schemas.
 
-### Decision 1 — Baseline: what counts as "working"?
+### Decision 1 — Baseline: what counts as "working"? (Adopted)
 
-- Must all four graphic templates and both core scripts pass for Phase 1 to complete, or is there a minimum set, with the rest recorded as "currently not working"?
-- Failing CI must be diagnosed, not assumed. Any function that does not work now must be documented instead of assumed to succeed.
+- Preserve a traceable operational reference to the existing implementation at baseline `021ff351`. The purpose is to establish what actually works and what must be preserved or repaired during the rebuild, not to repair every legacy film-production feature before beginning.
+- The minimum successful execution set is **Canvas2D, native WebGL2 and frame capture through the existing capture implementation**, all under demonstrated minimum isolation (Decision 3). These three must pass. Failure, blockage or absence of testing in any of them prevents Phase 1 completion.
+- Three.js, p5.js, Web Audio and `mix.py` must each be investigated and attempted under the authorised environment. They are required coverage, but not additional mandatory pass gates for Phase 1. A documented failure or genuine environmental/safety blockage may be carried forward explicitly; it never counts as a passed or supported capability.
+- Record each result as Passed, Failed, Blocked or Not tested, with evidence and the reason. File presence, a successful process exit, a declaration, or an unverified output is not sufficient evidence of working execution. Not tested is an incomplete result, not an exemption from required coverage.
+- Diagnose the existing CI failure(s) from the relevant run evidence, distinguish test defects, implementation defects and environmental failures, and record their disposition. Do not bypass guards or weaken assertions to obtain a passing baseline.
+- Record the source revision, fixture, environment, resolved dependencies, effective resource budgets, timing, available memory measurements, actual output and diagnostics. Evaluate Decision 3's provisional targets without treating them as already enforced or measured.
+- Do not refactor an existing capability without a verified behavioural reference or an evidenced diagnosis of why it cannot currently run. Do not remove useful implementation until its replacement has passed the relevant acceptance checks. A blocked or failed capability remains explicitly unavailable or unverified until repaired and retested.
+
+The concrete test matrix, result definitions, evidence requirements and completion gates are specified in Phase 1. This decision defines the baseline acceptance policy, not the results of running it.
 
 ### Decision 2 — Core: Source and Parameters (Adopted)
 
@@ -117,34 +124,83 @@ Phase 4 contains the detailed execution contract, trigger matrix, initial budget
 
 ## 5. Phase 1 — Pin Down and Protect the Current Implementation
 
-Before rewriting anything, pin the current version as a comparison reference.
+Before rewriting anything, pin the current version as a comparison reference. Decision 1 defines the minimum successful execution set and the complete required coverage. This phase measures the existing implementation; it is not a claim that all inherited capabilities already work.
 
 ### Required work
 
-- Fix the current tests and diagnose the causes of CI failures.
-- Check that the four graphic templates run.
-- Test the core executable scripts.
-- Record internal and external dependencies.
-- Identify duplicated functions and compare them.
-- Preserve the original licences.
-- Prevent loss of capabilities during the rebuild.
+- Preserve the original baseline commit and identify the exact source revision, fixture versions and runner changes used for each actual test. If minimum isolation or a legitimate test repair requires changes before measuring execution, record them separately from the original reference so results are not attributed to unmodified legacy code.
+- Inspect the existing CI failure logs, failed checks and relevant source/tests. Record the cause and disposition of each diagnosed failure. Correct legitimate test defects or required baseline blockers without disabling independent architectural checks, hiding failures or mixing in unrelated refactors.
+- Assess all four existing graphical templates and both core scripts. Use manually initiated reviewed fixtures in the environment required by Decision 3.
+- Record internal and external dependencies, actual resolution failures, runtime prerequisites and available evidence.
+- Identify duplicated functions and compare their behaviour before extraction or consolidation.
+- Preserve the original licences and applicable third-party attribution.
+- Protect the observed capabilities with behavioural regression checks. A failed or blocked capability must be tracked separately from verified support.
 
-### Primary test sources
+### Primary test sources and acceptance matrix
 
-| Source | Must prove |
-| --- | --- |
-| `starter/index.html` | WebGL2 runs |
-| `starter/scene.html` | Three.js runs |
-| `starter/p5.html` | p5.js runs |
-| `templates/quick/film.html` | Canvas2D and Web Audio |
-| `scripts/capture.mjs` | Frame capture and export |
-| `scripts/mix.py` | Audio processing and mixing |
+The six existing files cover seven independently reported capability checks. All seven require a recorded assessment; only the three marked **minimum pass gate** must succeed for Phase 1 to complete. Minimum isolation is a separate mandatory precondition, not an optional capability.
+
+| Source | Capability and acceptance evidence | Gate |
+| --- | --- | --- |
+| `templates/quick/film.html` | Canvas2D: load the reviewed visual fixture and render a real, decodable image at the expected intrinsic dimensions; verify the expected visible content, not merely a blank or constant error frame. | Minimum pass gate |
+| `starter/index.html` | Native WebGL2: initialise the context, compile/link the existing shader, execute drawing and produce a decodable image with expected dimensions and visible content; report shader/context errors. | Minimum pass gate |
+| `scripts/capture.mjs` | Frame capture: exercise the existing Chromium/CDP capture path on an authorised source, save the requested frame, verify its decoded format, dimensions and expected content, and record capture/cleanup diagnostics. A successful command or file existence alone is insufficient. | Minimum pass gate |
+| `starter/scene.html` | Three.js: load the authorised versioned dependencies, render the existing 3D fixture and validate its output; distinguish dependency delivery failures from rendering defects. | Required coverage |
+| `starter/p5.html` | p5.js: initialise the existing procedural fixture and render valid expected content; exercise explicit frame rendering where the fixture supports it. | Required coverage |
+| `templates/quick/film.html` | Web Audio: separately exercise the audio hook and capture/export path, validate the WAV and expected duration/sample properties and audible/non-silent fixture content where expected. A passing image is not evidence of passing audio. | Required coverage |
+| `scripts/mix.py` | Audio mixing: use reviewed, authorised input files and a known mix plan under native process containment; decode the resulting WAV, verify the expected duration and audio properties and verify the intended inputs are represented. | Required coverage |
+
+For time-based fixtures, sample representative frames or time positions as appropriate and record the expected change or stability. Preserve useful output evidence for future comparisons, but do not impose a general pixel-identical or sample-identical result across different browser/GPU/font environments. Existing deterministic behaviour should be tested under recorded conditions, not assumed.
+
+Additional existing export, analysis and creative-helper capabilities may be inventoried and tested as applicable. The three minimum pass gates do not certify every function inside their source files or the whole final Codraw acceptance suite in Phase 10. For example, passing frame capture does not establish video export, live preview or audio mixing support.
+
+### Result classification
+
+| Result | Meaning | Effect on Phase 1 |
+| --- | --- | --- |
+| Passed | The specified execution completed in the authorised environment and its expected output/behaviour was validated with evidence. | Satisfies that check. |
+| Failed | Execution was attempted under valid test conditions and a concrete defect or unmet acceptance assertion was observed. | Blocks a minimum pass gate; for other required coverage, record the defect and follow-up without claiming support. |
+| Blocked | A specific prerequisite, safe execution boundary or external dependency is unavailable, preventing a meaningful or authorised run. | Blocks a minimum pass gate; for other required coverage, document the attempted prerequisite checks and why execution could not proceed. |
+| Not tested | No adequate assessment or test attempt has yet taken place. | Incomplete required coverage; cannot satisfy the completion gate. |
+
+An unavailable CDN or denied dependency is not automatically a drawing-engine defect. Use the bounded retry and fail-closed policy in Decision 3, record the actual failure, and classify it according to evidence. Do not force an unsafe execution merely to replace a Blocked status with a test result.
+
+### Evidence recorded for each check
+
+Keep a traceable baseline record using the existing project documentation/test evidence mechanisms, not a new catalog, database or independent testing platform. Record at least:
+
+- Capability, source path, test/fixture identity, baseline commit and actual tested revision (including any required runner or fixture changes).
+- Expected behaviour, input parameters, dimensions, timeline and seed where applicable, plus authorised asset identities and actual dependency versions/resolution evidence when available.
+- Execution environment: OS/host, browser version and renderer/GPU where applicable, Node/Python/FFmpeg versions for the relevant execution path, and relevant font/resource availability.
+- Isolation mode, permission scope, effective resource limits and whether their enforcement was demonstrated. Record unavailable measurements explicitly rather than guessing.
+- Initialisation and execution timing, representative frame/audio/export timing as relevant, and observed memory usage when measurable. Distinguish observations from enforced limits; compare observations with the provisional targets in Decision 3.
+- Resulting file or test evidence reference, decoded format and output dimensions/duration/sample properties where relevant, and the actual assertion results.
+- Result classification, diagnostic details, the evidenced reason for any failure/blockage, its effect on later phases and the required follow-up. Keep evidence scoped to the authorised context and avoid recording secrets.
+
+Use these records to decide which implementations can be extracted safely, which require repair first, and which must remain unavailable pending evidence. Do not declare all dependencies installed or all functions supported merely because a template or script is present.
 
 ### Minimum isolation (required before any runtime test)
 
-No template or script runs unisolated in Phase 1. Before the first runtime test, agent-authored browser code runs in isolated Chromium/CDP with no unrestricted host file access or direct outbound network access, a time limit, and forced termination of hung execution. Only authorised Source files, assets and explicitly authorised dependency responses may be delivered by the trusted host. Native scripts (including Python and FFmpeg) require separate bounded process isolation; Chromium/CDP does not isolate them. This minimum is a precondition for the tests above, not a later phase. Phase 1 runtime tests are manually initiated with reviewed fixtures. Demonstrate containment and enforced deadlines using controlled test fixtures before any automatic execution of agent-authored work. If the host cannot enforce the minimum boundary or a dependency cannot be delivered under this policy, record the test as blocked with a diagnostic; do not bypass isolation. Phase 1 must record the existing runner's measured behaviour and evaluate the provisional resource targets in Decision 3; the final Baseline success threshold remains Decision 1.
+No template or script runs unisolated in Phase 1. Before the first runtime test, agent-authored browser code runs in isolated Chromium/CDP with no unrestricted host file access or direct outbound network access, a time limit, and forced termination of hung execution. Only authorised Source files, assets and explicitly authorised dependency responses may be delivered by the trusted host. Native scripts (including Python and FFmpeg) require separate bounded process isolation; Chromium/CDP does not isolate them. This minimum is a precondition for the tests above, not a later phase. Phase 1 runtime tests are manually initiated with reviewed fixtures. Demonstrate containment and enforced deadlines using controlled test fixtures before any automatic execution of agent-authored work. If the host cannot enforce the minimum boundary or a dependency cannot be delivered under this policy, record the test as blocked with a diagnostic; do not bypass isolation. Phase 1 must record the existing runner's measured behaviour and evaluate the provisional resource targets in Decision 3. Before running the reviewed graphical fixtures, demonstrate the minimum boundary with controlled checks for denied unrestricted host file access and direct outbound networking, bounded execution, forced termination and resource cleanup. Before native helper tests, demonstrate the corresponding bounded native process isolation. Do not confuse a demonstrated minimum boundary with complete Phase 4 hardening or permission for automatic agent execution.
 
-**Completion condition:** an operational reference exists that the new implementation can be compared against, and any function that does not currently work is documented instead of assumed to succeed.
+### CI diagnosis and preservation
+
+Inspect the actual failing checks at the reference revision and the current relevant CI state when implementation begins. Preserve run/job identifiers, relevant error evidence and the diagnosis. The previous source inventory identified a concrete mismatch: the existing `test/codraw-layout.test.ts` expects `README.en.md`, which was absent from the pinned baseline tree. Treat this as a candidate issue to confirm against actual CI logs, not as a proven sole cause of the CI failure.
+
+Correct required baseline blockers and legitimate test defects; preserve independent guard execution and meaningful assertions. A CI failure that undermines minimum isolation, the three minimum execution gates or core architectural integrity must be resolved before proceeding. Other diagnosed non-blocking legacy/environment failures may be carried forward explicitly with evidence, impact and follow-up; no unexplained failure or falsely reported green CI is acceptable.
+
+### Phase 1 completion gate (adopted)
+
+All of the following must hold before progressing to Phase 2:
+
+1. Minimum isolation and bounded termination/cleanup are demonstrated for the mandatory browser test path; any native script run uses demonstrated native process containment. No unisolated test or automatic agent-authored execution is used to satisfy the gate.
+2. Canvas2D, native WebGL2 and existing frame capture each have an evidenced Passed result under that minimum boundary.
+3. All four graphical templates and both core scripts have been assessed, covering all seven checks in the matrix. Three.js, p5.js, Web Audio and audio mixing have either Passed, evidenced Failed, or genuinely Blocked results; none is silently skipped or left Not tested.
+4. Current relevant CI failures are diagnosed, required blockers are corrected, and any permitted non-blocking failure has an explicit recorded disposition. Architectural guards are not bypassed.
+5. Traceable behavioural references, input/dependency information, output evidence and relevant resource measurements are available for the capabilities that passed. Failures and blockers are visible and not counted as support.
+6. Before extracting, replacing or removing an existing function, establish its reference behaviour or document its evidenced inability to run. Preserve existing useful implementation and licences until a replacement is verified; a Phase 1 exception does not authorise deleting or advertising an unverified capability.
+
+Phase 1 is an operational baseline, not the final release gate. It may complete with the explicitly permitted failed or blocked non-minimum capabilities; these remain unresolved until repaired and tested. The Phase 10 acceptance requirements and Phase 4 automatic-execution safety gate remain independent. No baseline tests have been run or passed merely by adopting this policy.
 
 ---
 
@@ -666,7 +722,7 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 
 ## Execution Order (Approved for Discussion)
 
-1. **Baseline** — pin down and test what exists, under minimum isolation (see Section 3.3).
+1. **Baseline** — pin down and test what exists under minimum isolation; pass Canvas2D, native WebGL2 and existing frame capture, assess all required coverage, diagnose CI and preserve behavioural evidence before refactoring (Decisions 1 and 3).
 2. **Unification** — unify duplicated executable functions and extract the useful ones from the templates.
 3. **Core** — rebuild Source, Runtime, and Output with the adopted single-entry, multi-file-capable Source definition.
 4. **Execution** — adapt the existing Chromium/CDP runner, harden isolation, enforce the adopted trigger and dependency-failure policy, benchmark provisional limits, and unify the per-Source running contract.
@@ -696,6 +752,7 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 - No Workspace; Board is display only, not part of Codraw.
 - No film production cycle imposed on all work.
 - The existence of a file is not proof that a capability works.
+- No untested baseline reported as passed; no deletion of useful existing implementation before replacement validation, no bypass of isolation or architectural guards to obtain a green baseline.
 - No absolute guarantee of identical results on re-run; version recording improves reproducibility only.
 
 ---
@@ -705,6 +762,7 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 - This plan is built on an inventory of the actual source at baseline `021ff351`.
 - Running all tools, isolation, and removing duplication have not yet been proven.
 - Implementation has not started; updates so far are to the planning document only.
+- Decision 1 (Baseline) is adopted: mandatory minimum isolation, Canvas2D, native WebGL2 and frame capture pass gates, complete required coverage, evidence-based result classification, CI diagnosis and preservation criteria. No baseline results have been established yet.
 - Decision 2 (Source and Parameters) is adopted, including first-class multi-file Sources, declarative discovery and revision ownership. Exact API signatures and serialization are implementation details.
 - Decision 3 (Execution and Isolation) is adopted, including reuse of the existing Chromium/CDP runner, explicit execution triggers, bounded dependency retries, fail-closed behaviour and minimum/hardened isolation gates. Initial resource targets remain provisional and untested.
-- Next step: close Decisions 1 (Baseline) and 4 (Legacy Scripts) in Section 4 in writing before implementation.
+- Next step: close Decision 4 (Legacy Scripts) in Section 4 in writing before implementation.
