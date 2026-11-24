@@ -1,6 +1,6 @@
 # Codraw Rebuild Plan — Inside Dotg
 
-**Status:** All four architectural decisions adopted (Baseline, Source & Parameters, Execution & Isolation, Legacy Scripts). Implementation and runtime validation have not started; Phase 1 is the next implementation gate.
+**Status:** All four architectural decisions adopted. Phase 1 is in progress on its implementation branch; runtime validation has not passed and no later phase has started. See [Phase 1 evidence](docs/baseline.md).
 
 **Baseline:** `main` at [`021ff351ab27a6878311fe02c2131a01bece701d`](https://github.com/wawwet/Dotg/commit/021ff351ab27a6878311fe02c2131a01bece701d) (wawwet/Dotg).
 
@@ -861,9 +861,9 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 
 - This plan is built on an inventory of the actual source at baseline `021ff351`.
 - Running all tools, isolation, and removing duplication have not yet been proven.
-- Implementation has not started; updates so far are to the planning document only.
+- Phase 1 has begun on `codraw/phase-1-baseline`; see [baseline evidence](docs/baseline.md). No later-phase implementation or runtime pass is claimed.
 - Decision 1 (Baseline) is adopted: mandatory minimum isolation, Canvas2D, native WebGL2 and frame capture pass gates, complete required coverage, evidence-based result classification, CI diagnosis and preservation criteria. No baseline results have been established yet.
 - Decision 2 (Source and Parameters) is adopted, including first-class multi-file Sources, declarative discovery and revision ownership. Exact API signatures and serialization are implementation details.
 - Decision 3 (Execution and Isolation) is adopted, including reuse of the existing Chromium/CDP runner, explicit execution triggers, bounded dependency retries, fail-closed behaviour and minimum/hardened isolation gates. Initial resource targets remain provisional and untested.
 - Decision 4 (Legacy Scripts) is adopted: source-backed preservation map, optional creative guidance, technical quality checks, live credential dependencies and evidence-gated migration/retirement. No script has been removed or changed.
-- All four architectural decisions are closed. Next implementation step: Phase 1 — establish the operational Baseline under demonstrated minimum isolation. No automatic agent execution, later-phase refactor or legacy deletion may bypass its applicable gates.
+- All four architectural decisions are closed. Phase 1 remains in progress until the operational Baseline passes under demonstrated minimum isolation. No automatic agent execution, later-phase refactor or legacy deletion may bypass its applicable gates.

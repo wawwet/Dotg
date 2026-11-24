@@ -14,8 +14,9 @@ output from those resources without a workspace board.
 
 Original Cinecode runtime environment variables (`CINECODE_*`) and
 generated film project conventions are retained for compatibility.
-See [README.en.md](README.en.md) for original provenance and the source manual,
-and [LICENSE](LICENSE) for the licence.
+Adapted from [sarpstar/cinecode](https://github.com/sarpstar/cinecode) by
+Sarp Yıldız. See the upstream repository for the original source manual and
+[LICENSE](LICENSE) for the retained MIT licence.
 
 ## Dotg project initialization
 
