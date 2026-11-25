@@ -6,6 +6,7 @@ export const h=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 export interface DetailActions {
   reveal(id:string):void; open(id:string):void; ask?(id:string):void; change?(id:string):void;
   preview?(resource:GraphResource):string|undefined;
+  editSource?():void;frameId?:string;
 }
 const button=(label:string,attr:string,value:string)=>'<button class="btn soft" '+attr+'="'+h(value)+'">'+h(label)+'</button>';
 const row=(n:BoardNode,extra='')=>'<a class="row" data-go="'+h(n.id)+'"><span class="dot"></span><span class="rt"><div class="rn">'+h(n.label)+'</div>'+(n.description?'<div class="rd">'+h(n.description)+'</div>':'')+'</span>'+(extra?'<span class="rc">'+h(extra)+'</span>':'')+'</a>';
@@ -24,7 +25,7 @@ export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:stri
     const node=graph.nodes.find(n=>'n:'+n.id===item.id),resource=node?.resource;
     const children=board.nodes.filter(n=>n.parentId===item.id);
     const preview=resource?actions.preview?.(resource):undefined;
-    markup='<div class="sec">'+header(item)+(item.path?pathBox(item.path):resource?pathBox(resource.unitId):'')+'<div class="actions">'+(children.length?button('Open','data-open',item.id):'')+button('Show on map','data-go',item.id)+(actions.ask?button('Ask about this','data-ask',item.id):'')+(actions.change?button('Change','data-change',item.id):'')+'</div></div>';
+    markup='<div class="sec">'+header(item)+(item.path?pathBox(item.path):resource?pathBox(resource.unitId):'')+'<div class="actions">'+(children.length?button('Open','data-open',item.id):'')+button('Show on map','data-go',item.id)+(actions.ask?button('Ask about this','data-ask',item.id):'')+(actions.change?button('Change','data-change',item.id):'')+(actions.editSource&&item.id===actions.frameId?button('Edit source','data-edit-source',item.id):'')+'</div></div>';
     if(preview&&resource?.preview)markup+='<div class="sec"><h3>Preview</h3>'+(resource.preview.kind==='image'?'<img style="width:100%;border-radius:12px" src="'+h(preview)+'" alt="'+h(item.label)+'">':resource.preview.kind==='video'?'<video controls preload="metadata" style="width:100%" src="'+h(preview)+'"></video>':'<audio controls preload="metadata" style="width:100%" src="'+h(preview)+'"></audio>')+'</div>';
     if(resource){markup+='<div class="sec"><h3>Resource</h3><div class="pd">'+h(resource.owner)+' · Revision '+h(resource.revision)+'</div></div>'+section('Inputs',(resource.ports?.inputs??[]).map(p=>'<div class="row">'+h(p.id)+' · '+h(p.type)+'</div>'))+section('Outputs',(resource.ports?.outputs??[]).map(p=>'<div class="row">'+h(p.id)+' · '+h(p.type)+'</div>'));}
     const inside=(id:string)=>{let n=byId.get(id);const seen=new Set<string>();while(n&&!seen.has(n.id)){if(n.id===item.id)return true;seen.add(n.id);n=n.parentId?byId.get(n.parentId):undefined;}return false;};
@@ -37,12 +38,13 @@ export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:stri
 }
 export function renderDetails(panel:HTMLElement,board:BoardGraph,graph:GraphProjection,selected:string|null,actions:DetailActions,edge?:BoardEdge){
   panel.innerHTML=detailsHtml(board,graph,selected,actions,edge);panel.scrollTop=0;
-  panel.querySelectorAll<HTMLElement>('[data-go],[data-open],[data-ask],[data-change],[data-copy]').forEach(el=>el.addEventListener('click',ev=>{
+  panel.querySelectorAll<HTMLElement>('[data-go],[data-open],[data-ask],[data-change],[data-edit-source],[data-copy]').forEach(el=>el.addEventListener('click',ev=>{
     ev.preventDefault();const d=el.dataset;
     if(d.go)actions.reveal(d.go);
     else if(d.open)actions.open(d.open);
     else if(d.ask)actions.ask?.(d.ask);
     else if(d.change)actions.change?.(d.change);
+    else if(d.editSource)actions.editSource?.();
     else if(d.copy)void navigator.clipboard?.writeText(d.copy).then(()=>el.textContent='✓').catch(()=>{});
   }));
 }

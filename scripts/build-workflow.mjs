@@ -3,7 +3,7 @@ import {mkdirSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 import {join} from 'node:path';
 export function stageWorkflow(root,output,ts){
   const source=join(root,'src/workspace/workflow');
-  const modules=['surface/index','surface/details','surface/layout','surface/cards','surface/ui/theme','surface/ui/glossary','surface/ui/tour','surface/ui/ask','surface/ui/recent','surface/ui/health','surface/ui/screens','surface/ui/export','core/graph-query'];
+  const modules=['surface/index','surface/details','surface/layout','surface/cards','surface/ui/theme','surface/ui/glossary','surface/ui/tour','surface/ui/ask','surface/ui/recent','surface/ui/health','surface/ui/screens','surface/ui/export','surface/ui/blueprint','core/graph-query'];
   const program=ts.createProgram(modules.map(p=>join(source,p+'.ts')),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,strict:true,noEmit:true,skipLibCheck:true,types:[],lib:['lib.es2022.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts']});
   const diagnostics=ts.getPreEmitDiagnostics(program);
   if(diagnostics.length)throw Error(ts.formatDiagnosticsWithColorAndContext(diagnostics,{getCanonicalFileName:n=>n,getCurrentDirectory:()=>root,getNewLine:()=>'\n'}));

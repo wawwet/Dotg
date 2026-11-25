@@ -12,7 +12,7 @@ This is an implementation ledger, not a claim of visual or behavioral equivalenc
 | Library preview | Real owner-resolved file catalog ID on card and inspector | Asset picker, reference insertion, arbitrary slots and edit actions |
 | Search and technical filters | Existing graph queries and surface controls | Match original ranking, empty state, shortcuts and result rendering |
 | Theme (05) | Original icons, styles and three-state cycle | Prepaint and browser verification |
-| Blueprint (06) | Shell only; no separate plan store | Adapt proposed operations to canonical Source/Formation, review and undo |
+| Blueprint (06) | Proposed parameter/reference edit review with original dashed styling; explicit owner commit | Full pre-build planning and proposed node topology |
 | Glossary (10) | Original vocabulary, matching and tooltip styles | Verify accessibility and mobile behavior |
 | Health (20) | Source diagnostics, issue navigation, Change draft and per-view dismissal | Additional creative-source checks and durable owner-managed dismissals |
 | Recent work (25) | Observed admitted revision/member digest comparison, changed cards, original inspector styling | Durable canonical change feed and task attribution; source restore implemented |
@@ -24,6 +24,6 @@ This is an implementation ledger, not a claim of visual or behavioral equivalenc
 | Change | Request through the same scoped agent with preflight revision check and post-turn committed-revision observation | Owner-enforced tool policy for the selected revision, multi-resource undo and exact change report |
 | Flows | Playback of declared flow steps | Creation/editing via owner, flow effects and full original controls |
 | Refresh | Authorized inspect reload | Incremental analysis and preserve view state |
-| Creative authoring | Read-only view | Typed operations, real ports, source editing, existing tools and journal integration |
+| Creative authoring | Direct editing of committed declared parameters and Library references, with review and source restore | Typed operation owners, port editing, arbitrary scene/member editing and journal integration |
 
 No unsupported feature is considered complete just because its HTML or CSS is present. The current implementation has not been browser-verified or built successfully in the target environment.
