@@ -52,7 +52,7 @@ describe("更新日志解析", () => {
     expect(changelogFile("fr")).toBe("CHANGELOG_en.md");
   });
 
-  it("仓库里每种语言的更新日志都读得出来，版本一致，当前版本在里面", () => {
+  it("all local languages use the same retained changelog", () => {
     const versions = (lang: string) => readLocalChangelog(lang, root).map((e) => e.version);
     const zh = versions("zh-CN");
     expect(zh).toContain(appVersion());
@@ -139,7 +139,7 @@ describe("这一版要不要弹", () => {
     expect(local.status).toBe(200);
     expect(local.json.version).toBe(appVersion());
     expect(local.json.entries[0]).toMatchObject({ version: appVersion() });
-    expect(local.json.entries[0].markdown).toMatch(/[A-Za-z]/);
+    expect(local.json.entries).toEqual(readLocalChangelog("en", root));
     expect((await api(a, "/changelog?lang=en&version=99.0.0")).status).toBe(400);
   });
 
