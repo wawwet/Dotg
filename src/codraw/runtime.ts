@@ -57,9 +57,6 @@ async function searchAudio(kind: "sound" | "music", q: string, limit: number, sc
 }
 
 export class CodrawRuntime {
-  private python: string | undefined | null = null;
-  private mediaTools: boolean | undefined;
-
   constructor(private readonly kit: () => string = codrawKit,
     private readonly search: SearchFn = searchAudio) {}
 
@@ -69,10 +66,10 @@ export class CodrawRuntime {
   }
 
   interpreter() {
-    if (this.python === null) this.python = (process.platform === "win32" ? ["python", "py"] : ["python3", "python"])
+    // Probe the current host rather than permanently caching a missing tool.
+    return (process.platform === "win32" ? ["python", "py"] : ["python3", "python"])
       .find(exe => spawnSync(exe, ["-c", "import sys; assert sys.version_info >= (3, 9)"],
         { timeout: 1500, stdio: "ignore", windowsHide: true }).status === 0);
-    return this.python;
   }
   sourceExists(relative: string): boolean {
     try { this.sourcePath(relative); return true; } catch { return false; }
@@ -86,7 +83,8 @@ export class CodrawRuntime {
     return file;
   }
   ffmpegAvailable() {
-    return this.mediaTools ??= ["ffmpeg", "ffprobe"].every(exe =>
+    // Native processing is optional for browser rendering; recheck on discovery/use.
+    return ["ffmpeg", "ffprobe"].every(exe =>
       spawnSync(exe, ["-version"], { timeout: 1500, stdio: "ignore", windowsHide: true }).status === 0);
   }
   read(relative: string, max = 256 * 1024): string {
