@@ -6,7 +6,7 @@ import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import type { JsonValue } from "../meta/Contract.js";
 import { codrawKit } from "../skills/codraw.js";
-import { sourceDigest, sourceMemberPath, type CreativeData, type sourceStore, type SourceDefinition } from "./source.js";
+import { effectiveParameterValues, sourceDigest, sourceMemberPath, type CreativeData, type sourceStore, type SourceDefinition } from "./source.js";
 
 const exec = promisify(execFile);
 
@@ -256,19 +256,26 @@ export class LoadedSource {
   }
 
   /** Transfer data only, no workspace paths, credentials or execution grant. */
-  private fixtureBase() {
+  private fixtureBase(patch?: unknown) {
     const source = this.current(), definition = source.definition;
     if (definition.timeline) throw new Error("Codraw Runtime: temporal fixture delivery is not integrated");
-    if (Object.keys(definition.parameters ?? {}).length)
-      throw new Error("Codraw Runtime: parameter delivery is not integrated");
+    const parameterState=this.parameterState(patch);
     return {version:1 as const,sourceRevision:source.sourceRevision,entry:definition.entry,
       width:definition.width,height:definition.height,
+      ...(Object.keys(parameterState.values).length ? {parameterState} : {}),
       files:definition.files.map(f=>({path:f.path,digest:f.digest,bytes:f.bytes,content:this.member(f.path)}))};
   }
 
+  /** Initial inputs only; no live renderer or revision mutation. */
+  parameterState(patch?: unknown) {
+    const values=effectiveParameterValues(this.current().definition,patch);
+    return {mode:patch===undefined ? "committed" as const : "transient" as const,
+      values,digest:sourceDigest(JSON.stringify(values))};
+  }
+
   /** Keep the original synchronous self-contained fixture contract. */
-  fixtureResources() {
-    const base=this.fixtureBase(), definition=this.current().definition;
+  fixtureResources(patch?: unknown) {
+    const base=this.fixtureBase(patch), definition=this.current().definition;
     if (definition.dependencies?.length || definition.assets?.length)
       throw new Error("Codraw Runtime: use the trusted resource resolver");
     return base;
@@ -277,10 +284,11 @@ export class LoadedSource {
   /** Only trusted host callers supply approval. A Source declaration is not permission.
    * No browser is started here; the result is an ephemeral reviewed-fixture package.
    */
-  async resolveFixtureResources(policy: FixtureResourcePolicy) {
-    const base=this.fixtureBase(), definition=this.current().definition;
+  async resolveFixtureResources(policy: FixtureResourcePolicy, patch?: unknown) {
+    const base=this.fixtureBase(patch), definition=this.current().definition;
     const deadline=Date.now()+30000;
-    let remaining=8*1024*1024-base.files.reduce((sum,f)=>sum+f.bytes,0);
+    let remaining=8*1024*1024-base.files.reduce((sum,f)=>sum+f.bytes,0)-
+      (base.parameterState ? Buffer.byteLength(JSON.stringify(base.parameterState.values),"utf8") : 0);
     const resources: FixtureResource[]=[];
     const urls=new Set<string>();
     const admitted=(definition.dependencies ?? []).map(dependency=>{

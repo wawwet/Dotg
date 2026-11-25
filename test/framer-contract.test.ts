@@ -85,6 +85,28 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     fs.writeFileSync(sibling,"tampered");
     await expect(f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:next.sourceRevision})).rejects.toThrow(/revision has changed/);
   });
+  it("commits only declared parameter values through Formation",async()=>{
+    const f=fixture();
+    const source={entry:"index.html",files:[{path:"index.html",content:html("red")}],
+      parameters:{light:{type:"number",default:1,min:0,max:2},visible:{type:"boolean",default:true}}};
+    const first=await f.invoke({operation:"create",title:"Parameters",composition,runtime:"canvas2d",source}) as any;
+    const edit={operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision};
+    await expect(f.invoke({...edit,parameterValues:{light:3}})).rejects.toThrow(/parameter value/);
+    await expect(f.invoke({...edit,parameterValues:{unknown:1}})).rejects.toThrow(/unknown parameter/);
+    await expect(f.invoke({...edit,parameterValues:{light:0},sourceHtml:html("blue")})).rejects.toThrow(/structural/);
+    const changed=await f.invoke({...edit,parameterValues:{light:0,visible:false}}) as any;
+    expect(changed.frameUnitId).toBe(first.frameUnitId);
+    expect(changed.sourceRevision).not.toBe(first.sourceRevision);
+    expect(changed.definition.files).toEqual(first.definition.files);
+    expect(changed.definition.values).toEqual({light:0,visible:false});
+    const old=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any;
+    expect(old.definition.values).toEqual({light:1,visible:true});
+    await expect(f.invoke({...edit,parameterValues:{light:2}})).rejects.toThrow(/stale/);
+    const same=await f.invoke({...edit,expectedRevision:changed.revision,parameterValues:{light:0}}) as any;
+    expect(same.sourceRevision).toBe(changed.sourceRevision);
+    expect(same.revision).toBe(changed.revision);
+    await expect(f.framer.invoke("one",f.other.id,{...edit,parameterValues:{light:1}})).rejects.toThrow(/unauthorized/);
+  });
   it("validates structured create and rejects unowned references or unsafe membership", async () => {
     const f = fixture();
     const source = {entry:"index.html",files:[{path:"index.html",content:html("red")}]};

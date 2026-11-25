@@ -89,3 +89,33 @@ test('resolved dependency evidence is verified before Chromium opens',()=>{
     }
   }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('fixture rejects malformed parameter data before Chromium opens',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'codraw-parameter-package-'));
+  try{
+    const file=join(dir,'package.json'),values={light:0,visible:false};
+    const parameterState={mode:'transient',values,digest:createHash('sha256').update(JSON.stringify(values)).digest('hex')};
+    for(const invalid of [{...parameterState,digest:'b'.repeat(64)},{...parameterState,mode:'live'},
+      {...parameterState,values:{light:{x:1}}}]){
+      writeFileSync(file,JSON.stringify({...resourcePackage({'index.html':'<h1>Fixture</h1>'}),parameterState:invalid}));
+      const r=run(['--revision-fixture',file,'--out',join(dir,'out')]);
+      assert.equal(r.status,2,r.stderr);assert.match(r.stderr,/parameter/);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
+test('reviewed Source reads transient initial values as data',
+  {skip:!chrome||process.env.CODRAW_TEST_STATIC_BROWSER!=='1'},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'codraw-parameters-'));
+  try{
+    const file=join(dir,'package.json'),out=join(dir,'out'),status=join(dir,'status.json');
+    const values={light:0,visible:false};
+    const digest=createHash('sha256').update(JSON.stringify(values)).digest('hex');
+    writeFileSync(file,JSON.stringify({...resourcePackage({
+      'index.html':'<!doctype html><link rel="icon" href="data:,"><script type="module">const p=await (await fetch("/__codraw_parameters")).json();if(p.light!==0||p.visible!==false)throw Error("wrong values");document.body.textContent=JSON.stringify(p);</script><body></body>',
+    }),parameterState:{mode:'transient',values,digest}}));
+    const r=run(['--revision-fixture',file,'--out',out,'--status',status],{...process.env,CHROME_PATH:chrome});
+    assert.equal(r.status,0,r.stderr+r.stdout);
+    const info=JSON.parse(readFileSync(status,'utf8'));
+    assert.deepEqual(info.parameterState,{mode:'transient',digest,delivered:true});
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});

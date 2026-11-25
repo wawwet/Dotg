@@ -3,7 +3,7 @@
  * Codraw owns production files and capture; the existing Library, Session and
  * Formation own identity, authorization and commits. No Board dependency.
  */
-import { CodrawRuntime, validateSourceInput, type CodrawProjects, type SourceInput, type SearchFn } from "../../codraw/index.js";
+import { CodrawRuntime, validateSourceInput, validateParameterPatch, type ParameterValues, type CodrawProjects, type SourceInput, type SearchFn } from "../../codraw/index.js";
 import type { Formation } from "../../formation/formation.js";
 import { assertToken, type JsonValue } from "../../meta/Contract.js";
 import { codrawKit } from "../../skills/codraw.js";
@@ -34,7 +34,7 @@ interface Version extends Target { readonly sourceRevision: string }
 export type FramerRequest =
   | ({ readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime } & ({ readonly sourceHtml: string; readonly source?: never } | { readonly source: SourceInput; readonly sourceHtml?: never }))
   | (Target & { readonly operation: "inspect"; readonly sourceRevision?: string })
-  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput })
+  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput; readonly parameterValues?: ParameterValues })
   | (Version & { readonly operation: "prepare"; readonly frame?: number })
   | (Version & { readonly operation: "publish"; readonly frame?: number });
 
@@ -92,8 +92,14 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
   }
   assertToken(r.frameUnitId, "frame Unit ID");
   if (r.operation === "edit") {
-    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml", "source"]);
+    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml", "source", "parameterValues"]);
     integer(r.expectedRevision, "revision", 0, Number.MAX_SAFE_INTEGER);
+    if (r.parameterValues !== undefined) {
+      if (r.composition !== undefined || r.runtime !== undefined || r.sourceHtml !== undefined || r.source !== undefined)
+        throw new Error("Framer: parameter edit cannot include structural changes");
+      validateParameterPatch(r.parameterValues);
+      return;
+    }
     if (r.composition === undefined && r.runtime === undefined && r.sourceHtml === undefined && r.source === undefined)
       throw new Error("Framer: empty edit");
     if (r.composition !== undefined) validateFramerComposition(r.composition);

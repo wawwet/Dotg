@@ -119,3 +119,32 @@ describe("Codraw reviewed fixture resource resolution",()=>{
     expect(calls).toBe(1);
   });
 });
+
+describe("Codraw parameter execution inputs",()=>{
+  function parameterSource(){
+    const value=snapshot();
+    return {...value,...normalizeBundle(composition,"canvas2d",{
+      ...value.source,parameters:{light:{type:"number",default:1,min:0,max:2},
+        label:{type:"string",default:"Sky",maxLength:10},visible:{type:"boolean",default:true}},
+    })};
+  }
+  it("resolves committed and transient inputs without changing the revision",()=>{
+    const loaded=new LoadedSource(parameterSource());
+    const original=loaded.fixtureResources().parameterState!;
+    expect(original.values).toEqual({light:1,label:"Sky",visible:true});
+    const transient=loaded.fixtureResources({light:0,visible:false}).parameterState!;
+    expect(transient.mode).toBe("transient");
+    expect(transient.values).toEqual({light:0,label:"Sky",visible:false});
+    expect(transient.digest).not.toBe(original.digest);
+    expect(loaded.fixtureResources().parameterState).toEqual(original);
+    expect(loaded.readSource().sourceRevision).toBe(revision);
+    expect(()=>loaded.requireExecution("update")).toThrow(/authorized revision runtime/);
+  });
+  it("rejects unknown and invalid overrides atomically",()=>{
+    const loaded=new LoadedSource(parameterSource());
+    for(const patch of [{light:3},{light:NaN},{visible:1},{unknown:1},{label:"way too long"},{},
+      JSON.parse('{"__proto__":1}'),{get light(){throw Error("getter executed")}}])
+      expect(()=>loaded.fixtureResources(patch)).toThrow(/invalid/);
+    expect(loaded.parameterState().values.light).toBe(1);
+  });
+});

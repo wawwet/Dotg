@@ -14,7 +14,7 @@ import type { FramerRequest } from "../tools/framer/index.js";
 import type { Formation } from "../formation/formation.js";
 import type { JsonValue } from "../meta/Contract.js";
 import { synapseActor } from "../synapse/Integration.js";
-import { sourceStore, normalizeSource, type CreativeData } from "./source.js";
+import { effectiveParameterValues, sourceStore, normalizeSource, type CreativeData } from "./source.js";
 import { capturedOutput, sourceResponse } from "./output.js";
 import { processMedia } from "./media.js";
 import { scaffoldProduction } from "./runtime.js";
@@ -176,7 +176,11 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
     const composition = request.composition ?? prior.composition, runtime = request.runtime ?? prior.runtime;
     // A legacy HTML edit changes only the entry of an existing bundle; it
     // cannot silently drop sibling files, metadata or effective parameters.
-    const input = request.source ?? (prior.source && { ...prior.source,
+    if (request.parameterValues !== undefined && !prior.source)
+      throw new Error("Framer: parameter edit requires a structured Source");
+    const input = request.parameterValues !== undefined && prior.source ?
+      { ...prior.source, values:effectiveParameterValues(prior.definition,request.parameterValues) } :
+      request.source ?? (prior.source && { ...prior.source,
       files: prior.source.files.map(f => f.path === prior.source!.entry && request.sourceHtml !== undefined
         ? { ...f, content:request.sourceHtml } : f) });
     const snapshot = input ? store.bundle(composition,runtime,input) :
@@ -193,4 +197,4 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
 }
 
 export { CodrawRuntime, type RuntimeOperation, type SearchFn } from "./runtime.js";
-export { validateSourceDefinition, validateSourceInput, sourceMemberPath, type SourceInput, type SourceDefinition, type SourceFile, type SourceParameter, type SourceValue } from "./source.js";
+export { validateSourceDefinition, validateSourceInput, validateParameterPatch, sourceMemberPath, type ParameterValues, type SourceInput, type SourceDefinition, type SourceFile, type SourceParameter, type SourceValue } from "./source.js";

@@ -463,6 +463,7 @@ async function openPage(chromePath, url) {
   const deniedResources = new Set();
   const servedResources = new Set();
   const servedResolved = new Set();
+  let servedParameters=false;
   ws.onmessage = (m) => {
     const msg = JSON.parse(typeof m.data === 'string' ? m.data : m.data.toString());
     if (msg.id && pending.has(msg.id)) {
@@ -476,7 +477,8 @@ async function openPage(chromePath, url) {
         deniedResources.add('undeclared or unsupported request');
         void send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'}).catch(fail);
       } else {
-        if(resource.kind) servedResolved.add(resource.url);
+        if(resource.kind==='parameters') servedParameters=true;
+        else if(resource.kind) servedResolved.add(resource.url);
         else servedResources.add(resource.path);
         void send('Fetch.fulfillRequest',{requestId,responseCode:200,responseHeaders:[
           {name:'Content-Type',value:resource.mime},
@@ -569,6 +571,8 @@ async function openPage(chromePath, url) {
       if (deniedResources.size || !servedResources.has(revisionFixture.entry))
         throw new Error('revision fixture resource denied or entry not delivered');
       status.servedMembers=[...servedResources].sort();
+      if(revisionFixture.parameterState) status.parameterState={mode:revisionFixture.parameterState.mode,
+        digest:revisionFixture.parameterState.digest,delivered:servedParameters};
       status.resolvedResources=[...servedResolved].sort().map(url=>{
         const {contentBase64,...evidence}=revisionFixture.resolvedResources.get(url);
         return evidence;
@@ -663,7 +667,7 @@ function readRevisionFixture(filename) {
 function validateRevisionFixture(v) {
   const validKeys=(o,keys)=>o && typeof o==='object' && !Array.isArray(o) &&
     Object.keys(o).length===keys.length && Object.keys(o).every(k=>keys.includes(k));
-  if (!validKeys(v,['version','sourceRevision','entry','width','height','files',...(v?.resources===undefined?[]:['resources'])]) || v.version!==1 ||
+  if (!validKeys(v,['version','sourceRevision','entry','width','height','files',...(v?.resources===undefined?[]:['resources']),...(v?.parameterState===undefined?[]:['parameterState'])]) || v.version!==1 ||
     !/^[a-f0-9]{64}$/.test(v.sourceRevision) || typeof v.sourceRevision!=='string' ||
     !Number.isSafeInteger(v.width)||!Number.isSafeInteger(v.height)||
     !parseStaticSize(v.width+'x'+v.height)||!fixturePath(v.entry)||! /\.html?$/i.test(v.entry) ||
@@ -690,6 +694,25 @@ function validateRevisionFixture(v) {
     members.set(f.path,f);
   }
   if(!members.get(v.entry)?.content.trim()) throw Error('missing entry');
+  let parameterResource;
+  if (v.parameterState!==undefined) {
+    const state=v.parameterState, values=state?.values;
+    if(!validKeys(state,['mode','values','digest'])||!['committed','transient'].includes(state.mode)||
+      !values||typeof values!=='object'||Array.isArray(values)||
+      Object.keys(values).length<1||Object.keys(values).length>64||
+      typeof state.digest!=='string'||! /^[a-f0-9]{64}$/.test(state.digest)) throw Error('invalid parameter state');
+    for(const [id,value] of Object.entries(values)){
+      if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(id)||['__proto__','prototype','constructor'].includes(id)||
+         !(typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value)||
+           typeof value==='string'&&value.length<=4096&&!value.includes('\0')&&Buffer.from(value,'utf8').toString('utf8')===value))
+        throw Error('invalid parameter value');
+    }
+    const bytes=Buffer.from(JSON.stringify(Object.fromEntries(Object.entries(values).sort(([a],[b])=>a<b?-1:a>b?1:0))),'utf8');
+    if(bytes.length>1024*1024||sha(bytes)!==state.digest) throw Error('parameter state digest mismatch');
+    total+=bytes.length;
+    parameterResource={kind:'parameters',url:'https://codraw.invalid/__codraw_parameters',
+      mime:'application/json; charset=utf-8',contentBase64:bytes.toString('base64')};
+  }
   const resources=new Map();
   const input=v.resources??[];
   if (!Array.isArray(input)||input.length>96) throw Error('invalid resolved resources');
@@ -728,11 +751,12 @@ function validateRevisionFixture(v) {
     }
     resources.set(resource.url,resource);
   }
-  return {...v,members,resolvedResources:resources};
+  return {...v,members,resolvedResources:resources,parameterResource};
 }
 function fixtureResource(fixture,url,method) {
   if(method!=='GET'||typeof url!=='string') return;
   // Exact pre-resolved bytes only. The browser never asks the host to fetch.
+  if(fixture.parameterResource?.url===url) return fixture.parameterResource;
   const resolved=fixture.resolvedResources.get(url);
   if(resolved) return resolved;
   // No decoding, fallback, query-dependent routing or filesystem resolution.

@@ -96,6 +96,33 @@ function parameterValue(p: Record<string, unknown>, value: unknown): boolean {
   if (p.type === "enum") return typeof value === "string" && (p.choices as string[]).includes(value);
   return false;
 }
+export type ParameterValues = Readonly<Record<string, SourceValue>>;
+
+/** Shape check only. Constraints belong to the selected Source revision. */
+export function validateParameterPatch(input: unknown): asserts input is ParameterValues {
+  const patch=record(input);
+  const keys=Object.keys(patch);
+  if (!keys.length || keys.length>64) invalid("parameter patch");
+  for(const [id,value] of Object.entries(patch)) {
+    if (!token(id) || !(finite(value)||typeof value==="boolean"||stringValue(value,4096)))
+      invalid("parameter value");
+  }
+}
+
+/** Shared by committed edits and ephemeral inputs. Definition must already be validated. */
+export function effectiveParameterValues(definition: SourceDefinition, patch?: unknown): ParameterValues {
+  if (patch!==undefined) validateParameterPatch(patch);
+  const overrides=patch as ParameterValues | undefined;
+  const parameters=definition.parameters ?? {};
+  if (overrides && Object.keys(overrides).some(id=>!Object.hasOwn(parameters,id))) invalid("unknown parameter");
+  return Object.freeze(Object.fromEntries(Object.entries(parameters).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([id,param])=>{
+    const value=overrides && Object.hasOwn(overrides,id) ? overrides[id] :
+      definition.values && Object.hasOwn(definition.values,id) ? definition.values[id] : param.default;
+    if (!parameterValue(param as unknown as Record<string,unknown>,value)) invalid("parameter value");
+    return [id,value] as const;
+  })));
+}
+
 /** Validate data only. References must be checked by the admitted owner, never by declaration. */
 export function validateSourceDefinition(input: unknown, access: SourceAccess = {}): asserts input is SourceDefinition {
   const s = record(input, ["version","entry","files","contentKind","width","height","timeline",
@@ -226,8 +253,7 @@ export function normalizeBundle(composition: FramerComposition, runtime: FramerR
     files: files.map(f => ({ path:f.path, digest:sourceDigest(f.content), bytes:Buffer.byteLength(f.content,"utf8") })) };
   validateSourceDefinition(definition,access);
   // Defaults become explicit effective values in the committed revision.
-  const values = Object.fromEntries(Object.entries(definition.parameters ?? {})
-    .map(([id,p]) => [id,definition.values?.[id] ?? p.default]));
+  const values = effectiveParameterValues(definition);
   const effective = definition.parameters === undefined ? definition : { ...definition, values };
   const { version: _version, width: _width, height: _height, contentKind: _kind, timeline: _timeline,
     files: _members, ...settings } = effective;
