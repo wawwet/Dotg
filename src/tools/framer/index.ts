@@ -184,10 +184,14 @@ export class FramerCapabilities {
     this.runtime = new CodrawRuntime(kit, search);
   }
 
-  private view(cap: Capability) {
+  private view(cap: Capability, probes = {
+    python: () => this.runtime.interpreter(),
+    media: () => this.runtime.ffmpegAvailable(),
+  }) {
     const installed = cap.source.every(file => this.runtime.sourceExists(file));
-    const missing = cap.requires?.includes("python3") && cap.mode === "direct" && !this.runtime.interpreter();
-    const missingMedia = cap.mode === "direct" && cap.requires?.includes("ffmpeg") && !this.runtime.ffmpegAvailable();
+    const missing = installed && cap.requires?.includes("python3") && cap.mode === "direct" && !probes.python();
+    const missingMedia = installed && !missing && cap.mode === "direct" &&
+      (cap.requires?.includes("ffmpeg") || cap.requires?.includes("ffprobe")) && !probes.media();
     const availability = !installed ? "missing-source" : cap.mode === "pending" ? "not-integrated" :
       missing ? "missing-python" : missingMedia ? "missing-ffmpeg" :
       cap.mode === "authoring" ? "authoring" : cap.run ? "available" : "not-integrated";
@@ -197,8 +201,18 @@ export class FramerCapabilities {
   }
   discover(group?: string) {
     const matches = (c: Capability) => !group || c.group === group;
-    return { capabilities: CAPS.filter(matches).map(c => this.view(c)),
-      unintegrated: UNINTEGRATED.filter(matches).map(c => this.view(c)) };
+    // Share probes only within this discovery call, never across requests.
+    let python: string | undefined | null = null;
+    let media: boolean | undefined;
+    const probes = {
+      python: () => {
+        if (python === null) python = this.runtime.interpreter();
+        return python;
+      },
+      media: () => media ??= this.runtime.ffmpegAvailable(),
+    };
+    return { capabilities: CAPS.filter(matches).map(c => this.view(c, probes)),
+      unintegrated: UNINTEGRATED.filter(matches).map(c => this.view(c, probes)) };
   }
   async invoke(request: FramerCapabilityRequest, scope?: Scope) {
     if (request.operation === "discover") return this.discover(request.group);
