@@ -18,5 +18,6 @@ Rebuild Workflow from the original implementation, not from the existing Board p
 - Typed graph query projection, naming and page-safety utilities imported.
 - Shared scan utilities (glob matching, file classification, repository discovery, JSON/comment/import scanning), data-declared route extraction, and edge-function routing ported with TypeScript contracts.
 - Dependency resolver ported across all original language branches, with explicit input/result contracts, guarded config reads and 11 focused regression cases. Type checking and runtime tests are pending execution.
-- Main language extractor, full scanner, builder, viewer, layout, orchestration, assets and full original test migration remain pending. No production route or runtime wiring yet.
+- Extraction migration started: shared literal/comment scanners, HTTP call extraction, method-keyed route tables, Python, Go, Rust, Swift, JVM, Nest route extraction and simple language imports ported. Seven focused regression cases added.
+- JS/TS (including component formats), full C#, PHP and Liquid extraction, doc enrichment and unified extractor dispatch remain pending. Full scanner, builder, viewer, layout, orchestration, assets and full original test migration remain pending. No production route or runtime wiring yet.
 - Strict checking and full behavioral parity must be demonstrated before release.

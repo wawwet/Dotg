@@ -1,0 +1,78 @@
+import { test } from 'vitest';
+import assert from 'node:assert/strict';
+import { extractPy, extractGo, extractRust, extractSwift, extractJvm, extractSimple, nestRoutes, flattenTemplates } from '../src/workspace/workflow/core/extract.js';
+import { createResolver } from '../src/workspace/workflow/core/resolve.js';
+
+test('Python import aliases, router prefixes, methods and mounts are extracted', () => {
+  const code = [
+    'import os as system',
+    'from .pkg import (',
+    '    orders as service,',
+    '    users,',
+    ')',
+    'router = APIRouter(prefix="/v1")',
+    '@router.api_route("/orders", methods=["GET","POST"])',
+    'def orders():',
+    '    return requests.get("/upstream/orders")',
+    'app.include_router(router, prefix="/api")',
+  ].join('\n');
+  const r = extractPy(code);
+  assert.equal(r.imports[0].alias, 'system');
+  assert.deepEqual(r.imports[1].names, ['orders', 'users']);
+  assert.deepEqual(r.imports[1].aliases, { service: 'orders' });
+  assert.equal(r.routers?.router, '/v1');
+  assert.deepEqual(r.routes.map(x => x.method), ['GET', 'POST']);
+  assert.equal(r.mounts[0].prefix, '/api');
+  assert.ok(r.calls.some(x => x.path === '/upstream/orders'));
+});
+
+test('Go retains grouped imports and exported declarations', () => {
+  const r = extractGo('package app\nimport (\n "fmt"\n x "example.org/pkg"\n)\nfunc Public() {}\nfunc private() {}\nrouter.GET("/orders", handler)\n');
+  assert.deepEqual(r.imports.map(x => x.spec), ['fmt', 'example.org/pkg']);
+  assert.deepEqual(r.symbols.map(x => x.name), ['Public']);
+  assert.deepEqual(r.routes.map(x => x.path), ['/orders']);
+});
+
+test('Rust extraction feeds the resolver with mod and use imports', () => {
+  const src = 'mod orders;\nuse crate::orders::Order;\npub fn list() {}\n#[get("/orders")]\n';
+  const r = extractRust(src);
+  assert.deepEqual(r.imports.map(x => x.kind), ['mod', 'use']);
+  assert.equal(r.symbols[0].name, 'list');
+  assert.equal(r.routes[0].method, 'GET');
+  const from = { path: 'src/main.rs', lang: 'rust', ...r };
+  const resolve = createResolver('.', [from, { path: 'src/orders.rs' }, { path: 'Cargo.toml' }]);
+  assert.deepEqual(resolve(from, r.imports[0]), { file: 'src/orders.rs' });
+  assert.deepEqual(resolve(from, r.imports[1]), { file: 'src/orders.rs' });
+});
+
+test('Swift extraction tracks visible top-level declarations and actual references', () => {
+  const r = extractSwift('@testable import Domain\nstruct App {}\nprivate struct Hidden {}\nlet current = Order()\nlet label = "IgnoredName"\n');
+  assert.ok(r.imports.some(x => x.spec === 'Domain'));
+  assert.ok(r.imports.some(x => x.implicit && x.spec === '.'));
+  assert.ok(r.decls?.includes('App'));
+  assert.ok(!r.decls?.includes('Hidden'));
+  assert.ok(r.mentions?.split(' ').includes('Order'));
+  assert.ok(!r.mentions?.split(' ').includes('IgnoredName'));
+});
+
+test('JVM extraction and resolution link same-package declarations', () => {
+  const a = extractJvm('package demo\nclass App { val value = Order() }\n');
+  const b = extractJvm('package demo\nclass Order {}\n');
+  const from = { path: 'src/main/App.kt', lang: 'kotlin', ...a };
+  const to = { path: 'src/main/Models.kt', lang: 'kotlin', ...b };
+  const resolve = createResolver('.', [from, to]);
+  assert.deepEqual(resolve(from, a.imports.find(x => x.implicit) ?? { spec: 'demo.*', implicit: true }), { file: to.path });
+});
+
+test('Nest route extraction combines controller and method paths', () => {
+  const code = "@Controller('api/orders')\nclass Orders {\n@Get(':id')\ngetOne() {}\n@Post()\ncreate() {}\n}";
+  const routes = nestRoutes(code, offset => code.slice(0, offset).split('\n').length);
+  assert.deepEqual(routes.map(x => [x.method, x.path, x.handler]), [['GET','/api/orders/:id','getOne'],['POST','/api/orders','create']]);
+});
+
+test('Simple language extraction keeps relative imports and template flattening', () => {
+  assert.equal(extractSimple("require_relative 'models/order'", 'ruby').imports[0].spec, './models/order');
+  assert.equal(extractSimple('#include "order.h"', 'c').imports[0].spec, 'order.h');
+  assert.equal(extractSimple('@use "palette";', 'css').imports[0].spec, './palette');
+  assert.equal(flattenTemplates('`/orders${q ? `?${q}` : ""}`'), '`/orders${x}`');
+});
