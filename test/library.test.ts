@@ -17,8 +17,10 @@ function setup(persistent = false) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "dotg-library-"));
   const db = persistent ? path.join(root, "anymodel.db") : ":memory:";
   const workspace = (botId: string) => path.join(root, "workspaces", botId);
+  const openStores = new Set<Store>();
   const make = () => {
     const store = new Store(db);
+    openStores.add(store);
     const synapse = new Synapse(new Meta(store));
     const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
     const library = new Library(store, refs, workspace);
@@ -33,8 +35,9 @@ function setup(persistent = false) {
     fs.writeFileSync(filename, value);
     return filename;
   };
-  done.push(() => { initial.store.close(); fs.rmSync(root, { recursive: true, force: true }); });
-  return { ...initial, root, db, workspace, file, make };
+  const close = (store: Store) => { store.close(); openStores.delete(store); };
+  done.push(() => { for (const store of openStores) store.close(); fs.rmSync(root, { recursive: true, force: true }); });
+  return { ...initial, root, db, workspace, file, make, close };
 }
 
 describe("canonical Dotg Library", () => {
@@ -97,17 +100,17 @@ describe("canonical Dotg Library", () => {
   });
 
   it("uses the same SQLite database across restart, retaining identity and favorites", () => {
-    const { file, library, store, make } = setup(true);
+    const { file, library, store, make , close } = setup(true);
     file("one", "media/film.webm");
     const first = library.index("one", "media/film.webm")!;
     library.setFavorite(first.id, true);
-    store.close();
+    close(store);
     const restarted = make();
     const saved = restarted.library.get(first.id);
     expect(saved?.unitId).toBe(first.unitId);
     expect(saved?.favorite).toBe(true);
     expect(restarted.library.list().items).toHaveLength(1);
-    restarted.store.close();
+    close(restarted.store);
   });
 
   it("paginates favorite items without returning other categories", () => {
@@ -179,17 +182,17 @@ describe("canonical Dotg Library", () => {
   });
 
   it("persists folder membership in canonical SQLite across a restart", () => {
-    const { file, library, store, make } = setup(true);
+    const { file, library, store, make , close } = setup(true);
     file("one", "media/still.png", "bytes");
     const item = library.index("one", "media/still.png")!;
     const folder = library.createFolder("Archive");
     library.moveToFolder(item.id, folder.id);
-    store.close();
+    close(store);
     const restarted = make();
     expect(restarted.library.folder(folder.id)?.name).toBe("Archive");
     expect(restarted.library.get(item.id)?.folderId).toBe(folder.id);
     expect(restarted.library.list({ folderId: folder.id }).items[0]?.unitId).toBe(item.unitId);
-    restarted.store.close();
+    close(restarted.store);
   });
 
   it("can register a previously uploaded Unicode filename with an opaque reference", () => {
