@@ -66,6 +66,7 @@ import { AccountVault, type LegacySecretBox } from "./account/vault.js";
 import { gatewayModelInfo, loadModelInfo, type ModelInfo, type Rates } from "./account/model-info.js";
 import { loadQualitySnapshot } from "./account/model-quality.js";
 import { MediaService, pickDefault } from "./tools/media/index.js";
+import {MediaWork} from "./tools/media/work.js";
 import { SearchService, loadWebSearch, saveWebSearch, type SearchProvider, type WebSearchSettings, type WebSearchView } from "./tools/search.js";
 import { ConnectionService } from "./tools/accounts/connections.js";
 import { AppService } from "./tools/apps/service.js";
@@ -372,6 +373,7 @@ export class App {
         return state === "off" ? "loading" : state;
       },
     });
+    const mediaWork=new MediaWork(this.session,this.library,botId=>path.join(config.dataDir,"workspaces",botId));
     this.agent = new AgentManager({
       store: this.store,
       session: this.session,
@@ -419,6 +421,7 @@ export class App {
             keyFor: (botId) => this.botKey(botId),
             headers: () => this.requestHeaders(),
             workspace: (botId) => path.join(config.dataDir, "workspaces", botId),
+            onReceipt:(botId,requestId,receipt,inputs)=>mediaWork.observe(botId,requestId,receipt,inputs),
             onSaved: (botId, _kind, relativePath) => {
               try {
                 this.library.index(botId, relativePath);

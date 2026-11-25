@@ -7,6 +7,7 @@ import { synapseActor } from '../../../synapse/Integration.js';
 import { observeFormation } from '../../../formation/observe.js';
 import type { Unit } from '../../../meta/Unit.js';
 import { assertToken } from '../../../meta/Contract.js';
+import {mediaOperation} from '../../../tools/media/work.js';
 
 function object(value: unknown): Record<string,unknown> | undefined {
   return value && typeof value==='object' && !Array.isArray(value) ? value as Record<string,unknown> : undefined;
@@ -33,7 +34,7 @@ export function resourcePorts(unit: Unit): GraphResource['ports'] {
 /** Called only with a committed Source already opened by its owner. Other resources
  * must belong to the same active work. Authorization is rechecked, not cached. */
 export function workflowIdentity(session:Session, library:Library, botId:string, conversationId:string,
-  source:WorkflowSource, frameUnitId:string, title:string): WorkflowIdentity {
+  source:WorkflowSource, frameUnitId:string, title:string, workspace?:(botId:string)=>string): WorkflowIdentity {
   if (!session.hasResource(botId,conversationId,frameUnitId)) throw Error('Workflow: unavailable scene');
   const work=session.current(botId,conversationId);
   const actor=synapseActor(botId);
@@ -50,9 +51,10 @@ export function workflowIdentity(session:Session, library:Library, botId:string,
     const {unit}=observeFormation(session.synapse,ref.unitId,actor);
     const ports=resourcePorts(unit),asset=library.assetForUnit(botId,ref.unitId);
     const kind=asset?.kind;
+    const operation=workspace&&ref.resource.owner==='media'?mediaOperation(workspace,ref.resource.entityId,botId,{conversationId,workId:work.id}):undefined;
     const preview:GraphResource['preview']=asset?.storage==="file"&&(kind==="image"||kind==="video"||kind==="audio")?{assetId:asset.id,kind}:undefined;
     return {unitId:ref.unitId,revision:unit.revision,owner:ref.resource.owner,kind:ref.resource.kind,
-      ...(ports?{ports}:{}),...(preview?{preview}:{})};
+      ...(ports?{ports}:{}),...(preview?{preview}:{}),...(operation?{operation}:{})};
   });
   return {frameUnitId,title,workId:work.id,scopeLimited:attached.length===100,
     references,resources,links:session.synapse.linksAmong(ids,actor,2048)};

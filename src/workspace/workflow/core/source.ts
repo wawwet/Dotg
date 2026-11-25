@@ -77,9 +77,10 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
   for(const dependency of new Map((d.dependencies??[]).map(v=>[v.name,v])).values())
     nodes.push({id:'dep:'+dependency.name,label:dependency.name,kind:'external',summary:dependency.version,stats:{files:0,loc:0}});
   for(const r of references){
-    const label=r.unitId===identity.frameUnitId?identity.title:r.unitId===source.sourceUnitId?'Source revision':r.label;
-    const resource=details.get(r.unitId)??{unitId:r.unitId,owner:r.resource.owner,kind:r.resource.kind};
-    nodes.push({id:'ref:'+r.unitId,label,kind:'resource',summary:r.resource.owner+' / '+r.resource.kind,stats:{files:0,loc:0},
+    const observed=details.get(r.unitId);
+    const label=r.unitId===identity.frameUnitId?identity.title:r.unitId===source.sourceUnitId?'Source revision':observed?.operation?observed.operation.kind+' · '+observed.operation.model:r.label;
+    const resource=observed??{unitId:r.unitId,owner:r.resource.owner,kind:r.resource.kind};
+    nodes.push({id:'ref:'+r.unitId,label,kind:'resource',summary:observed?.operation?'Media Journal · '+observed.operation.status:r.resource.owner+' / '+r.resource.kind,stats:{files:0,loc:0},
       ...('revision' in resource?{resource}:{})});
   }
   // Source membership is derived from the selected revision, not a new Meta Link.

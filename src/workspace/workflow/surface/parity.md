@@ -24,6 +24,6 @@ This is an implementation ledger, not a claim of visual or behavioral equivalenc
 | Change | Request through the same scoped agent with preflight revision check and post-turn committed-revision observation | Owner-enforced tool policy for the selected revision, multi-resource undo and exact change report |
 | Flows | Playback of declared flow steps | Creation/editing via owner, flow effects and full original controls |
 | Refresh | Authorized inspect reload | Incremental analysis and preserve view state |
-| Creative authoring | Direct editing of committed declared parameters and Library references, with review and source restore | Typed operation owners, port editing, arbitrary scene/member editing and journal integration |
+| Creative authoring | Direct editing of committed declared parameters and Library references, with review and source restore | Media receipt nodes and admitted inputs/outputs now observed; planned operation contracts, port editing, arbitrary scene/member editing remain |
 
 No unsupported feature is considered complete just because its HTML or CSS is present. The current implementation has not been browser-verified or built successfully in the target environment.

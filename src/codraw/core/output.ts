@@ -137,7 +137,7 @@ export function sourceResponse(owner: CodrawOwner, botId: string, conversationId
   const loaded = CodrawRuntime.loadSource(store,data,revision);
   try {
     const source=loaded.readSource();
-    const workflow=projectWorkflow(source,workflowIdentity(owner.session,owner.library,botId,conversationId,source,asset.unitId,asset.name));
+    const workflow=projectWorkflow(source,workflowIdentity(owner.session,owner.library,botId,conversationId,source,asset.unitId,asset.name,owner.workspace));
     return {
     frameUnitId: asset.unitId, revision: asset.revision!, title: asset.name,
     currentSourceRevision: data.sourceRevision, ...source, executionState:loaded.inspect(), workflow,
