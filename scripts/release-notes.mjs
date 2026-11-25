@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * 发布说明：从 CHANGELOG.md 和 CHANGELOG_en.md 取出这个版本的那一段，中文在前。
- * .github/workflows/release.yml 用它；开始打包前就检查一次，这个版本没写更新日志就直接失败，不会发出空说明。
+ * Release notes from the single retained CHANGELOG.md; no localized duplicates or GitHub CI required.
  *
  * 用法：node scripts/release-notes.mjs <版本号>
  */
@@ -28,16 +27,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.error("usage: release-notes.mjs <version>");
     process.exit(2);
   }
-  const parts = [];
-  const locales = JSON.parse(fs.readFileSync(path.join(root, "ui/locales/manifest.json"), "utf8")).locales;
-  for (const { code } of locales.filter((l) => l.ready)) {
-    const file = code === "zh-CN" ? "CHANGELOG.md" : `CHANGELOG_${code}.md`;
-    const section = changelogSection(fs.readFileSync(path.join(root, file), "utf8"), version);
-    if (!section) {
-      console.error(`${file} has no entry for ${version}. Write it before tagging the release.`);
-      process.exit(1);
-    }
-    parts.push(section);
+  const file = "CHANGELOG.md";
+  const section = changelogSection(fs.readFileSync(path.join(root, file), "utf8"), version);
+  if (!section) {
+    console.error(`${file} has no entry for ${version}. Write it before tagging the release.`);
+    process.exit(1);
   }
-  process.stdout.write(`${parts.join("\n\n---\n\n")}\n`);
+  process.stdout.write(section + "\n");
 }
