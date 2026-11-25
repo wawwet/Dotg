@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { extractPy, extractGo, extractRust, extractSwift, extractJvm, extractSimple, nestRoutes, flattenTemplates } from '../src/workspace/workflow/core/extract.js';
+import { extractJs, callableCallsVia, extractPy, extractGo, extractRust, extractSwift, extractJvm, extractSimple, nestRoutes, flattenTemplates } from '../src/workspace/workflow/core/extract.js';
 import { createResolver } from '../src/workspace/workflow/core/resolve.js';
 
 test('Python import aliases, router prefixes, methods and mounts are extracted', () => {
@@ -75,4 +75,66 @@ test('Simple language extraction keeps relative imports and template flattening'
   assert.equal(extractSimple('#include "order.h"', 'c').imports[0].spec, 'order.h');
   assert.equal(extractSimple('@use "palette";', 'css').imports[0].spec, './palette');
   assert.equal(flattenTemplates('`/orders${q ? `?${q}` : ""}`'), '`/orders${x}`');
+});
+
+test('JS import bindings, reexports, dynamic and CommonJS imports are retained', () => {
+  const r = extractJs([
+    "import main, { a as b, type X } from './a';",
+    "export { value as alias } from './b';",
+    "const { read: readLocal } = require('./c');",
+    "const late = import('./lazy');",
+    "export default function render() {}",
+  ].join('\n'), 'src/main.ts');
+  assert.deepEqual(r.imports.find(i => i.spec === './a')?.locals, { main: 'default', b: 'a', X: 'X' });
+  assert.deepEqual(r.imports.find(i => i.spec === './b')?.exported, { alias: 'value' });
+  assert.deepEqual(r.imports.find(i => i.spec === './c')?.locals, { readLocal: 'read' });
+  assert.equal(r.imports.find(i => i.spec === './lazy')?.dynamic, true);
+  assert.ok(r.symbols.some(i => i.name === 'render' && i.default));
+});
+
+test('JS detects arbitrary router names, factories, mounts and middleware', () => {
+  const r = extractJs([
+    'const frentes = new Hono<Env>();',
+    'const billingRoutes = createBillingRoutes();',
+    "frentes.get('/list', handler);",
+    "frentes.use('/api', auth, billingRoutes);",
+    "fetch('/elsewhere');",
+  ].join('\n'), 'src/server.ts');
+  assert.deepEqual(r.routerVars, ['frentes']);
+  assert.ok(r.routes.some(x => x.path === '/list'));
+  assert.ok(r.mounts.some(x => x.prefix === '/api' && x.via === 'createBillingRoutes' && x.mw?.includes('auth')));
+  assert.ok(!r.calls.some(x => x.path === '/list'));
+  assert.ok(r.calls.some(x => x.path === '/elsewhere'));
+});
+
+test('Fastify route objects and Next.js app endpoints are extracted', () => {
+  const r = extractJs("const api = Fastify();\napi.route({method:['GET','POST'],url:'/orders',preHandler:[auth],schema:{url:'/wrong'}});", 'server.ts');
+  assert.deepEqual(r.routes.map(x => [x.method, x.path]), [['GET','/orders'],['POST','/orders']]);
+  assert.ok(r.routes.every(x => x.guardOptions?.includes('[auth]')));
+  const next = extractJs('export async function PATCH() {}', 'src/app/(internal)/api/orders/[id]/route.ts');
+  assert.ok(next.routes.some(x => x.method === 'PATCH' && x.path === '/api/orders/[id]' && x.framework === 'next'));
+});
+
+test('JS extracts data-declared routes and Supabase calls', () => {
+  const r = extractJs([
+    "Bun.serve({ routes: { '/orders': { GET: listOrders } } });",
+    "supabase.functions.invoke('send-invite', { method: 'PUT' });",
+  ].join('\n'), 'src/server.ts');
+  assert.ok(r.routes.some(x => x.path === '/orders' && x.method === 'GET'));
+  assert.ok(r.calls.some(x => x.path === '/functions/v1/send-invite' && x.method === 'PUT'));
+});
+
+test('Firebase callable, request and background triggers retain their distinct roles', () => {
+  const r = extractJs([
+    "import { onCall, onRequest } from 'firebase-functions/v2/https';",
+    "export const approve = onCall(handler);",
+    "export const api = onRequest(app);",
+    "export const nightly = onSchedule('every day', work);",
+    "const call = httpsCallable(functions, 'orders-approve');",
+  ].join('\n'), 'src/functions.ts');
+  assert.ok(r.routes.some(x => x.path === '/approve' && x.method === 'CALL'));
+  assert.ok(r.mounts.some(x => x.prefix === '/api' && x.var === 'app'));
+  assert.ok(r.triggers?.some(x => x.name === 'nightly' && x.what === 'every day'));
+  assert.ok(r.calls.some(x => x.path === '/orders/approve' && x.method === 'CALL'));
+  assert.deepEqual(callableCallsVia("callFunction('orders-approve', data)", 'callFunction'), [{path:'/orders/approve',method:'CALL',line:1}]);
 });
