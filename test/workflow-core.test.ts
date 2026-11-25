@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { jargonIn, humanize, fallbackFileName, fallbackRouteName } from "../src/workspace/workflow/core/names.js";
 import { editorTemplate, EDITOR_PRESETS, scriptBlocks, withPolicy, scriptJson } from "../src/workspace/workflow/core/page-safety.js";
-import { createGraphQuery, type GraphProjection } from "../src/workspace/workflow/core/graph-query.js";
+import { createGraphQuery, workflowAskInstructions, workflowChangeInstructions, workflowFlowInstructions, type GraphProjection } from "../src/workspace/workflow/core/graph-query.js";
 
 function policyOf(html: string): string[] {
   const content = /http-equiv="Content-Security-Policy"[^>]*content="([^"]*)"/.exec(html)?.[1];
@@ -138,4 +138,13 @@ test("graph queries preserve hierarchy, ranked search, connections and shortest 
   assert.equal(q.exists("s:api/orders.ts#0"), true);
   assert.deepEqual(q.overview().counts, {files:2,endpoints:1});
   assert.throws(() => q.show("missing"), /Unknown id/);
+});
+
+test("agent instructions use admitted source and existing owner rather than a parallel plan",()=>{
+  const g:GraphProjection={project:{name:"Scene"},nodes:[],files:[],links:[]};
+  const instructions=[workflowAskInstructions(g,"cli"),workflowFlowInstructions(g,"cli"),workflowChangeInstructions(g)].join("\n");
+  assert.match(instructions,/Framer inspect/);
+  assert.match(instructions,/expectedRevision/);
+  assert.match(instructions,/not an execution trace/);
+  assert.doesNotMatch(instructions,/query\.mjs|workflow\/plan\.json|workflow\/architecture\.json/);
 });
