@@ -2,16 +2,22 @@
 // Item ids: n:<node id>  f:<file path>  r:<route index>  s:<file path>#<export index>
 
 /** Read-only graph projection. Persistent identity and authorization remain outside this module. */
+export interface GraphPort { readonly id:string; readonly type:string; readonly multiple?:boolean }
+export interface GraphResource {
+  readonly unitId:string; readonly revision:number; readonly owner:string; readonly kind:string;
+  readonly ports?: { readonly inputs:readonly GraphPort[]; readonly outputs:readonly GraphPort[] };
+}
 export interface GraphNode {
   id: string; parent?: string | null; label: string; kind: string; summary?: string; details?: string;
   stats: { files: number; loc: number };
+  resource?: GraphResource;
 }
 export type GraphSymbol = readonly [name: string, kind: string, line: number, isDefault: number | boolean, doc?: string];
 export interface GraphFile {
   p: string; n: string; name: string; d?: string; loc: number; note?: string; s?: readonly GraphSymbol[];
 }
 export interface GraphRoute { f: string; m: string; p: string; l: number; h?: string | null; name: string; d?: string }
-export interface GraphLink { a: string; b: string; k: string; w: number; names?: readonly string[]; calls?: readonly (readonly [number | null, ...unknown[]])[] }
+export interface GraphLink { a: string; b: string; k: string; w: number; names?: readonly string[]; calls?: readonly (readonly [number | null, ...unknown[]])[]; metaLinkId?:string; sourceHandle?:string; targetHandle?:string; order?:string }
 export interface GraphProjection {
   project: { name: string; summary?: string };
   nodes: readonly GraphNode[]; files: readonly GraphFile[]; routes?: readonly GraphRoute[];
@@ -21,7 +27,7 @@ export interface GraphProjection {
   meta?: { blueprint?: { source?: string } };
 }
 export interface GraphBrief { id: string; type: string; name: string; description: string; path?: string }
-export type GraphKind = 'module' | 'file' | 'endpoint' | 'symbol';
+export type GraphKind = 'module' | 'file' | 'endpoint' | 'symbol' | 'resource';
 type Connection = { id: string; via: string; weight: number; endpoints: Set<number> };
 type Detail = GraphBrief & Record<string, unknown>;
 type SearchEntry = [string, string, string, string, number];
@@ -46,7 +52,7 @@ export function createGraphQuery(G: GraphProjection) {
     return [];
   }
   function brief(id: string): GraphBrief | null | undefined {
-    if (id.startsWith('n:')) { const n = nodes.get(id.slice(2)); return n && { id, type: n.kind === 'external' ? 'external' : 'module', name: n.label, description: n.summary || '' }; }
+    if (id.startsWith('n:')) { const n = nodes.get(id.slice(2)); return n && { id, type: n.resource ? n.resource.kind : n.kind === 'external' ? 'external' : 'module', name: n.label, description: n.summary || '' }; }
     if (id.startsWith('f:')) { const f = files.get(id.slice(2)); return f && { id, type: 'file', name: f.name, description: f.d || '', path: f.p }; }
     if (id.startsWith('r:')) { const r = routes[+id.slice(2)]; return r && { id, type: 'endpoint', name: r.name, description: r.d || '', path: `${r.m} ${r.p}` }; }
     if (id.startsWith('s:')) {
@@ -76,7 +82,7 @@ export function createGraphQuery(G: GraphProjection) {
     const terms = words.filter((t) => !FILLER.has(t)).length ? words.filter((t) => !FILLER.has(t)) : words;
     if (!terms.length) return [];
     const pool: SearchEntry[] = [];
-    if (!kind || kind === 'module') for (const n of G.nodes) pool.push(['n:' + n.id, n.label, n.summary || '', n.id, 4]);
+    if (!kind || kind === 'module' || kind === 'resource') for (const n of G.nodes) if (!kind || (kind === 'resource' ? !!n.resource : !n.resource)) pool.push(['n:' + n.id, n.label, n.summary || '', n.id, 4]);
     if (!kind || kind === 'file') for (const f of G.files) pool.push(['f:' + f.p, f.name, f.d || '', f.p, 3]);
     if (!kind || kind === 'endpoint') routes.forEach((r, i) => pool.push(['r:' + i, r.name, r.d || '', `${r.m} ${r.p}`, 3]));
     if (!kind || kind === 'symbol') for (const f of G.files) (f.s || []).forEach((s, i) => pool.push([`s:${f.p}#${i}`, s[0], s[4] || '', f.p, 1]));
@@ -128,6 +134,9 @@ export function createGraphQuery(G: GraphProjection) {
     if (id.startsWith('n:')) {
       const n = nodes.get(id.slice(2))!;
       if (n.details) res.details = n.details;
+      if (n.resource) res.resource = n.resource;
+      const canonical=G.links.filter(l=>l.metaLinkId&&(l.a===id||l.b===id));
+      if(canonical.length) res.semanticLinks=canonical.slice(0,40);
       res.size = { files: n.stats.files, loc: n.stats.loc };
       res.children = (kidsOf.get(n.id) || []).map((k) => ({ id: 'n:' + k, name: nodes.get(k)!.label, description: nodes.get(k)!.summary || '' }));
       const fl = G.files.filter((f) => owners('f:' + f.p).includes(n.id)).sort((a, z) => z.loc - a.loc);
@@ -179,11 +188,11 @@ export function createGraphQuery(G: GraphProjection) {
         queue.push(y);
       }
     }
-    if (!goal) return { found: false, note: `No chain of imports/calls leads from ${from} to ${to}. Try the reverse direction, or the two may only meet through a shared dependency.` };
+    if (!goal) return { found: false, note: `No directed source or resource relationship leads from ${from} to ${to}. Try the reverse direction, or the two may only meet through a shared dependency.` };
     const hops = [];
     for (let x: string = goal; prev.get(x); x = prev.get(x)![0]) {
       const [p, l] = prev.get(x)!;
-      hops.unshift({ from: brief(p), to: brief(x), via: l.k, ...(l.calls?.length ? { endpoints: l.calls.slice(0, 3).map(([ri]) => ri != null ? `r:${ri} ${routes[ri].m} ${routes[ri].p}` : '').filter(Boolean) } : {}) });
+      hops.unshift({ from: brief(p), to: brief(x), via: l.k, ...(l.metaLinkId ? {metaLinkId:l.metaLinkId,sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}), ...(l.calls?.length ? { endpoints: l.calls.slice(0, 3).map(([ri]) => ri != null ? `r:${ri} ${routes[ri].m} ${routes[ri].p}` : '').filter(Boolean) } : {}) });
     }
     return { found: true, hops: hops.slice(0, 15) };
   }

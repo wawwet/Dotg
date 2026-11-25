@@ -1,6 +1,6 @@
 # Workflow
 
-Codraw Source projection. No repository scanner, language-specific backend analysis, independent graph store, scheduler or execution engine.
+Unified Source-first Workflow: understand and compose creative work using one view of Codraw source and authorized work resources. No repository scanner, independent graph store, scheduler or execution engine.
 
 - Codraw owns the verified immutable Source revision, members, dimensions, parameters, timeline and declared dependencies/assets.
 - Library and Meta own resource identity and canonical persistence; Synapse authorizes each referenced resource and returns real Meta Links.
@@ -12,5 +12,6 @@ Codraw Source projection. No repository scanner, language-specific backend analy
 
 ## Status
 
-- Source projection and owner-response integration implemented. Tests added; strict checking and Cloudflare execution pending.
+- Source projection and owner-response integration implemented. The same projection includes up to 100 currently attached resources, their real Meta revisions and existing graph-ports, and canonical Synapse links (including workflow-flow). Historical source revisions retain their own source members; resource context is explicitly the current work, not a historical execution snapshot.
+- Resource queries support search, details, canonical port links and dependency paths. No execution status, model invocation or authoring capability is inferred from a resource or link. Tests added; strict checking and Cloudflare execution pending.
 - Next: scene-level object/component relationships beyond static member/symbol extraction, incremental refresh, layout, viewer/interactions and workflow.json export. No changes to Board.

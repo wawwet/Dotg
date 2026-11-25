@@ -21,3 +21,18 @@ test('unavailable resources or source members fail closed',()=>{
   assert.throws(()=>projectWorkflow(source,{...identity,references:identity.references.slice(0,2)}),/unavailable source reference/);
   assert.throws(()=>projectWorkflow({...source,source:{entry:'index.html',files:contents.slice(0,1)}},identity),/unavailable source member/);
 });
+
+test('the same graph carries authorized work resources and distinct canonical port links',()=>{
+  const ref={unitId:'step',label:'Image generation',resource:{owner:'library',entityId:'step',kind:'image'}};
+  const detail={unitId:'step',revision:4,owner:'library',kind:'image',ports:{inputs:[{id:'reference',type:'image'}],outputs:[{id:'result',type:'image'}]}};
+  const w=projectWorkflow(source,{...identity,workId:'work:1',references:[...identity.references,ref],resources:[detail],
+    links:[...identity.links,{id:'flow-a',from:'media',to:'step',relation:'workflow-flow',sourceHandle:'image',targetHandle:'reference'},{id:'flow-b',from:'media',to:'step',relation:'workflow-flow',sourceHandle:'preview',targetHandle:'reference2'}]});
+  assert.equal(w.workId,'work:1');
+  assert.equal(w.resourceContext,'current-work');
+  assert.equal(w.graph.links.filter(l=>l.k==='workflow-flow').length,2);
+  const q=createGraphQuery(w.graph);
+  assert.equal(q.find('Image generation','resource')[0]?.id,'n:ref:step');
+  assert.deepEqual(q.show('n:ref:step').resource,detail);
+  assert.equal(q.path('n:ref:media','n:ref:step').found,true);
+  assert.ok(!w.semanticLinks.some(l=>l.id==='hidden'));
+});

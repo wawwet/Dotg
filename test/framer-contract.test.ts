@@ -99,6 +99,10 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const first=await f.invoke({operation:"create",title:"Workflow",composition,runtime:"canvas2d",source}) as any;
     expect(first.workflow).toMatchObject({frameUnitId:first.frameUnitId,sourceUnitId:first.sourceUnitId,sourceRevision:first.sourceRevision,assets:[item.unitId]});
     expect(first.workflow.graph.links).toContainEqual(expect.objectContaining({a:"f:index.html",b:"f:scene.js"}));
+    expect(first.workflow.workId).toBe(f.session.current("one",f.conversation.id).id);
+    const otherAsset=f.library.createAsset("one",{name:"Unrelated image",kind:"image"});
+    expect(first.workflow.references.map((r:{unitId:string})=>r.unitId)).not.toContain(otherAsset.unitId);
+    f.session.attach("one",f.conversation.id,{unitId:otherAsset.unitId,label:"Image"});
     const actor=synapseActor("one");
     const synapse=f.session.synapse;
     synapse.link("l:workflow-test",first.frameUnitId,item.unitId,"references",actor);
@@ -107,6 +111,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const inspect=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
     expect(inspect.workflow.semanticLinks).toContainEqual(expect.objectContaining({id:"l:workflow-test",from:first.frameUnitId,to:item.unitId}));
     expect(counts()).toEqual(before);
+    expect(inspect.workflow.graph.nodes).toContainEqual(expect.objectContaining({id:"ref:"+otherAsset.unitId,resource:expect.objectContaining({unitId:otherAsset.unitId,kind:"image"})}));
     const edited=await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,source:{...source,files:[{path:"index.html",content:html("blue")} ]}}) as any;
     expect(edited.workflow.sourceRevision).not.toBe(first.workflow.sourceRevision);
     expect(edited.workflow.frameUnitId).toBe(first.frameUnitId);

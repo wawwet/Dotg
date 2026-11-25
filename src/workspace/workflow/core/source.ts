@@ -4,7 +4,7 @@ import type { Link } from '../../../meta/Link.js';
 import type { ResolvedReference } from '../../../synapse/References.js';
 import { extractSource } from './extract.js';
 import { createResolver } from './resolve.js';
-import type { GraphFile, GraphLink, GraphNode, GraphProjection, GraphSymbol } from './graph-query.js';
+import type { GraphFile, GraphLink, GraphNode, GraphProjection, GraphSymbol, GraphResource } from './graph-query.js';
 
 export interface WorkflowSource {
   readonly definition: SourceDefinition;
@@ -16,6 +16,9 @@ export interface WorkflowSource {
 export interface WorkflowIdentity {
   readonly frameUnitId: string;
   readonly title: string;
+  readonly workId?: string;
+  readonly scopeLimited?: boolean;
+  readonly resources?: readonly GraphResource[];
   readonly references: readonly ResolvedReference[];
   readonly links: readonly Link[];
 }
@@ -24,7 +27,8 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
   const allowed=new Set(identity.references.map(r=>r.unitId));
   if (!allowed.has(identity.frameUnitId)||!allowed.has(source.sourceUnitId)||
       (d.assets??[]).some(id=>!allowed.has(id))) throw Error('Workflow: unavailable source reference');
-  const references=identity.references.filter(r=>r.unitId===identity.frameUnitId||r.unitId===source.sourceUnitId||(d.assets??[]).includes(r.unitId));
+  const references=identity.references.filter(r=>identity.workId!==undefined||r.unitId===identity.frameUnitId||r.unitId===source.sourceUnitId||(d.assets??[]).includes(r.unitId));
+  const details=new Map((identity.resources??[]).map(r=>[r.unitId,r]));
   const ids=new Set(references.map(r=>r.unitId));
   const semanticLinks=identity.links.filter(l=>ids.has(l.from)&&ids.has(l.to));
   const resolve=createResolver(d);
@@ -33,7 +37,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
   const files:GraphFile[]=[];
   const links=new Map<string,GraphLink>();
   const diagnostics:{file:string;line:number;message:string}[]=[];
-  let truncated=false;
+  let truncated=identity.scopeLimited===true;
   const note=(file:string,line:number,message:string)=>{
     if(diagnostics.length<128)diagnostics.push({file,line,message});else truncated=true;
   };
@@ -74,16 +78,21 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     nodes.push({id:'dep:'+dependency.name,label:dependency.name,kind:'external',summary:dependency.version,stats:{files:0,loc:0}});
   for(const r of references){
     const label=r.unitId===identity.frameUnitId?identity.title:r.unitId===source.sourceUnitId?'Source revision':r.label;
-    nodes.push({id:'ref:'+r.unitId,label,kind:'resource',stats:{files:0,loc:0}});
+    const resource=details.get(r.unitId)??{unitId:r.unitId,owner:r.resource.owner,kind:r.resource.kind};
+    nodes.push({id:'ref:'+r.unitId,label,kind:'resource',summary:r.resource.owner+' / '+r.resource.kind,stats:{files:0,loc:0},
+      ...('revision' in resource?{resource}:{})});
   }
   // Source membership is derived from the selected revision, not a new Meta Link.
   edge('n:ref:'+identity.frameUnitId,'n:ref:'+source.sourceUnitId,'source-revision');
   edge('n:ref:'+source.sourceUnitId,'f:'+d.entry,'entry');
-  for(const l of semanticLinks)edge('n:ref:'+l.from,'n:ref:'+l.to,l.relation);
-  const graph:GraphProjection={project:{name:identity.title},nodes,files,links:[...links.values()]};
+  // Keep canonical port connections separate, even when both endpoints match.
+  const canonical:GraphLink[]=semanticLinks.map(l=>({a:'n:ref:'+l.from,b:'n:ref:'+l.to,k:l.relation,w:1,metaLinkId:l.id,
+    ...(l.sourceHandle&&l.targetHandle?{sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}),...(l.order?{order:l.order}:{})}));
+  const graph:GraphProjection={project:{name:identity.title},nodes,files,links:[...links.values(),...canonical]};
   return {version:1 as const,frameUnitId:identity.frameUnitId,sourceUnitId:source.sourceUnitId,
     sourceRevision:source.sourceRevision,entry:d.entry,contentKind:d.contentKind,width:d.width,height:d.height,
     ...(d.timeline?{timeline:d.timeline}:{}),parameters:d.parameters??{},values:d.values??{},
     capabilities:d.capabilities??[],dependencies:d.dependencies??[],assets:d.assets??[],
+    ...(identity.workId?{workId:identity.workId,resourceContext:'current-work' as const}:{}),
     references,semanticLinks,graph,diagnostics,truncated};
 }

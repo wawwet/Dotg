@@ -133,7 +133,7 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
   const store = sourceStore(owner, botId, conversationId, validate);
   const { save, open } = store;
   const response = (asset: Asset, data: CreativeData, revision = data.sourceRevision) =>
-    sourceResponse(owner, botId, store, asset, data, revision);
+    sourceResponse(owner, botId, conversationId, store, asset, data, revision);
   const update = async (asset: Asset, data: CreativeData, expectedRevision: number) => {
     await formation.apply({ targetUnitId: asset.unitId, kind: "asset.update", expectedRevision,
       input: { patch: { properties: data as unknown as JsonValue } } }, synapseActor(botId));

@@ -1,0 +1,57 @@
+/** One authorized work view; no storage, new graph IDs, or execution authority. */
+import type { Session } from '../../../session/session.js';
+import type { Library } from '../../../library/Library.js';
+import type { WorkflowSource, WorkflowIdentity } from './source.js';
+import type { GraphResource } from './graph-query.js';
+import { synapseActor } from '../../../synapse/Integration.js';
+import { observeFormation } from '../../../formation/observe.js';
+import type { Unit } from '../../../meta/Unit.js';
+import { assertToken } from '../../../meta/Contract.js';
+
+function object(value: unknown): Record<string,unknown> | undefined {
+  return value && typeof value==='object' && !Array.isArray(value) ? value as Record<string,unknown> : undefined;
+}
+function validToken(value: unknown): value is string {
+  try { assertToken(value,'port'); return true; } catch { return false; }
+}
+/** Read existing Meta graph-ports Facet; never synthesize ports from a resource's name. */
+export function resourcePorts(unit: Unit): GraphResource['ports'] {
+  const facet=unit.facets['graph-ports'];
+  if (!facet || facet.version!==1) return undefined;
+  const raw=object(facet.data);
+  if (!raw) return undefined;
+  const read=(direction:'inputs'|'outputs')=>{
+    const ports=object(raw[direction]) ?? {};
+    return Object.entries(ports).flatMap(([id,value])=>{
+      const p=object(value);
+      if (!validToken(id)||!p||!validToken(p.type)) return [];
+      return [{id,type:p.type,...(direction==='inputs'&&p.multiple===true?{multiple:true}:{})}];
+    }).sort((a,b)=>a.id.localeCompare(b.id));
+  };
+  return {inputs:read('inputs'),outputs:read('outputs')};
+}
+/** Called only with a committed Source already opened by its owner. Other resources
+ * must belong to the same active work. Authorization is rechecked, not cached. */
+export function workflowIdentity(session:Session, library:Library, botId:string, conversationId:string,
+  source:WorkflowSource, frameUnitId:string, title:string): WorkflowIdentity {
+  if (!session.hasResource(botId,conversationId,frameUnitId)) throw Error('Workflow: unavailable scene');
+  const work=session.current(botId,conversationId);
+  const actor=synapseActor(botId);
+  const attached=session.resources(botId,conversationId,100);
+  const required=[frameUnitId,source.sourceUnitId,...(source.definition.assets??[])];
+  if ((source.definition.assets??[]).some(id=>!session.hasResource(botId,conversationId,id)))
+    throw Error('Workflow: unavailable source asset');
+  const ids=[...new Set([...required,...attached.map(r=>r.unitId)])];
+  const references=ids.map(unitId=>{
+    const asset=library.assetForUnit(botId,unitId);
+    return session.synapse.resolve({unitId,label:asset?.name??unitId},actor);
+  });
+  const resources:GraphResource[]=references.map(ref=>{
+    const {unit}=observeFormation(session.synapse,ref.unitId,actor);
+    const ports=resourcePorts(unit);
+    return {unitId:ref.unitId,revision:unit.revision,owner:ref.resource.owner,kind:ref.resource.kind,
+      ...(ports?{ports}:{})};
+  });
+  return {frameUnitId,title,workId:work.id,scopeLimited:attached.length===100,
+    references,resources,links:session.synapse.linksAmong(ids,actor,2048)};
+}
