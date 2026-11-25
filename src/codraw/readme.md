@@ -47,3 +47,7 @@ The previously embedded Board preview and Three.js Board smoke-test page
 have been removed. Codraw's independent render/capture workflow and
 starter scene remain available, without embedding arbitrary project HTML
 into the privileged Dotg UI origin.
+
+## Browser-first execution
+
+Framer authors and validates source; preview returns source data only. No server capture or process-isolation service is part of Framer. Browser rendering is not connected yet. Publish associates an existing authorized Library image, not a renderer attestation. The original offline capture script is retained solely as an optional standalone production utility.

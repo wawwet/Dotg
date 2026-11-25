@@ -3,7 +3,7 @@ import type { Asset } from "../library/Asset.js";
 import type { FramerRequest } from "../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
 import { sourceDigest, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
-import { CodrawRuntime, type ReviewedRevisionPolicy } from "./runtime.js";
+import { CodrawRuntime } from "./runtime.js";
 
 type Store = ReturnType<typeof sourceStore>;
 type Commit = (asset: Asset, data: CreativeData, expectedRevision: number) => Promise<Asset>;
@@ -40,10 +40,10 @@ function registeredOutput(owner: CodrawOwner, botId: string, data: CreativeData,
   if (!output || !data.revisions.includes(output.sourceRevision) ||
       !/^[a-f0-9]{64}$/.test(output.sourceRevision) || !Number.isSafeInteger(output.frame) || output.frame < 0 ||
       !/^[a-f0-9]{64}$/.test(output.digest)) return;
-  const expected = outputPathFor(data,output.sourceRevision,output.frame);
+  const expected = output.provenance==="client-reported" ? undefined : outputPathFor(data,output.sourceRevision,output.frame);
   const file = owner.library.getAsset(output.assetId,botId);
-  if (file && file.unitId === output.unitId && file.storage === "file" && file.path === expected && file.kind === "image")
-    return expected;
+  if (file && file.unitId === output.unitId && file.storage === "file" && (expected===undefined || file.path===expected) && file.kind === "image")
+    return file.path;
 }
 /** The most recently published intact file; never run source to recover it. */
 function lastValidOutput(owner: CodrawOwner, botId: string, store: Store, data: CreativeData) {
@@ -55,7 +55,7 @@ function lastValidOutput(owner: CodrawOwner, botId: string, store: Store, data: 
       const bytes=store.read(path,128*1024*1024);
       if (sourceDigest(bytes)!==output.digest) continue;
       if (output.settings) validateCapturedPng(bytes,output.settings.width,output.settings.height);
-      return {...output,path,provenance:"agent-reported" as const,current:output.sourceRevision===data.sourceRevision};
+      return {...output,path,provenance:output.provenance ?? "agent-reported" as const,current:output.sourceRevision===data.sourceRevision};
     } catch { /* preserve records; skip missing or changed output */ }
   }
   return null;
@@ -71,81 +71,44 @@ export function sourceResponse(owner: CodrawOwner, botId: string, store: Store, 
       try {
         return registeredOutput(owner,botId,data,o) !== undefined;
       } catch { return false; }
-    }).map(o => ({ ...o, provenance: "agent-reported" as const })),
+    }).map(o => ({ ...o, provenance: o.provenance ?? "agent-reported" as const })),
     lastValidOutput:lastValidOutput(owner,botId,store,data),
     };
   } finally { loaded.dispose(); }
 }
 
-/** Explicit production request, blocked before any download, launch or write. */
-export function requestExecution(store:Store,data:CreativeData,
-  request:Extract<FramerRequest,{operation:"render"|"preview"}>):never {
+/** Data-only preview. The client decides how to display an authorized scene. */
+export function browserPreview(store:Store,data:CreativeData,request:Extract<FramerRequest,{operation:"preview"}>) {
   const loaded=CodrawRuntime.loadSource(store,data,request.sourceRevision);
   try {
     loaded.assertFrame(request.frame ?? 0);
-    if(request.operation==="preview") loaded.parameterState(request.parameterValues);
-    return loaded.requireExecution(request.operation==="preview"?"initialize":"render");
-  } finally { loaded.dispose(); }
-}
-
-/** Reviewed results are verified in memory, never published to Library. */
-export async function reviewedOutput(owner:CodrawOwner,botId:string,conversationId:string,sessionId:string,
-  store:Store,asset:Asset,data:CreativeData,request:Extract<FramerRequest,{operation:"render"}>,
-  policy:ReviewedRevisionPolicy,signal?:AbortSignal) {
-  if(policy.botId!==botId||policy.sessionId!==sessionId||policy.sourceRevision!==request.sourceRevision)
-    throw Error("Codraw Runtime: reviewed scope mismatch");
-  const loaded=CodrawRuntime.loadSource(store,data,request.sourceRevision);
-  try {
-    const result=await loaded.renderReviewed(owner.kit(),policy,request.frame??0,signal);
-    const fresh=owner.library.getAsset(asset.id,botId);
-    if(signal?.aborted||owner.session.current(botId,conversationId).id!==sessionId||
-        !owner.session.hasResource(botId,conversationId,asset.unitId)||fresh?.revision!==asset.revision)
-      throw Error("Codraw Runtime: reviewed scope changed or cancelled");
-    const source=store.open(data,request.sourceRevision);
-    if(result.sourceRevision!==source.sourceRevision||result.frame!==(request.frame??0)||
-        sourceDigest(result.png)!==result.digest) throw Error("Codraw Runtime: reviewed output mismatch");
-    validateCapturedPng(result.png,source.composition.width,source.composition.height);
-    return {...result,frameUnitId:asset.unitId,published:false as const};
+    return {frameUnitId:request.frameUnitId,frame:request.frame ?? 0,
+      execution:"browser-only" as const,rendered:false as const,...loaded.browserSource(request.parameterValues)};
   } finally {loaded.dispose();}
 }
 
-export async function capturedOutput(owner: CodrawOwner, botId: string, store: Store, asset: Asset,
-  data: CreativeData, request: Extract<FramerRequest, {operation: "prepare" | "publish"}>, update: Commit) {
-  if (asset.revision === undefined) throw new Error("Framer: missing asset revision");
-  const { read, directory } = store;
-  const hash = sourceDigest;
-  const loaded = CodrawRuntime.loadSource(store,data,request.sourceRevision);
+/** Register an existing, session-authorized Library image. No capture or shell plan. */
+export async function capturedOutput(owner: CodrawOwner, botId: string, conversationId:string, store: Store, asset: Asset,
+  data: CreativeData, request: Extract<FramerRequest, {operation:"publish"}>, update: Commit) {
+  if (asset.revision===undefined) throw Error("Framer: missing asset revision");
+  const loaded=CodrawRuntime.loadSource(store,data,request.sourceRevision);
   try {
-    const source = loaded.readSource();
-    // No automatic/unisolated execution or agent-reported publish for structured Sources.
-    if (source.source) loaded.requireExecution("capture");
-    const frame = request.frame ?? 0;
+    const source=loaded.readSource(),frame=request.frame??0;
     loaded.assertFrame(frame);
-    const out = data.projectPath + "/review/framer/" + source.sourceRevision + "/" + frame;
-    const outputPath = outputPathFor(data,source.sourceRevision,frame);
-    const priorOutput = data.outputs.find(o => o.sourceRevision === source.sourceRevision && o.frame === frame);
-    if (priorOutput) {
-      if (registeredOutput(owner,botId,data,priorOutput) !== outputPath ||
-          hash(read(outputPath, 128 * 1024 * 1024)) !== priorOutput.digest)
-        throw new Error("Framer: published output changed or is unavailable");
-      return { ...priorOutput, path: outputPath, provenance: "agent-reported", reused: true };
-    }
-    if (request.operation === "prepare") {
-      directory(out, true);
-      return loaded.legacyCapturePlan(asset.unitId,frame,out,outputPath);
-    }
-    // Agent-produced media is an attachment with reported provenance, not a
-    // cryptographic attestation that an isolated renderer executed the source.
-    const bytes = read(outputPath, 128 * 1024 * 1024);
+    if(!owner.session.hasResource(botId,conversationId,request.outputUnitId))
+      throw Error("Framer: output not in active session");
+    const item=owner.library.assetForUnit(botId,request.outputUnitId);
+    if(!item || item.storage!=="file" || item.kind!=="image") throw Error("Framer: output unavailable");
+    const bytes=store.read(item.path,128*1024*1024);
     validateCapturedPng(bytes,source.composition.width,source.composition.height);
-    const item = owner.library.index(botId, outputPath);
-    if (!item || item.kind !== "image") throw new Error("Framer: output unavailable");
-    const digest = hash(bytes);
-    const entry: StoredOutput = { sourceRevision: source.sourceRevision, frame, assetId: item.id, unitId: item.unitId, digest,
-      settings:{width:source.composition.width,height:source.composition.height,
-        fps:source.composition.timeline?.fps ?? 1,runtime:source.runtime,format:"png"} };
-    if (data.outputs.length >= 128) throw new Error("Framer: output limit reached");
-    await update(asset, { ...data, outputs: [...data.outputs, entry] }, asset.revision);
-    return { ...entry, path: outputPath, provenance: "agent-reported", reused: false };
-  } finally { loaded.dispose(); }
+    const digest=sourceDigest(bytes);
+    const prior=data.outputs.find(x=>x.sourceRevision===source.sourceRevision && x.frame===frame && x.unitId===item.unitId && x.digest===digest);
+    if(prior) return {...prior,path:item.path,provenance:prior.provenance??"agent-reported",reused:true};
+    if(data.outputs.length>=128) throw Error("Framer: output limit reached");
+    const entry:StoredOutput={sourceRevision:source.sourceRevision,frame,assetId:item.id,unitId:item.unitId,digest,
+      provenance:"client-reported",settings:{width:source.composition.width,height:source.composition.height,
+        fps:source.composition.timeline?.fps??1,runtime:source.runtime,format:"png"}};
+    await update(asset,{...data,outputs:[...data.outputs,entry]},asset.revision);
+    return {...entry,path:item.path,reused:false};
+  } finally {loaded.dispose();}
 }

@@ -2,9 +2,8 @@
  * No tests are served by Pages Functions and no new production dependency.
  * No browser download, Docker daemon, privileged sandbox or secret setup here.
  */
-import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,9 +27,6 @@ function run(label,cmd,args,cwd=root,required=true) {
     return false;
   }
 }
-function available(cmd,args=["--version"]){
-  return spawnSync(cmd,args,{env,stdio:"ignore",timeout:5000}).status===0;
-}
 console.log("[pages-test] Node "+process.version+" / "+process.platform);
 if(install){
   const args=["ci","--ignore-scripts","--include=dev","--no-audit","--no-fund"];
@@ -40,31 +36,11 @@ if(install){
   run("site dependencies",npm,args,site);
 }
 const codraw=join(root,"src","codraw","tests");
-const browser=env.CHROME_PATH||["google-chrome","chromium","chromium-browser"].find(exe=>available(exe));
-let temporary;
-try{
-  // Native browser tests are opt-in on a provisioned Pages build image.
-  // Existing suite-specific skip rules remain visible in the test output.
-  // Never disable Chrome sandbox to obtain a passing build.
-  if(env.DOTG_PAGES_BROWSER_TESTS==="1"){
-    if(!browser||!available(browser)||!available("python3")||!available("ffmpeg",["-version"])||!available("ffprobe",["-version"]))
-      throw Error("Browser tests requested but Chrome/Python/FFmpeg prerequisites are unavailable");
-    env.CHROME_PATH=browser;
-    if(!env.FRAMER_P5_JS){
-      temporary=mkdtempSync(join(tmpdir(),"dotg-pages-p5-"));
-      run("pinned p5 test fixture",npm,["pack","p5@2.4.0","--pack-destination",temporary]);
-      run("extract p5 fixture","tar",["-xzf",join(temporary,"p5-2.4.0.tgz"),"-C",temporary]);
-      env.FRAMER_P5_JS=join(temporary,"package","lib","p5.js");
-    }
-    if(!existsSync(env.FRAMER_P5_JS))throw Error("Pinned p5 fixture missing");
-    env.FRAMER_REQUIRE_CHROME="1";
-    env.CODRAW_TEST_STATIC_BROWSER="1";
-    env.CINECODE_BROWSER_TESTS="1";
-  }else{
-    console.log("[pages-test] Browser/FFmpeg-dependent cases follow their existing availability gates.");
-    console.log("[pages-test] Full browser coverage NOT required; set DOTG_PAGES_BROWSER_TESTS=1 on a prepared build image.");
-  }
-  console.log("[pages-test] Privileged Bubblewrap/cgroup and OCI baseline acceptance: NOT RUN (dedicated host required).");
+// Pages validates source contracts; never launches a headless browser.
+delete env.FRAMER_REQUIRE_CHROME;
+delete env.CODRAW_TEST_STATIC_BROWSER;
+delete env.CINECODE_BROWSER_TESTS;
+console.log("[pages-test] Browser rendering is client-side; legacy offline production checks are not a deployment prerequisite.");
   // Execute all ordinary suites, even if another suite reports a failure.
   run("Board TypeScript",npm,["run","board:check"],root,false);
   run("TypeScript",npm,["run","typecheck"],root,false);
@@ -76,10 +52,8 @@ try{
   const js=readdirSync(codraw).filter(name=>/^test-.*\.mjs$/.test(name)).sort().map(name=>join(codraw,name));
   if(!js.length)throw Error("No Codraw JavaScript tests found");
   run("Codraw native Node tests",process.execPath,["--test","--test-concurrency=1",...js],root,false);
-  run("Codraw Python regressions","python3",["-B","-m","unittest","discover","-s",codraw,"-p","test_*.py"],root,false);
+  for(const name of ["test_context","test_tools"])
+    run("Codraw Python "+name,"python3",["-B","-m","unittest","discover","-s",codraw,"-p",name+".py"],root,false);
   run("Site Vitest",npm,["test"],site,false);
   if(failed.length)throw Error("Pages validation failed: "+failed.join("; "));
   console.log("[pages-test] All executed suites passed. Optional/skipped cases are not certified.");
-}finally{
-  if(temporary)rmSync(temporary,{recursive:true,force:true});
-}

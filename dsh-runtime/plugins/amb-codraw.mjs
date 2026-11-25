@@ -20,22 +20,23 @@ export function apply(ctx) {
 
   ctx.tools.register(defineTool({
     name: 'framer',
-    description: 'Discover and use Framer creative capabilities (styles, fonts, sounds, motion, effects, references). Call discover first and use capabilityId and parameters from the shared catalog. Authoring selections are not applied effects; incorporate them in the scene source. Author editable creative scenes (2D, 3D, motion and shaders) with Codraw. Create or edit full HTML/JS scene source, inspect a saved revision, prepare a single PNG capture with the existing Codraw script, or publish an agent-produced PNG. Legacy cinematic capture uses READY, renderFrame(index), captureFrame(index, mime, quality). Structured Sources are saved but automatic execution is unavailable. Commit declared parameter values using edit with parameterValues, frameUnitId and expectedRevision only. Prepare returns a plan only: use the existing permission-gated shell and installed Codraw skill for actual capture. Never claim a render before it exists. Inspect before editing; reuse frameUnitId and expectedRevision. Interactive preview and video export are not integrated here.',
+    description: 'Discover and use Framer creative capabilities (styles, fonts, sounds, motion, effects, references). Call discover first and use capabilityId and parameters from the shared catalog. Authoring selections are not applied effects; incorporate them in the scene source. Author editable creative scenes (2D, 3D, motion and shaders) with Codraw. Create or edit HTML/JS source, inspect a saved revision, or request data-only preview. The agent writes code; the browser renders it. Never run server capture scripts for Framer. Commit parameterValues with edit and expectedRevision. Publish only an existing authorized Library image using outputUnitId. Never claim a render before it exists. Inspect before editing; reuse frameUnitId and expectedRevision. Interactive preview and video export are not integrated here.',
     parameters: {
-      operation: { type: 'string', enum: ['discover', 'describe', 'use', 'create', 'inspect', 'edit', 'prepare', 'publish'], required: true },
+      operation: { type: 'string', enum: ['discover', 'describe', 'use', 'create', 'inspect', 'edit', 'preview', 'publish'], required: true },
       group: { type: 'string', description: 'Optional capability group for discover.' },
       capabilityId: { type: 'string', description: 'Capability ID returned by discover, for describe/use.' },
       parameters: { type: 'object', description: 'Use the parameter schema returned by the catalog.', additionalProperties: true },
       title: { type: 'string', description: 'Required for create.' },
       frameUnitId: { type: 'string', description: 'Existing creative scene Unit ID, except create.' },
       expectedRevision: { type: 'number', description: 'Required for edit: latest asset revision.' },
-      sourceRevision: { type: 'string', description: 'Committed source revision, required for prepare/publish; optional for inspect.' },
+      sourceRevision: { type: 'string', description: 'Committed source revision, required for preview/publish; optional for inspect.' },
       composition: { type: 'object', description: 'Intrinsic width, height, contentKind (2d, 3d, shader), optional timeline {durationSeconds, fps}. Required for create.', additionalProperties: true },
       runtime: { type: 'string', enum: ['canvas2d', 'p5', 'three', 'shader'], description: 'Source authoring runtime; does not guarantee it is installed.' },
       sourceHtml: { type: 'string', description: 'Legacy complete HTML source (max 256 KiB). Choose this or source for create; optional on edit. Source is stored, not executed by the host.' },
       source: { type: 'object', description: 'Structured Source: entry, files [{path,content}], optional parameters, values, capabilities, dependencies and assets. Use instead of sourceHtml.', additionalProperties: true },
-      parameterValues: { type: 'object', description: 'Edit only: patch declared Source parameter values (number, boolean or string). Requires expectedRevision; no structural changes.', additionalProperties: true },
-      frame: { type: 'number', description: 'Zero-based timeline frame to capture or publish; defaults to 0.' },
+      parameterValues: { type: 'object', description: 'Edit or preview: patch declared Source parameter values (number, boolean or string). Edit requires expectedRevision; preview is transient.', additionalProperties: true },
+      frame: { type: 'number', description: 'Zero-based timeline frame to preview or publish; defaults to 0.' },
+      outputUnitId: { type: 'string', description: 'Publish only: existing session-linked Library PNG Unit ID.' },
     },
     output: OUT,
     execute: async (args, exec) => {

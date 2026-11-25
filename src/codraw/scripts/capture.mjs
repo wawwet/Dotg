@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 // Deterministic frame capture from a web page with headless Chrome. Zero npm dependencies (Node 22+).
 //
-// Legacy cinematic pages expose:
+// The page must expose:
 //   window.READY             Promise resolving to { frames, fps, width, height, renderer }
 //   window.captureFrame(i)   renders frame i and returns a data URL (PNG or JPEG)
-// Reviewed static fixture: --static WIDTHxHEIGHT captures the browser viewport without READY or timeline hooks.
-// Manual fixture mode only. This CLI is not a host isolation boundary or an automatic agent execution path.
 //
 // Usage:
 //   node capture.mjs --url engine/index.html --out frames/shot01 [--workers 3] [--start 0] [--end 143]
@@ -37,51 +35,16 @@
 
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, lstatSync, readFileSync, readSync, readdirSync, rmSync, statSync, writeFileSync, writeSync, renameSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, rmSync, statSync, writeFileSync, writeSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const args = parseArgs(process.argv.slice(2));
 if (args.help || args.h) { usage(null); }
-// Explicit reviewed fixture only. A resource package is data, never an execution grant.
-const revisionFixture = args['revision-fixture'] === undefined ? null : readRevisionFixture(args['revision-fixture']);
-if (revisionFixture) {
-  for (const key of ['url','static','params']) if (args[key] !== undefined)
-    usage('--revision-fixture cannot be combined with --' + key);
-} else if (typeof args.url !== 'string' || !args.url.trim()) usage('missing --url value');
+if (typeof args.url !== 'string' || !args.url.trim()) usage('missing --url value');
 for (const key of ['out', 'video', 'audio', 'status', 'params']) {
   if (args[key] !== undefined && (typeof args[key] !== 'string' || !args[key].trim())) usage(`--${key} needs a value`);
-}
-const fixtureStdout=args['fixture-stdout']===true;
-if(args['fixture-stdout']!==undefined && (!fixtureStdout||!revisionFixture||args.out!==undefined||args.status!==undefined||args.probe!==undefined))
-  usage('--fixture-stdout requires a revision fixture without --out, --status or --probe');
-const fixtureTimeline = revisionFixture?.timeline;
-const staticSize = revisionFixture ? {width:revisionFixture.width,height:revisionFixture.height} :
-  args.static === undefined ? null : parseStaticSize(args.static);
-if (args.static !== undefined && !staticSize) usage('--static needs WIDTHxHEIGHT within the composition budget');
-if (staticSize) {
-  // A static image is not a one-frame film. Do not accept temporal or
-  // browser flag overrides in this reviewed-fixture path.
-  for (const key of ['video','audio','verify','text-check','frames','start','end','workers','flags','fresh']) {
-    if (args[key] !== undefined) usage('--static does not support --' + key);
-  }
-  if (!args.probe && !args.out && !fixtureStdout) usage('--static or revision fixture needs --out, --probe or --fixture-stdout');
-  if (!revisionFixture && !buildUrl(args.url,args.params).startsWith('file:')) usage('--static requires a reviewed local HTML fixture');
-}
-if(args['fixture-frame']!==undefined && (!revisionFixture || args.playback!==undefined || args.probe))
-  usage('--fixture-frame requires a revision fixture capture without --playback or --probe');
-const selectedFixtureFrame=args['fixture-frame']===undefined?0:Number(args['fixture-frame']);
-if(revisionFixture && (args['fixture-frame']===true || !Number.isSafeInteger(selectedFixtureFrame)||
-    selectedFixtureFrame<0||selectedFixtureFrame>=(fixtureTimeline?Math.round(fixtureTimeline.durationSeconds*fixtureTimeline.fps):1)))
-  usage('--fixture-frame outside declared timeline');
-if (args.playback !== undefined && !fixtureTimeline) usage('--playback requires a temporal revision fixture');
-if (args.playback !== undefined && args.probe) usage('--playback cannot be combined with --probe');
-let playbackSteps=[];
-if (fixtureTimeline && !args.probe) {
-  try { playbackSteps=args['fixture-frame']!==undefined ? [{op:'initial',frame:selectedFixtureFrame}] :
-    validatePlayback(args.playback,fixtureTimeline,revisionFixture.temporalCapabilities); }
-  catch(e) { usage('--playback: '+e.message); }
 }
 const workers = +(args.workers ?? 1);
 // One frame, READY or one audio chunk gets this long (CINECODE_FRAME_TIMEOUT seconds, default 180); the whole
@@ -90,7 +53,6 @@ const EVAL_MS = (Number(process.env.CINECODE_FRAME_TIMEOUT) || 180) * 1000;
 if (args.workers === true || !Number.isSafeInteger(workers) || workers < 1) usage('--workers must be a positive integer');
 const format = String(args.format ?? 'png').toLowerCase();
 if (!['png', 'jpeg', 'jpg'].includes(format)) usage('--format must be png or jpeg');
-if(fixtureStdout && format!=='png') usage('--fixture-stdout requires PNG');
 const quality = +(args.quality ?? 0.95);
 if (args.quality === true || !Number.isFinite(quality) || quality < 0 || quality > 1) usage('--quality must be between 0 and 1');
 for (const key of ['start', 'end']) {
@@ -105,12 +67,12 @@ if (args.frames !== undefined && (typeof args.frames !== 'string' ||
 const ext = format === 'jpeg' || format === 'jpg' ? 'jpg' : 'png';
 const mime = ext === 'jpg' ? 'image/jpeg' : 'image/png';
 
-const pageUrl = revisionFixture ? 'https://codraw.invalid/' + revisionFixture.entry : buildUrl(args.url, args.params);
+const pageUrl = buildUrl(args.url, args.params);
 const chrome = findChrome();
 const extraFlags = typeof args.flags === 'string' ? args.flags.split(/\s+/).filter(Boolean) : [];
 const statusFile = typeof args.status === 'string' ? resolve(args.status) : null;
 const status = { state: 'starting', url: pageUrl, out: args.out ? resolve(args.out) : null, pid: process.pid,
-  started_at: new Date().toISOString(), ...(revisionFixture ? {sourceRevision:revisionFixture.sourceRevision,delivery:'reviewed-fixture-cdp'} : {}) };
+  started_at: new Date().toISOString() };
 writeStatus();
 // A failed run closes Chrome and gives its helper processes a moment to stop writing before the profile is removed.
 const fail = (e) => {
@@ -143,40 +105,6 @@ process.on('exit', () => {
 const t0 = Date.now();
 const first = await openPage(chrome, pageUrl);
 const info = await first.ready();
-if (staticSize) {
-  // No invented time metadata on static sources. Temporal fixtures reuse renderFrame.
-  Object.assign(status,{renderer:info.renderer,width:info.width,height:info.height,
-    ...(fixtureTimeline ? {timeline:fixtureTimeline,frames:Math.round(fixtureTimeline.durationSeconds*fixtureTimeline.fps),
-      verifiedHooks:info.verifiedHooks,playbackMode:'stepped-fixture'} : {})});
-  log((fixtureTimeline?'temporal fixture: ':'static: ') + info.width + 'x' + info.height + ' (' + info.renderer + ')');
-  let fixtureImage;
-  if (!args.probe) {
-    if (fixtureTimeline) {
-      const report=await runPlayback(first,playbackSteps,fixtureTimeline);
-      status.playback=report;
-    }
-    const buffer = await first.screenshot();
-    first.assertResources();
-    if(fixtureStdout) fixtureImage=buffer;
-    else {
-      const out = resolve(args.out);
-      mkdirSync(out,{recursive:true});
-      const file = join(out,String(status.playback?.frame ?? 0).padStart(6,'0')+'.'+ext);
-      writeFileSync(file+'.part',buffer);
-      renameSync(file+'.part',file);
-      status.output = file;
-    }
-  }
-  first.assertResources();
-  await first.close();
-  Object.assign(status,{state:'done',finished_at:new Date().toISOString()});
-  if(fixtureStdout){
-    // One synchronous, bounded-by-parent envelope; no writable host output mount.
-    // Do not trust status/PNG from an isolated process as a production attestation.
-    writeFileSync(1,JSON.stringify({report:status,png:fixtureImage.toString('base64')}));
-  }else writeStatus();
-  process.exit(0);
-}
 if (!info || !['frames', 'width', 'height'].every((k) => Number.isSafeInteger(info[k]) && info[k] > 0) ||
     !Number.isFinite(info.fps) || info.fps <= 0) {
   throw new Error('READY must provide positive integer frames/width/height and a positive fps');
@@ -448,16 +376,11 @@ async function openPage(chromePath, url) {
     '--use-mock-keychain', '--password-store=basic',   // never ask the system keychain (a macOS dialog)
     '--hide-scrollbars', '--enable-gpu', '--ignore-gpu-blocklist',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-    // Retain legacy behavior only for the existing manual cinematic path.
-    ...(!staticSize ? ['--allow-file-access-from-files'] : []),
+    '--allow-file-access-from-files',
   ];
   if (process.platform === 'darwin') flags.push('--use-angle=metal');
   flags.push(...extraFlags);
-  const proc = spawn(chromePath, [...flags, staticSize ? 'about:blank' : url], {
-    stdio: ['ignore', 'ignore', 'pipe'],
-    ...(revisionFixture ? {env:{PATH:process.env.PATH,HOME:profile,TMPDIR:profile,TEMP:profile,TMP:profile,
-      LANG:process.env.LANG||'C.UTF-8',SystemRoot:process.env.SystemRoot}} : {}),
-  });
+  const proc = spawn(chromePath, [...flags, url], { stdio: ['ignore', 'ignore', 'pipe'] });
   browsers.push(proc);
   let stderr = '';
   proc.stderr.on('data', (d) => { stderr += d; if (stderr.length > 20000) stderr = stderr.slice(-20000); });
@@ -496,39 +419,12 @@ async function openPage(chromePath, url) {
   const pageErrors = [];
   const pageExceptions = [];
   const loadedUrls = new Set([url]);
-  const loadedDocuments = new Set();
-  const deniedResources = new Set();
-  const servedResources = new Set();
-  const servedResolved = new Set();
-  let servedParameters=false;
   ws.onmessage = (m) => {
     const msg = JSON.parse(typeof m.data === 'string' ? m.data : m.data.toString());
     if (msg.id && pending.has(msg.id)) {
       const { ok, fail } = pending.get(msg.id);
       pending.delete(msg.id);
       msg.error ? fail(new Error(msg.error.message)) : ok(msg.result);
-    } else if (revisionFixture && msg.method === 'Fetch.requestPaused') {
-      const {requestId,request} = msg.params;
-      const resource = fixtureResource(revisionFixture,request.url,request.method);
-      if (!resource) {
-        deniedResources.add('undeclared or unsupported request');
-        void send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'}).catch(fail);
-      } else {
-        if(resource.kind==='parameters') servedParameters=true;
-        else if(resource.kind) servedResolved.add(resource.url);
-        else servedResources.add(resource.path);
-        void send('Fetch.fulfillRequest',{requestId,responseCode:200,responseHeaders:[
-          {name:'Content-Type',value:resource.mime},
-          {name:'Cache-Control',value:'no-store'},
-          {name:'X-Content-Type-Options',value:'nosniff'},
-          {name:'Access-Control-Allow-Origin',value:'https://codraw.invalid'},
-          {name:'Content-Security-Policy',value:"default-src 'none'; script-src 'self' 'unsafe-inline' "+
-            [...revisionFixture.resolvedResources.values()].filter(r=>r.kind==='dependency').map(r=>r.url).join(' ')+
-            "; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; media-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"},
-        ],body:resource.contentBase64}).catch(fail);
-      }
-    } else if (msg.method === 'Page.lifecycleEvent' && msg.params.name === 'load') {
-      loadedDocuments.add(msg.params.loaderId);
     } else if (msg.method === 'Network.responseReceived' && msg.params.response.status >= 200 && msg.params.response.status < 400) {
       loadedUrls.add(msg.params.response.url);
     } else if (msg.method === 'Runtime.exceptionThrown') {
@@ -543,7 +439,7 @@ async function openPage(chromePath, url) {
   };
   // A call that never answers (a frame that never finishes, a texture that never loads, a lost WebGL context) fails
   // after `ms` instead of hanging the render for hours; a crashed page fails every waiting call at once.
-  const send = (method, params = {}, ms = staticSize ? 30000 : 0) => new Promise((ok, fail) => {
+  const send = (method, params = {}, ms = 0) => new Promise((ok, fail) => {
     const i = ++id;
     const t = ms ? setTimeout(() => {
       pending.delete(i);
@@ -560,61 +456,21 @@ async function openPage(chromePath, url) {
   await send('Runtime.enable');
   await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: true });
-  if (revisionFixture) {
-    await send('Network.setBypassServiceWorker',{bypass:true});
-    await send('Fetch.enable',{patterns:[{urlPattern:'*',requestStage:'Request'}]});
-  }
-  if (staticSize) {
-    // Set the viewport before navigation. CDP is used as a control channel,
-    // not as proof of OS-level containment.
-    await send('Page.enable');
-    await send('Page.setLifecycleEventsEnabled',{enabled:true});
-    await send('Emulation.setDeviceMetricsOverride',{
-      width:staticSize.width,height:staticSize.height,deviceScaleFactor:1,mobile:false,
-    });
-    const loadDeadline = Date.now()+30000;
-    const navigation = await send('Page.navigate',{url},Math.max(1,loadDeadline-Date.now()));
-    if (navigation.errorText || !navigation.loaderId) throw new Error('static fixture navigation failed');
-    while (!loadedDocuments.has(navigation.loaderId)) {
-      if (proc.exitCode !== null || Date.now()>=loadDeadline) throw new Error('static fixture load timed out');
-      await sleep(50);
-    }
-    const ready = await send('Runtime.evaluate',{
-      expression:'(async()=>{if(document.fonts) await document.fonts.ready;return {url:location.href,ready:document.readyState}})()',
-      awaitPromise:true,returnByValue:true,
-    },Math.max(1,loadDeadline-Date.now()));
-    if (ready.exceptionDetails || ready.result?.value?.url !== url || ready.result?.value?.ready !== 'complete' ||
-        pageExceptions.length) throw new Error('static fixture did not load cleanly: '+pageErrors.slice(0,4).join('\n'));
-  } else {
-    await send('Page.reload', { ignoreCache: true });   // reload so errors thrown during first load are reported
+  await send('Page.reload', { ignoreCache: true });   // reload so errors thrown during first load are reported
 
-    // Wait for the page script to define READY.
-    const loadDeadline = Date.now() + 30000;
-    for (;;) {
-      const r = await send('Runtime.evaluate', { expression: 'typeof window.READY !== "undefined" && typeof window.captureFrame === "function"', returnByValue: true });
-      if (r.result?.value === true) break;
-      if (pageErrors.length || Date.now() > loadDeadline) {
-        proc.kill('SIGTERM');
-        throw new Error(`page never defined window.READY / window.captureFrame\n${[...new Set(pageErrors)].join('\n') || '(no page error reported)'}`);
-      }
-      await sleep(100);
+  // Wait for the page script to define READY.
+  const loadDeadline = Date.now() + 30000;
+  for (;;) {
+    const r = await send('Runtime.evaluate', { expression: 'typeof window.READY !== "undefined" && typeof window.captureFrame === "function"', returnByValue: true });
+    if (r.result?.value === true) break;
+    if (pageErrors.length || Date.now() > loadDeadline) {
+      proc.kill('SIGTERM');
+      throw new Error(`page never defined window.READY / window.captureFrame\n${[...new Set(pageErrors)].join('\n') || '(no page error reported)'}`);
     }
-
+    await sleep(100);
   }
 
   return {
-    assertResources() {
-      if (!revisionFixture) return;
-      if (deniedResources.size || !servedResources.has(revisionFixture.entry))
-        throw new Error('revision fixture resource denied or entry not delivered');
-      status.servedMembers=[...servedResources].sort();
-      if(revisionFixture.parameterState) status.parameterState={mode:revisionFixture.parameterState.mode,
-        digest:revisionFixture.parameterState.digest,delivered:servedParameters};
-      status.resolvedResources=[...servedResolved].sort().map(url=>{
-        const {contentBase64,...evidence}=revisionFixture.resolvedResources.get(url);
-        return evidence;
-      });
-    },
     localFiles() {
       return [...new Set([...loadedUrls].filter((u) => u.startsWith('file:')).map((u) => fileURLToPath(new URL(u))))].sort();
     },
@@ -626,15 +482,6 @@ async function openPage(chromePath, url) {
     // A page that throws while loading (a syntax error in a module, a scene that fails as it builds) never resolves
     // READY: it fails a few seconds after the error, with the error, instead of after the whole frame timeout.
     async ready() {
-      if (fixtureTimeline) {
-        const meta=await this.eval('(async()=>({render:typeof window.renderFrame==="function",ready:typeof window.READY==="undefined"?null:await window.READY}))()',10000);
-        if (!meta?.render) throw Error('temporal fixture requires window.renderFrame');
-        if (meta.ready!==null && (!meta.ready || meta.ready.width!==staticSize.width || meta.ready.height!==staticSize.height ||
-          meta.ready.frames!==Math.round(fixtureTimeline.durationSeconds*fixtureTimeline.fps) || meta.ready.fps!==fixtureTimeline.fps))
-          throw Error('temporal fixture READY differs from declared timeline or dimensions');
-        return {...staticSize,renderer:'browser-temporal',verifiedHooks:['renderFrame']};
-      }
-      if (staticSize) return {...staticSize,renderer:'browser-static'};
       const settled = this.eval('window.READY');
       for (;;) {
         if (await Promise.race([settled.then(() => true, () => true), sleep(250).then(() => false)])) return settled;
@@ -642,16 +489,6 @@ async function openPage(chromePath, url) {
           throw new Error(`the page threw while loading and never became READY:\n${[...new Set(pageExceptions.map((e) => e.text))].join('\n')}`);
         }
       }
-    },
-    async screenshot() {
-      if (!staticSize) throw new Error('viewport capture is only available in static fixture mode');
-      const result = await send('Page.captureScreenshot',{
-        format:ext==='jpg'?'jpeg':'png',...(ext==='jpg'?{quality:Math.round(quality*100)}:{}),
-        fromSurface:true,captureBeyondViewport:false,
-        clip:{x:0,y:0,width:staticSize.width,height:staticSize.height,scale:1},
-      },10000);
-      if (typeof result.data!=='string' || !result.data.length) throw new Error('static capture returned no image');
-      return Buffer.from(result.data,'base64');
     },
     async close() {
       try { ws.close(); } catch { /* ignore */ }
@@ -692,206 +529,6 @@ function buildUrl(u, params) {
   return base.href;
 }
 
-// This boundary deliberately accepts only inline UTF-8 source members.
-function fixturePath(value) {
-  return typeof value==='string' && value.length<=400 && value.split('/').length<=5 &&
-    value.split('/').every(p=>/^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/.test(p) &&
-      !p.endsWith('.') && !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(p));
-}
-function readRevisionFixture(filename) {
-  if (typeof filename!=='string' || !filename.trim()) usage('--revision-fixture needs a JSON file');
-  try {
-    // Reject symlinks and bound bytes before and after reading.
-    const stat=lstatSync(filename);
-    if (!stat.isFile() || stat.size>16*1024*1024) throw Error('fixture package budget');
-    const bytes=readFileSync(filename);
-    if (bytes.length>16*1024*1024) throw Error('fixture package budget');
-    return validateRevisionFixture(JSON.parse(bytes.toString('utf8')));
-  } catch(e) { usage('--revision-fixture: '+e.message); }
-}
-function validateRevisionFixture(v) {
-  const validKeys=(o,keys)=>o && typeof o==='object' && !Array.isArray(o) &&
-    Object.keys(o).length===keys.length && Object.keys(o).every(k=>keys.includes(k));
-  if (!validKeys(v,['version','sourceRevision','entry','width','height','files',...(v?.resources===undefined?[]:['resources']),...(v?.parameterState===undefined?[]:['parameterState']),...(v?.timeline===undefined?[]:['timeline','temporalCapabilities'])]) || v.version!==1 ||
-    !/^[a-f0-9]{64}$/.test(v.sourceRevision) || typeof v.sourceRevision!=='string' ||
-    !Number.isSafeInteger(v.width)||!Number.isSafeInteger(v.height)||
-    !parseStaticSize(v.width+'x'+v.height)||!fixturePath(v.entry)||! /\.html?$/i.test(v.entry) ||
-    !Array.isArray(v.files)||v.files.length<1||v.files.length>64) throw Error('invalid package');
-  if(v.timeline!==undefined){
-    const time=v.timeline;
-    if(!validKeys(time,['durationSeconds','fps'])||typeof time.durationSeconds!=='number'||!Number.isFinite(time.durationSeconds)||
-      time.durationSeconds<=0||time.durationSeconds>600||!Number.isSafeInteger(time.fps)||time.fps<1||time.fps>120||
-      Math.round(time.durationSeconds*time.fps)<1||!Array.isArray(v.temporalCapabilities)||
-      v.temporalCapabilities.some(op=>!['play','pause','seek'].includes(op))||
-      new Set(v.temporalCapabilities).size!==v.temporalCapabilities.length) throw Error('invalid timeline or temporal capabilities');
-  }
-  let total=0;
-  const seen=new Map(), members=new Map();
-  for (const f of v.files) {
-    if (!validKeys(f,['path','digest','bytes','content'])||!fixturePath(f.path)||
-      typeof f.content!=='string'||f.content.includes('\0')||Buffer.from(f.content,'utf8').toString('utf8')!==f.content||
-      typeof f.digest!=='string'||! /^[a-f0-9]{64}$/.test(f.digest)||
-      !Number.isSafeInteger(f.bytes)||f.bytes<0||f.bytes>256*1024||
-      Buffer.byteLength(f.content,'utf8')!==f.bytes||sha(Buffer.from(f.content,'utf8'))!==f.digest)
-      throw Error('invalid member or digest');
-    const parts=f.path.split('/');
-    for(let i=1;i<=parts.length;i++) {
-      const prefix=parts.slice(0,i).join('/'),key=prefix.toLowerCase();
-      if(seen.has(key)&&seen.get(key)!==prefix) throw Error('ambiguous member path');
-      seen.set(key,prefix);
-    }
-    if(members.has(f.path)||[...members.keys()].some(k=>k.startsWith(f.path+'/')||f.path.startsWith(k+'/')))
-      throw Error('conflicting member path');
-    total+=f.bytes;
-    if(total>2*1024*1024) throw Error('member byte budget');
-    members.set(f.path,f);
-  }
-  if(!members.get(v.entry)?.content.trim()) throw Error('missing entry');
-  let parameterResource;
-  if (v.parameterState!==undefined) {
-    const state=v.parameterState, values=state?.values;
-    if(!validKeys(state,['mode','values','digest'])||!['committed','transient'].includes(state.mode)||
-      !values||typeof values!=='object'||Array.isArray(values)||
-      Object.keys(values).length<1||Object.keys(values).length>64||
-      typeof state.digest!=='string'||! /^[a-f0-9]{64}$/.test(state.digest)) throw Error('invalid parameter state');
-    for(const [id,value] of Object.entries(values)){
-      if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(id)||['__proto__','prototype','constructor'].includes(id)||
-         !(typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value)||
-           typeof value==='string'&&value.length<=4096&&!value.includes('\0')&&Buffer.from(value,'utf8').toString('utf8')===value))
-        throw Error('invalid parameter value');
-    }
-    const bytes=Buffer.from(JSON.stringify(Object.fromEntries(Object.entries(values).sort(([a],[b])=>a<b?-1:a>b?1:0))),'utf8');
-    if(bytes.length>1024*1024||sha(bytes)!==state.digest) throw Error('parameter state digest mismatch');
-    total+=bytes.length;
-    parameterResource={kind:'parameters',url:'https://codraw.invalid/__codraw_parameters',
-      mime:'application/json; charset=utf-8',contentBase64:bytes.toString('base64')};
-  }
-  const resources=new Map();
-  const input=v.resources??[];
-  if (!Array.isArray(input)||input.length>96) throw Error('invalid resolved resources');
-  for(const resource of input){
-    const common=['kind','url','mime','digest','bytes','contentBase64'];
-    const dependency=resource?.kind==='dependency';
-    if (!validKeys(resource,[...common,...(dependency?['name','version','attempts']:['unitId','assetId'])])||
-        typeof resource.url!=='string'||resources.has(resource.url)||
-        typeof resource.digest!=='string'||! /^[a-f0-9]{64}$/.test(resource.digest)||
-        !Number.isSafeInteger(resource.bytes)||resource.bytes<1||resource.bytes>(dependency?2:4)*1024*1024||
-        typeof resource.contentBase64!=='string'||resource.contentBase64.length!==Math.ceil(resource.bytes/3)*4)
-      throw Error('invalid resolved resource');
-    const bytes=Buffer.from(resource.contentBase64,'base64');
-    if(bytes.length!==resource.bytes||bytes.toString('base64')!==resource.contentBase64||sha(bytes)!==resource.digest)
-      throw Error('resolved resource digest mismatch');
-    total+=bytes.length;
-    if(total>8*1024*1024) throw Error('resolved resource budget');
-    if(dependency){
-      if(typeof resource.name!=='string'||! /^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(resource.name)||
-          typeof resource.version!=='string'||! /^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/i.test(resource.version)||
-          !Number.isSafeInteger(resource.attempts)||resource.attempts<1||resource.attempts>3||
-          resource.mime!=='text/javascript; charset=utf-8') throw Error('invalid dependency evidence');
-      const prefix=['https://cdn.jsdelivr.net/npm/','https://unpkg.com/'].map(p=>p+resource.name+'@'+resource.version+'/')
-        .find(p=>resource.url.startsWith(p));
-      const member=prefix&&resource.url.slice(prefix.length);
-      const content=bytes.toString('utf8');
-      if(!member||!fixturePath(member)||! /\.m?js$/i.test(member)||new URL(resource.url).href!==resource.url||
-        !content.trim()||content.includes('\0')||!Buffer.from(content,'utf8').equals(bytes)) throw Error('invalid dependency resource');
-    }else{
-      if(resource.kind!=='asset'||typeof resource.unitId!=='string'||! /^r:[a-f0-9]{40}$/.test(resource.unitId)||
-        typeof resource.assetId!=='string'||! /^a:[a-f0-9]{40}$/.test(resource.assetId)||
-        resource.url!=='https://codraw.invalid/__codraw_assets/'+resource.unitId.slice(2)||
-        !((resource.mime==='image/png'&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||
-          (resource.mime==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255)))
-        throw Error('invalid Library asset');
-    }
-    resources.set(resource.url,resource);
-  }
-  return {...v,members,resolvedResources:resources,parameterResource};
-}
-function fixtureResource(fixture,url,method) {
-  if(method!=='GET'||typeof url!=='string') return;
-  // Exact pre-resolved bytes only. The browser never asks the host to fetch.
-  if(fixture.parameterResource?.url===url) return fixture.parameterResource;
-  const resolved=fixture.resolvedResources.get(url);
-  if(resolved) return resolved;
-  // No decoding, fallback, query-dependent routing or filesystem resolution.
-  const prefix='https://codraw.invalid/';
-  if(!url.startsWith(prefix)) return;
-  const path=url.slice(prefix.length);
-  if(!fixturePath(path)) return;
-  const member=fixture.members.get(path);
-  if(!member) return;
-  const extension=path.split('.').pop().toLowerCase();
-  const mime={html:'text/html; charset=utf-8',htm:'text/html; charset=utf-8',
-    js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',
-    css:'text/css; charset=utf-8',json:'application/json',svg:'image/svg+xml',
-    glsl:'text/plain; charset=utf-8',vert:'text/plain; charset=utf-8',frag:'text/plain; charset=utf-8',
-    txt:'text/plain; charset=utf-8',wgsl:'text/plain; charset=utf-8'}[extension]??'text/plain; charset=utf-8';
-  return {...member,mime,contentBase64:Buffer.from(member.content,'utf8').toString('base64')};
-}
-
-/** A bounded, explicit stepped exercise of the existing renderFrame contract.
- * This is not a real-time playback session, audio sync or a live command channel.
- * Each play advances exactly the requested number of frames; pause ends that
- * logical run. Nothing continues rendering between commands.
- */
-function validatePlayback(raw,timeline,declared) {
-  const total=Math.round(timeline.durationSeconds*timeline.fps);
-  if(raw===undefined) return [{op:'initial'}];
-  if(typeof raw!=='string'||raw.length>8192) throw Error('expected a bounded JSON command array');
-  const steps=JSON.parse(raw);
-  if(!Array.isArray(steps)||!steps.length||steps.length>32) throw Error('invalid command count');
-  let frame=0,playing=false,renders=1;
-  for(const step of steps){
-    if(!step||typeof step!=='object'||Array.isArray(step)||!declared.includes(step.op))
-      throw Error('undeclared playback operation');
-    const keys=Object.keys(step);
-    if(step.op==='seek'){
-      if(keys.length!==2||!Object.hasOwn(step,'frame')||!Number.isSafeInteger(step.frame)||step.frame<0||step.frame>=total)
-        throw Error('seek outside timeline');
-      frame=step.frame;renders++;
-    }else if(step.op==='play'){
-      if(keys.length!==2||!Object.hasOwn(step,'frames')||!Number.isSafeInteger(step.frames)||step.frames<1||
-        step.frames>=total-frame||playing) throw Error('invalid play range or already playing');
-      frame+=step.frames;renders+=step.frames;playing=true;
-    }else if(step.op==='pause'){
-      if(keys.length!==1||!playing) throw Error('pause requires a playing state');
-      playing=false;
-    }else throw Error('unsupported playback operation');
-    if(renders>32) throw Error('fixture render count exceeds 32');
-  }
-  return [{op:'initial'},...steps];
-}
-async function runPlayback(page,steps,timeline){
-  const deadline=Date.now()+60000, rendered=[], transitions=[];
-  let frame=0,playing=false;
-  const render=async(index)=>{
-    if(Date.now()>=deadline) throw Error('fixture playback deadline exceeded');
-    await page.eval('Promise.resolve(window.renderFrame('+index+')).then(()=>true)',Math.max(1,Math.min(10000,deadline-Date.now())));
-    page.assertResources();
-    rendered.push(index);
-    frame=index;
-  };
-  for(const step of steps){
-    if(step.op==='initial') await render(step.frame??0);
-    if(step.op==='seek') await render(step.frame);
-    if(step.op==='play'){
-      playing=true;
-      const end=frame+step.frames;
-      for(let index=frame+1;index<=end;index++) await render(index);
-    }
-    if(step.op==='pause') playing=false;
-    transitions.push({op:step.op,frame,state:playing?'playing':'paused'});
-  }
-  // The reviewed fixture always ends here; no background playback remains.
-  return {mode:'stepped',frame,timeSeconds:frame/timeline.fps,state:'stopped',rendered,transitions};
-}
-
-function parseStaticSize(value) {
-  if (typeof value !== 'string' || !/^\d{1,4}x\d{1,4}$/.test(value)) return null;
-  const [width,height]=value.split('x').map(Number);
-  if (width<1 || height<1 || width>8192 || height>8192 || width*height>33554432) return null;
-  return {width,height};
-}
-
 function parseArgs(argv) {
   const o = {};
   const alwaysValue = new Set(['flags']);            // its value itself starts with "--"
@@ -913,11 +550,8 @@ function usage(msg) {
     'usage: node capture.mjs --url <page.html|http://...> --out <dir> [--workers N] [--start A] [--end B]\n' +
     '                        [--format png|jpeg] [--quality 0.95] [--params "w=1920&h=804"] [--probe] [--verify] [--text-check 0.5]\n' +
     '                        [--status progress.json] [--flags "--extra-chrome-flag ..."] [--frames "0,48,96"]\n' +
-    '                        [--video picture.mp4 [--crf 17] [--maxrate 10M]] [--fresh] [--audio sound.wav]\n' +
-    '       reviewed local static fixture: node capture.mjs --url page.html --static 800x600 --out <dir>\n' +
-    '       reviewed revision fixture: node capture.mjs --revision-fixture package.json --out <dir> [--playback <JSON command array>]\n' +
-    '       reviewed revision pipe: --revision-fixture package.json --fixture-stdout [--fixture-frame N]');
+    '                        [--video picture.mp4 [--crf 17] [--maxrate 10M]] [--fresh] [--audio sound.wav]');
   process.exit(msg ? 2 : 0);
 }
-function log(s) { (fixtureStdout?console.error:console.log)(`[capture] ${s}`); }
+function log(s) { console.log(`[capture] ${s}`); }
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }

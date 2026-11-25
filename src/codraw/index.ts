@@ -15,9 +15,9 @@ import type { Formation } from "../formation/formation.js";
 import type { JsonValue } from "../meta/Contract.js";
 import { synapseActor } from "../synapse/Integration.js";
 import { effectiveParameterValues, sourceStore, normalizeSource, type CreativeData } from "./source.js";
-import { capturedOutput, sourceResponse, requestExecution, reviewedOutput } from "./output.js";
+import { capturedOutput, sourceResponse, browserPreview } from "./output.js";
 import { processMedia } from "./media.js";
-import { scaffoldProduction, type ReviewedRevisionPolicy } from "./runtime.js";
+import { scaffoldProduction } from "./runtime.js";
 
 export interface CodrawProject {
   readonly project: Asset;
@@ -121,14 +121,6 @@ export class CodrawProjects {
     return creative(this.owner, botId, conversationId, request, formation, validate);
   }
 
-  /** Trusted test/operator entry only; never an agent or web tool. */
-  reviewRender(botId:string, conversationId:string, request:Extract<FramerRequest,{operation:"render"}>,
-    formation:Formation, validate:(input:unknown)=>void, policy:ReviewedRevisionPolicy, signal?:AbortSignal) {
-    validate(request);
-    if(request.operation!=="render") throw Error("Codraw: reviewed render request required");
-    return creative(this.owner,botId,conversationId,request,formation,validate,{policy,signal});
-  }
-
   media(botId: string, conversationId: string, operation: "measure" | "beats" | "mix" | "master",
     params: Readonly<Record<string, JsonValue>>, python: string) {
     return processMedia(this.owner, botId, conversationId, operation, params, python);
@@ -136,8 +128,7 @@ export class CodrawProjects {
 }
 
 async function creative(owner: CodrawOwner, botId: string, conversationId: string,
-  request: FramerRequest, formation: Formation, validate: (input: unknown) => void,
-  review?: {policy:ReviewedRevisionPolicy;signal?:AbortSignal}) {
+  request: FramerRequest, formation: Formation, validate: (input: unknown) => void) {
   const scope = owner.session.current(botId, conversationId);
   const store = sourceStore(owner, botId, conversationId, validate);
   const { save, open } = store;
@@ -202,12 +193,8 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
     return response(await update(asset, changed, request.expectedRevision), changed);
   }
 
-  if (request.operation==="render" || request.operation==="preview") {
-    if(review && request.operation==="render")
-      return reviewedOutput(owner,botId,conversationId,scope.id,store,asset,data,request,review.policy,review.signal);
-    return requestExecution(store,data,request);
-  }
-  return capturedOutput(owner, botId, store, asset, data, request, update);
+  if (request.operation==="preview") return browserPreview(store,data,request);
+  return capturedOutput(owner, botId, conversationId, store, asset, data, request, update);
 }
 
 export { CodrawRuntime, type RuntimeOperation, type SearchFn } from "./runtime.js";

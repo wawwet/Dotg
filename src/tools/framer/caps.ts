@@ -154,7 +154,7 @@ export const CAPS: readonly Capability[] = [
     (c, p) => c.media("beats", p), "read", ["python3", "ffmpeg", "ffprobe"]),
 
   // Production
-  author("production.capture", "Production", "Capture still", "Use the existing Framer prepare/publish path and Codraw capture",
+  author("production.capture", "Production", "Capture still", "Capture in a browser; publish an existing session-linked Library PNG",
     ["scripts/capture.mjs", "references/engine.md"], { brief: str("Capture request", true) }),
 ];
 

@@ -11,13 +11,13 @@ import { CAPS, UNINTEGRATED, type Capability, type Field, type Parameters } from
 
 export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   kind: "framer" as const,
-  operations: Object.freeze(["create", "inspect", "edit", "prepare", "publish", "render", "preview"] as const),
+  operations: Object.freeze(["create", "inspect", "edit", "preview", "publish"] as const),
   authoring: Object.freeze(["draw", "paint", "compose", "model", "animate", "effects"] as const),
   content: Object.freeze(["2d", "3d", "shader"] as const),
   // Source authoring targets, NOT installed/available renderers.
   runtimes: Object.freeze(["canvas2d", "p5", "three", "shader"] as const),
-  production: Object.freeze({ still: "codraw-capture-via-authorized-shell", format: "png",
-    interactive: "unavailable", render: "blocked-pending-isolation", preview: "blocked-pending-isolation", video: "not-integrated" } as const),
+  production: Object.freeze({ still: "client-reported-library-image", format: "png",
+    interactive: "unavailable", preview: "browser-source", video: "not-integrated" } as const),
   storage: "existing-library-and-synapse" as const,
 });
 
@@ -35,9 +35,7 @@ export type FramerRequest =
   | ({ readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime } & ({ readonly sourceHtml: string; readonly source?: never } | { readonly source: SourceInput; readonly sourceHtml?: never }))
   | (Target & { readonly operation: "inspect"; readonly sourceRevision?: string })
   | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput; readonly parameterValues?: ParameterValues })
-  | (Version & { readonly operation: "prepare"; readonly frame?: number })
-  | (Version & { readonly operation: "publish"; readonly frame?: number })
-  | (Version & { readonly operation: "render"; readonly frame?: number })
+  | (Version & { readonly operation: "publish"; readonly frame?: number; readonly outputUnitId:string })
   | (Version & { readonly operation: "preview"; readonly frame?: number; readonly parameterValues?: ParameterValues });
 
 function record(value: unknown): Record<string, unknown> {
@@ -114,7 +112,8 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
     return;
   }
   only(r, r.operation === "inspect" ? ["operation", "frameUnitId", "sourceRevision"] :
-    ["operation", "frameUnitId", "sourceRevision", "frame", ...(r.operation==="preview"?["parameterValues"]:[])]);
+    ["operation", "frameUnitId", "sourceRevision", "frame", ...(r.operation==="preview"?["parameterValues"]:r.operation==="publish"?["outputUnitId"]:[])]);
+  if(r.operation==="publish") assertToken(r.outputUnitId,"output Unit ID");
   if (r.operation==="preview" && r.parameterValues!==undefined) validateParameterPatch(r.parameterValues);
   if ((r.operation !== "inspect" || r.sourceRevision !== undefined) &&
       (typeof r.sourceRevision !== "string" || !/^[a-f0-9]{64}$/.test(r.sourceRevision)))

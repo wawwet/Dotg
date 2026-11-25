@@ -13,6 +13,8 @@ export const normalizeSource = (composition: FramerComposition, runtime: FramerR
 });
 export type SourceSnapshot = ReturnType<typeof normalizeSource>;
 export type StoredOutput = { sourceRevision: string; frame: number; assetId: string; unitId: string; digest: string;
+  // New outputs reference an already attached Library image; old records keep their original path.
+  provenance?: "client-reported";
   // Optional for compatibility with pre-unification output records.
   settings?: { width: number; height: number; fps: number; runtime: FramerRuntime; format: "png" };
 };
@@ -395,36 +397,5 @@ export function sourceStore(owner: CodrawOwner, botId: string, conversationId: s
       artifact: { assetId: source.id, revision, digest, mediaType: "text/html" } };
   };
 
-  /** Copy an explicitly admitted file-backed Library image; never transfer its path. */
-  const fixtureAsset = (unitId: string, maxBytes: number) => {
-    if (!/^r:[a-f0-9]{40}$/.test(unitId) || !owner.session.hasResource(botId,conversationId,unitId))
-      invalid("unauthorized asset");
-    const asset = owner.library.assetForUnit(botId,unitId);
-    const file = asset?.storage === "file" && asset.kind === "image" ? owner.library.resolve(botId,asset.path) : undefined;
-    if (!asset || !file || file.size < 12 || file.size > maxBytes) invalid("asset unavailable or over budget");
-    directory(path.posix.dirname(asset.path));
-    const fd = fs.openSync(file.absolute,fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
-    let bytes: Buffer;
-    try {
-      const before = fs.fstatSync(fd);
-      if (!before.isFile() || before.nlink !== 1 || before.size !== file.size) invalid("asset changed");
-      bytes = Buffer.alloc(before.size);
-      for(let offset=0;offset<bytes.length;) {
-        const n=fs.readSync(fd,bytes,offset,bytes.length-offset,offset);
-        if (!n) invalid("asset changed");
-        offset+=n;
-      }
-      const after=fs.fstatSync(fd);
-      if (after.size!==before.size || after.mtimeMs!==before.mtimeMs || after.ctimeMs!==before.ctimeMs)
-        invalid("asset changed");
-    } finally { fs.closeSync(fd); }
-    if (!owner.session.hasResource(botId,conversationId,unitId) ||
-        owner.library.assetForUnit(botId,unitId)?.id!==asset.id) invalid("unauthorized asset");
-    const mime = bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])) ? "image/png" :
-      bytes[0]===255 && bytes[1]===216 && bytes[2]===255 ? "image/jpeg" : undefined;
-    if (!mime) invalid("fixture asset must be PNG or JPEG");
-    return {unitId,assetId:asset.id,mime,bytes};
-  };
-
-  return { directory, read, save, open, bundle, fixtureAsset };
+  return { directory, read, save, open, bundle };
 }
