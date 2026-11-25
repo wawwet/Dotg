@@ -44,10 +44,10 @@ export function parseChangelog(markdown: string): ChangelogEntry[] {
   return out;
 }
 
-/** 安装包里的更新日志；读不到（源码里删了、打包漏了）时回空列表，弹窗就说"暂时看不到" */
-export function readLocalChangelog(lang: string, root = findAppRoot()): ChangelogEntry[] {
+/** Local releases use the single retained changelog. Remote upstream tags retain their historic localized file names. */
+export function readLocalChangelog(_lang: string, root = findAppRoot()): ChangelogEntry[] {
   try {
-    return parseChangelog(fs.readFileSync(path.join(root, changelogFile(lang)), "utf8"));
+    return parseChangelog(fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf8"));
   } catch {
     return [];
   }
