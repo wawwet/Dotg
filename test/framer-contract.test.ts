@@ -252,6 +252,31 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(f.session.hasResource("one",f.conversation.id,image.unitId)).toBe(true);
     await expect(f.invoke({...refEdit,assetReferences:[image.unitId,image.unitId]})).rejects.toThrow(/invalid asset references/);
   });
+  it("commits creative operation declarations without executing or duplicating Library identities",async()=>{
+    const f=fixture();
+    const source={entry:"index.html",files:[{path:"index.html",content:html("red")}]};
+    const first=await f.invoke({operation:"create",title:"Planned media",composition,runtime:"canvas2d",source}) as any;
+    const image=f.library.createAsset("one",{name:"Reference",kind:"image"});
+    f.session.attach("one",f.conversation.id,{unitId:image.unitId,label:"Reference"});
+    const operations=[{id:"image",kind:"image",model:"image-model",prompt:"Create",inputs:[{assetUnitId:image.unitId,kind:"image"}]},{id:"video",kind:"video",model:"video-model",prompt:"Animate",inputs:[{operationId:"image"}]}];
+    const edit={operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,operations,assetReferences:[image.unitId]};
+    const committed=await f.invoke(edit) as any;
+    expect(committed.definition.operations).toEqual(operations);
+    expect(committed.definition.files).toEqual(first.definition.files);
+    expect(committed.frameUnitId).toBe(first.frameUnitId);
+    expect(committed.sourceRevision).not.toBe(first.sourceRevision);
+    expect(committed.workflow.graph.nodes).toContainEqual(expect.objectContaining({id:"op:image",planned:operations[0]}));
+    expect(committed.workflow.graph.nodes.find((n:any)=>n.id==="op:image").resource).toBeUndefined();
+    expect(committed.workflow.graph.links).toContainEqual(expect.objectContaining({a:"n:op:image",b:"n:op:video",k:"planned-input"}));
+    expect(committed.workflow.graph.links.find((l:any)=>l.k==="planned-input").metaLinkId).toBeUndefined();
+    await expect(f.invoke({...edit,expectedRevision:committed.revision,assetReferences:[]})).rejects.toThrow(/asset reference/);
+    await expect(f.invoke({...edit,expectedRevision:committed.revision,operations:[operations[1]]})).rejects.toThrow(/unknown upstream/);
+    await expect(f.invoke(edit)).rejects.toThrow(/stale/);
+    const previous=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any;
+    expect(previous.workflow.operations).toEqual([]);
+    expect(previous.workflow.graph.nodes.some((n:any)=>n.id==="op:image")).toBe(false);
+    expect(f.session.resources("one",f.conversation.id,100).some(r=>r.owner==="media")).toBe(false);
+  });
   it("validates structured create and rejects unowned references or unsafe membership", async () => {
     const f = fixture();
     const source = {entry:"index.html",files:[{path:"index.html",content:html("red")}]};
