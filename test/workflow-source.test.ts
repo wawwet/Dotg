@@ -1,0 +1,23 @@
+import {test} from 'vitest';
+import assert from 'node:assert/strict';
+import {projectWorkflow,type WorkflowSource,type WorkflowIdentity} from '../src/workspace/workflow/core/source.js';
+import {createGraphQuery} from '../src/workspace/workflow/core/graph-query.js';
+const contents=[{path:'index.html',content:'<script type="module" src="./scene.js"></script>'},{path:'scene.js',content:'import {Mesh} from "three";\nexport function draw() {}'},{path:'shader.glsl',content:'void main() {}'}];
+const source:WorkflowSource={sourceRevision:'a'.repeat(64),sourceUnitId:'source',sourceHtml:contents[0].content,
+  source:{entry:'index.html',files:contents},definition:{version:1,entry:'index.html',files:contents.map(f=>({path:f.path,digest:'b'.repeat(64),bytes:Buffer.byteLength(f.content)})),width:80,height:60,contentKind:'3d',dependencies:[{name:'three',version:'0.180.0'}],assets:['media']}};
+const identity:WorkflowIdentity={frameUnitId:'frame',title:'Scene',references:['frame','source','media'].map(unitId=>({unitId,label:unitId,resource:{owner:'library',entityId:unitId,kind:'scene'}})),links:[{id:'edge',from:'frame',to:'media',relation:'references'},{id:'hidden',from:'frame',to:'outside',relation:'references'}]};
+test('projection is revision-bound with real resource IDs and read-only derived member edges',()=>{
+  const w=projectWorkflow(source,identity);
+  assert.equal(w.sourceRevision,source.sourceRevision);
+  assert.equal(w.frameUnitId,'frame');
+  assert.deepEqual(w.semanticLinks,[identity.links[0]]);
+  assert.ok(w.graph.links.some(l=>l.a==='f:index.html'&&l.b==='f:scene.js'));
+  assert.ok(w.graph.links.some(l=>l.a==='f:scene.js'&&l.b==='n:dep:three'));
+  assert.equal(createGraphQuery(w.graph).exists('s:scene.js#0'),true);
+  assert.equal(w.graph.files.length,3);
+  assert.deepEqual(w,projectWorkflow(source,identity));
+});
+test('unavailable resources or source members fail closed',()=>{
+  assert.throws(()=>projectWorkflow(source,{...identity,references:identity.references.slice(0,2)}),/unavailable source reference/);
+  assert.throws(()=>projectWorkflow({...source,source:{entry:'index.html',files:contents.slice(0,1)}},identity),/unavailable source member/);
+});

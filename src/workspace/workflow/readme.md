@@ -1,23 +1,16 @@
-# Workflow rebuild
+# Workflow
 
-Reference revision: `94f81b463b7617e06d873ac71323ce71644c8399`. Original copyright and permission notice retained in `license`.
+Codraw Source projection. No repository scanner, language-specific backend analysis, independent graph store, scheduler or execution engine.
 
-Rebuild Workflow from the original implementation, not from the existing Board port. Preserve the original visual design, behavior, algorithms and useful capabilities before adapting the integration to Dotg.
+- Codraw owns the verified immutable Source revision, members, dimensions, parameters, timeline and declared dependencies/assets.
+- Library and Meta own resource identity and canonical persistence; Synapse authorizes each referenced resource and returns real Meta Links.
+- Formation remains the only edit/commit path for existing scenes.
+- Workflow is a read-only revision-associated JSON document returned by the existing Framer create/edit/inspect response, not a second source of truth. It can be serialized as workflow.json; no separate file is written yet.
+- The only source scanners are JS/TS/JSX/TSX, HTML scripts and references, and CSS imports/assets. Other declared members (including shaders) remain opaque. Import resolution is confined to admitted members and explicit dependencies; no filesystem traversal, network requests, code evaluation or repository discovery.
+- Source dependencies and entry membership are derived view edges, never persisted Meta Links. Canonical semanticLinks are returned separately and retain their real IDs. Source inference cannot grant access.
+- Existing read-only graph queries, naming, page safety and reusable glob/literal utilities retained. Original copyright/permission notice retained in license.
 
-## Acceptance
+## Status
 
-- TypeScript source, strict type checking and lowercase file/directory names. Generated browser JavaScript is a build output, not a second source implementation.
-- Feature parity: scanning, extraction, resolution, graph queries, validation, incremental refresh, blueprints, recent changes, health, hierarchical navigation, search, filters, flows, Ask, export, touch interaction and automatic layout.
-- Preserve applicable original tests and fixtures; validate with Cloudflare's existing build/test pipeline. Retain upstream and third-party license notices when importing code.
-- Keep the current Board unchanged until the replacement is validated.
-- After parity, integrate with existing Dotg agent, Meta, Synapse, Library, Formation and Codraw authorities. Avoid parallel persistent identity, storage and execution systems. Preserve authorized graph access.
-- Codraw's generated source-associated workflow document is distinct from the reference implementation's upstream skill orchestration workflow.json.
-
-## Migration status
-
-- Typed graph query projection, naming and page-safety utilities imported.
-- Shared scan utilities (glob matching, file classification, repository discovery, JSON/comment/import scanning), data-declared route extraction, and edge-function routing ported with TypeScript contracts.
-- Dependency resolver ported across all original language branches, with explicit input/result contracts, guarded config reads and 11 focused regression cases. Type checking and runtime tests are pending execution.
-- Extraction migration started: shared literal/comment scanners, HTTP call extraction, method-keyed route tables, Python, Go, Rust, Swift, JVM, Nest route extraction and simple language imports ported. Seven focused regression cases added.
-- JS/TS extraction ported, including module bindings, routing, middleware, data routes, Firebase, Supabase, call wrappers and URL builders. Five focused regression cases added. Liquid theme extraction and shared documentation enrichment ported with four focused regression cases. Full C# and PHP extraction and unified extractor dispatch remain pending. Full scanner, builder, viewer, layout, orchestration, assets and full original test migration remain pending. No production route or runtime wiring yet.
-- Strict checking and full behavioral parity must be demonstrated before release.
+- Source projection and owner-response integration implemented. Tests added; strict checking and Cloudflare execution pending.
+- Next: scene-level object/component relationships beyond static member/symbol extraction, incremental refresh, layout, viewer/interactions and workflow.json export. No changes to Board.

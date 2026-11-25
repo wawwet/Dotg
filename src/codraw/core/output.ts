@@ -5,6 +5,8 @@ import type { FramerRequest } from "../../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
 import { sourceDigest, sourceMemberPath, validateParameterPatch, type ParameterValues, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
 import { CodrawRuntime } from "./runtime.js";
+import { synapseActor } from "../../synapse/Integration.js";
+import { projectWorkflow } from "../../workspace/workflow/core/source.js";
 
 type Store = ReturnType<typeof sourceStore>;
 type Commit = (asset: Asset, data: CreativeData, expectedRevision: number) => Promise<Asset>;
@@ -134,9 +136,15 @@ function lastValidOutput(owner: CodrawOwner, botId: string, store: Store, data: 
 export function sourceResponse(owner: CodrawOwner, botId: string, store: Store, asset: Asset, data: CreativeData, revision = data.sourceRevision) {
   const loaded = CodrawRuntime.loadSource(store,data,revision);
   try {
+    const source=loaded.readSource();
+    const actor=synapseActor(botId), synapse=owner.session.synapse;
+    const ids=[...new Set([asset.unitId,source.sourceUnitId,...(source.definition.assets??[])])];
+    const references=ids.map(unitId=>synapse.resolve({unitId,label:unitId},actor));
+    const links=synapse.linksAmong(ids,actor,2048);
+    const workflow=projectWorkflow(source,{frameUnitId:asset.unitId,title:asset.name,references,links});
     return {
     frameUnitId: asset.unitId, revision: asset.revision!, title: asset.name,
-    currentSourceRevision: data.sourceRevision, ...loaded.readSource(), executionState:loaded.inspect(),
+    currentSourceRevision: data.sourceRevision, ...source, executionState:loaded.inspect(), workflow,
     outputs: data.outputs.filter(o => o.sourceRevision === revision).filter(o => {
       try {
         return (o.provenance !== "client-reported" || store.hasAsset?.(o.unitId) === true) && registeredOutput(owner,botId,data,o) !== undefined;
