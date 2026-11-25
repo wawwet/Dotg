@@ -1,7 +1,7 @@
 /** One authorized work view; no storage, new graph IDs, or execution authority. */
 import type { Session } from '../../../session/session.js';
 import type { Library } from '../../../library/Library.js';
-import type { WorkflowSource, WorkflowIdentity } from './source.js';
+import type { WorkflowSource, WorkflowIdentity, WorkIdentity } from './source.js';
 import type { GraphResource } from './graph-query.js';
 import { synapseActor } from '../../../synapse/Integration.js';
 import { observeFormation } from '../../../formation/observe.js';
@@ -33,18 +33,14 @@ export function resourcePorts(unit: Unit): GraphResource['ports'] {
   };
   return {inputs:read('inputs'),outputs:read('outputs')};
 }
-/** Called only with a committed Source already opened by its owner. Other resources
- * must belong to the same active work. Authorization is rechecked, not cached. */
-export function workflowIdentity(session:Session, library:Library, botId:string, conversationId:string,
-  source:WorkflowSource, frameUnitId:string, title:string, workspace?:(botId:string)=>string, readMedia?:MediaOperationReader): WorkflowIdentity {
-  if (!session.hasResource(botId,conversationId,frameUnitId)) throw Error('Workflow: unavailable scene');
+/** Common authorized resource read for both the whole work and the selected source.
+ * Required members are private to the committed-source adapter, never client input. */
+function readIdentity(session:Session,library:Library,botId:string,conversationId:string,title:string,
+  required:readonly string[],workspace?:(botId:string)=>string,readMedia?:MediaOperationReader):WorkIdentity {
   const work=session.current(botId,conversationId);
   const actor=synapseActor(botId);
   const listed=session.resources(botId,conversationId,100);
   const attached=listed.filter(r=>r.owner!=='media'||!!workspace&&!!readMedia?.(workspace,r.entityId,botId,{conversationId,workId:work.id}));
-  const required=[frameUnitId,source.sourceUnitId,...(source.definition.assets??[])];
-  if ((source.definition.assets??[]).some(id=>!session.hasResource(botId,conversationId,id)))
-    throw Error('Workflow: unavailable source asset');
   const ids=[...new Set([...required,...attached.map(r=>r.unitId)])];
   const references=ids.map(unitId=>{
     const asset=library.assetForUnit(botId,unitId);
@@ -59,6 +55,20 @@ export function workflowIdentity(session:Session, library:Library, botId:string,
     return {unitId:ref.unitId,revision:unit.revision,owner:ref.resource.owner,kind:ref.resource.kind,
       ...(ports?{ports}:{}),...(preview?{preview}:{}),...(operation?{operation}:{})};
   });
-  return {frameUnitId,title,workId:work.id,scopeLimited:listed.length===100,
-    references,resources,links:session.synapse.linksAmong(ids,actor,2048)};
+  const links=session.synapse.linksAmong(ids,actor,2048);
+  return {title,workId:work.id,scopeLimited:listed.length===100||links.length===2048,references,resources,links};
+}
+/** Whole active work; no source or frame is required and no writes are performed. */
+export function workIdentity(session:Session,library:Library,botId:string,conversationId:string,workId:string,title:string,
+  workspace?:(botId:string)=>string,readMedia?:MediaOperationReader):WorkIdentity {
+  if(session.current(botId,conversationId).id!==workId)throw Error('Workflow: unavailable work');
+  return readIdentity(session,library,botId,conversationId,title,[],workspace,readMedia);
+}
+/** The scene owner has already opened the committed Source. Its exact members
+ * are admitted in addition to the same work resources, never engine files. */
+export function workflowIdentity(session:Session,library:Library,botId:string,conversationId:string,
+  source:WorkflowSource,frameUnitId:string,title:string,workspace?:(botId:string)=>string,readMedia?:MediaOperationReader):WorkflowIdentity {
+  if(!session.hasResource(botId,conversationId,frameUnitId))throw Error('Workflow: unavailable scene');
+  if((source.definition.assets??[]).some(id=>!session.hasResource(botId,conversationId,id)))throw Error('Workflow: unavailable source asset');
+  return {...readIdentity(session,library,botId,conversationId,title,[frameUnitId,source.sourceUnitId,...(source.definition.assets??[])],workspace,readMedia),frameUnitId};
 }

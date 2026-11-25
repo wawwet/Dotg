@@ -34,3 +34,6 @@ The operation editor supports creating/editing/removing declarations and selecti
 
 ### Surface review update
 Restored reference search row icons, kinds, route methods, root suggestions and ranking; connection menu toggle geometry and count badge; flow step markup and transient shared Board path highlighting; responsive zoom relocation, measured header height, desktop panel refit and mobile sheet behavior. Connection counts are totals across the graph, not filtered view counts. These changes are code-level parity improvements, not a browser comparison. Font binaries and exact inspector/gesture parity remain unverified.
+
+### Work context phase
+The static engine starter preview is retired. Empty entry opens a current session, including a media-only or empty work. The common authorized resource read supplies the whole-work view and existing committed-source projection; the scene inspector can open its real source. Whole-work Ask/Change, mutations, detailed creative extraction and browser verification remain pending.

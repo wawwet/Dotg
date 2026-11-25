@@ -9,7 +9,7 @@ import {mountRecent,observedChanges,recentProjection,type ObservedChanges} from 
 import {mountHealth} from './ui/health.js';
 import {mountScreens,sceneLenses} from './ui/screens.js';
 import {mountExport,type ExportSnapshot} from './ui/export.js';
-import {mountOpenWork} from './ui/open-work.js';
+import {mountOpenWork,frameUrl,workUrl} from './ui/open-work.js';
 import {mountSourceEditor,type EditorView,type Parameter,type Value,type PlannedOperation} from './ui/blueprint.js';
 import {createGraphQuery,type GraphProjection,type GraphResource} from '../core/graph-query.js';
 import {arrangeWorkflow,type ElkEngine} from './layout.js';
@@ -22,8 +22,10 @@ const exportedData=document.getElementById('workflow-export-data');
 const exported=!!exportedData;
 if(exported)document.body.classList.add('exported');
 const params=new URLSearchParams(location.search);
-const botId=params.get('botId'),conversationId=params.get('conversationId'),frameUnitId=params.get('frameUnitId');
-const previewMode=!exported&&!(botId&&conversationId&&frameUnitId);
+const botId=params.get('botId'),conversationId=params.get('conversationId'),frameUnitId=params.get('frameUnitId'),workId=params.get('workId');
+const sourceMode=!exported&&!!(botId&&conversationId&&frameUnitId);
+const workMode=!exported&&!frameUnitId&&!!(botId&&conversationId&&workId);
+const emptyMode=!exported&&!sourceMode&&!workMode;
 const root=$('workflow-app'),panel=$('panel'),ask=$<HTMLInputElement>('ask-input'),askForm=$<HTMLFormElement>('ask-form');
 let graph:GraphProjection={project:{name:'Workflow'},nodes:[],files:[],links:[]},board:BoardGraph={nodes:[],edges:[],title:'Workflow'};
 let handle:BoardHandle|undefined,current='root',selected:string|null=null,sourceView:SourceView|undefined,selectionContext:string|null=null;
@@ -33,11 +35,12 @@ function canUndo(changes:ObservedChanges){const current=scope();return !!current
 async function restoreSource(changes:ObservedChanges){const current=scope();if(!current||!canUndo(changes))throw Error('Refresh before restoring the source.');const res=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId:current.botId,conversationId:current.conversationId,request:{operation:'edit',frameUnitId:current.frameUnitId,expectedRevision:current.revision,restoreRevision:changes.from}})});const body=await res.json();if(!res.ok||body.result?.sourceRevision!==changes.from)throw Error(body.error??'Restore was not verified');if(!await refresh())throw Error('Source restored but refresh failed');recent.open();}
 const scope=():Scope|undefined=>!exported&&botId&&conversationId&&frameUnitId&&sourceView?.workId&&committedRevision!==undefined?{botId,conversationId,frameUnitId,workId:sourceView.workId,sourceRevision:sourceView.sourceRevision,revision:committedRevision}:undefined;
 const editorView=():EditorView|undefined=>{const s=scope();return s&&structured&&sourceView?{scope:s,graph,parameters:sourceView.parameters??{},values:sourceView.values??{},assets:sourceView.assets??[],operations:sourceView.operations??[]}:undefined;};
-const editor=exported||previewMode?undefined:mountSourceEditor($('modal'),{view:editorView,refresh});
+const editor=!sourceMode?undefined:mountSourceEditor($('modal'),{view:editorView,refresh});
 const askHost=(id:string)=>{selectionContext=id; $('ask-chips').textContent=id==='root'?'Current view':id;ask.focus();};
 const glossary=mountGlossary(root,panel,$('context'));
 const details=(id:string|null,edge?:BoardEdge)=>{renderDetails(panel,board,graph,id??(current==='root'?null:current),{
-  reveal:id=>handle?.reveal(id),open:id=>handle?.go(id),...(!exported&&!previewMode?{ask:askHost,change:(id:string)=>{askHost(id);agent.change();}}:{}),
+  reveal:id=>handle?.reveal(id),open:id=>handle?.go(id),...(sourceMode?{ask:askHost,change:(id:string)=>{askHost(id);agent.change();}}:{}),
+  ...(workMode&&botId&&conversationId&&workId?{openSource:(id:string)=>location.assign(frameUrl(botId,conversationId,id,workId))}:{}),
   ...(editorView()&&editor?{editSource:()=>editor.open(),editOperation:(id?:string)=>editor.openOperation(id),frameId:'n:ref:'+frameUnitId}:{}),
   preview:(resource:GraphResource)=>resource.preview?'/amb/api/library/'+encodeURIComponent(resource.preview.assetId)+'/file':undefined,
 },edge);queueMicrotask(()=>glossary.refresh());};
@@ -114,12 +117,14 @@ window.addEventListener('keydown',e=>{
 },true);
 const ext=$('hdr-ext');
 function tool(label:string,path:string,run:()=>void){const b=document.createElement('button');b.className='btn';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span class="bl">'+h(label)+'</span>';b.onclick=run;ext.append(b);}
-const health=mountHealth(ext,panel,{view:()=>sourceView,openPanel:()=>setPanel(true),reveal:revealWork,...(!exported&&!previewMode?{fix:(id:string,text:string)=>{askHost(id);agent.change();ask.value=text;}}:{})});
+const health=mountHealth(ext,panel,{view:()=>sourceView,openPanel:()=>setPanel(true),reveal:revealWork,...(sourceMode?{fix:(id:string,text:string)=>{askHost(id);agent.change();ask.value=text;}}:{})});
 const recent=mountRecent(ext,panel,{openPanel:()=>setPanel(true),graph:()=>graph,reveal:revealWork,back:restoreBoard,canUndo,undo:restoreSource,show:ids=>showAnswerBoard({title:'Recent work',answer:'Observed changes',items:ids.map(id=>({id,note:lastChanges?.items.find(i=>i.id===id)?.note??''})),steps:[],followups:[]})});
 const screens=mountScreens(root,ext,{lenses:()=>sourceView?.entry?sceneLenses(graph,sourceView.frameUnitId,sourceView.entry,sourceView.assets??[]):[],show:lens=>showAnswerBoard({title:lens.name,answer:lens.limited?'Bounded source and resource relationships':'Source and direct resource relationships',items:[...lens.items],steps:[],followups:[]})});
 screens.sync();
 const openWork=exported?undefined:mountOpenWork(ext,$('modal'),botId);
-if(!exported&&!previewMode){tool('Refresh','M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7',()=>void refresh());tool('New operation','M12 5v14M5 12h14',()=>{if(editorView())editor?.openOperation();else alert('Open a structured source revision first.');});}
+if(sourceMode||workMode)tool('Refresh','M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7',()=>void refresh());
+if(sourceMode&&botId&&conversationId&&workId)tool('Whole work','M3 5h18v14H3zM9 5v14',()=>location.assign(workUrl(botId,conversationId,workId)));
+if(sourceMode){tool('New operation','M12 5v14M5 12h14',()=>{if(editorView())editor?.openOperation();else alert('Open a structured source revision first.');});}
 const disposeTheme=mountTheme(ext,root);
 const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:id=>handle?.reveal(id),flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
 let exportView:ExportSnapshot|undefined;
@@ -142,19 +147,36 @@ const engineConstructor=(globalThis as unknown as {ELK?:new()=>ElkEngine}).ELK;
 if(engineConstructor){
   const elk=new engineConstructor();
   const fontsReady=document.fonts?.ready?Promise.race([document.fonts.ready,new Promise<void>(resolve=>setTimeout(resolve,1500))]):Promise.resolve();
-  handle=mountBoard(root,board,{presentation:mediaPresentation(()=>graph),arrange:async(ns,es,m)=>{await fontsReady;return arrangeWorkflow(elk,ns,es,m);},toolbar:false,readOnlyGeometry:true,onSelect:n=>{selected=n?.id??null;details(selected);if(n){stopFlow();setPanel(true);}},onEdgeSelect:e=>{stopFlow();details(null,e);setPanel(true);},onNavigate:id=>{current=id;selected=null;if(phone.matches)setPanel(false);details(null);},...(!exported&&!previewMode?{onAsk:askHost}:{}),onSearch:openSearch});
+  handle=mountBoard(root,board,{presentation:mediaPresentation(()=>graph),arrange:async(ns,es,m)=>{await fontsReady;return arrangeWorkflow(elk,ns,es,m);},toolbar:false,readOnlyGeometry:true,onSelect:n=>{selected=n?.id??null;details(selected);if(n){stopFlow();setPanel(true);}},onEdgeSelect:e=>{stopFlow();details(null,e);setPanel(true);},onNavigate:id=>{current=id;selected=null;if(phone.matches)setPanel(false);details(null);},...(sourceMode?{onAsk:askHost}:{}),onSearch:openSearch});
 }
 async function refresh():Promise<boolean>{
   const empty=$('empty'),generation=++refreshGeneration;
   if(!engineConstructor){empty.hidden=false;empty.textContent='Layout engine unavailable';return false;}
   if(exported)return false;
-  if(!botId||!conversationId||!frameUnitId){empty.hidden=false;empty.textContent='Open Workflow from a committed scene (botId, conversationId, frameUnitId).';return false;}
+  if(!botId||!conversationId||emptyMode){empty.hidden=false;empty.textContent='Open a work to view its resources.';return false;}
   try{
+    if(workMode&&workId){
+      const query=new URLSearchParams({bot:botId,conversation:conversationId});
+      const response=await fetch('/amb/api/sessions/'+encodeURIComponent(workId)+'/workflow?'+query);
+      const body=await response.json() as {workflow?:{workId:string;graph:GraphProjection;truncated?:boolean}};
+      if(generation!==refreshGeneration)return false;
+      const view=body.workflow;
+      if(!response.ok||!view||view.workId!==workId)throw Error('Current work unavailable');
+      stopFlow();sourceView=undefined;structured=false;committedRevision=undefined;lastChanges=undefined;undoRevision=undefined;
+      graph=view.graph;board=projectBoardGraph(graph);answerView=false;
+      recent.sync(undefined);health.sync();screens.sync();exportView={graph,truncated:view.truncated};exporter?.sync();
+      $('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(selected);agent.sync();
+      if(!graph.nodes.length){empty.hidden=false;empty.textContent='No resources attached to this work yet.';}
+      if(view.truncated){const t=$('toast');t.textContent='Work view is bounded; some resources or links may be omitted.';t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3500);}
+      return true;
+    }
+    if(!frameUnitId)throw Error('Open a committed scene or current work.');
     const response=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId,conversationId,request:{operation:'inspect',frameUnitId}})});
     const result=await response.json() as InspectResult;
     if(generation!==refreshGeneration)return false;
     if(!response.ok||!result.result?.workflow||typeof result.result.revision!=='number')throw Error('Committed workflow unavailable');
     const next=result.result.workflow,previous=sourceView;
+    if(workId&&next.workId!==workId)throw Error('Selected source is no longer in this work');
     if(previous){const diff=observedChanges(previous,next);if(previous.workId!==next.workId||previous.frameUnitId!==next.frameUnitId){lastChanges=undefined;undoRevision=undefined;}else if(diff){lastChanges=diff;undoRevision=diff.from!==diff.to?result.result.revision:undefined;}}
     stopFlow();sourceView=next;structured=!!result.result.source;committedRevision=result.result.revision;graph=lastChanges?recentProjection(next.graph,lastChanges):next.graph;board=projectBoardGraph(graph);answerView=false;
     recent.sync(lastChanges);health.sync();screens.sync();exportView={graph,diagnostics:next.diagnostics,truncated:next.truncated};exporter?.sync();
@@ -170,19 +192,12 @@ if(exported){
     sourceView={graph:data.graph,frameUnitId:'',sourceRevision:'',diagnostics:data.diagnostics,truncated:data.truncated};
     graph=data.graph;board=projectBoardGraph(graph);$('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(null);health.sync();
   }catch(e){$('empty').hidden=false;$('empty').textContent=e instanceof Error?e.message:String(e);}
-}else if(previewMode){
+}else if(emptyMode){
   $('proj-name').textContent='Workflow';
-  $('ask-input').setAttribute('readonly','');$('ask-input').setAttribute('placeholder','Open a work to ask or change its source…');
-  void (async()=>{
-    try{
-      if(!engineConstructor)throw Error('Layout engine unavailable');
-      const response=await fetch('/amb/static/workflow/starter-preview.json');
-      if(!response.ok)throw Error('Starter preview unavailable');
-      const data=await response.json() as ExportSnapshot;
-      graph=data.graph;sourceView={graph,frameUnitId:'',sourceRevision:'',diagnostics:data.diagnostics,truncated:data.truncated};board=projectBoardGraph(graph);
-      $('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(null);health.sync();
-      exportView=data;exporter?.sync();
-    }catch(e){$('empty').hidden=false;$('empty').textContent=e instanceof Error?e.message:String(e);}
-  })();
-}else void refresh();
+  $('empty').hidden=false;$('empty').textContent='Open a work to see its resources and relationships.';
+  $('ask-input').setAttribute('readonly','');$('ask-input').setAttribute('placeholder','Open a committed scene to ask or change its source…');
+}else{
+  if(workMode){$('ask-input').setAttribute('readonly','');$('ask-input').setAttribute('placeholder','Open a scene to use source-specific Ask or Change…');}
+  void refresh();
+}
 window.addEventListener('pagehide',()=>{++refreshGeneration;headerObserver.disconnect();phone.removeEventListener('change',adaptPhone);window.removeEventListener('resize',syncHeader);handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();agent.dispose();recent.dispose();health.dispose();screens.dispose();exporter?.dispose();editor?.dispose();openWork?.dispose();},{once:true});

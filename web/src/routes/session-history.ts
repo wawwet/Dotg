@@ -1,4 +1,8 @@
 import { createHash } from "node:crypto";
+import path from "node:path";
+import { workIdentity } from "../../../src/workspace/workflow/core/context.js";
+import { projectWork } from "../../../src/workspace/workflow/core/source.js";
+import { mediaOperation } from "../../../src/tools/media/work.js";
 import { readWorkBinding } from "../../../src/session/continuation.js";
 import { SseReply } from "../sse-reply.js";
 import {parseWorkflowRequest,workflowPrompt,type WorkflowAdmission} from "../../../src/workspace/workflow/core/request.js";
@@ -42,7 +46,7 @@ export function sessionHistoryRoutes(ctx: WebContext): Route {
         });
       } catch { throw new HttpError(400, "Invalid session cursor"); }
     }
-    if (seg.length !== 2 && !(seg.length === 3 && ["messages", "prepare", "stream", "live", "state"].includes(seg[2]))) throw new HttpError(404, "Session route not found");
+    if (seg.length !== 2 && !(seg.length === 3 && ["messages", "prepare", "stream", "live", "state", "workflow"].includes(seg[2]))) throw new HttpError(404, "Session route not found");
     const conversationId = url.searchParams.get("conversation") || "";
     let id: string;
     try { id = decodeURIComponent(seg[1]); } catch { throw new HttpError(400, "Invalid session identity"); }
@@ -50,6 +54,15 @@ export function sessionHistoryRoutes(ctx: WebContext): Route {
     let session;
     try { session = history.resolve(botId, conversationId, id); }
     catch { throw new HttpError(404, "Session not found"); }
+    if (seg.length === 3 && seg[2] === "workflow") {
+      if(method !== "GET")throw new HttpError(405,"Workflow work view is read-only");
+      if(!session.current)throw new HttpError(409,"Open the active work before inspecting its Workflow");
+      try {
+        const identity=workIdentity(ctx.app.session,ctx.app.library,botId,conversationId,id,session.title,
+          bot=>path.join(ctx.app.config.dataDir,"workspaces",bot),mediaOperation);
+        return send(res,200,{workflow:projectWork(identity)});
+      } catch { throw new HttpError(409,"Workflow work context is unavailable"); }
+    }
     if (seg.length === 3 && ["prepare", "stream"].includes(seg[2])) {
       if (method !== "POST") throw new HttpError(405, "Use POST for session continuation");
       if (!ctx.app.agent.available) throw new HttpError(409, "The original agent runtime is unavailable");

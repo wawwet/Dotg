@@ -13,8 +13,7 @@ export interface WorkflowSource {
   readonly sourceRevision: string;
   readonly sourceUnitId: string;
 }
-export interface WorkflowIdentity {
-  readonly frameUnitId: string;
+interface ResourceIdentity {
   readonly title: string;
   readonly workId?: string;
   readonly scopeLimited?: boolean;
@@ -22,15 +21,36 @@ export interface WorkflowIdentity {
   readonly references: readonly ResolvedReference[];
   readonly links: readonly Link[];
 }
+export interface WorkflowIdentity extends ResourceIdentity {readonly frameUnitId:string}
+export interface WorkIdentity extends ResourceIdentity {readonly workId:string}
+function resourceProjection(identity:ResourceIdentity,references:readonly ResolvedReference[],labels:ReadonlyMap<string,string>=new Map()){
+  const details=new Map((identity.resources??[]).map(r=>[r.unitId,r]));
+  const ids=new Set(references.map(r=>r.unitId));
+  const semanticLinks=identity.links.filter(l=>ids.has(l.from)&&ids.has(l.to));
+  const nodes:GraphNode[]=references.map(r=>{
+    const observed=details.get(r.unitId);
+    const label=labels.get(r.unitId)??(observed?.operation?observed.operation.kind+' · '+observed.operation.model:r.label);
+    return {id:'ref:'+r.unitId,label,kind:'resource',summary:observed?.operation?'Media Journal · '+observed.operation.status:r.resource.owner+' / '+r.resource.kind,stats:{files:0,loc:0},...(observed?{resource:observed}:{})};
+  });
+  const links:GraphLink[]=semanticLinks.map(l=>({a:'n:ref:'+l.from,b:'n:ref:'+l.to,k:l.relation,w:1,metaLinkId:l.id,
+    ...(l.sourceHandle&&l.targetHandle?{sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}),...(l.order?{order:l.order}:{})}));
+  return {nodes,links,semanticLinks};
+}
+/** Read-only whole-work view of real admitted resources and links. No fabricated
+ * SourceRevision, files, execution state or graph owner. */
+export function projectWork(identity:WorkIdentity){
+  const {nodes,links}=resourceProjection(identity,identity.references);
+  const graph:GraphProjection={project:{name:identity.title,summary:'Resources and relationships in the current work'},nodes,files:[],links};
+  return {version:1 as const,workId:identity.workId,resourceContext:'current-work' as const,graph,truncated:identity.scopeLimited===true};
+}
 export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity) {
   const {definition:d}=source;
   const allowed=new Set(identity.references.map(r=>r.unitId));
   if (!allowed.has(identity.frameUnitId)||!allowed.has(source.sourceUnitId)||
       (d.assets??[]).some(id=>!allowed.has(id))) throw Error('Workflow: unavailable source reference');
   const references=identity.references.filter(r=>identity.workId!==undefined||r.unitId===identity.frameUnitId||r.unitId===source.sourceUnitId||(d.assets??[]).includes(r.unitId));
-  const details=new Map((identity.resources??[]).map(r=>[r.unitId,r]));
-  const ids=new Set(references.map(r=>r.unitId));
-  const semanticLinks=identity.links.filter(l=>ids.has(l.from)&&ids.has(l.to));
+  const resources=resourceProjection(identity,references,new Map([[identity.frameUnitId,identity.title],[source.sourceUnitId,'Source revision']]));
+  const semanticLinks=resources.semanticLinks;
   const resolve=createResolver(d);
   const content=new Map(source.source?.files.map(f=>[f.path,f.content])??[[d.entry,source.sourceHtml]]);
   const nodes:GraphNode[]=[];
@@ -76,13 +96,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
   }
   for(const dependency of new Map((d.dependencies??[]).map(v=>[v.name,v])).values())
     nodes.push({id:'dep:'+dependency.name,label:dependency.name,kind:'external',summary:dependency.version,stats:{files:0,loc:0}});
-  for(const r of references){
-    const observed=details.get(r.unitId);
-    const label=r.unitId===identity.frameUnitId?identity.title:r.unitId===source.sourceUnitId?'Source revision':observed?.operation?observed.operation.kind+' · '+observed.operation.model:r.label;
-    const resource=observed??{unitId:r.unitId,owner:r.resource.owner,kind:r.resource.kind};
-    nodes.push({id:'ref:'+r.unitId,label,kind:'resource',summary:observed?.operation?'Media Journal · '+observed.operation.status:r.resource.owner+' / '+r.resource.kind,stats:{files:0,loc:0},
-      ...('revision' in resource?{resource}:{})});
-  }
+  nodes.push(...resources.nodes);
   // Source membership is derived from the selected revision, not a new Meta Link.
   edge('n:ref:'+identity.frameUnitId,'n:ref:'+source.sourceUnitId,'source-revision');
   edge('n:ref:'+source.sourceUnitId,'f:'+d.entry,'entry');
@@ -93,10 +107,8 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     edge("n:ref:"+source.sourceUnitId,"n:"+id,"declares-operation");
     for(const input of op.inputs)edge("assetUnitId" in input?"n:ref:"+input.assetUnitId:"n:op:"+input.operationId,"n:"+id,"planned-input");
   }
-  // Keep canonical port connections separate, even when both endpoints match.
-  const canonical:GraphLink[]=semanticLinks.map(l=>({a:'n:ref:'+l.from,b:'n:ref:'+l.to,k:l.relation,w:1,metaLinkId:l.id,
-    ...(l.sourceHandle&&l.targetHandle?{sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}),...(l.order?{order:l.order}:{})}));
-  const graph:GraphProjection={project:{name:identity.title},nodes,files,links:[...links.values(),...canonical]};
+  // Canonical port connections remain distinct even when endpoints match.
+  const graph:GraphProjection={project:{name:identity.title},nodes,files,links:[...links.values(),...resources.links]};
   return {version:1 as const,frameUnitId:identity.frameUnitId,sourceUnitId:source.sourceUnitId,
     sourceRevision:source.sourceRevision,entry:d.entry,contentKind:d.contentKind,width:d.width,height:d.height,
     ...(d.timeline?{timeline:d.timeline}:{}),parameters:d.parameters??{},values:d.values??{},

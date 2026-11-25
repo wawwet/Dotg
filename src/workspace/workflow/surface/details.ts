@@ -7,7 +7,7 @@ export const h=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 export interface DetailActions {
   reveal(id:string):void; open(id:string):void; ask?(id:string):void; change?(id:string):void;
   preview?(resource:GraphResource):string|undefined;
-  editSource?():void;editOperation?(id?:string):void;frameId?:string;
+  editSource?():void;editOperation?(id?:string):void;frameId?:string;openSource?(unitId:string):void;
 }
 const button=(label:string,attr:string,value:string)=>'<button class="btn soft" '+attr+'="'+h(value)+'">'+h(label)+'</button>';
 const row=(n:BoardNode,extra='')=>'<a class="row" data-go="'+h(n.id)+'"><span class="dot" style="background:var(--n-'+itemVisual(n).color+')"></span><span class="rt"><div class="rn">'+h(n.label)+'</div>'+(n.description?'<div class="rd">'+h(n.description)+'</div>':'')+'</span>'+(extra?'<span class="rc">'+h(extra)+'</span>':'')+'</a>';
@@ -32,7 +32,7 @@ export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:stri
     const node=graph.nodes.find(n=>'n:'+n.id===item.id),resource=node?.resource;
     const children=board.nodes.filter(n=>n.parentId===item.id);
     const preview=resource?actions.preview?.(resource):undefined;
-    markup='<div class="sec">'+header(item)+(item.path?pathBox(item.path):resource?pathBox(resource.unitId):'')+'<div class="actions">'+(children.length?button('Open','data-open',item.id):'')+button('Show on map','data-go',item.id)+(actions.ask?button('Ask about this','data-ask',item.id):'')+(actions.change?button('Change','data-change',item.id):'')+(actions.editSource&&item.id===actions.frameId?button('Edit source','data-edit-source',item.id):'')+(actions.editOperation&&node?.planned?button('Edit operation','data-edit-operation',node.planned.id):'')+'</div></div>';
+    markup='<div class="sec">'+header(item)+(item.path?pathBox(item.path):resource?pathBox(resource.unitId):'')+'<div class="actions">'+(children.length?button('Open','data-open',item.id):'')+button('Show on map','data-go',item.id)+(actions.openSource&&resource?.kind==='scene'?button('Open source','data-open-source',resource.unitId):'')+(actions.ask?button('Ask about this','data-ask',item.id):'')+(actions.change?button('Change','data-change',item.id):'')+(actions.editSource&&item.id===actions.frameId?button('Edit source','data-edit-source',item.id):'')+(actions.editOperation&&node?.planned?button('Edit operation','data-edit-operation',node.planned.id):'')+'</div></div>';
     if(preview&&resource?.preview)markup+='<div class="sec"><h3>Preview</h3>'+(resource.preview.kind==='image'?'<img style="width:100%;border-radius:12px" src="'+h(preview)+'" alt="'+h(item.label)+'">':resource.preview.kind==='video'?'<video controls preload="metadata" style="width:100%" src="'+h(preview)+'"></video>':'<audio controls preload="metadata" style="width:100%" src="'+h(preview)+'"></audio>')+'</div>';
     if(resource){markup+='<div class="sec"><h3>Resource</h3><div class="pd">'+h(resource.owner)+' · Revision '+h(resource.revision)+'</div></div>'+section('Inputs',(resource.ports?.inputs??[]).map(p=>'<div class="row">'+h(p.id)+' · '+h(p.type)+'</div>'))+section('Outputs',(resource.ports?.outputs??[]).map(p=>'<div class="row">'+h(p.id)+' · '+h(p.type)+'</div>'));}
     if(resource?.operation){const op=resource.operation;markup+='<div class="sec"><h3>Media operation</h3><div class="pd">'+h(op.model)+' · '+h(op.status)+'</div><p class="pd">'+h(op.updatedAt)+'</p>'+(op.progress!==undefined?'<p class="pd">Provider progress: '+h(op.progress)+'</p>':'')+'<p class="pd">Observed journal state; not a runnable node.</p></div>';}
@@ -51,10 +51,11 @@ export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:stri
 }
 export function renderDetails(panel:HTMLElement,board:BoardGraph,graph:GraphProjection,selected:string|null,actions:DetailActions,edge?:BoardEdge){
   panel.innerHTML=detailsHtml(board,graph,selected,actions,edge);panel.scrollTop=0;
-  panel.querySelectorAll<HTMLElement>('[data-go],[data-open],[data-ask],[data-change],[data-edit-source],[data-edit-operation],[data-copy]').forEach(el=>el.addEventListener('click',ev=>{
+  panel.querySelectorAll<HTMLElement>('[data-go],[data-open],[data-open-source],[data-ask],[data-change],[data-edit-source],[data-edit-operation],[data-copy]').forEach(el=>el.addEventListener('click',ev=>{
     ev.preventDefault();const d=el.dataset;
     if(d.go)actions.reveal(d.go);
     else if(d.open)actions.open(d.open);
+    else if(d.openSource)actions.openSource?.(d.openSource);
     else if(d.ask)actions.ask?.(d.ask);
     else if(d.change)actions.change?.(d.change);
     else if(d.editSource)actions.editSource?.();

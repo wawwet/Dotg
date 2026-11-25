@@ -1,23 +1,25 @@
-/** Navigate to an authorized frame through existing bot/session/Library reads. */
+/** Navigate to current work; a scene is an optional detail, not an admission requirement. */
 interface Bot {id:string;name?:string}
 interface Work {id:string;conversationId:string;title?:string;current?:boolean}
-interface Resource {unitId:string;owner:string;entityId:string;kind:string}
-export function frameUrl(botId:string,conversationId:string,frameUnitId:string){
-  return '/workflow/?'+new URLSearchParams({botId,conversationId,frameUnitId});
+export function workUrl(botId:string,conversationId:string,workId:string){
+  return '/workflow/?'+new URLSearchParams({botId,conversationId,workId});
+}
+export function frameUrl(botId:string,conversationId:string,frameUnitId:string,workId?:string){
+  return '/workflow/?'+new URLSearchParams({botId,conversationId,frameUnitId,...(workId?{workId}:{})});
 }
 export function mountOpenWork(header:HTMLElement,modal:HTMLElement,botHint:string|null){
   const button=document.createElement('button');button.className='btn';button.id='open-work';button.title='Open work';button.setAttribute('aria-label','Open work');button.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 9h18"/></svg><span class="bl">Open work</span>';header.append(button);
   let controller:AbortController|undefined;
   async function json<T>(path:string,signal:AbortSignal):Promise<T>{
     const response=await fetch('/amb/api'+path,{signal,headers:{accept:'application/json'}});
-    if(!response.ok)throw Error(response.status===503?'No connected backend. The starter preview is still available.':'Unable to load work ('+response.status+').');
+    if(!response.ok)throw Error(response.status===503?'No connected backend. Connect the existing Dotg backend to open work.':'Unable to load work ('+response.status+').');
     return response.json() as Promise<T>;
   }
   const close=()=>{controller?.abort();modal.classList.remove('open');};
   button.onclick=async()=>{
     controller?.abort();controller=new AbortController();const {signal}=controller;
     const box=modal.querySelector<HTMLElement>('.box')!;
-    box.innerHTML='<h2>Open work</h2><div class="mb"><p>Choose a current session and committed scene.</p><div data-choices class="list"></div><p class="pd" data-status>Loading bots…</p></div><div class="ma"><button class="btn soft" data-close>Close</button></div>';
+    box.innerHTML='<h2>Open work</h2><div class="mb"><p>Choose a current session to open its resources and relationships.</p><div data-choices class="list"></div><p class="pd" data-status>Loading bots…</p></div><div class="ma"><button class="btn soft" data-close>Close</button></div>';
     modal.classList.add('open');box.querySelector<HTMLElement>('[data-close]')!.onclick=close;
     const host=box.querySelector<HTMLElement>('[data-choices]')!,status=box.querySelector<HTMLElement>('[data-status]')!;
     const rows=(items:readonly {label:string;sub?:string;run():void}[])=>{
@@ -30,24 +32,8 @@ export function mountOpenWork(header:HTMLElement,modal:HTMLElement,botHint:strin
         const data=await json<{sessions:Work[];nextCursor?:string}>('/sessions?bot='+encodeURIComponent(bot.id)+'&limit=100',signal);
         if(signal.aborted)return;
         const active=(data.sessions??[]).filter(w=>w.current&&w.id&&w.conversationId);
-        rows(active.map(w=>({label:w.title||'Untitled session',run:()=>void frames(bot,w)})));
+        rows(active.map(w=>({label:w.title||'Untitled session',run:()=>location.assign(workUrl(bot.id,w.conversationId,w.id))})));
         status.textContent=active.length?(data.nextCursor?'Showing current sessions from the first 100 records.':'Choose a session.'):'No current session found.';
-      }catch(e){fail(e);}
-    };
-    const frames=async(bot:Bot,work:Work)=>{
-      rows([]);status.textContent='Loading admitted scenes…';
-      try{
-        const query=new URLSearchParams({bot:bot.id,conversation:work.conversationId});
-        const data=await json<{resources:Resource[]}>('/sessions/'+encodeURIComponent(work.id)+'/state?'+query,signal);
-        if(signal.aborted)return;
-        const admitted=(data.resources??[]).filter(r=>r.kind==='scene'&&r.unitId&&r.entityId);
-        const choices=await Promise.all(admitted.map(async r=>{
-          let label=r.entityId;
-          try{const a=await json<{item?:{name?:string;unitId?:string}}>('/library/assets/'+encodeURIComponent(r.entityId)+'?bot='+encodeURIComponent(bot.id),signal);if(a.item?.unitId===r.unitId&&a.item.name)label=a.item.name;}catch{}
-          return {label,run:()=>location.assign(frameUrl(bot.id,work.conversationId,r.unitId))};
-        }));
-        if(signal.aborted)return;
-        rows(choices);status.textContent=choices.length?'Choose a committed scene.':'No scene is attached to this session.';
       }catch(e){fail(e);}
     };
     try{
