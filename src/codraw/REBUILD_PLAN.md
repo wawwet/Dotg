@@ -35,9 +35,9 @@ We do not reinvent drawing engines, impose a single library, or create an indepe
 
 ```
 Agent / UI
-    │
+
   Framer
-    │
+
   Codraw
     ├── Source
     ├── Runtime
@@ -151,10 +151,10 @@ The matrix retains the seven creative capability checks. The three browser minim
 | Source | Capability and acceptance evidence | Gate |
 | --- | --- | --- |
 | `templates/quick/film.html` | Canvas2D: load the reviewed visual fixture and render a real, decodable image at the expected intrinsic dimensions; verify the expected visible content, not merely a blank or constant error frame. | Minimum pass gate |
-| `starter/index.html` | Native WebGL2: initialise the context, compile/link the existing shader, execute drawing and produce a decodable image with expected dimensions and visible content; report shader/context errors. | Minimum pass gate |
+| `starter/index.html?engine=shader&demo=1` | Native WebGL2: initialise the context, compile/link the existing shader, execute drawing and produce a decodable image with expected dimensions and visible content; report shader/context errors. | Minimum pass gate |
 | Browser PNG export; historical reference: `scripts/capture.mjs` | Frame capture: run an authorised Source in the browser, export a real PNG, decode it, verify dimensions and visible content, and check Library/revision association. Container validation alone is insufficient. | Minimum pass gate |
-| `starter/scene.html` | Three.js: load the authorised versioned dependencies, render the existing 3D fixture and validate its output; distinguish dependency delivery failures from rendering defects. | Required coverage |
-| `starter/p5.html` | p5.js: initialise the existing procedural fixture and render valid expected content; exercise explicit frame rendering where the fixture supports it. | Required coverage |
+| `starter/index.html?engine=three&demo=1` | Three.js: load the authorised versioned dependencies, render the existing 3D fixture and validate its output; distinguish dependency delivery failures from rendering defects. | Required coverage |
+| `starter/index.html?engine=p5&demo=1` | p5.js: initialise the existing procedural fixture and render valid expected content; exercise explicit frame rendering where the fixture supports it. | Required coverage |
 | `templates/quick/film.html` | Web Audio: exercise the audio hook in the browser and verify expected duration/sample properties and audible or non-silent output where expected. WAV/audio export remains a separate capability, not implied by WebM. | Required browser coverage |
 | `scripts/mix.py` | Standalone audio mixing: preserve and assess the optional script using authorised fixtures and an appropriate environment before claiming support; verify decoded audio if executed. | Optional standalone coverage |
 
@@ -218,8 +218,6 @@ This phase invents no new drawing engine. It frees the functions already inside 
 ```text
 starter/
 ├── index.html
-├── scene.html
-├── p5.html
 ├── camera.mjs
 ├── looks.mjs
 ├── type.mjs
@@ -663,8 +661,11 @@ A template must not impose creative content on the agent; it provides a sound ba
 | Template | Proposed responsibility |
 | --- | --- |
 | `starter/index.html` | WebGL2 and shaders basis |
-| `starter/scene.html` | Three.js basis |
-| `starter/p5.html` | p5.js basis |
+| `starter/index.html?engine=three` | Three.js basis |
+| `starter/index.html?engine=p5` | p5.js basis |
+| `starter/index.html?engine=react` | React SVG basis |
+| `starter/index.html?engine=svg` | SVG basis |
+| `starter/index.html?engine=canvas2d` | Canvas2D basis |
 | `templates/quick/film.html` | Optional template for 2D and time-based production |
 
 Remove the general runtime's dependence on demo scenes, default music, a pre-set duration, and a forced scenario. The Source defines the content. Film, scenario, and production-stage templates remain optional when film production is needed.
@@ -760,30 +761,28 @@ src/
 │   ├── runtime.ts
 │   ├── output.ts
 │   │   # Former Codraw frames.ts adapter removed; no replacement adapter
-│   │
+
 │   ├── starter/
 │   │   ├── index.html
-│   │   ├── scene.html
-│   │   ├── p5.html
-│   │   ├── camera.mjs
+│   │   │   │   │   │   ├── camera.mjs
 │   │   ├── looks.mjs
 │   │   ├── type.mjs
 │   │   ├── drawing.mjs
 │   │   ├── motion.mjs
 │   │   ├── sound.mjs
 │   │   └── test-scene.mjs
-│   │
+
 │   ├── scripts/
 │   ├── styles/
 │   ├── references/
 │   ├── templates/
 │   ├── tests/
 │   ├── docs/
-│   │
+
 │   ├── SKILL.md
 │   ├── readme.md
 │   └── LICENSE
-│
+
 └── tools/
     └── framer/
         ├── index.ts

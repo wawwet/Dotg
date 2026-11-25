@@ -1,6 +1,6 @@
 # Looks
 
-A look is a **parameter preset**, not hand-written effects: a palette, a lighting setup, a material style and a finishing chain for **pmndrs/postprocessing** (Zlib) on **three.js** (MIT). The presets live in `starter/looks.mjs`; `starter/scene.html` renders any of them with `?look=<id>`. Every preset is a **starting point**: each film changes what its idea and references ask for.
+A look is a **parameter preset**, not hand-written effects: a palette, a lighting setup, a material style and a finishing chain for **pmndrs/postprocessing** (Zlib) on **three.js** (MIT). The presets live in `starter/looks.mjs`; `starter/index.html` renders any of them with `?engine=three&demo=1&look=<id>`. Every preset is a **starting point**: each film changes what its idea and references ask for.
 
 ## 1. The eight families
 
@@ -96,7 +96,7 @@ Harder: realistic human faces and hands at close range. When the story needs a p
 | `starter/looks.mjs` FilmGrain effect | MIT (this kit) | — | grain with size, hold and luminance response |
 | [Fontsource](https://fontsource.org) font files | each family's own licence (most are SIL OFL 1.1; check the package's `LICENSE`) | the package version, e.g. `@fontsource/inter@5.2.8` | the film's typeface, the same on every machine |
 
-- The kit installs nothing. `scene.html` loads the pinned versions from the jsDelivr CDN with an import map (first render needs the network).
+- The kit installs nothing. The unified starter, when Three.js is selected, loads the pinned versions from the jsDelivr CDN with an import map (first render needs the network).
 - **Offline renders:** download the two module files once into `engine/vendor/` and point the import map there:
   ```bash
   mkdir -p engine/vendor
@@ -104,9 +104,9 @@ Harder: realistic human faces and hands at close range. When the story needs a p
   curl -L -o engine/vendor/postprocessing.js https://cdn.jsdelivr.net/npm/postprocessing@6.39.5/build/index.js
   ```
   (`three/addons/` is not needed by the starter.) Ask the user before downloading.
-- `starter/index.html` needs no libraries at all (one fragment shader): use it when the network is unavailable or a shader-only world fits.
+- The shader renderer of `starter/index.html` needs no libraries at all (one fragment shader with `engine=shader&demo=1`): use it when the network is unavailable or a shader-only world fits.
 - Licences of both libraries are already rows in the project's `LICENSES.csv`.
-- **Type:** system fonts differ between machines and often lack Turkish or other Latin diacritics. Pick one open-licence family that fits the era and tone (two at most: display and text), load it from Fontsource on the pinned CDN, `https://cdn.jsdelivr.net/npm/@fontsource/<pkg>@<version>/files/<pkg>-<subset>-<weight>-normal.woff2`, with both the `latin` and `latin-ext` subsets as `FontFace`s with their unicode ranges (Quick mode: set `TYPE` in `film.html`; Film mode: set `TYPE` in `engine/scene.html`, which already imports `loadType()` from `./type.mjs`; the full method is `typography.md`), and wait for them before `READY`. Write one `LICENSES.csv` row per family (name, version, licence from the package's `LICENSE`). Test every box with `İĞÜŞÖÇ ÉÅ Ñ`. Offline: download the woff2 files once into `engine/vendor/fonts/` and point `base` there (ask first).
+- **Type:** system fonts differ between machines and often lack Turkish or other Latin diacritics. Pick one open-licence family that fits the era and tone (two at most: display and text), load it from Fontsource on the pinned CDN, `https://cdn.jsdelivr.net/npm/@fontsource/<pkg>@<version>/files/<pkg>-<subset>-<weight>-normal.woff2`, with both the `latin` and `latin-ext` subsets as `FontFace`s with their unicode ranges (Quick mode: set `TYPE` in `film.html`; Film mode: set `TYPE` in `engine/index.html`, which already imports `loadType()` from `./type.mjs`; the full method is `typography.md`), and wait for them before `READY`. Write one `LICENSES.csv` row per family (name, version, licence from the package's `LICENSE`). Test every box with `İĞÜŞÖÇ ÉÅ Ñ`. Offline: download the woff2 files once into `engine/vendor/fonts/` and point `base` there (ask first).
 - Do not ship code from Shadertoy unless its header states a permissive licence (the site default is non-commercial share-alike), and never anything marked NC or ND.
 
 ## 7. Determinism
@@ -115,7 +115,7 @@ Harder: realistic human faces and hands at close range. When the story needs a p
 - All randomness is seeded (grain hashes `(frame, seed)`); no `Math.random`, `Date`, `performance.now` or `Clock` in a capture.
 - Seeded data built once (a star field, scattered props) is created lazily, after the seed is read from the URL: a small cache such as `const lazy = (make) => { let v; return () => (v ??= make()); };` filled on first use inside `renderFrame`, never at module top level before `SEED` exists.
 - Load every asset (textures, fonts: `await document.fonts.ready`) before `READY` resolves.
-- `node tools/capture.mjs --url engine/scene.html --verify` must say IDENTICAL.
+- `node tools/capture.mjs --url engine/index.html --verify --params "engine=three&demo=1"` must say IDENTICAL.
 
 ## 8. Visual clichés (as of October 2026)
 

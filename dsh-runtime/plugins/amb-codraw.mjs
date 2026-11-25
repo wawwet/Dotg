@@ -31,7 +31,7 @@ export function apply(ctx) {
       expectedRevision: { type: 'number', description: 'Required for edit: latest asset revision.' },
       sourceRevision: { type: 'string', description: 'Committed source revision, required for preview/publish; optional for inspect.' },
       composition: { type: 'object', description: 'Intrinsic width, height, contentKind (2d, 3d, shader), optional timeline {durationSeconds, fps}. Required for create.', additionalProperties: true },
-      runtime: { type: 'string', enum: ['canvas2d', 'p5', 'three', 'shader'], description: 'Source authoring runtime; does not guarantee it is installed.' },
+      runtime: { type: 'string', enum: ['canvas2d', 'p5', 'three', 'shader', 'svg', 'react'], description: 'Source authoring runtime; does not guarantee it is installed.' },
       sourceHtml: { type: 'string', description: 'Legacy complete HTML source (max 256 KiB). Choose this or source for create; optional on edit. Source is stored, not executed by the host.' },
       source: { type: 'object', description: 'Structured Source: entry, files [{path,content}], optional parameters, values, capabilities, dependencies and assets. Use instead of sourceHtml.', additionalProperties: true },
       parameterValues: { type: 'object', description: 'Edit or preview: patch declared Source parameter values (number, boolean or string). Edit requires expectedRevision; preview is transient.', additionalProperties: true },

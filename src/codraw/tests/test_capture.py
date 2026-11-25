@@ -88,6 +88,28 @@ class Browser(unittest.TestCase):
     def digest(self, out="frames"):
         return hashlib.sha256((self.root / out / "000000.png").read_bytes()).hexdigest()
 
+    def test_unified_starter_native_renderers(self):
+        for engine in ("canvas2d", "svg", "shader"):
+            with self.subTest(engine=engine):
+                result = self.cap("--params", f"engine={engine}&demo=1&w=64&h=48&fps=12&frames=3",
+                                  url=str(ROOT / "starter/index.html"), out=f"starter-{engine}", frames="0,2")
+                self.assertEqual(result.returncode, 0)
+                first = (self.root / f"starter-{engine}/000000.png").read_bytes()
+                last = (self.root / f"starter-{engine}/000002.png").read_bytes()
+                self.assertEqual(first[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(first[16:24], b"\x00\x00\x00@\x00\x00\x000")
+                self.assertNotEqual(first, last)
+
+    @unittest.skipUnless(os.environ.get("CINECODE_CDN_TESTS") == "1", "set CINECODE_CDN_TESTS=1 for pinned CDN engines")
+    def test_unified_starter_react_p5_three(self):
+        for engine in ("react", "p5", "three"):
+            with self.subTest(engine=engine):
+                self.cap("--params", f"engine={engine}&demo=1&w=96&h=64&fps=12&frames=3",
+                         url=str(ROOT / "starter/index.html"), out=f"starter-{engine}", frames="0,2")
+                first = (self.root / f"starter-{engine}/000000.png").read_bytes()
+                last = (self.root / f"starter-{engine}/000002.png").read_bytes()
+                self.assertNotEqual(first, last)
+
     def test_resume_and_fresh(self):
         self.cap()
         self.assertIn("0 rendered, 1 skipped", self.cap().stdout)

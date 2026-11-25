@@ -26,7 +26,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 
 // ---------------------------------------------------------------- presets (starting points, never the answer)
 // palette: [background, ground, main, secondary, accent]; hue in radians; saturation/brightness/contrast -1..1.
-// light.exposure multiplies the scene's light intensities (the scene applies it; see scene.html).
+// light.exposure multiplies the scene's light intensities (the scene applies it; see index.html).
 
 export const LOOKS = {
   'cinematic-realistic': {
