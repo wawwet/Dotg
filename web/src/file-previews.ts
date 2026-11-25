@@ -4,7 +4,7 @@
  * assets without receiving the console's credentials; a small script reports link
  * clicks to the panel instead of navigating inside the frame. */
 import crypto from "node:crypto";
-import { browserDocumentMember, browserDependencyUrls, browserAssetIds, type browserAssetFile } from "../../src/codraw/output.js";
+import { browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, type browserAssetFile } from "../../src/codraw/output.js";
 import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
@@ -78,9 +78,14 @@ export const FRAMER_DOCUMENT_HEADERS = Object.freeze({
 /** Reuse the existing optional READY/renderFrame hook. No app bridge, no status
  * attestation and no changes to the stored scene. Ordinary HTML draws normally.
  */
-export function framerDocumentHtml(source:string,assetUrls:Readonly<Record<string,string>>={}) {
-  const assets=JSON.stringify(assetUrls).replace(/</g,"\\u003c");
-  const boot="<script>window.CODRAW_ASSETS=Object.freeze("+assets+");window.addEventListener('load',async()=>{if(window.READY!==undefined)await window.READY;if(typeof window.renderFrame==='function')await window.renderFrame(0);},{once:true});</script>";
+export function framerDocumentHtml(source:string,assetUrls:Readonly<Record<string,string>>={},parameterState?:unknown) {
+  const values=browserParameterValues(parameterState);
+  if(values===undefined) throw Error("Invalid browser parameter state");
+  // Embed data as a JSON expression; no value can terminate the script element.
+  const safeJson=(value:unknown)=>JSON.stringify(value).replace(/</g,"\\u003c")
+    .replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
+  const assets=safeJson(assetUrls), parameters=safeJson(values);
+  const boot="<script>window.CODRAW_ASSETS=Object.freeze("+assets+");window.CODRAW_PARAMETERS=Object.freeze("+parameters+");window.addEventListener('load',async()=>{if(window.READY!==undefined)await window.READY;if(typeof window.renderFrame==='function')await window.renderFrame(0);},{once:true});</script>";
   const doctype=/^\uFEFF?\s*<!doctype html\s*>/i.exec(source);
   return doctype ? source.slice(0,doctype[0].length)+boot+source.slice(doctype[0].length) : "<!doctype html>"+boot+source;
 }
@@ -312,7 +317,7 @@ export class FilePreviews {
         if(!member) return fail();
         const headers=sceneDocumentHeaders(sceneOrigin(req),key,member.mime,(input as {dependencies:unknown}).dependencies);
         const urls=Object.fromEntries(ids.map(id=>[id,PREFIX+key+"/__codraw_assets/"+encodeURIComponent(id)]));
-        const body=member.entry?framerDocumentHtml(member.content,urls):member.content;
+        const body=member.entry?framerDocumentHtml(member.content,urls,(input as {parameterState?:unknown}).parameterState):member.content;
         res.writeHead(200,headers);
         res.end(req.method==="HEAD"?undefined:body);
       }).catch(fail);

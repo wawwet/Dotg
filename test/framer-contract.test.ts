@@ -128,6 +128,15 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const source={entry:"index.html",files:[{path:"index.html",content:html("red")}],
       parameters:{light:{type:"number",default:1,min:0,max:2},visible:{type:"boolean",default:true}}};
     const first=await f.invoke({operation:"create",title:"Parameters",composition,runtime:"canvas2d",source}) as any;
+    const preview={operation:"preview",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
+    const committed=await f.invoke(preview) as any;
+    expect(committed).toMatchObject({documentAvailable:true,parameterState:{mode:"committed",values:{light:1,visible:true}}});
+    const transient=await f.invoke({...preview,parameterValues:{light:0,visible:false}}) as any;
+    expect(transient).toMatchObject({documentAvailable:true,rendered:false,parameterState:{mode:"transient",values:{light:0,visible:false}}});
+    expect(transient.sourceRevision).toBe(first.sourceRevision);
+    expect(transient.parameterState.digest).not.toBe(committed.parameterState.digest);
+    expect(await f.invoke(preview)).toEqual(committed);
+    await expect(f.invoke({...preview,parameterValues:{light:3}})).rejects.toThrow(/parameter value/);
     const edit={operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision};
     await expect(f.invoke({...edit,parameterValues:{light:3}})).rejects.toThrow(/parameter value/);
     await expect(f.invoke({...edit,parameterValues:{unknown:1}})).rejects.toThrow(/unknown parameter/);

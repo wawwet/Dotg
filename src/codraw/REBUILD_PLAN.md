@@ -28,6 +28,10 @@ The existing Source dependency declarations now admit explicit version-pinned JS
 
 Source.assets now supplies the already-linked Library Unit IDs to the same standalone preview. The existing FilePreviews grant injects a read-only URL map as window.CODRAW_ASSETS, scoped to the exact source revision. Every request checks revision membership and revalidates the existing Session/Synapse and Library owner; no authenticated app API, workspace path, extra graph or file store is exposed. Common raster images, audio and video are streamed using the same byte-range transport as Library. Active formats (HTML, SVG and scripts) are not admitted as media. A resource is a live reference and can change or disappear; this does not freeze its bytes in the source revision. Supported media formats still depend on browser codecs. No new dependency or background process. Actual browser playback and Cloudflare validation remain unverified; parameter and timeline control are next.
 
+## Browser rendering — parameters
+
+The existing validated Source parameter definitions and effective values now reach the document as the immutable initial input map window.CODRAW_PARAMETERS, before scene scripts run. Number, boolean, string, color and enum validation remain in Source. Transfer values are checked against their digest and JSON-escaped before embedding. The committed document route uses saved values; an authenticated preview POST with parameterValues instead returns an expiring FilePreviews URL for that patch, with scope, revision and input digest rechecked on each request. No patch in URL query strings, new persistent state, new schema, engine or process. Existing Formation edits still create new revisions without rewriting scene member content. This increment provides fresh-preview input control, not a live control panel or an in-place scene update protocol. Actual browser execution and CI verification remain pending. Timeline and export remain open.
+
 ## Next acceptance
 
 1. Verify native source contracts, typecheck and Cloudflare Pages test/build pipeline.

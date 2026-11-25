@@ -3,7 +3,7 @@ import path from "node:path";
 import type { Asset } from "../library/Asset.js";
 import type { FramerRequest } from "../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
-import { sourceDigest, sourceMemberPath, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
+import { sourceDigest, sourceMemberPath, validateParameterPatch, type ParameterValues, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
 import { CodrawRuntime } from "./runtime.js";
 
 type Store = ReturnType<typeof sourceStore>;
@@ -137,6 +137,21 @@ export function browserAssetFile(owner:Pick<CodrawOwner,"library"|"session">,
   return {absolute:file.absolute,size:file.size,mime};
 }
 
+/** Effective primitive values from the existing validated revision lookup.
+ * No evaluation or new parameter schema. Check transfer shape and digest.
+ */
+export function browserParameterValues(state:unknown):ParameterValues|undefined {
+  if(state===undefined) return Object.freeze({});
+  if(!state||typeof state!=="object"||Array.isArray(state)) return;
+  const value=state as {mode?:unknown;values?:unknown;digest?:unknown};
+  if(value.mode!=="committed"&&value.mode!=="transient") return;
+  try {
+    validateParameterPatch(value.values);
+    if(sourceDigest(JSON.stringify(value.values))!==value.digest) return;
+    return Object.freeze({...value.values});
+  } catch { return; }
+}
+
 /** Exact revision members only; these are data, not a workspace directory grant. */
 export function browserDocumentMember(input: unknown, requested?: string):
   {path:string; content:string; mime:string; entry:boolean} | undefined {
@@ -147,7 +162,7 @@ export function browserDocumentMember(input: unknown, requested?: string):
     dependencies?:unknown; assets?:unknown;
   };
   if(value.version!==1 || value.execution!=="browser-only" || value.rendered!==false ||
-    value.frame!==0 || value.timeline!==undefined || value.parameterState!==undefined ||
+    value.frame!==0 || value.timeline!==undefined || browserParameterValues(value.parameterState)===undefined ||
     browserDependencyUrls(value.dependencies)===undefined ||
     browserAssetIds(value.assets)===undefined ||
     !sourceMemberPath(value.entry) || !/\.html?$/i.test(value.entry) ||

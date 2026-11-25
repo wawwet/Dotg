@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds } from "../src/codraw/output.js";
+import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues } from "../src/codraw/output.js";
 import { sceneDocumentHeaders, FilePreviews } from "../web/src/file-previews.js";
 import { sourceDigest } from "../src/codraw/source.js";
 import { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml, framerDocumentUrl } from "../web/src/routes/framer.js";
@@ -144,5 +144,39 @@ describe("Codraw session-linked browser media",()=>{
     const csp=sceneDocumentHeaders("https://dotg.example","test","text/html")["content-security-policy"];
     expect(csp).toContain("img-src data: blob: https://dotg.example/amb/file-preview/test/");
     expect(csp).toContain("media-src data: blob: https://dotg.example/amb/file-preview/test/");
+  });
+});
+
+describe("Codraw browser parameter inputs",()=>{
+  const source='<canvas></canvas><script>window.renderFrame=()=>window.CODRAW_PARAMETERS.light;</script>';
+  const values={light:0.4,visible:false,label:"</script><script>throw Error('injected')</script>",color:"#fff"};
+  const parameterState={mode:"transient",values,digest:sourceDigest(JSON.stringify(values))};
+  const preview={version:1,execution:"browser-only",rendered:false,frame:0,entry:"index.html",
+    dependencies:[],assets:[],files:[{path:"index.html",content:source,bytes:Buffer.byteLength(source),digest:sourceDigest(source)}]};
+  it("accepts verified committed or transient values without modifying the source",()=>{
+    expect(browserParameterValues(undefined)).toEqual({});
+    expect(browserParameterValues(parameterState)).toEqual(values);
+    expect(Object.isFrozen(browserParameterValues(parameterState))).toBe(true);
+    expect(browserDocumentSource({...preview,parameterState})).toBe(source);
+    expect(browserDocumentSource({...preview,parameterState:{...parameterState,mode:"committed"}})).toBe(source);
+    const html=framerDocumentHtml(source,{},parameterState);
+    expect(html.indexOf("window.CODRAW_PARAMETERS=Object.freeze(")).toBeLessThan(html.indexOf("<canvas>"));
+    expect(html).toContain(source);
+    expect(html).not.toContain(values.label);
+    expect(html).toContain("\\u003c/script>");
+    const boot=html.slice(html.indexOf("<script>")+8,html.indexOf("</script>"));
+    const target={addEventListener(){}};
+    new Function("window",boot)(target);
+    expect((target as any).CODRAW_PARAMETERS).toEqual(values);
+    expect(Object.isFrozen((target as any).CODRAW_PARAMETERS)).toBe(true);
+  });
+  it("rejects invalid transfer data rather than silently substituting defaults",()=>{
+    for(const state of [{...parameterState,digest:"bad"},{...parameterState,mode:"unknown"},
+      {...parameterState,values:{light:Infinity}},{...parameterState,values:{nested:{a:1}}},
+      {...parameterState,values:JSON.parse('{"__proto__":true}')}]) {
+      expect(browserParameterValues(state)).toBeUndefined();
+      expect(browserDocumentSource({...preview,parameterState:state})).toBeUndefined();
+      expect(()=>framerDocumentHtml(source,{},state)).toThrow(/parameter state/);
+    }
   });
 });

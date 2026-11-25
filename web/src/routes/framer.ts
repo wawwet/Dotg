@@ -34,7 +34,7 @@ export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Ro
       catch(error) { throw new HttpError(400,(error as Error).message); }
       const location=(result as {documentAvailable?:boolean}).documentAvailable===true
         ? filePreviews.sceneGrant(result,load,id=>browserAssetFile(app,botId,conversationId,id)) : undefined;
-      if(!location) throw new HttpError(409,"Framer: standalone preview requires a committed still with supported text members and explicit pinned CDN scripts; parameters and unsupported media types are not yet supported");
+      if(!location) throw new HttpError(409,"Framer: standalone preview requires a committed still with supported text members and explicit pinned CDN scripts; unsupported media types and temporal playback are not yet supported");
       res.writeHead(303,{"location":location,"cache-control":"no-store","referrer-policy":"no-referrer"});
       res.end();
       return;
@@ -48,11 +48,28 @@ export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Ro
       throw new HttpError(403, "Framer: unauthorized conversation");
     try {
       const result=await app.agent.framerInvoke(body.botId,body.conversationId,body.request);
-      // Only the web transport attaches a document URL. Every navigation
-      // rechecks the session and exact revision; no new grant/cache is needed.
-      if(body.request?.operation==="preview" && body.request.parameterValues===undefined && (result as {documentAvailable?:boolean}).documentAvailable===true && browserDocumentSource(result)!==undefined) {
-        return send(res,200,{result,browserUrl:framerDocumentUrl(body.botId,body.conversationId,
-          body.request.frameUnitId,body.request.sourceRevision)});
+      // Committed inputs use the stable authorized document route. Transient
+      // overrides live only in the existing expiring preview grant, not a URL
+      // query, stored revision or separate state manager.
+      if(body.request?.operation==="preview" && (result as {documentAvailable?:boolean}).documentAvailable===true && browserDocumentSource(result)!==undefined) {
+        const {botId,conversationId}=body;
+        if(body.request.parameterValues===undefined)
+          return send(res,200,{result,browserUrl:framerDocumentUrl(botId,conversationId,
+            body.request.frameUnitId,body.request.sourceRevision)});
+        const request=structuredClone(body.request);
+        const expected=(result as {parameterState?:{digest?:string}}).parameterState?.digest;
+        if(!expected) throw new Error("Framer: transient parameters unavailable");
+        const load=async()=>{
+          const next=await app.agent.framerInvoke(botId,conversationId,request);
+          const state=next as {frameUnitId?:string;sourceRevision?:string;parameterState?:{digest?:string;mode?:string}};
+          if(state.frameUnitId!==request.frameUnitId || state.sourceRevision!==request.sourceRevision ||
+            state.parameterState?.digest!==expected || state.parameterState?.mode!=="transient")
+            throw new Error("Framer: transient preview changed");
+          return next;
+        };
+        const browserUrl=filePreviews.sceneGrant(result,load,id=>browserAssetFile(app,botId,conversationId,id));
+        if(!browserUrl) throw new Error("Framer: preview unavailable");
+        return send(res,200,{result,browserUrl});
       }
       return send(res,200,{result});
     } catch (error) { throw new HttpError(400, (error as Error).message); }
