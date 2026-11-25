@@ -706,3 +706,214 @@ it("uses the same targeted edit contract for code-only changes", async () => {
     .toBe("const color = 'blue'; const size = 200;");
   expect(changed.source.files.find((x: any) => x.path === "index.html")).toEqual(files[0]);
 });
+
+describe("Hybrid media adoption", () => {
+  it("adds new image and video outputs in one source revision without prior source media", async () => {
+    const f = fixture();
+    const owner = new MediaWork(f.session, f.library, f.workspace);
+    const root = f.workspace("one");
+    fs.mkdirSync(path.join(root, "media"), { recursive: true });
+    for (const name of ["new.png", "new.mp4", "unrelated.png"])
+      fs.writeFileSync(path.join(root, "media", name), name);
+
+    const code = "const assets = [];";
+    const first = await f.invoke({
+      ...request,
+      sourceHtml: undefined,
+      source: {
+        entry: "index.html",
+        files: [
+          { path: "index.html", content: '<script src="./scene.js"></script>' },
+          { path: "scene.js", content: code }
+        ]
+      }
+    }) as any;
+    const work = {
+      conversationId: f.conversation.id,
+      workId: first.workflow.workId
+    };
+    const adopt = (requestId: string, kind: "image" | "video", relative: string) => {
+      const receipt: MediaReceipt = {
+        kind,
+        model: "actual-model",
+        fingerprint: requestId,
+        baseUrl: "https://private.invalid",
+        status: "done",
+        result: "Saved: " + relative,
+        updatedAt: new Date().toISOString(),
+        work
+      };
+      new MediaJournal(root, requestId).write(receipt);
+      owner.observe("one", requestId, receipt, []);
+      return {
+        operationUnitId: resourceNodeId("media", mediaEntity("one", requestId)),
+        outputUnitId: f.library.index("one", relative)!.unitId
+      };
+    };
+    const image = adopt("new-image", "image", "media/new.png");
+    const video = adopt("new-video", "video", "media/new.mp4");
+    const unrelated = f.library.index("one", "media/unrelated.png")!;
+    f.session.attach("one", f.conversation.id, {
+      unitId: unrelated.unitId,
+      label: "Unrelated"
+    });
+
+    const replacement = 'const assets = [window.CODRAW_ASSETS["' +
+      image.outputUnitId + '"], window.CODRAW_ASSETS["' +
+      video.outputUnitId + '"]];';
+    const patch = {
+      workId: work.workId,
+      sourceRevision: first.sourceRevision,
+      edits: [{
+        file: "scene.js",
+        memberDigest: first.definition.files.find((file: any) => file.path === "scene.js").digest,
+        start: 0,
+        end: code.length,
+        expected: code,
+        replacement
+      }],
+      mediaOutputs: [image, video]
+    };
+    const edit = {
+      operation: "edit",
+      frameUnitId: first.frameUnitId,
+      expectedRevision: first.revision,
+      sourcePatch: patch
+    };
+    await expect(f.invoke({
+      ...edit,
+      sourcePatch: {
+        ...patch,
+        mediaOutputs: [{ ...image, outputUnitId: unrelated.unitId }, video]
+      }
+    })).rejects.toThrow(/lineage/);
+    expect((await f.invoke({
+      operation: "inspect",
+      frameUnitId: first.frameUnitId
+    }) as any).sourceRevision).toBe(first.sourceRevision);
+
+    const result = await f.invoke(edit) as any;
+    expect(result.frameUnitId).toBe(first.frameUnitId);
+    expect(result.sourceRevision).not.toBe(first.sourceRevision);
+    expect(result.definition.assets).toEqual([image.outputUnitId, video.outputUnitId]);
+    expect(result.source.files.find((file: any) => file.path === "scene.js").content)
+      .toBe(replacement);
+    for (const item of [image, video]) {
+      expect(result.workflow.semanticLinks).toContainEqual(expect.objectContaining({
+        from: item.operationUnitId,
+        to: item.outputUnitId,
+        relation: "produces"
+      }));
+    }
+    const original = await f.invoke({
+      operation: "inspect",
+      frameUnitId: first.frameUnitId,
+      sourceRevision: first.sourceRevision
+    }) as any;
+    expect(original.source.files.find((file: any) => file.path === "scene.js").content)
+      .toBe(code);
+    expect(original.definition.assets ?? []).toEqual([]);
+  });
+
+  it("verifies every requested source reference through canonical uses links", async () => {
+    const f = fixture();
+    const owner = new MediaWork(f.session, f.library, f.workspace);
+    const root = f.workspace("one");
+    fs.mkdirSync(path.join(root, "media"), { recursive: true });
+    const names = ["first.png", "second.png", "third.png", "result.png"];
+    for (const name of names)
+      fs.writeFileSync(path.join(root, "media", name), name);
+    const inputs = names.slice(0, 3).map(name => {
+      const item = f.library.index("one", "media/" + name)!;
+      f.session.attach("one", f.conversation.id, {
+        unitId: item.unitId,
+        label: name
+      });
+      return item.unitId;
+    });
+    const code = 'const img = window.CODRAW_ASSETS["' + inputs[0] + '"];';
+    const first = await f.invoke({
+      ...request,
+      sourceHtml: undefined,
+      source: {
+        entry: "index.html",
+        files: [
+          { path: "index.html", content: '<script src="./scene.js"></script>' },
+          { path: "scene.js", content: code }
+        ],
+        assets: inputs
+      }
+    }) as any;
+    const work = {
+      conversationId: f.conversation.id,
+      workId: first.workflow.workId
+    };
+    const receipt: MediaReceipt = {
+      kind: "image",
+      model: "actual-model",
+      fingerprint: "multi-input",
+      baseUrl: "https://private.invalid",
+      status: "done",
+      result: "Saved: media/result.png",
+      updatedAt: new Date().toISOString(),
+      work
+    };
+    new MediaJournal(root, "multi-input").write(receipt);
+    owner.observe("one", "multi-input", receipt, [
+      "media/first.png",
+      "media/second.png"
+    ]);
+    const outputUnitId = f.library.index("one", "media/result.png")!.unitId;
+    const operationUnitId = resourceNodeId("media", mediaEntity("one", "multi-input"));
+    const start = code.indexOf(inputs[0]);
+    const item = { operationUnitId, outputUnitId, inputUnitIds: inputs.slice(0, 2) };
+    const patch = {
+      workId: work.workId,
+      sourceRevision: first.sourceRevision,
+      edits: [{
+        file: "scene.js",
+        memberDigest: first.definition.files.find((file: any) => file.path === "scene.js").digest,
+        start,
+        end: start + inputs[0].length,
+        expected: inputs[0],
+        replacement: outputUnitId
+      }],
+      mediaOutputs: [item]
+    };
+    const edit = {
+      operation: "edit",
+      frameUnitId: first.frameUnitId,
+      expectedRevision: first.revision,
+      sourcePatch: patch
+    };
+    for (const invalid of [
+      { ...item, inputUnitIds: [inputs[0], inputs[0]] },
+      { ...item, inputUnitId: inputs[0] },
+      { ...item, inputUnitIds: [outputUnitId] }
+    ]) {
+      expect(() => validateFramerRequest({
+        ...edit,
+        sourcePatch: { ...patch, mediaOutputs: [invalid] }
+      })).toThrow(/media output reference/);
+    }
+    await expect(f.invoke({
+      ...edit,
+      sourcePatch: {
+        ...patch,
+        mediaOutputs: [{ ...item, inputUnitIds: [inputs[0], inputs[2]] }]
+      }
+    })).rejects.toThrow(/lineage/);
+
+    const result = await f.invoke(edit) as any;
+    expect(result.definition.assets).toEqual(expect.arrayContaining([...inputs, outputUnitId]));
+    for (const id of inputs.slice(0, 2)) {
+      expect(result.workflow.semanticLinks).toContainEqual(expect.objectContaining({
+        from: operationUnitId,
+        to: id,
+        relation: "uses"
+      }));
+    }
+    expect(result.source.files.find((file: any) => file.path === "scene.js").content)
+      .toBe(code.replace(inputs[0], outputUnitId));
+  });
+});

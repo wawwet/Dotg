@@ -14,7 +14,7 @@ import type { FramerRequest } from "../../tools/framer/index.js";
 import type { Formation } from "../../formation/formation.js";
 import type { JsonValue } from "../../meta/Contract.js";
 import { synapseActor } from "../../synapse/Integration.js";
-import { effectiveParameterValues, sourceStore, normalizeSource, sourceDigest, applySourcePatch, type SourcePatch, type CreativeData } from "./source.js";
+import { effectiveParameterValues, sourceStore, normalizeSource, sourceDigest, applySourcePatch, sourceMediaInputs, type SourcePatch, type CreativeData } from "./source.js";
 import { capturedOutput, sourceResponse, browserPreview } from "./output.js";
 import { processMedia } from "./media.js";
 import { scaffoldProduction } from "./runtime.js";
@@ -153,22 +153,63 @@ export class CodrawProjects {
 /** Adopt only an actual completed media output from this work. Generation and
  * approval stay with Media; this commit never calls a provider. Canonical links
  * are read, not fabricated, and the previous Source retains its references. */
-function verifyMediaOutputs(owner:CodrawOwner,botId:string,conversationId:string,workId:string,
-  declared:readonly string[],patch:SourcePatch,readMedia?:MediaOperationReader){
-  const actor=synapseActor(botId);
-  for(const item of patch.mediaOutputs??[]){
-    const {operationUnitId,inputUnitId,outputUnitId}=item;
-    if(!declared.includes(inputUnitId)||![operationUnitId,inputUnitId,outputUnitId].every(id=>owner.session.hasResource(botId,conversationId,id)))
+function verifyMediaOutputs(
+  owner: CodrawOwner,
+  botId: string,
+  conversationId: string,
+  workId: string,
+  declared: readonly string[],
+  patch: SourcePatch,
+  readMedia?: MediaOperationReader
+) {
+  const actor = synapseActor(botId);
+
+  for (const item of patch.mediaOutputs ?? []) {
+    const { operationUnitId, outputUnitId } = item;
+    const inputUnitIds = sourceMediaInputs(item);
+    const ids = [operationUnitId, outputUnitId, ...inputUnitIds];
+
+    if (!inputUnitIds.every(id => declared.includes(id)) ||
+        !ids.every(id => owner.session.hasResource(botId, conversationId, id)))
       throw Error("Framer: unavailable media output or source input");
-    const operation=owner.session.synapse.resolve({unitId:operationUnitId,label:"Media operation"},actor);
-    const receipt=operation.resource.owner==="media"?readMedia?.(owner.workspace,operation.resource.entityId,botId,{conversationId,workId}):undefined;
-    const input=owner.library.assetForUnit(botId,inputUnitId),output=owner.library.assetForUnit(botId,outputUnitId);
-    if(receipt?.status!=="done"||input?.storage!=="file"||!["image","video","audio"].includes(input.kind)||
-      output?.storage!=="file"||output.kind!==receipt.kind||!owner.library.resolve(botId,input.path)||!owner.library.resolve(botId,output.path))
+
+    const operation = owner.session.synapse.resolve({
+      unitId: operationUnitId,
+      label: "Media operation"
+    }, actor);
+    const receipt = operation.resource.owner === "media"
+      ? readMedia?.(owner.workspace, operation.resource.entityId, botId, {
+          conversationId,
+          workId
+        })
+      : undefined;
+
+    const output = owner.library.assetForUnit(botId, outputUnitId);
+    if (receipt?.status !== "done" ||
+        output?.storage !== "file" ||
+        output.kind !== receipt.kind ||
+        !owner.library.resolve(botId, output.path))
       throw Error("Framer: completed media output required");
-    const links=owner.session.synapse.linksAmong([operationUnitId,inputUnitId,outputUnitId],actor,2048);
-    if(!links.some(l=>l.from===operationUnitId&&l.to===inputUnitId&&l.relation==="uses")||
-      !links.some(l=>l.from===operationUnitId&&l.to===outputUnitId&&l.relation==="produces"))
+
+    for (const inputUnitId of inputUnitIds) {
+      const input = owner.library.assetForUnit(botId, inputUnitId);
+      if (input?.storage !== "file" ||
+          !["image", "video", "audio"].includes(input.kind) ||
+          !owner.library.resolve(botId, input.path))
+        throw Error("Framer: completed media output required");
+    }
+
+    const links = owner.session.synapse.linksAmong(ids, actor, 2048);
+    if (!links.some(link =>
+          link.from === operationUnitId &&
+          link.to === outputUnitId &&
+          link.relation === "produces"
+        ) ||
+        !inputUnitIds.every(id => links.some(link =>
+          link.from === operationUnitId &&
+          link.to === id &&
+          link.relation === "uses"
+        )))
       throw Error("Framer: media output lineage is unavailable");
   }
 }

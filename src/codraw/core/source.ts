@@ -225,7 +225,17 @@ export interface SourceSpanEdit {
   readonly expected:string;readonly replacement:string;
 }
 export interface SourceMediaOutput {
-  readonly operationUnitId:string;readonly inputUnitId:string;readonly outputUnitId:string;
+  readonly operationUnitId: string;
+  readonly outputUnitId: string;
+  /** Legacy single source reference; mutually exclusive with inputUnitIds. */
+  readonly inputUnitId?: string;
+  /** Explicit source references to verify, not a claim of complete provider lineage. */
+  readonly inputUnitIds?: readonly string[];
+}
+
+export function sourceMediaInputs(output: SourceMediaOutput): readonly string[] {
+  return output.inputUnitIds ??
+    (output.inputUnitId === undefined ? [] : [output.inputUnitId]);
 }
 export interface SourcePatch {
   readonly workId:string;readonly sourceRevision:string;readonly edits:readonly SourceSpanEdit[];
@@ -246,12 +256,27 @@ export function validateSourcePatch(value:unknown):asserts value is SourcePatch{
     budget+=Buffer.byteLength(e.expected)+Buffer.byteLength(e.replacement);
   }
   if(budget>512*1024)invalid("source patch budget");
-  const seen=new Set<string>();
-  for(const raw of list(p.mediaOutputs??[],16)){
-    const m=record(raw,["operationUnitId","inputUnitId","outputUnitId"]);
-    const ids=[m.operationUnitId,m.inputUnitId,m.outputUnitId];
-    if(ids.some(id=>typeof id!=="string"||!/^r:[a-f0-9]{40}$/.test(id))||new Set(ids).size!==3||
-      seen.has(String(m.outputUnitId)))invalid("media output reference");
+  const seen = new Set<string>();
+  for (const raw of list(p.mediaOutputs ?? [], 16)) {
+    const m = record(raw, [
+      "operationUnitId",
+      "inputUnitId",
+      "inputUnitIds",
+      "outputUnitId"
+    ]);
+    if (m.inputUnitId !== undefined && m.inputUnitIds !== undefined)
+      invalid("media output reference");
+
+    const inputs = m.inputUnitIds !== undefined
+      ? list(m.inputUnitIds, 16)
+      : m.inputUnitId === undefined
+        ? []
+        : [m.inputUnitId];
+    const ids = [m.operationUnitId, m.outputUnitId, ...inputs];
+    if (ids.some(id => typeof id !== "string" || !/^r:[a-f0-9]{40}$/.test(id)) ||
+        new Set(ids).size !== ids.length ||
+        seen.has(String(m.outputUnitId)))
+      invalid("media output reference");
     seen.add(String(m.outputUnitId));
   }
 }
