@@ -17,7 +17,7 @@ export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   // Source authoring targets, NOT installed/available renderers.
   runtimes: Object.freeze(["canvas2d", "p5", "three", "shader"] as const),
   production: Object.freeze({ still: "client-reported-library-image", format: "png",
-    interactive: "unavailable", preview: "browser-source", video: "not-integrated" } as const),
+    interactive: "unavailable", preview: "browser-source", video: "client-reported-library-webm" } as const),
   storage: "existing-library-and-synapse" as const,
 });
 
@@ -35,7 +35,7 @@ export type FramerRequest =
   | ({ readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime } & ({ readonly sourceHtml: string; readonly source?: never } | { readonly source: SourceInput; readonly sourceHtml?: never }))
   | (Target & { readonly operation: "inspect"; readonly sourceRevision?: string })
   | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput; readonly parameterValues?: ParameterValues })
-  | (Version & { readonly operation: "publish"; readonly frame?: number; readonly outputUnitId:string })
+  | (Version & { readonly operation: "publish"; readonly frame?: number; readonly outputUnitId:string; readonly format?:"png"|"webm" })
   | (Version & { readonly operation: "preview"; readonly frame?: number; readonly parameterValues?: ParameterValues });
 
 function record(value: unknown): Record<string, unknown> {
@@ -112,8 +112,12 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
     return;
   }
   only(r, r.operation === "inspect" ? ["operation", "frameUnitId", "sourceRevision"] :
-    ["operation", "frameUnitId", "sourceRevision", "frame", ...(r.operation==="preview"?["parameterValues"]:r.operation==="publish"?["outputUnitId"]:[])]);
-  if(r.operation==="publish") assertToken(r.outputUnitId,"output Unit ID");
+    ["operation", "frameUnitId", "sourceRevision", "frame", ...(r.operation==="preview"?["parameterValues"]:r.operation==="publish"?["outputUnitId","format"]:[])]);
+  if(r.operation==="publish") {
+    assertToken(r.outputUnitId,"output Unit ID");
+    if(r.format!==undefined)member(r.format,["png","webm"],"output format");
+    if(r.format==="webm"&&(r.frame??0)!==0)throw Error("Framer: video starts at frame zero");
+  }
   if (r.operation==="preview" && r.parameterValues!==undefined) validateParameterPatch(r.parameterValues);
   if ((r.operation !== "inspect" || r.sourceRevision !== undefined) &&
       (typeof r.sourceRevision !== "string" || !/^[a-f0-9]{64}$/.test(r.sourceRevision)))

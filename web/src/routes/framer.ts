@@ -1,8 +1,8 @@
 /** Authenticated transport only: Framer remains the single capability authority. */
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
-import { browserDocumentSource, browserAssetFile, validateCapturedPng } from "../../../src/codraw/output.js";
+import { browserDocumentSource, browserAssetFile, validateCapturedPng, validateCapturedWebm, browserVideoExportAvailable } from "../../../src/codraw/output.js";
 
-import { type FilePreviews, MAX_SCENE_EXPORT_BYTES } from "../file-previews.js";
+import { type FilePreviews, MAX_SCENE_EXPORT_BYTES, MAX_SCENE_VIDEO_BYTES } from "../file-previews.js";
 import { saveLibraryUpload } from "./library.js";
 export { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml } from "../file-previews.js";
 
@@ -50,7 +50,7 @@ export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Ro
     if ((p !== "/framer" && !exporting) || method !== "POST") return false;
     const body = await readJson(req);
     if (!body || typeof body.botId !== "string" || typeof body.conversationId !== "string" ||
-        Object.keys(body).some(key => !["botId", "conversationId", "request"].includes(key)))
+        Object.keys(body).some(key => !["botId", "conversationId", "request",...(exporting?["format"]:[])].includes(key)))
       throw new HttpError(400, "Invalid Framer request");
     if (app.store.getConversation(body.conversationId)?.botId !== body.botId)
       throw new HttpError(403, "Framer: unauthorized conversation");
@@ -59,6 +59,8 @@ export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Ro
         // Explicit authenticated admission, never a capability exposed to the agent.
         // Export only committed inputs: current publish has no transient digest.
         const {botId,conversationId}=body;
+        const format=body.format??"png";
+        if(format!=="png"&&format!=="webm")throw Error("Framer: unsupported export format");
         const request=body.request;
         if(!request||request.operation!=="preview"||
           Object.keys(request).some(key=>!["operation","frameUnitId","sourceRevision","frame"].includes(key)))
@@ -76,21 +78,25 @@ export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Ro
           return result;
         };
         const result=await load();
+        const scene=result as {timeline?:unknown;width?:unknown;height?:unknown};
+        if(format==="webm"&&!browserVideoExportAvailable(scene.timeline,frame,scene.width,scene.height))
+          throw Error("Framer: video requires a timeline from frame zero, at most 60 seconds and 60 fps, within the pixel budget");
+        const maxBytes=format==="webm"?MAX_SCENE_VIDEO_BYTES:MAX_SCENE_EXPORT_BYTES;
         const browserUrl=filePreviews.sceneGrant(result,load,id=>browserAssetFile(app,botId,conversationId,id),
           async(bytes,input)=>{
             const state=input as {width:number;height:number};
-            validateCapturedPng(bytes,state.width,state.height);
+            (format==="webm"?validateCapturedWebm:validateCapturedPng)(bytes,state.width,state.height);
             // Reuse the existing Library upload, Session link and publish contract.
-            const item=await saveLibraryUpload(app,botId,"codraw-"+target.sourceRevision.slice(0,12)+"-"+frame+".png",
-              [bytes],MAX_SCENE_EXPORT_BYTES);
+            const item=await saveLibraryUpload(app,botId,"codraw-"+target.sourceRevision.slice(0,12)+"-"+frame+"."+format,
+              [bytes],maxBytes);
             await load();
             app.session.attach(botId,conversationId,{unitId:item.unitId,label:item.name});
             await app.agent.framerInvoke(botId,conversationId,{operation:"publish",frameUnitId:target.frameUnitId,
-              sourceRevision:target.sourceRevision,frame,outputUnitId:item.unitId});
-            return {unitId:item.unitId,assetId:item.id,sourceRevision:target.sourceRevision,frame,provenance:"client-reported"};
-          });
+              sourceRevision:target.sourceRevision,frame,outputUnitId:item.unitId,format});
+            return {unitId:item.unitId,assetId:item.id,sourceRevision:target.sourceRevision,frame,format,provenance:"client-reported"};
+          },format);
         if(!browserUrl)throw Error("Framer: export unavailable");
-        return send(res,200,{browserUrl,format:"png",sourceRevision:target.sourceRevision,frame});
+        return send(res,200,{browserUrl,format,sourceRevision:target.sourceRevision,frame});
       }
       const result=await app.agent.framerInvoke(body.botId,body.conversationId,body.request);
       // Committed inputs use the stable authorized document route. Transient

@@ -16,7 +16,7 @@ export type StoredOutput = { sourceRevision: string; frame: number; assetId: str
   // New outputs reference an already attached Library image; old records keep their original path.
   provenance?: "client-reported";
   // Optional for compatibility with pre-unification output records.
-  settings?: { width: number; height: number; fps: number; runtime: FramerRuntime; format: "png" };
+  settings?: { width: number; height: number; fps: number; runtime: FramerRuntime; format: "png" | "webm" };
 };
 export type CreativeData = { engine: "codraw"; mode: "creative"; projectPath: string;
   sourceRevision: string; revisions: string[]; outputs: StoredOutput[] };

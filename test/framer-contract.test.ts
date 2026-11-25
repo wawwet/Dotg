@@ -50,6 +50,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
   it("declares authoring targets without claiming an installed runtime", () => {
     expect(FRAMER_SERVICE_CAPABILITIES.authoring).toEqual(["draw", "paint", "compose", "model", "animate", "effects"]);
     expect(FRAMER_SERVICE_CAPABILITIES.production.interactive).toBe("unavailable");
+    expect(FRAMER_SERVICE_CAPABILITIES.production.video).toBe("client-reported-library-webm");
     expect(() => validateFramerRequest(request)).not.toThrow();
     expect(() => validateFramerRequest({ ...request, runtime: "p5", composition: { ...composition,
       timeline: { durationSeconds: 8, fps: 24 } } })).not.toThrow();
@@ -203,6 +204,25 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     fs.writeFileSync(path.join(f.workspace("one"), first.sourcePath), html("green"));
     await expect(f.invoke({ operation: "inspect", frameUnitId: first.frameUnitId,
       sourceRevision: first.sourceRevision })).rejects.toThrow("revision has changed");
+  });
+  it("associates attached WebM with the committed timeline through publish",async()=>{
+    const f=fixture(),first=await f.invoke({...request,composition:{...composition,timeline:{durationSeconds:1,fps:24}}}) as any;
+    const target={operation:"publish",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision,format:"webm"};
+    const elem=(id:string,payload:Buffer)=>Buffer.concat([Buffer.from(id,"hex"),Buffer.from([128+payload.length]),payload]);
+    const concat=(...parts:Buffer[])=>Buffer.concat(parts);
+    const bytes=concat(elem("1a45dfa3",elem("4282",Buffer.from("webm"))),
+      elem("18538067",concat(elem("1654ae6b",elem("ae",concat(elem("83",Buffer.from([1])),
+        elem("86",Buffer.from("V_VP8")),elem("e0",concat(elem("b0",Buffer.from([80])),elem("ba",Buffer.from([60]))))))),
+        elem("1f43b675",Buffer.from([0xe7,0x81,0])))));
+    const folder=path.join(f.workspace("one"),"inbox","uploads");fs.mkdirSync(folder,{recursive:true});
+    fs.writeFileSync(path.join(folder,"result.webm"),bytes);
+    const item=f.library.index("one","inbox/uploads/result.webm")!;
+    await expect(f.invoke({...target,outputUnitId:item.unitId})).rejects.toThrow(/active session/);
+    f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Video"});
+    await expect(f.invoke({...target,frame:1,outputUnitId:item.unitId})).rejects.toThrow(/frame zero/);
+    expect(await f.invoke({...target,outputUnitId:item.unitId})).toMatchObject({unitId:item.unitId,settings:{format:"webm"},provenance:"client-reported"});
+    expect(await f.invoke({...target,outputUnitId:item.unitId})).toMatchObject({reused:true});
+    expect(await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId})).toMatchObject({lastValidOutput:{unitId:item.unitId,settings:{format:"webm"}}});
   });
   it("publishes only an attached Library image, without launching a renderer",async()=>{
     const f=fixture(),first=await f.invoke(request) as any;

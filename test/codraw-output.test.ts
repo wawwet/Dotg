@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import http from "node:http";
 import { once } from "node:events";
-import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, browserTimeline } from "../src/codraw/output.js";
+import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, browserTimeline, validateCapturedWebm, browserVideoExportAvailable } from "../src/codraw/output.js";
 import { sceneDocumentHeaders, FilePreviews } from "../web/src/file-previews.js";
 import { sourceDigest } from "../src/codraw/source.js";
 import { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml, framerDocumentUrl } from "../web/src/routes/framer.js";
@@ -291,5 +291,42 @@ describe("Codraw explicit PNG export",()=>{
       expect((await post(authorized)).status).toBe(404);
       expect(writes).toBe(1);
     }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));}
+  });
+});
+
+describe("Codraw WebM export",()=>{
+  it("checks WebM metadata and dimensions; does not decode frames",()=>{
+    const elem=(id:string,payload:Buffer)=>Buffer.concat([Buffer.from(id,"hex"),Buffer.from([128+payload.length]),payload]);
+    const concat=(...parts:Buffer[])=>Buffer.concat(parts);
+    const bytes=concat(elem("1a45dfa3",elem("4282",Buffer.from("webm"))),
+      elem("18538067",concat(elem("1654ae6b",elem("ae",concat(elem("83",Buffer.from([1])),
+        elem("86",Buffer.from("V_VP8")),elem("e0",concat(elem("b0",Buffer.from([80])),elem("ba",Buffer.from([60]))))))),
+        elem("1f43b675",Buffer.from([0xe7,0x81,0])))));
+    expect(()=>validateCapturedWebm(bytes,80,60)).not.toThrow();
+    expect(()=>validateCapturedWebm(bytes,81,60)).toThrow(/WebM/);
+    expect(()=>validateCapturedWebm(bytes.subarray(0,bytes.length-1),80,60)).toThrow(/WebM/);
+    expect(()=>validateCapturedWebm(png,80,60)).toThrow(/WebM/);
+    const streaming=Buffer.from(bytes);
+    streaming[streaming.indexOf(Buffer.from("18538067","hex"))+4]=255;
+    expect(()=>validateCapturedWebm(streaming,80,60)).not.toThrow();
+  });
+  it("bounds recording and only includes recorder in explicit video export",()=>{
+    expect(browserVideoExportAvailable({durationSeconds:60,fps:60},0,1920,1080)).toBe(true);
+    expect(browserVideoExportAvailable({durationSeconds:61,fps:30},0,80,60)).toBe(false);
+    expect(browserVideoExportAvailable({durationSeconds:1,fps:61},0,80,60)).toBe(false);
+    expect(browserVideoExportAvailable({durationSeconds:1,fps:30},1,80,60)).toBe(false);
+    expect(browserVideoExportAvailable(undefined,0,80,60)).toBe(false);
+    const content="<canvas></canvas>",timeline={durationSeconds:1,fps:24};
+    const source={version:1,execution:"browser-only",rendered:false,frame:0,entry:"index.html",width:80,height:60,
+      timeline,dependencies:[],assets:[],files:[{path:"index.html",content,bytes:Buffer.byteLength(content),digest:sourceDigest(content)}]};
+    const previews=new FilePreviews();
+    expect(previews.sceneGrant(source,async()=>source,undefined,async()=>({}),"webm")).toBeTruthy();
+    expect(previews.sceneGrant({...source,timeline:undefined},async()=>source,undefined,async()=>({}),"webm")).toBeUndefined();
+    const page=framerDocumentHtml(content,{},undefined,timeline,0,"/amb/file-preview/key/__codraw_export","webm");
+    expect(page).toContain("captureStream(0)");
+    expect(page).toContain("requestFrame()");
+    const boot=page.slice(page.indexOf("<script>")+8,page.indexOf("</script>"));
+    expect(()=>new Function("window",boot)).not.toThrow();
+    expect(framerDocumentHtml(content)).not.toContain("MediaRecorder");
   });
 });

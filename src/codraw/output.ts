@@ -33,6 +33,75 @@ export function validateCapturedPng(bytes: Buffer, width: number, height: number
   fail();
 }
 
+/** Bounded WebM metadata check, not a decoder or rendering attestation. */
+export function validateCapturedWebm(bytes:Buffer,width:number,height:number):void {
+  const fail=():never=>{throw Error("Framer: invalid WebM or dimensions do not match composition");};
+  let budget=4096;
+  function vint(at:number,end:number,id=false){
+    if(at>=end)return fail();
+    let n=1,mask=128;
+    const first=bytes[at];
+    while(mask&&!(first&mask)){n++;mask>>=1;}
+    if(!mask||n>(id?4:8)||at+n>end)return fail();
+    let value=BigInt(id?first:first&(mask-1));
+    for(let j=1;j<n;j++)value=(value<<8n)|BigInt(bytes[at+j]);
+    const unknown=!id&&value===((1n<<BigInt(7*n))-1n);
+    if(!unknown&&value>BigInt(Number.MAX_SAFE_INTEGER))return fail();
+    return {value:Number(value),next:at+n,unknown};
+  }
+  function element(at:number,end:number){
+    if(--budget<0)return fail();
+    const id=vint(at,end,true),size=vint(id.next,end);
+    if(!size.unknown&&size.value>end-size.next)return fail();
+    return {id:id.value,start:size.next,end:size.unknown?end:size.next+size.value,unknown:size.unknown};
+  }
+  function* children(start:number,end:number){
+    for(let at=start;at<end;){
+      const e=element(at,end);
+      if(e.unknown)return fail();
+      yield e;at=e.end;
+    }
+  }
+  function uint(e:{start:number;end:number}){
+    if(e.end-e.start<1||e.end-e.start>4)return fail();
+    return bytes.readUIntBE(e.start,e.end-e.start);
+  }
+  const header=element(0,bytes.length);
+  if(header.id!==0x1a45dfa3||header.unknown)return fail();
+  const types=[...children(header.start,header.end)].filter(e=>e.id===0x4282);
+  if(types.length!==1||bytes.toString("ascii",types[0].start,types[0].end)!=="webm")return fail();
+  const segment=element(header.end,bytes.length);
+  if(segment.id!==0x18538067||segment.end!==bytes.length)return fail();
+  let tracks=0,cluster=false;
+  for(let at=segment.start;at<segment.end;){
+    const e=element(at,segment.end);
+    if(e.id===0x1f43b675){if(e.end<=e.start)return fail();cluster=true;break;}
+    if(e.unknown)return fail();
+    if(e.id===0x1654ae6b){
+      if(++tracks!==1)return fail();
+      const entries=[...children(e.start,e.end)].filter(x=>x.id===0xae);
+      if(entries.length!==1)return fail();
+      const fields=[...children(entries[0].start,entries[0].end)];
+      const kind=fields.filter(x=>x.id===0x83),codec=fields.filter(x=>x.id===0x86),video=fields.filter(x=>x.id===0xe0);
+      if(kind.length!==1||uint(kind[0])!==1||codec.length!==1||video.length!==1||
+        !["V_VP8","V_VP9","V_AV1"].includes(bytes.toString("ascii",codec[0].start,codec[0].end)))return fail();
+      const dims=[...children(video[0].start,video[0].end)];
+      const widths=dims.filter(x=>x.id===0xb0),heights=dims.filter(x=>x.id===0xba);
+      if(widths.length!==1||heights.length!==1||uint(widths[0])!==width||uint(heights[0])!==height)return fail();
+    }
+    at=e.end;
+  }
+  if(tracks!==1||!cluster)return fail();
+}
+
+/** Native real-time recording is deliberately bounded. */
+export function browserVideoExportAvailable(timeline:unknown,frame:unknown,width:unknown,height:unknown):boolean {
+  const time=browserTimeline(timeline,frame);
+  return !!time?.timeline&&time.frame===0&&time.timeline.durationSeconds<=60&&time.timeline.fps<=60&&
+    typeof width==="number"&&typeof height==="number"&&Number.isSafeInteger(width)&&Number.isSafeInteger(height)&&
+    width>0&&height>0&&width*height<=3840*2160&&width<=4096&&height<=4096;
+}
+
 function outputPathFor(data: CreativeData, revision: string, frame: number): string {
   return data.projectPath + "/review/framer/" + revision + "/" + frame + "/" +
     String(frame).padStart(6,"0") + ".png";
@@ -43,7 +112,7 @@ function registeredOutput(owner: CodrawOwner, botId: string, data: CreativeData,
       !/^[a-f0-9]{64}$/.test(output.digest)) return;
   const expected = output.provenance==="client-reported" ? undefined : outputPathFor(data,output.sourceRevision,output.frame);
   const file = owner.library.getAsset(output.assetId,botId);
-  if (file && file.unitId === output.unitId && file.storage === "file" && (expected===undefined || file.path===expected) && file.kind === "image")
+  if (file && file.unitId === output.unitId && file.storage === "file" && (expected===undefined || file.path===expected) && file.kind === (output.settings?.format==="webm"?"video":"image"))
     return file.path;
 }
 /** The most recently published intact file; never run source to recover it. */
@@ -55,7 +124,7 @@ function lastValidOutput(owner: CodrawOwner, botId: string, store: Store, data: 
       if (!path || (output.provenance === "client-reported" && !store.hasAsset?.(output.unitId))) continue;
       const bytes=store.read(path,128*1024*1024);
       if (sourceDigest(bytes)!==output.digest) continue;
-      if (output.settings) validateCapturedPng(bytes,output.settings.width,output.settings.height);
+      if (output.settings) (output.settings.format==="webm"?validateCapturedWebm:validateCapturedPng)(bytes,output.settings.width,output.settings.height);
       return {...output,path,provenance:output.provenance ?? "agent-reported" as const,current:output.sourceRevision===data.sourceRevision};
     } catch { /* preserve records; skip missing or changed output */ }
   }
@@ -233,16 +302,20 @@ export async function capturedOutput(owner: CodrawOwner, botId: string, conversa
     if(!owner.session.hasResource(botId,conversationId,request.outputUnitId))
       throw Error("Framer: output not in active session");
     const item=owner.library.assetForUnit(botId,request.outputUnitId);
-    if(!item || item.storage!=="file" || item.kind!=="image") throw Error("Framer: output unavailable");
+    const format=request.format??"png";
+    if(!item || item.storage!=="file" || item.kind!==(format==="webm"?"video":"image")||
+      (format==="webm"&&!/\.webm$/i.test(item.name))) throw Error("Framer: output unavailable");
+    if(format==="webm"&&!browserVideoExportAvailable(source.composition.timeline,frame,source.composition.width,source.composition.height))
+      throw Error("Framer: unsupported video export composition");
     const bytes=store.read(item.path,128*1024*1024);
-    validateCapturedPng(bytes,source.composition.width,source.composition.height);
+    (format==="webm"?validateCapturedWebm:validateCapturedPng)(bytes,source.composition.width,source.composition.height);
     const digest=sourceDigest(bytes);
-    const prior=data.outputs.find(x=>x.sourceRevision===source.sourceRevision && x.frame===frame && x.unitId===item.unitId && x.digest===digest);
+    const prior=data.outputs.find(x=>x.sourceRevision===source.sourceRevision && x.frame===frame && x.unitId===item.unitId && x.digest===digest && (x.settings?.format??"png")===format);
     if(prior) return {...prior,path:item.path,provenance:prior.provenance??"agent-reported",reused:true};
     if(data.outputs.length>=128) throw Error("Framer: output limit reached");
     const entry:StoredOutput={sourceRevision:source.sourceRevision,frame,assetId:item.id,unitId:item.unitId,digest,
       provenance:"client-reported",settings:{width:source.composition.width,height:source.composition.height,
-        fps:source.composition.timeline?.fps??1,runtime:source.runtime,format:"png"}};
+        fps:source.composition.timeline?.fps??1,runtime:source.runtime,format}};
     await update(asset,{...data,outputs:[...data.outputs,entry]},asset.revision);
     return {...entry,path:item.path,reused:false};
   } finally {loaded.dispose();}

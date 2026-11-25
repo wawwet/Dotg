@@ -20,7 +20,7 @@ export function apply(ctx) {
 
   ctx.tools.register(defineTool({
     name: 'framer',
-    description: 'Discover and use Framer creative capabilities (styles, fonts, sounds, motion, effects, references). Call discover first and use capabilityId and parameters from the shared catalog. Authoring selections are not applied effects; incorporate them in the scene source. Author editable creative scenes (2D, 3D, motion and shaders) with Codraw. Create or edit HTML/JS source, inspect a saved revision, or request data-only preview. The agent writes code; the browser renders it. Never run server capture scripts for Framer. Commit parameterValues with edit and expectedRevision. Publish only an existing authorized Library image using outputUnitId. Never claim a render before it exists. Inspect before editing; reuse frameUnitId and expectedRevision. Interactive preview and video export are not integrated here.',
+    description: 'Discover and use Framer creative capabilities (styles, fonts, sounds, motion, effects, references). Call discover first and use capabilityId and parameters from the shared catalog. Authoring selections are not applied effects; incorporate them in the scene source. Author editable creative scenes (2D, 3D, motion and shaders) with Codraw. Create or edit HTML/JS source, inspect a saved revision, or request data-only preview. The agent writes code; the browser renders it. Never run server capture scripts for Framer. Commit parameterValues with edit and expectedRevision. Publish only an existing authorized Library PNG or WebM using outputUnitId and optional format. Never claim a render before it exists. Inspect before editing; reuse frameUnitId and expectedRevision. Browser execution and explicit user-side export are outside the agent tool.',
     parameters: {
       operation: { type: 'string', enum: ['discover', 'describe', 'use', 'create', 'inspect', 'edit', 'preview', 'publish'], required: true },
       group: { type: 'string', description: 'Optional capability group for discover.' },
@@ -36,7 +36,8 @@ export function apply(ctx) {
       source: { type: 'object', description: 'Structured Source: entry, files [{path,content}], optional parameters, values, capabilities, dependencies and assets. Use instead of sourceHtml.', additionalProperties: true },
       parameterValues: { type: 'object', description: 'Edit or preview: patch declared Source parameter values (number, boolean or string). Edit requires expectedRevision; preview is transient.', additionalProperties: true },
       frame: { type: 'number', description: 'Zero-based timeline frame to preview or publish; defaults to 0.' },
-      outputUnitId: { type: 'string', description: 'Publish only: existing session-linked Library PNG Unit ID.' },
+      outputUnitId: { type: 'string', description: 'Publish only: existing session-linked Library PNG or WebM Unit ID.' },
+      format: { type: 'string', enum: ['png','webm'], description: 'Publish only: output format, defaults to png. WebM starts at frame zero.' },
     },
     output: OUT,
     execute: async (args, exec) => {
