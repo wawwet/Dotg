@@ -71,6 +71,53 @@ function compiler(): Compiler | null {
 export function astAvailable() {
   return compiler() !== null;
 }
+
+/** Admit only operators proven by the existing parser. A slash in a regex,
+ * a less-than in JSX, or malformed syntax must not become lexical code. */
+export function arithmeticOperatorOffsets(src: string, file: string): ReadonlySet<number> {
+  const offsets = new Set<number>();
+  const ts = compiler();
+  if (!ts || src.length > 256 * 1024 || !/[\/<]/.test(src))
+    return offsets;
+
+  try {
+    const kind = /\.tsx$/i.test(file)
+      ? ts.ScriptKind.TSX
+      : /\.jsx$/i.test(file)
+        ? ts.ScriptKind.JSX
+        : /\.(?:[cm]?ts)$/i.test(file)
+          ? ts.ScriptKind.TS
+          : ts.ScriptKind.JS;
+    const source = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, kind);
+    if (source.parseDiagnostics?.length)
+      return offsets;
+
+    const stack = [source];
+    let visits = 0;
+    while (stack.length) {
+      if (++visits > 32000)
+        return new Set<number>();
+      const node = stack.pop()!;
+      const operator = node.operatorToken;
+      if (node.kind === ts.SyntaxKind.BinaryExpression && operator &&
+          [ts.SyntaxKind.SlashToken, ts.SyntaxKind.SlashEqualsToken,
+            ts.SyntaxKind.LessThanToken, ts.SyntaxKind.LessThanEqualsToken,
+            ts.SyntaxKind.LessThanLessThanToken, ts.SyntaxKind.LessThanLessThanEqualsToken
+          ].includes(operator.kind)) {
+        const start = operator.getStart(source);
+        for (let i = start; i < operator.end; i++)
+          if (src[i] === "/" || src[i] === "<")
+            offsets.add(i);
+      }
+      ts.forEachChild(node, child => {
+        stack.push(child);
+      });
+    }
+    return offsets;
+  } catch {
+    return new Set<number>();
+  }
+}
 type Declared = (spec: string, name: 'react' | 'p5') => boolean;
 type Imported = (spec: string, name: string) => Component | undefined;
 const kinds: Readonly<Record<string, CreativeKind>> = {

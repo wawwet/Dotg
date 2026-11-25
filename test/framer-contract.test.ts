@@ -975,12 +975,15 @@ describe("Codraw orbital city demo through real owners", () => {
     const graph = inspected.workflow.graph;
     expect(graph.files).toHaveLength(files.length);
     for (const kind of ["scene", "camera", "light", "object", "material", "texture", "motion", "parameter"]) {
-      expect(graph.nodes.some((node: any) => node.creative?.kind === kind)).toBe(true);
+      expect(
+        graph.nodes.some((node: any) => node.creative?.kind === kind),
+        "Demo missing creative kind: " + kind
+      ).toBe(true);
     }
     for (const id of replacements.values()) {
       expect(graph.links.some((link: any) =>
         link.k === "asset-binding" && link.b === "n:ref:" + id
-      )).toBe(true);
+      ), "Demo missing asset binding: " + id).toBe(true);
       expect(graph.nodes.some((node: any) =>
         node.resource?.unitId === id && node.resource.preview
       )).toBe(true);

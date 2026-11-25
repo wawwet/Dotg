@@ -152,3 +152,33 @@ test('literal browser media elements retain source bindings and Three video text
     link.kind === 'creative-dependency'
   )).toBe(true);
 });
+
+test('ordinary arithmetic and comparisons do not truncate later creative components', () => {
+  const code = [
+    'import * as THREE from "three";',
+    'const camera = new THREE.PerspectiveCamera(42, 1280 / 720, 0.1, 100);',
+    'const floor = new THREE.Mesh();',
+    'floor.rotation.x = -Math.PI / 2;',
+    'const light = new THREE.DirectionalLight(0xffffff, 2);',
+    'for (let i = 0; i < 3; i++) { floor.position.x = i; }',
+    'const texture = new THREE.TextureLoader().load(window.CODRAW_ASSETS["r:background"]);',
+    'const rx = /const fake = new THREE.Mesh()/;',
+    'const later = new THREE.Mesh();'
+  ].join('\n');
+  const result = run(code);
+  expect(result.components.map(item => [item.name, item.kind])).toEqual([
+    ['camera', 'camera'],
+    ['floor', 'object'],
+    ['light', 'light'],
+    ['texture', 'texture']
+  ]);
+  expect(result.references.map(ref => ref.value)).toContain('r:background');
+  expect(result.partial).toBe(true);
+});
+
+test('a division operator is admitted even when a regex elsewhere contains fake code', () => {
+  const code = 'import * as T from "three"; const camera = new T.PerspectiveCamera(40, 16 / 9); const rx = /new T.Mesh()/; const fake = new T.Mesh();';
+  const result = run(code);
+  expect(result.components.map(item => item.name)).toEqual(['camera']);
+  expect(result.partial).toBe(true);
+});

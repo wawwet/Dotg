@@ -2,7 +2,7 @@
 import { scriptBlocks } from './page-safety.js';
 import { extractMarkup } from './markup.js';
 import { extractStyles } from './styles.js';
-import { extractAst } from './ast.js';
+import { arithmeticOperatorOffsets, extractAst } from './ast.js';
 import type { CreativeKind, GraphSourceLocation } from './graph-query.js';
 
 interface Token {
@@ -101,9 +101,9 @@ const constructors: Readonly<Record<string, CreativeKind>> = {
   FogExp2: 'effect',
 };
 const drawMethods = new Set(['fillRect', 'strokeRect', 'clearRect', 'drawImage', 'fillText', 'strokeText', 'fill', 'stroke', 'putImageData']);
-/** Conservative lexical subset. Unsupported slash/template/JSX syntax stops
- * the affected script, rather than interpreting strings or regex as code. */
-function lex(src: string): {
+/** Conservative lexical subset. Only parser-confirmed arithmetic/comparison
+ * operators pass; regex, templates and JSX still stop the affected script. */
+function lex(src: string, operators: ReadonlySet<number>): {
   tokens: Token[];
   partial: boolean
 } {
@@ -145,7 +145,15 @@ function lex(src: string): {
       i = end + 2;
       continue;
     }
-    if (c === '/' || c === '<' || c.charCodeAt(0) === 96) {
+    if (c === '/' || c === '<') {
+      if (!operators.has(i)) {
+        partial = true;
+        break;
+      }
+      push(c, start, ++i, 'punct');
+      continue;
+    }
+    if (c.charCodeAt(0) === 96) {
       partial = true;
       break;
     }
@@ -212,7 +220,7 @@ function lex(src: string): {
   return { tokens, partial: partial || stack.length > 0 };
 }
 function scan(src: string, base: number, file: string, loc: (a: number, b: number) => GraphSourceLocation, isThree: (spec: string) => boolean, resolveImported: ImportedComponent, declared: DeclaredDependency): CreativeExtraction {
-  const { tokens: t, partial } = lex(src);
+  const { tokens: t, partial } = lex(src, arithmeticOperatorOffsets(src, file));
   const components: Component[] = [],
     relations: Relation[] = [],
     exports: Component[] = [],
