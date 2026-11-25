@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LoadedSource, pinnedDependencyUrl, fixtureIsolationPreflight, runIsolatedFixture } from "../src/codraw/runtime.js";
+import { LoadedSource, pinnedDependencyUrl, fixtureIsolationPreflight, runIsolatedFixture, decodeFixtureEnvelope } from "../src/codraw/runtime.js";
 import { normalizeBundle, sourceDigest, type CreativeData, type sourceStore } from "../src/codraw/source.js";
 import { CodrawRuntime } from "../src/codraw/runtime.js";
 
@@ -179,5 +179,23 @@ describe("Codraw reviewed integration gate",()=>{
     await expect(loaded.renderReviewed("unused",policy,0)).rejects.toThrow(/revision mismatch/);
     await expect(loaded.renderReviewed("unused",{...policy,sourceRevision:revision},1)).rejects.toThrow(/outside timeline/);
     await expect(loaded.renderReviewed("unused",{...policy,sourceRevision:revision},0)).rejects.toThrow(/isolation unavailable/);
+  });
+});
+
+describe("Codraw bounded fixture output pipe",()=>{
+  const pkg=(png:string,report:unknown={state:"done"})=>Buffer.from(JSON.stringify({report,png}));
+  it("preserves returned bytes",()=>{
+    expect(decodeFixtureEnvelope(pkg("AQID"),3).png).toEqual(Buffer.from([1,2,3]));
+  });
+  it("rejects an oversized image, noncanonical encoding and empty output",()=>{
+    expect(()=>decodeFixtureEnvelope(pkg("AQID"),2)).toThrow();
+    expect(()=>decodeFixtureEnvelope(pkg("AQI"),4)).toThrow();
+    expect(()=>decodeFixtureEnvelope(pkg(""),4)).toThrow();
+  });
+  it("rejects invalid JSON, unexpected fields, oversized report and invalid limits",()=>{
+    expect(()=>decodeFixtureEnvelope(Buffer.from("x"),4)).toThrow();
+    expect(()=>decodeFixtureEnvelope(Buffer.from(JSON.stringify({report:{},png:"AQID",path:"/tmp"})),4)).toThrow();
+    expect(()=>decodeFixtureEnvelope(pkg("AQID",{detail:"a".repeat(1048576)}),4)).toThrow();
+    expect(()=>decodeFixtureEnvelope(pkg("AQID"),0)).toThrow();
   });
 });

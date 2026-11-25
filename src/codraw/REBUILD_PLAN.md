@@ -488,6 +488,15 @@ The isolation increment adds a host-only reviewed-fixture launcher in `runtime.t
 
 The integration increment adds explicit render and preview request contracts through existing Framer/owner admission. Production requests load the exact committed revision, check frame and transient parameters, then fail closed before downloads, execution or publication. Capability metadata reports both requests as blocked; the agent tool does not advertise them as runnable. Trusted test/operator `CodrawProjects.reviewRender` shares owner lookup, requires exact bot/session/revision and final input digest admission, composes the resolver, isolated fixture runner and Output PNG validation, and rechecks scope and revision on completion. It returns in-memory reviewed results only (`published:false`). Specific temporal frame capture does not require seek capability. Isolated result publication remains gated on proven containment, output quotas and authority integration. No second scheduler or persistent store.
 
+### Phase 4 validation checkpoint — 2026-11-25
+
+- Cloudflare Pages reported successful deployment of commit `99feeee`. This is a web deployment check, not a Codraw runtime test.
+- The private repository could not be cloned in the local execution environment (GitHub hostname resolution failed); there were no PR workflow runs for that commit. The complete native TypeScript build and Vitest suite were not run.
+- Reviewed output no longer uses a writable host mount (commit `e0668cd`); the host reads a size-bounded stdout envelope, with private tmpfs output inside the namespace. JavaScript syntax checks passed for the modified capture script and tests.
+- Node 22.16 ran ten native tests on extracted, unchanged `decodeFixtureEnvelope` and `fixtureIsolationPreflight` functions: eight envelope cases and two denial cases, all passed. Equivalent cases are included in the repository tests. These are isolated function tests, not full-module or integration tests.
+- The local host has Chromium 144, but the root launch refused to run without its sandbox; a non-root headless smoke with a temporary profile timed out (EGL initialization errors). Bubblewrap was absent and the cgroup hierarchy was read-only. No sandbox-disabling flag was used.
+- Gate remains closed. Before Phase 5, run the native repository suite, then execute reviewed single-file/modular/parameter/temporal fixtures and negative network/file/memory/cancellation/cleanup cases on the actual provisioned isolated host. Verify output evidence and publication separately. No claim of successful rendering or production isolation is made.
+
 ### Dependencies
 
 Study how to record library versions and improve their availability instead of unconditional reliance on CDN — by recording the version used in the Source (see Section 3.2), not by mandatory local vendoring. Link every execution to the actual dependency versions it used. Recording a version improves reproducibility; it does not guarantee identical results, because browser version, GPU, fonts, timing, seed/randomness, and network can also affect the output.
