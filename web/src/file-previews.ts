@@ -18,6 +18,9 @@ export const CSV_LIMIT = 10 * 1024 * 1024;
 /** HTML pages and their assets. */
 export const ASSET_LIMIT = 32 * 1024 * 1024;
 const TTL = 60 * 60 * 1000;
+const EXPORT_TTL = 5 * 60 * 1000;
+export const MAX_SCENE_EXPORT_BYTES = 32 * 1024 * 1024;
+const EXPORT_MEMBER = "__codraw_export";
 /** Counting lines or PDF pages past this size is skipped (the panel then omits the number). */
 const SCAN_LIMIT = 256 * 1024 * 1024;
 const PDF_SCAN_LIMIT = 64 * 1024 * 1024;
@@ -51,8 +54,9 @@ export interface PreviewOptions {
   encoding?: string;
 }
 
+type SceneExport = {save:(bytes:Buffer,input:unknown)=>Promise<unknown>;used:boolean;expires:number};
 type Grant = { root: string; entry: string; scope: FileScope; expires: number } |
-  { entry:string; load:()=>Promise<unknown>; asset?:(unitId:string)=>ReturnType<typeof browserAssetFile>; expires:number };
+  { entry:string; load:()=>Promise<unknown>; asset?:(unitId:string)=>ReturnType<typeof browserAssetFile>; export?:SceneExport; expires:number };
 /** A real standalone browser document, never an app-origin eval or a server render.
  * The HTTP sandbox (not an HTML meta tag) makes the document origin opaque.
  * Its source can still navigate itself; it is not a general network/OS sandbox.
@@ -148,7 +152,42 @@ const timelineBoot=String.raw`(function(config){
   window.addEventListener("pagehide",pause);
 })`;
 
-export function framerDocumentHtml(source:string,assetUrls:Readonly<Record<string,string>>={},parameterState?:unknown,timeline?:unknown,frame:unknown=0) {
+// Only an explicit authenticated export grant receives this browser capture hook.
+const exportBoot=String.raw`(function(url,frame,maxBytes){
+  const capture=async()=>{
+    if(window.CODRAW_TIMELINE){
+      await window.CODRAW_TIMELINE.ready;
+      await window.CODRAW_TIMELINE.seek(frame);
+    }else await window.CODRAW_READY;
+    let png;
+    if(typeof window.captureFrame==="function"){
+      const value=await window.captureFrame(frame,"image/png");
+      if(value instanceof window.Blob)png=value;
+      else if(typeof value==="string"&&value.startsWith("data:image/png;base64,")){
+        if(value.length>Math.ceil(maxBytes*4/3)+64)throw Error("PNG exceeds export limit");
+        const raw=window.atob(value.slice("data:image/png;base64,".length));
+        const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+        png=new window.Blob([bytes],{type:"image/png"});
+      }else throw Error("captureFrame must return a PNG Blob or data URL");
+    }else{
+      const canvases=window.document.querySelectorAll("canvas");
+      if(canvases.length!==1)throw Error("Provide captureFrame for scenes without exactly one canvas");
+      png=await new Promise((resolve,reject)=>{
+        canvases[0].toBlob(blob=>blob?resolve(blob):reject(Error("Canvas export failed")),"image/png");
+      });
+    }
+    if(!png||png.type!=="image/png"||png.size<1||png.size>maxBytes)throw Error("Invalid or oversized PNG");
+    const response=await window.fetch(url,{method:"POST",credentials:"omit",referrerPolicy:"no-referrer",
+      headers:{"content-type":"application/octet-stream"},body:png});
+    if(!response.ok)throw Error("PNG export failed; check Library before retrying");
+    return response.json();
+  };
+  window.CODRAW_EXPORT=capture();
+  window.CODRAW_EXPORT.then(()=>{window.document.title="Codraw — PNG saved";},
+    error=>{window.document.title="Codraw — export failed";window.console.error("Codraw export:",error);});
+})`;
+
+export function framerDocumentHtml(source:string,assetUrls:Readonly<Record<string,string>>={},parameterState?:unknown,timeline?:unknown,frame:unknown=0,exportUrl?:string) {
   const values=browserParameterValues(parameterState);
   if(values===undefined) throw Error("Invalid browser parameter state");
   // Embed data as a JSON expression; no value can terminate the script element.
@@ -159,8 +198,8 @@ export function framerDocumentHtml(source:string,assetUrls:Readonly<Record<strin
   if(!temporal)throw Error("Invalid browser timeline");
   const playback=temporal.timeline
     ? timelineBoot+"("+safeJson(temporal)+");"
-    : "window.addEventListener('load',async()=>{if(window.READY!==undefined)await window.READY;if(typeof window.renderFrame==='function')await window.renderFrame(0);},{once:true});";
-  const boot="<script>window.CODRAW_ASSETS=Object.freeze("+assets+");window.CODRAW_PARAMETERS=Object.freeze("+parameters+");"+playback+"</script>";
+    : "window.CODRAW_READY=new Promise((resolve,reject)=>window.addEventListener('load',async()=>{try{if(window.READY!==undefined)await window.READY;if(typeof window.renderFrame==='function')await window.renderFrame(0);resolve();}catch(error){reject(error);}},{once:true}));window.CODRAW_READY.catch(error=>window.console.error('Codraw:',error));";
+  const boot="<script>window.CODRAW_ASSETS=Object.freeze("+assets+");window.CODRAW_PARAMETERS=Object.freeze("+parameters+");"+playback+(exportUrl?exportBoot+"("+safeJson(exportUrl)+","+temporal.frame+","+MAX_SCENE_EXPORT_BYTES+");":"")+"</script>";
   const doctype=/^\uFEFF?\s*<!doctype html\s*>/i.exec(source);
   return doctype ? source.slice(0,doctype[0].length)+boot+source.slice(doctype[0].length) : "<!doctype html>"+boot+source;
 }
@@ -331,13 +370,15 @@ export class FilePreviews {
 
   /** Scene grants share the existing expiry and capacity; no files are copied.
    * Every member request rechecks the session and the committed revision. */
-  sceneGrant(input:unknown,load:()=>Promise<unknown>,asset?:(unitId:string)=>ReturnType<typeof browserAssetFile>):string|undefined {
+  sceneGrant(input:unknown,load:()=>Promise<unknown>,asset?:(unitId:string)=>ReturnType<typeof browserAssetFile>,save?:SceneExport["save"]):string|undefined {
     const entry=browserDocumentMember(input);
     if(!entry) return;
     const ids=browserAssetIds((input as {assets:unknown}).assets)!;
     if(ids.length && (!asset||ids.some(id=>!asset(id)))) return;
     const key=this.nextKey();
-    this.grants.set(key,{entry:entry.path,load,asset,expires:Date.now()+TTL});
+    if(save&&(input as {parameterState?:{mode?:string}}).parameterState?.mode==="transient")return;
+    this.grants.set(key,{entry:entry.path,load,asset,expires:Date.now()+TTL,
+      ...(save?{export:{save,used:false,expires:Date.now()+EXPORT_TTL}}:{})});
     return PREFIX+key+"/"+entry.path.split("/").map(encodeURIComponent).join("/");
   }
 
@@ -354,7 +395,10 @@ export class FilePreviews {
   }
 
   static isAssetRequest(req: http.IncomingMessage, url: URL) {
-    return url.pathname.startsWith(PREFIX) && (req.method === "GET" || req.method === "HEAD");
+    if(!url.pathname.startsWith(PREFIX))return false;
+    if(req.method==="GET"||req.method==="HEAD")return true;
+    return (req.method==="POST"||req.method==="OPTIONS")&&!url.search&&
+      /^[A-Za-z0-9_-]{32}\/__codraw_export$/.test(url.pathname.slice(PREFIX.length));
   }
 
   serve(req: http.IncomingMessage, res: http.ServerResponse, url: URL): boolean {
@@ -366,6 +410,46 @@ export class FilePreviews {
     let rel: string;
     try { rel = parts.map(decodeURIComponent).join("/"); } catch { return fail(); }
     if (!rel || rel.includes("\\") || rel.includes("\0") || rel.split("/").some((p) => p === ".." || p === ".") || path.isAbsolute(rel)) return fail();
+    if(rel===EXPORT_MEMBER || req.method==="POST" || req.method==="OPTIONS"){
+      const ticket="load" in grant?grant.export:undefined;
+      if(rel!==EXPORT_MEMBER||!ticket||ticket.used||ticket.expires<=Date.now()||req.headers.origin!=="null")return fail();
+      const headers={"access-control-allow-origin":"null","cache-control":"no-store",
+        "x-content-type-options":"nosniff","content-type":"application/json; charset=utf-8",
+        "content-security-policy":"sandbox; default-src 'none'"};
+      if(req.method==="OPTIONS"){
+        if(req.headers["access-control-request-method"]!=="POST"||
+          String(req.headers["access-control-request-headers"]??"").toLowerCase().trim()!=="content-type")return fail();
+        res.writeHead(204,{...headers,"access-control-allow-methods":"POST","access-control-allow-headers":"content-type"}).end();
+        return true;
+      }
+      if(req.method!=="POST"||req.headers["content-type"]!=="application/octet-stream"||
+        Number(req.headers["content-length"]??0)>MAX_SCENE_EXPORT_BYTES)return fail();
+      // Consume before any asynchronous work, including failures. Never retry
+      // a write implicitly or let normal preview grants publish.
+      ticket.used=true;
+      const load=(grant as Extract<Grant,{load:()=>Promise<unknown>}>).load;
+      void (async()=>{
+        try{
+          const chunks:Buffer[]=[];let total=0;
+          for await(const chunk of req){
+            const bytes=Buffer.from(chunk);total+=bytes.length;
+            if(total>MAX_SCENE_EXPORT_BYTES)throw Error("Export too large");
+            chunks.push(bytes);
+          }
+          if(this.grants.get(key)!==grant||ticket.expires<=Date.now())throw Error("Export expired");
+          const input=await load();
+          if(this.grants.get(key)!==grant||ticket.expires<=Date.now()||
+            !browserDocumentMember(input)||(input as {documentAvailable?:boolean}).documentAvailable!==true||
+            (input as {parameterState?:{mode?:string}}).parameterState?.mode==="transient")throw Error("Export unavailable");
+          const result=await ticket.save(Buffer.concat(chunks,total),input);
+          res.writeHead(201,headers).end(JSON.stringify(result));
+        }catch{
+          if(!res.headersSent)res.writeHead(400,headers).end(JSON.stringify({error:"PNG export failed; check Library before retrying"}));
+          else res.destroy();
+        }
+      })();
+      return true;
+    }
     if("load" in grant) {
       // A capability authorizes only this verified revision. Never resolve an
       // arbitrary filesystem path or reuse browser credentials inside the scene.
@@ -393,7 +477,8 @@ export class FilePreviews {
         const headers=sceneDocumentHeaders(sceneOrigin(req),key,member.mime,(input as {dependencies:unknown}).dependencies);
         const urls=Object.fromEntries(ids.map(id=>[id,PREFIX+key+"/__codraw_assets/"+encodeURIComponent(id)]));
         const scene=input as {parameterState?:unknown;timeline?:unknown;frame:number};
-        const body=member.entry?framerDocumentHtml(member.content,urls,scene.parameterState,scene.timeline,scene.frame):member.content;
+        const exportUrl=grant.export&&!grant.export.used&&grant.export.expires>Date.now()?PREFIX+key+"/"+EXPORT_MEMBER:undefined;
+        const body=member.entry?framerDocumentHtml(member.content,urls,scene.parameterState,scene.timeline,scene.frame,exportUrl):member.content;
         res.writeHead(200,headers);
         res.end(req.method==="HEAD"?undefined:body);
       }).catch(fail);

@@ -32,6 +32,38 @@ function streamMedia(req: import("node:http").IncomingMessage, res: import("node
   sendFileRange(req,res,file,size,headers);
 }
 
+/** Shared Library upload path; callers authorize their own operation before use. */
+export async function saveLibraryUpload(app:WebContext["app"],botId:string,raw:string,
+  chunks:AsyncIterable<Uint8Array>|Iterable<Uint8Array>,maxBytes=MAX_LIBRARY_UPLOAD_BYTES) {
+  if (!app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
+  const name = path.basename(raw).replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/, "").slice(0, 120) || "attachment";
+  const ws = path.join(app.config.dataDir, "workspaces", botId);
+  const directory = path.join(ws, "inbox", "uploads");
+  await mkdir(directory, { recursive: true });
+  const root = await realpath(ws);
+  const actual = await realpath(directory);
+  if (!actual.startsWith(root + path.sep)) throw new HttpError(403, "Unsafe upload path");
+  const relative = "inbox/uploads/" + crypto.randomUUID() + "-" + name;
+  const target = path.join(actual, path.basename(relative));
+  let size = 0, ok = false;
+  const f = await open(target, "wx", 0o600);
+  try {
+    for await (const buffer of chunks) {
+      size += buffer.byteLength;
+      if (size > maxBytes) throw new HttpError(413, "File exceeds upload limit");
+      await f.writeFile(buffer);
+    }
+    // Empty documents are valid assets (including files from a selected folder).
+    ok = true;
+  } finally {
+    await f.close();
+    if (!ok) await unlink(target).catch(() => {});
+  }
+  const item = app.library.index(botId, relative);
+  if (!item) throw new HttpError(500, "File saved but could not be indexed");
+  return item;
+}
+
 export function libraryRoutes(ctx: WebContext): Route {
   const { app } = ctx;
   return async (req, res, url, seg, _path, method) => {
@@ -54,35 +86,9 @@ export function libraryRoutes(ctx: WebContext): Route {
     // Stream directly into the existing bot workspace; no duplicate Library blob store.
     if (seg.length === 2 && seg[1] === "upload" && method === "POST") {
       const botId = url.searchParams.get("bot") ?? "";
-      if (!app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
-      const raw = url.searchParams.get("name") ?? "attachment";
-      const name = path.basename(raw).replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/, "").slice(0, 120) || "attachment";
       if (Number(req.headers["content-length"] ?? 0) > MAX_LIBRARY_UPLOAD_BYTES) throw new HttpError(413, "File exceeds 200 MiB");
-      const ws = path.join(app.config.dataDir, "workspaces", botId);
-      const directory = path.join(ws, "inbox", "uploads");
-      await mkdir(directory, { recursive: true });
-      const root = await realpath(ws);
-      const actual = await realpath(directory);
-      if (!actual.startsWith(root + path.sep)) throw new HttpError(403, "Unsafe upload path");
-      const relative = "inbox/uploads/" + crypto.randomUUID() + "-" + name;
-      const target = path.join(actual, path.basename(relative));
-      let size = 0, ok = false;
-      const f = await open(target, "wx", 0o600);
-      try {
-        for await (const buffer of req) {
-          size += (buffer as Buffer).length;
-          if (size > MAX_LIBRARY_UPLOAD_BYTES) throw new HttpError(413, "File exceeds 200 MiB");
-          await f.writeFile(buffer as Buffer);
-        }
-        // Empty documents are valid assets (including files from a selected folder).
-        ok = true;
-      } finally {
-        await f.close();
-        if (!ok) await unlink(target).catch(() => {});
-      }
-      const item = app.library.index(botId, relative);
-      if (!item) throw new HttpError(500, "File saved but could not be indexed");
-      return send(res, 201, { item });
+      const item=await saveLibraryUpload(app,botId,url.searchParams.get("name")??"attachment",req);
+      return send(res,201,{item});
     }
     // Create a real empty text document in the existing bot workspace.
     // The Library and Synapse index it; no parallel text-file store.

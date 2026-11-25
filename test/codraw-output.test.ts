@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import http from "node:http";
+import { once } from "node:events";
 import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, browserTimeline } from "../src/codraw/output.js";
 import { sceneDocumentHeaders, FilePreviews } from "../web/src/file-previews.js";
 import { sourceDigest } from "../src/codraw/source.js";
@@ -238,5 +240,56 @@ describe("Codraw browser timeline",()=>{
     h.listeners.get("pagehide")!();
     expect(h.api.playing).toBe(false);
     expect(h.raf.size).toBe(0);
+  });
+});
+
+describe("Codraw explicit PNG export",()=>{
+  const content="<canvas></canvas>";
+  const source={version:1,execution:"browser-only",rendered:false,frame:0,entry:"index.html",width:1,height:1,
+    dependencies:[],assets:[],documentAvailable:true,
+    files:[{path:"index.html",content,bytes:Buffer.byteLength(content),digest:sourceDigest(content)}]};
+  it("does not install capture on ordinary previews and sends PNG without credentials",async()=>{
+    const normal=framerDocumentHtml(content);
+    expect(normal).not.toContain("window.CODRAW_EXPORT");
+    const page=framerDocumentHtml(content,{},undefined,undefined,0,"/amb/file-preview/key/__codraw_export");
+    const boot=page.slice(page.indexOf("<script>")+8,page.indexOf("</script>"));
+    const handlers=new Map<string,()=>unknown>();
+    let posted:RequestInit|undefined;
+    const target={Blob,atob,READY:Promise.resolve(),captureFrame:()=>new Blob([png],{type:"image/png"}),
+      addEventListener:(event:string,fn:()=>unknown)=>handlers.set(event,fn),document:{title:""},
+      fetch:async(_url:string,init:RequestInit)=>{posted=init;return new Response('{"unitId":"r:test"}',{status:201});},console};
+    new Function("window",boot)(target);
+    await handlers.get("load")!();
+    expect(await (target as any).CODRAW_EXPORT).toEqual({unitId:"r:test"});
+    expect(posted).toMatchObject({method:"POST",credentials:"omit",headers:{"content-type":"application/octet-stream"}});
+    expect(Buffer.from(await (posted!.body as Blob).arrayBuffer())).toEqual(png);
+  });
+  it("uses one short-lived export capability, never writes through a read grant",async()=>{
+    const previews=new FilePreviews();
+    let writes=0;
+    const regular=previews.sceneGrant(source,async()=>source)!;
+    const authorized=previews.sceneGrant(source,async()=>source,undefined,async bytes=>{
+      validateCapturedPng(bytes,1,1);writes++;return {unitId:"r:test"};
+    })!;
+    const endpoint=(url:string)=>url.slice(0,url.lastIndexOf("/")+1)+"__codraw_export";
+    const server=http.createServer((req,res)=>{
+      if(!previews.serve(req,res,new URL(req.url!,"http://localhost")))res.writeHead(404).end();
+    });
+    server.listen(0,"127.0.0.1");await once(server,"listening");
+    const origin="http://127.0.0.1:"+(server.address() as {port:number}).port;
+    const post=(url:string,originHeader="null")=>fetch(origin+endpoint(url),{method:"POST",headers:{origin:originHeader,
+      "content-type":"application/octet-stream"},body:new Uint8Array(png)});
+    try{
+      expect((await post(regular)).status).toBe(404);
+      expect((await post(authorized,"https://other.example")).status).toBe(404);
+      const preflight=await fetch(origin+endpoint(authorized),{method:"OPTIONS",headers:{origin:"null",
+        "access-control-request-method":"POST","access-control-request-headers":"content-type"}});
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("access-control-allow-origin")).toBe("null");
+      const saved=await post(authorized);
+      expect(saved.status).toBe(201);expect(await saved.json()).toEqual({unitId:"r:test"});
+      expect((await post(authorized)).status).toBe(404);
+      expect(writes).toBe(1);
+    }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));}
   });
 });
