@@ -69,7 +69,7 @@ describe("界面", () => {
     (globalThis as any).document ??= { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, removeEventListener() {} };
     (globalThis as any).localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    return import("../ui/screens/group.js");
+    return import("../web/ui/screens/group.js");
   };
   it("光标前面正在输入的 @", async () => {
     const { mentionAt } = await load();
