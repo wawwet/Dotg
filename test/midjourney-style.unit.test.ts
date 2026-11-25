@@ -58,12 +58,14 @@ describe("Krea consumer adoption across app surfaces", () => {
     expect(text).toContain('.discover-hero .composer.discover-composer.composer-next[data-has-references="true"]');
     expect(text).toContain("height: calc(116px + var(--composer-next-ref-height) + var(--composer-next-extra-height, 0px))");
   });
-  it("uses shared Board frame geometry, elevation and status colors without recoloring drawing pixels", () => {
-    const text = read("css/board.css");
-    for (const role of ["border-radius: var(--r-card)", "box-shadow: var(--shadow-float)", "box-shadow: var(--shadow-pop)", "background: var(--red-wash)"])
-      expect(text).toContain(role);
-    expect(text).not.toContain("#94baff");
-    expect(text).toContain("background: #fff; pointer-events: none");
+  it("keeps Board geometry and optional card styles in the single workspace Board", () => {
+    const board = fs.readFileSync(path.resolve(import.meta.dirname, "../src/workspace/board/board.css"), "utf8");
+    const cards = fs.readFileSync(path.resolve(import.meta.dirname, "../src/workspace/board/cards.css"), "utf8");
+    expect(board).toContain("@scope (.dotg-board)");
+    expect(board).toContain("var(--composer-next-surface-bg");
+    expect(cards).toContain("border-radius: var(--r-card)");
+    expect(cards).toContain("box-shadow: var(--shadow-card)");
+    expect(fs.existsSync(path.resolve(import.meta.dirname, "../web/ui/css/board.css"))).toBe(false);
   });
   it("does not pin Apps actions or Library filters to a separate theme", () => {
     const apps = read("css/apps.css");
