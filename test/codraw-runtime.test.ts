@@ -167,3 +167,17 @@ describe("Codraw fail-closed host isolation",()=>{
     await expect(runIsolatedFixture("unused",fixture,policy)).rejects.toThrow(/isolation unavailable/);
   });
 });
+
+describe("Codraw reviewed integration gate",()=>{
+  it("rejects mismatched revisions and invalid frame before resource activity",async()=>{
+    const loaded=new LoadedSource(snapshot());
+    const policy={botId:"one",sessionId:"scope",sourceRevision:"b".repeat(64),
+      isolation:{runtimeRoot:"/",cgroupRoot:"/sys/fs/cgroup",nodePath:"/usr/bin/node",chromePath:"/usr/bin/chromium",
+        deadlineMs:60000,pidsMax:128,outputMaxBytes:1024*1024},
+      resources:{approveDependency:()=>{throw Error("unexpected dependency approval");}},
+      approveInputs:()=>{throw Error("unexpected input approval");}};
+    await expect(loaded.renderReviewed("unused",policy,0)).rejects.toThrow(/revision mismatch/);
+    await expect(loaded.renderReviewed("unused",{...policy,sourceRevision:revision},1)).rejects.toThrow(/outside timeline/);
+    await expect(loaded.renderReviewed("unused",{...policy,sourceRevision:revision},0)).rejects.toThrow(/isolation unavailable/);
+  });
+});

@@ -294,7 +294,9 @@ function readFixtureResult(file:string,maxBytes:number):Buffer {
  * the parent has enrolled it in the resource-limited cgroup.
  */
 export async function runIsolatedFixture(kit:string,fixture:FixturePackage,policy:FixtureIsolationPolicy,
-  signal?:AbortSignal) {
+  signal?:AbortSignal,frame=0) {
+  const total=fixture.timeline?Math.round(fixture.timeline.durationSeconds*fixture.timeline.fps):1;
+  if(!Number.isSafeInteger(frame)||frame<0||frame>=total) throw Error("Codraw Runtime: frame outside timeline");
   if(signal?.aborted) throw Error("Codraw Runtime: cancelled");
   const {bwrap,root,group}=fixtureIsolationPreflight(policy);
   const encoded=JSON.stringify(fixture);
@@ -347,7 +349,7 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
       "--setenv","HOME","/tmp","--setenv","TMPDIR","/tmp","--setenv","PATH","/usr/bin:/bin",
       "--setenv","LANG","C.UTF-8","--setenv","CHROME_PATH",policy.chromePath,"--chdir","/output",
       "--",policy.nodePath,"/input/capture.mjs","--revision-fixture","/input/fixture.json",
-      "--out","/output","--status","/output/status.json"];
+      "--out","/output","--status","/output/status.json","--fixture-frame",String(frame)];
     const bootstrap='const fs=require("node:fs");const cp=require("node:child_process");'+
       'const b=Buffer.alloc(1);if(fs.readSync(0,b,0,1,null)!==1||b[0]!==1)process.exit(125);'+
       'const r=cp.spawnSync(process.argv[1],process.argv.slice(2),{stdio:"inherit",env:{}});'+
@@ -385,14 +387,14 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
     const report=JSON.parse(readFixtureResult(path.join(output,"status.json"),1024*1024).toString("utf8"));
     if(report?.state!=="done"||report.sourceRevision!==fixture.sourceRevision) throw Error("Codraw Runtime: fixture report mismatch");
     // No path from the runner report is trusted, and no file is published.
-    const frame=fixture.timeline?report.playback?.frame:0;
-    if(!Number.isSafeInteger(frame)||frame<0||frame>=(fixture.timeline?Math.round(fixture.timeline.durationSeconds*fixture.timeline.fps):1))
-      throw Error("Codraw Runtime: fixture frame mismatch");
+    const reportedFrame=fixture.timeline?report.playback?.frame:0;
+    if(reportedFrame!==frame) throw Error("Codraw Runtime: fixture frame mismatch");
     const png=readFixtureResult(path.join(output,String(frame).padStart(6,"0")+".png"),policy.outputMaxBytes);
     if(png.length<24||!png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||
         png.readUInt32BE(16)!==fixture.width||png.readUInt32BE(20)!==fixture.height)
       throw Error("Codraw Runtime: invalid fixture PNG dimensions");
     return {sourceRevision:fixture.sourceRevision,frame,png,digest:sourceDigest(png),
+      inputDigest:sourceDigest(encoded),parameterDigest:fixture.parameterState?.digest ?? sourceDigest("{}"),
       isolation:{backend:"bubblewrap-cgroup-v2" as const,memoryMax:FIXTURE_MEMORY,deadlineMs:policy.deadlineMs,
         pidsMax:policy.pidsMax},provenance:"reviewed-fixture" as const};
   }finally{
@@ -418,6 +420,16 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
   }
 }
 
+
+/** Host-only admission for reviewed tests, not production execution approval. */
+export interface ReviewedRevisionPolicy {
+  readonly botId:string;
+  readonly sessionId:string;
+  readonly sourceRevision:string;
+  readonly isolation:FixtureIsolationPolicy;
+  readonly resources:FixtureResourcePolicy;
+  readonly approveInputs:(input:Readonly<{sourceRevision:string;inputDigest:string;frame:number}>)=>boolean;
+}
 
 type OpenedSource = ReturnType<ReturnType<typeof sourceStore>["open"]>;
 export type RuntimeOperation = "load" | "initialize" | "render" | "update" | "resize" |
@@ -547,7 +559,22 @@ export class LoadedSource {
       diagnostics:["Authorized isolated execution is not integrated; no Source code has run."] };
   }
 
-  /** Phase 3 gate: do not misrepresent a load as an executable preview. */
+  /** Host review composes the existing resource resolver and runner. */
+  async renderReviewed(kit:string,policy:ReviewedRevisionPolicy,frame:number,signal?:AbortSignal) {
+    this.assertFrame(frame);
+    if(policy.sourceRevision!==this.current().sourceRevision) throw Error("Codraw Runtime: reviewed revision mismatch");
+    if(signal?.aborted) throw Error("Codraw Runtime: cancelled");
+    fixtureIsolationPreflight(policy.isolation);
+    const fixture=await this.resolveFixtureResources(policy.resources);
+    if(signal?.aborted) throw Error("Codraw Runtime: cancelled");
+    this.current();
+    const inputDigest=sourceDigest(JSON.stringify(fixture));
+    if(policy.approveInputs(Object.freeze({sourceRevision:fixture.sourceRevision,inputDigest,frame}))!==true)
+      throw Error("Codraw Runtime: reviewed inputs not admitted");
+    return runIsolatedFixture(kit,fixture,policy.isolation,signal,frame);
+  }
+
+  /** Production gate: do not misrepresent a load as an executable preview. */
   requireExecution(operation: RuntimeOperation): never {
     const source = this.current();
     if (temporalOperations.has(operation) && !source.definition.timeline)

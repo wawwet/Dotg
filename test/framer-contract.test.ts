@@ -85,6 +85,25 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     fs.writeFileSync(sibling,"tampered");
     await expect(f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:next.sourceRevision})).rejects.toThrow(/revision has changed/);
   });
+  it("blocks explicit render and preview without mutation",async()=>{
+    const f=fixture();
+    const first=await f.invoke(request) as any;
+    const target={frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
+    expect(FRAMER_SERVICE_CAPABILITIES.production.render).toBe("blocked-pending-isolation");
+    for(const operation of ["render","preview"]){
+      const input={operation,...target};
+      expect(()=>validateFramerRequest(input)).not.toThrow();
+      await expect(f.invoke(input)).rejects.toThrow(/authorized revision runtime/);
+      await expect(f.framer.invoke("one",f.other.id,input)).rejects.toThrow(/unauthorized/);
+    }
+    await expect(f.invoke({operation:"render",...target,frame:1})).rejects.toThrow(/outside timeline/);
+    await expect(f.invoke({operation:"render",...target,policy:{approved:true}})).rejects.toThrow(/unexpected field/);
+    const after=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
+    expect(after.revision).toBe(first.revision);
+    expect(after.sourceRevision).toBe(first.sourceRevision);
+    expect(after.outputs).toEqual([]);
+    expect(after.lastValidOutput).toBeNull();
+  });
   it("commits only declared parameter values through Formation",async()=>{
     const f=fixture();
     const source={entry:"index.html",files:[{path:"index.html",content:html("red")}],

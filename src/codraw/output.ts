@@ -3,7 +3,7 @@ import type { Asset } from "../library/Asset.js";
 import type { FramerRequest } from "../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
 import { sourceDigest, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
-import { CodrawRuntime } from "./runtime.js";
+import { CodrawRuntime, type ReviewedRevisionPolicy } from "./runtime.js";
 
 type Store = ReturnType<typeof sourceStore>;
 type Commit = (asset: Asset, data: CreativeData, expectedRevision: number) => Promise<Asset>;
@@ -42,7 +42,7 @@ function registeredOutput(owner: CodrawOwner, botId: string, data: CreativeData,
       !/^[a-f0-9]{64}$/.test(output.digest)) return;
   const expected = outputPathFor(data,output.sourceRevision,output.frame);
   const file = owner.library.getAsset(output.assetId,botId);
-  if (file?.unitId === output.unitId && file.storage === "file" && file.path === expected && file.kind === "image")
+  if (file && file.unitId === output.unitId && file.storage === "file" && file.path === expected && file.kind === "image")
     return expected;
 }
 /** The most recently published intact file; never run source to recover it. */
@@ -75,6 +75,38 @@ export function sourceResponse(owner: CodrawOwner, botId: string, store: Store, 
     lastValidOutput:lastValidOutput(owner,botId,store,data),
     };
   } finally { loaded.dispose(); }
+}
+
+/** Explicit production request, blocked before any download, launch or write. */
+export function requestExecution(store:Store,data:CreativeData,
+  request:Extract<FramerRequest,{operation:"render"|"preview"}>):never {
+  const loaded=CodrawRuntime.loadSource(store,data,request.sourceRevision);
+  try {
+    loaded.assertFrame(request.frame ?? 0);
+    if(request.operation==="preview") loaded.parameterState(request.parameterValues);
+    return loaded.requireExecution(request.operation==="preview"?"initialize":"render");
+  } finally { loaded.dispose(); }
+}
+
+/** Reviewed results are verified in memory, never published to Library. */
+export async function reviewedOutput(owner:CodrawOwner,botId:string,conversationId:string,sessionId:string,
+  store:Store,asset:Asset,data:CreativeData,request:Extract<FramerRequest,{operation:"render"}>,
+  policy:ReviewedRevisionPolicy,signal?:AbortSignal) {
+  if(policy.botId!==botId||policy.sessionId!==sessionId||policy.sourceRevision!==request.sourceRevision)
+    throw Error("Codraw Runtime: reviewed scope mismatch");
+  const loaded=CodrawRuntime.loadSource(store,data,request.sourceRevision);
+  try {
+    const result=await loaded.renderReviewed(owner.kit(),policy,request.frame??0,signal);
+    const fresh=owner.library.getAsset(asset.id,botId);
+    if(signal?.aborted||owner.session.current(botId,conversationId).id!==sessionId||
+        !owner.session.hasResource(botId,conversationId,asset.unitId)||fresh?.revision!==asset.revision)
+      throw Error("Codraw Runtime: reviewed scope changed or cancelled");
+    const source=store.open(data,request.sourceRevision);
+    if(result.sourceRevision!==source.sourceRevision||result.frame!==(request.frame??0)||
+        sourceDigest(result.png)!==result.digest) throw Error("Codraw Runtime: reviewed output mismatch");
+    validateCapturedPng(result.png,source.composition.width,source.composition.height);
+    return {...result,frameUnitId:asset.unitId,published:false as const};
+  } finally {loaded.dispose();}
 }
 
 export async function capturedOutput(owner: CodrawOwner, botId: string, store: Store, asset: Asset,

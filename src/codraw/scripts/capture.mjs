@@ -66,11 +66,18 @@ if (staticSize) {
   if (!args.probe && !args.out) usage('--static or revision fixture needs --out or --probe');
   if (!revisionFixture && !buildUrl(args.url,args.params).startsWith('file:')) usage('--static requires a reviewed local HTML fixture');
 }
+if(args['fixture-frame']!==undefined && (!revisionFixture || args.playback!==undefined || args.probe))
+  usage('--fixture-frame requires a revision fixture capture without --playback or --probe');
+const selectedFixtureFrame=args['fixture-frame']===undefined?0:Number(args['fixture-frame']);
+if(revisionFixture && (args['fixture-frame']===true || !Number.isSafeInteger(selectedFixtureFrame)||
+    selectedFixtureFrame<0||selectedFixtureFrame>=(fixtureTimeline?Math.round(fixtureTimeline.durationSeconds*fixtureTimeline.fps):1)))
+  usage('--fixture-frame outside declared timeline');
 if (args.playback !== undefined && !fixtureTimeline) usage('--playback requires a temporal revision fixture');
 if (args.playback !== undefined && args.probe) usage('--playback cannot be combined with --probe');
 let playbackSteps=[];
 if (fixtureTimeline && !args.probe) {
-  try { playbackSteps=validatePlayback(args.playback,fixtureTimeline,revisionFixture.temporalCapabilities); }
+  try { playbackSteps=args['fixture-frame']!==undefined ? [{op:'initial',frame:selectedFixtureFrame}] :
+    validatePlayback(args.playback,fixtureTimeline,revisionFixture.temporalCapabilities); }
   catch(e) { usage('--playback: '+e.message); }
 }
 const workers = +(args.workers ?? 1);
@@ -852,7 +859,7 @@ async function runPlayback(page,steps,timeline){
     frame=index;
   };
   for(const step of steps){
-    if(step.op==='initial') await render(0);
+    if(step.op==='initial') await render(step.frame??0);
     if(step.op==='seek') await render(step.frame);
     if(step.op==='play'){
       playing=true;
