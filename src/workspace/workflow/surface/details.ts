@@ -35,6 +35,10 @@ export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:stri
     if(preview&&resource?.preview)markup+='<div class="sec"><h3>Preview</h3>'+(resource.preview.kind==='image'?'<img style="width:100%;border-radius:12px" src="'+h(preview)+'" alt="'+h(item.label)+'">':resource.preview.kind==='video'?'<video controls preload="metadata" style="width:100%" src="'+h(preview)+'"></video>':'<audio controls preload="metadata" style="width:100%" src="'+h(preview)+'"></audio>')+'</div>';
     if(resource){markup+='<div class="sec"><h3>Resource</h3><div class="pd">'+h(resource.owner)+' · Revision '+h(resource.revision)+'</div></div>'+section('Inputs',(resource.ports?.inputs??[]).map(p=>'<div class="row">'+h(p.id)+' · '+h(p.type)+'</div>'))+section('Outputs',(resource.ports?.outputs??[]).map(p=>'<div class="row">'+h(p.id)+' · '+h(p.type)+'</div>'));}
     if(resource?.operation){const op=resource.operation;markup+='<div class="sec"><h3>Media operation</h3><div class="pd">'+h(op.model)+' · '+h(op.status)+'</div><p class="pd">'+h(op.updatedAt)+'</p>'+(op.progress!==undefined?'<p class="pd">Provider progress: '+h(op.progress)+'</p>':'')+'<p class="pd">Observed journal state; not a runnable node.</p></div>';}
+    if(resource?.operation){
+      const related=(kind:string)=>graph.links.filter(l=>l.metaLinkId&&l.a===item.id&&l.k===kind).map(l=>toRow(l.b,kind)).filter(Boolean);
+      markup+=section('Reference inputs',related('uses'))+section('Saved outputs',related('produces'));
+    }
     const inside=(id:string)=>{let n=byId.get(id);const seen=new Set<string>();while(n&&!seen.has(n.id)){if(n.id===item.id)return true;seen.add(n.id);n=n.parentId?byId.get(n.parentId):undefined;}return false;};
     const recent=(graph.recent?.items??[]).filter(r=>inside(r.id));
     markup+=section('Recent work inside',recent.map(r=>toRow(r.id,r.note)).filter(Boolean))+section('Inside',children.map(n=>row(n)))+

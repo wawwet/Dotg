@@ -3,8 +3,25 @@ import {sourcePresentation} from '../../board/cards.js';
 import type {BoardPresentation,BoardNode} from '../../board/board.js';
 import type {GraphProjection,GraphResource} from '../core/graph-query.js';
 const MEDIA_H=160;
+/** Preview only actual owner-linked output files; never use a reference input as a result. */
+export function operationOutputs(graph:GraphProjection,id:string){
+  const byId=new Map(graph.nodes.map(n=>['n:'+n.id,n]));
+  const source=byId.get(id)?.resource;
+  if(!source?.operation)return [];
+  const kind=source.operation.kind,seen=new Set<string>();
+  return graph.links.flatMap(l=>{
+    if(!l.metaLinkId||l.k!=='produces'||l.a!==id||seen.has(l.b))return [];
+    const target=byId.get(l.b),file=target?.resource?.preview;
+    if(!target||!file||file.kind!==kind)return [];
+    seen.add(l.b);return [{id:l.b,label:target.label,file}];
+  });
+}
+export function cardPreview(graph:GraphProjection,node:BoardNode):GraphResource['preview']{
+  if(node.type==='connector')return;
+  return graph.nodes.find(n=>'n:'+n.id===node.id)?.resource?.preview??operationOutputs(graph,node.id)[0]?.file;
+}
 export function mediaPresentation(graph:()=>GraphProjection):BoardPresentation {
-  const preview=(node:BoardNode):GraphResource['preview']=>node.type==='connector'?undefined:graph().nodes.find(n=>'n:'+n.id===node.id)?.resource?.preview;
+  const preview=(node:BoardNode)=>cardPreview(graph(),node);
   return {
     ...sourcePresentation,
     measure(node,degree){const size=sourcePresentation.measure(node,degree);return preview(node)?{width:size.width,height:size.height+MEDIA_H}:size;},
@@ -13,6 +30,7 @@ export function mediaPresentation(graph:()=>GraphProjection):BoardPresentation {
       if(!file)return card;
       const host=card.querySelector('.card');if(!host)return card;
       const box=document.createElement('div');box.className='workflow-media-preview';
+      const outputs=operationOutputs(graph(),node.id);if(outputs.length)box.title='Saved output: '+outputs[0].label+(outputs.length>1?' (1 of '+outputs.length+')':'');
       const url='/amb/api/library/'+encodeURIComponent(file.assetId)+'/file';
       if(file.kind==='image'){const img=document.createElement('img');img.loading='lazy';img.decoding='async';img.alt=node.label;img.src=url;box.append(img);}
       else {const media=document.createElement(file.kind);media.preload='metadata';media.controls=true;media.dataset.boardControl='';media.src=url;box.append(media);}

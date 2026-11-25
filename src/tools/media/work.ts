@@ -44,6 +44,8 @@ export class MediaWork {
   /** Invoked after the real receipt write, never in response to a graph action. */
   observe(botId:string,requestId:string,receipt:MediaReceipt,inputs:readonly string[]){
     const work=receipt.work;if(!work)return;
+    const stored=mediaReceipt(this.workspace,mediaEntity(botId,requestId));
+    if(!stored||stored.fingerprint!==receipt.fingerprint||stored.work?.workId!==work.workId||stored.work.conversationId!==work.conversationId||stored.status!==receipt.status)return;
     if(this.session.current(botId,work.conversationId).id!==work.workId)return;
     const entityId=mediaEntity(botId,requestId),unitId=resourceNodeId('media',entityId),actor=synapseActor(botId),graph=this.session.store.graph;
     // Session.attach and Library.index already own transactions. Never nest
