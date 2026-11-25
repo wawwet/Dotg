@@ -64,8 +64,8 @@ describe("mainsidnav Sessions replacement in existing UI", () => {
   it("matches Sessions geometry while preserving the existing mobile opaque background", () => {
     expect(css).toContain("height: 48px;");
     expect(css).toContain("width: 36px;");
-    expect(css).toContain("font-size: 14px;");
-    expect(css).toContain("font-size: 12px;");
+    expect(css).toContain("font-size: var(--fs-fixed-14px);");
+    expect(css).toContain("font-size: var(--fs-fixed-12px);");
     expect(css).toContain("gap: 1px;");
     expect(css).toContain(".mainsidnav-sessions-list[hidden] { display: none; }");
     expect(css).toContain("background: var(--bg);");
@@ -74,8 +74,10 @@ describe("mainsidnav Sessions replacement in existing UI", () => {
     expect(css).toContain("box-shadow: none;");
     expect(css).not.toContain("background: rgb(0 0 0 / 10%);");
     expect(css).not.toContain("backdrop-filter: blur(4px);");
-    expect(css).toContain("z-index: 18;");
-    expect(css).toContain("z-index: 19;");
+    expect(css).toContain("z-index: var(--z-exact-18);");
+    expect(css).toContain("z-index: var(--z-exact-19);");
+    const visualTokens = fs.readFileSync(path.resolve(import.meta.dirname, "../web/ui/design/tokens/site-visual.css"), "utf8");
+    for (const token of ["--fs-fixed-14px: 14px;","--fs-fixed-12px: 12px;","--z-exact-18: 18;","--z-exact-19: 19;"]) expect(visualTokens).toContain(token);
   });
 
   it("keeps the original full screen mobile menu as a screen and Sessions interactions accessible", () => {
