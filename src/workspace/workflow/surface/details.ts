@@ -1,6 +1,7 @@
 /** Original inspector classes and hierarchy with trusted Dotg resource references. */
 import type { BoardGraph, BoardNode, BoardEdge } from '../../board/board.js';
 import { iconI } from '../../board/cards.js';
+import { itemIcon,itemVisual } from './ui/controls.js';
 import type { GraphProjection, GraphResource } from '../core/graph-query.js';
 export const h=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export interface DetailActions {
@@ -9,10 +10,10 @@ export interface DetailActions {
   editSource?():void;editOperation?(id?:string):void;frameId?:string;
 }
 const button=(label:string,attr:string,value:string)=>'<button class="btn soft" '+attr+'="'+h(value)+'">'+h(label)+'</button>';
-const row=(n:BoardNode,extra='')=>'<a class="row" data-go="'+h(n.id)+'"><span class="dot"></span><span class="rt"><div class="rn">'+h(n.label)+'</div>'+(n.description?'<div class="rd">'+h(n.description)+'</div>':'')+'</span>'+(extra?'<span class="rc">'+h(extra)+'</span>':'')+'</a>';
+const row=(n:BoardNode,extra='')=>'<a class="row" data-go="'+h(n.id)+'"><span class="dot" style="background:var(--n-'+itemVisual(n).color+')"></span><span class="rt"><div class="rn">'+h(n.label)+'</div>'+(n.description?'<div class="rd">'+h(n.description)+'</div>':'')+'</span>'+(extra?'<span class="rc">'+h(extra)+'</span>':'')+'</a>';
 const section=(title:string,rows:string[],max=30)=>rows.length?'<div class="sec"><h3>'+h(title)+' <span class="c">'+rows.length+'</span></h3><div class="list">'+rows.slice(0,max).join('')+(rows.length>max?'<div class="more">+'+(rows.length-max)+' more</div>':'')+'</div></div>':'';
 const pathBox=(p:string)=>'<div class="pp"><span>'+h(p)+'</span><button data-copy="'+h(p)+'" title="Copy">'+iconI('copy')+'</button></div>';
-const header=(n:BoardNode)=>'<div class="ph"><span class="ico" style="--c:var(--accent)">'+iconI(n.kind==='external'?'external':n.kind==='ui'?'ui':'feature')+'</span><span class="kindlabel">'+h(n.kind??n.type??'item')+'</span></div><h2 class="pt">'+h(n.label)+'</h2><p class="pd'+(n.description?'':' empty')+'">'+h(n.description??'No description yet.')+'</p>';
+const header=(n:BoardNode)=>'<div class="ph">'+itemIcon(n)+'<span class="kindlabel">'+h(itemVisual(n).kind)+'</span></div><h2 class="pt">'+h(n.label)+'</h2><p class="pd'+(n.description?'':' empty')+'">'+h(n.description??'No description yet.')+'</p>';
 export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:string|null,actions:DetailActions,edge?:BoardEdge):string{
   const byId=new Map(board.nodes.map(n=>[n.id,n]));
   const toRow=(id:string,extra='')=>{const n=byId.get(id.replace(/^x:(in|out):/,''));return n?row(n,extra):'';};

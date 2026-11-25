@@ -4,12 +4,12 @@ import "./board.css";
  * view projection, render lifecycle and selection. The template viewer.html is
  * the reference; this code does not replace its styling or invent a new UI.
  */
-import { renderConnection, updateConnectionPlacement, markConnectionSelected, type EdgeElements } from "./connections.js";
+import { renderConnection, updateConnectionPlacement, markConnectionSelected, roundedPath, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction, type DragPhase } from "./interaction.js";
 import { layoutGraph, routeEdge, resizedNode, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
 import { BoardNavigation, mountBoardToolbar, readHash, setHash, type BoardAssetKind } from "./navigation.js";
 import {
-  BoardViewport, freeArea as calculateFreeArea,
+  BoardViewport, freeArea as calculateFreeArea, bringIntoView,
   type FreeArea, type Point,
 } from "./viewport.js";
 
@@ -111,6 +111,9 @@ export interface BoardHandle {
   go(id: string): void;
   up(): void;
   fit(animate?: boolean): void;
+  focusSelection():void;
+  showFlowStep(from:string,to?:string):void;
+  clearFlow():void;
   dispose(): void;
 }
 interface FileData {
@@ -335,6 +338,8 @@ export function mountBoard(
   const naturalSizes = new Map<string, { width: number; height: number }>();
   const connections = new Map<string, EdgeElements>();
   let selectionLayer: SVGGElement | null = null;
+  let effectsLayer:SVGGElement|null=null;
+  let flowPair:{from:string;to?:string}|undefined;
 
   // viewer.html 1228–1246: mouse-only tooltips, 420ms card delay,
   // clamped placement and no injected HTML.
@@ -506,6 +511,51 @@ export function mountBoard(
     if (layout) camera.fit(layout.bounds, area(), animate);
   }
 
+  function focusSelection():void{
+    const node=layout?.nodes.find(n=>n.id===selection);
+    if(node)camera.set(bringIntoView(camera.state,node,area()),true);
+  }
+  function flowChain(id:string):string[]{
+    const chain:string[]=[];const seen=new Set<string>();
+    while(id!=="root"&&!seen.has(id)){seen.add(id);chain.push(id);id=graph.nodes.find(n=>n.id===id)?.parentId??"root";}
+    return [...chain,"root"];
+  }
+  function flowCard(id:string){return flowChain(id).find(x=>cards.has(x)||cards.has("m:"+x.slice(2)))??[...cards.keys()].find(x=>x==="x:in:"+id||x==="x:out:"+id);}
+  function highlightFlow():void{
+    effectsLayer?.replaceChildren();
+    if(!flowPair||!effectsLayer||!layout)return;
+    const visible=(id:string)=>{const key=flowCard(id);return key&&(!cards.has(key)&&cards.has("m:"+key.slice(2))?"m:"+key.slice(2):key);};
+    const a=visible(flowPair.from),b=flowPair.to?visible(flowPair.to):undefined;
+    svg.classList.toggle("dim",!!a);
+    for(const [id,g] of cards){const card=g.querySelector(".node");card?.classList.toggle("hl",id===a||id===b);card?.classList.toggle("sel",id===a);}
+    for(const e of connections.values())markConnectionSelected(e,false);
+    if(!a||!b||a===b)return;
+    const link=[...connections.values()].find(e=>(e.edge.source===a&&e.edge.target===b)||(e.edge.source===b&&e.edge.target===a));
+    let d=link?.d;const reverse=link?.edge.source===b;
+    const ns="http://www.w3.org/2000/svg";
+    if(link)markConnectionSelected(link,true);
+    if(!d){
+      const A=layout.nodes.find(n=>n.id===a),B=layout.nodes.find(n=>n.id===b);if(!A||!B)return;
+      const x1=A.x+A.width,y1=A.y+A.height/2,x2=B.x,y2=B.y+B.height/2,mx=(x1+x2)/2;
+      d=roundedPath([{x:x1,y:y1},{x:mx,y:y1},{x:mx,y:y2},{x:x2,y:y2}]);
+      const trace=document.createElementNS(ns,"path");trace.setAttribute("class","flowlink flowfx");trace.setAttribute("d",d);effectsLayer.append(trace);
+    }
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const dot=document.createElementNS(ns,"circle");dot.setAttribute("class","pulse flowfx");dot.setAttribute("r","4.5");
+    const anim=document.createElementNS(ns,"animateMotion");for(const [k,v] of Object.entries({dur:"1.5s",repeatCount:"indefinite",path:d,keyPoints:reverse?"1;0":"0;1",keyTimes:"0;1",calcMode:"linear"}))anim.setAttribute(k,v);
+    dot.append(anim);effectsLayer.append(dot);
+  }
+  function showFlowStep(from:string,to?:string):void{
+    if(!options.readOnlyGeometry||!graph.nodes.some(n=>n.id===from))return;
+    const a=flowChain(from),b=to?flowChain(to):[];
+    if(from.startsWith("s:")||to?.startsWith("s:"))navigation.setTechnical(true);
+    const common=a.find(id=>b.includes(id))??a[1]??"root";
+    const target=common===from||common===to?(flowChain(common)[1]??"root"):common;
+    flowPair={from,to};selection=null;
+    if(navigation.go(target))options.onNavigate?.(navigation.current);
+    setHash(navigation.current,null);render();
+  }
+  function clearFlow():void{if(!flowPair)return;flowPair=undefined;effectsLayer?.replaceChildren();updateSelection();}
   function showSelectionFrame(placement?: PlacedNode): void {
     if (!selectionLayer) return;
     activeGrip = null;
@@ -581,6 +631,7 @@ export function mountBoard(
     if (id !== null && !cards.has(id) && !connections.has(id)) return;
     hideTip();
     closeMenu();
+    flowPair=undefined;effectsLayer?.replaceChildren();
     selection = id;
     setHash(navigation.current, id && graph.nodes.some(node => node.id === id) ? id : null);
     updateSelection();
@@ -696,7 +747,7 @@ export function mountBoard(
       }
     }
     const edgeLayer = make("edges");
-    make(); // upstream flow-effects layer
+    effectsLayer=make(); // transient walkthrough effects only
     const cardLayer = make();
     const portLayer = make("edges");
     selectionLayer = make("board-selection-layer");
@@ -795,7 +846,7 @@ export function mountBoard(
         if(disposed||generation!==renderGeneration)return;
         layout=next;draw(view,next);context.style.removeProperty("display");
         renderContext();renderCrumbs();empty.hidden=true;loading.classList.remove("on");
-        updateSelection();if(options.arrange)fit(false);
+        updateSelection();if(options.arrange)fit(false);highlightFlow();
       };
       if(options.arrange){loading.classList.add("on");void options.arrange(view.nodes,view.edges,presentation.measure).then(commit).catch(error=>{
         if(disposed||generation!==renderGeneration)return;
@@ -866,6 +917,7 @@ export function mountBoard(
     closeMenu();
     const changed = navigation.go(id);
     if (!changed) return;
+    flowPair=undefined;effectsLayer?.replaceChildren();
     selection = null;
     options.onNavigate?.(navigation.current);
     setHash(navigation.current, null);
@@ -914,8 +966,8 @@ export function mountBoard(
   };
   window.addEventListener("popstate", popState);
   const onKeyDown = (ev: KeyboardEvent): void => {
-    if (ev.target instanceof HTMLElement &&
-        ev.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (ev.defaultPrevented || (ev.target instanceof HTMLElement &&
+        ev.target.closest("input, textarea, select, [contenteditable]"))) return;
     if (ev.key === "Backspace") { ev.preventDefault(); up(); }
     else if (ev.key === "Escape") { hideTip(); if (!ctxMenu.hidden) closeMenu(); else if (selection) select(null); else up(); }
     else if (ev.key === "f" || ev.key === "F") fit(true);
@@ -970,7 +1022,7 @@ export function mountBoard(
       navigation.setFloorplan(next.floorplan === true);
       render();
     },
-    select, go, up, fit, reveal,
+    select, go, up, fit, reveal, focusSelection, showFlowStep, clearFlow,
     setTechnical(on){navigation.setTechnical(on);render();},
     setConnectionVisible(kind,on){navigation.setConnectionVisible(kind,on);render();},
     dispose(): void {

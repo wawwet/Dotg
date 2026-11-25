@@ -655,3 +655,7 @@ html.wk svg.dim .node:not(.hl) foreignObject { opacity: .28; }
     .bp-list li + li { margin-top: 4px; }
   
 .wf-edit-field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.wf-edit-field input:not([type=checkbox]),.wf-edit-field select{min-width:0;max-width:58%;padding:8px;border:1px solid var(--hair-2);border-radius:var(--r-ctl);color:var(--text);background:var(--well)}.wf-edit-assets{max-height:220px;overflow:auto}.wf-draft{border:1px dashed rgba(var(--ink),.32);border-radius:var(--r-card);padding:12px}
+
+/* Keyboard access to the original toggle rows and motion preference. */
+#legend label:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){.flowlink{animation:none}}

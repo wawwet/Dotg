@@ -31,3 +31,6 @@ No unsupported feature is considered complete just because its HTML or CSS is pr
 Planned media declarations now live in immutable Codraw Source (no legacy Workflow store). They have distinct local display IDs, planned-input edges and inspector fields. Model catalog validation and actual job binding remain separate next steps.
 
 The operation editor supports creating/editing/removing declarations and selecting Library/upstream references through the inspector and header. Drag-to-connect, exact provider capability controls and paid execution remain pending.
+
+### Surface review update
+Restored reference search row icons, kinds, route methods, root suggestions and ranking; connection menu toggle geometry and count badge; flow step markup and transient shared Board path highlighting; responsive zoom relocation, measured header height, desktop panel refit and mobile sheet behavior. Connection counts are totals across the graph, not filtered view counts. These changes are code-level parity improvements, not a browser comparison. Font binaries and exact inspector/gesture parity remain unverified.

@@ -15,7 +15,7 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     for(const id of ['stage','svg','viewport','context','zoom','flowbar','ask-form','panel','panel-resize','ctxmenu','modal','toast','palette','results','legend','flowmenu'])
       expect(html).toContain('id="'+id+'"');
     expect(html).not.toContain('<iframe');
-    for(const file of ['surface/index.js','surface/details.js','surface/layout.js','surface/cards.js','surface/ui/theme.js','surface/ui/glossary.js','surface/ui/tour.js','surface/ui/ask.js','surface/ui/recent.js','surface/ui/health.js','surface/ui/screens.js','surface/ui/export.js','surface/ui/blueprint.js','surface/ui/open-work.js','core/graph-query.js','surface/surface.css','vendor/elk.bundled.js','vendor/elk-license.md','offline-template.txt','starter-preview.json'])
+    for(const file of ['surface/index.js','surface/details.js','surface/layout.js','surface/cards.js','surface/ui/theme.js','surface/ui/controls.js','surface/ui/glossary.js','surface/ui/tour.js','surface/ui/ask.js','surface/ui/recent.js','surface/ui/health.js','surface/ui/screens.js','surface/ui/export.js','surface/ui/blueprint.js','surface/ui/open-work.js','core/graph-query.js','surface/surface.css','vendor/elk.bundled.js','vendor/elk-license.md','offline-template.txt','starter-preview.json'])
       expect(existsSync(join(output,file)),file).toBe(true);
     const js=readFileSync(join(output,'surface/index.js'),'utf8');
     expect(js).toContain('../../board/engine/board.js');
