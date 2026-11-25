@@ -244,9 +244,9 @@ export function extractCreative(src:string,file:string,digest:string,isThree:(sp
   // AST enrichment is restricted to JSX and p5 instance code. Existing
   // Three/Canvas results remain the single shared revision projection.
   if(jsx||/\bp5\b/.test(body)){
-   const a=extractAst(body,file,loc,base,jsx,declared),known=new Set(out.components.map(n=>n.key));
+   const a=extractAst(body,file,loc,base,jsx,declared,resolveImported),known=new Set(out.components.map(n=>n.key));
    for(const item of a.components)if(!known.has(item.key)){known.add(item.key);out.components.push(item);}
-   out.relations.push(...a.relations);out.references.push(...a.references);out.partial||=a.partial;
+   out.relations.push(...a.relations);out.references.push(...a.references);if(exportable)out.exports.push(...a.exports);out.partial||=a.partial;
   }
  };
  if(/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(file))run(src,0,true,/\.[jt]sx$/i.test(file));

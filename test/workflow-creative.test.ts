@@ -109,3 +109,12 @@ test('JSX shadowed global and invalid syntax do not grant bridge access',()=>{
  expect(r.references).toEqual([]);
  expect(run('const broken=<svg><rect/></div>','scene.jsx').components).toEqual([]);
 });
+
+test('a shadowed JSX component name does not create a false definition edge',()=>{
+ const r=run('function Hero(){return <rect/>;} function Other(Hero){return <Hero/>;}','scene.jsx');
+ expect(r.relations.filter(x=>x.kind==='jsx-component')).toEqual([]);
+});
+test('reassigned p5 instance parameter is not traced as the imported instance',()=>{
+ const r=extractCreative('import P from "p5"; const sketch=new P(s=>{s=other;s.draw=()=>{s.rect(1,2,3,4);};});','scene.js','digest',three,()=>undefined,(s,n)=>s===n);
+ expect(r.components.some(x=>x.api==='p5.rect')).toBe(false);
+});

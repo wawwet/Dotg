@@ -3,7 +3,7 @@
  * No compiler host, filesystem resolution, evaluation, emit or typechecking. */
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import type {Component,CreativeExtraction,SourceReference,Relation} from './creative.js';
+import type {Component,CreativeExtraction,Relation} from './creative.js';
 import type {CreativeKind,GraphSourceLocation} from './graph-query.js';
 
 // Narrow structural boundary to the existing TS 5 compiler API. Keeping the
@@ -41,6 +41,7 @@ function compiler():Compiler|null{
 }
 export function astAvailable(){return compiler()!==null;}
 type Declared=(spec:string,name:'react'|'p5')=>boolean;
+type Imported=(spec:string,name:string)=>Component|undefined;
 const kinds:Readonly<Record<string,CreativeKind>>={
  svg:'canvas',canvas:'canvas',g:'group',defs:'group',path:'geometry',rect:'geometry',circle:'geometry',ellipse:'geometry',
  line:'geometry',polygon:'geometry',polyline:'geometry',text:'object',image:'image',img:'image',video:'video',audio:'audio',
@@ -53,7 +54,7 @@ const LIMIT=128;
 /** Augment existing extraction with actual AST evidence, not a second graph.
  * Native JSX is syntactic even when React isn't a declared dependency (e.g.
  * Preact or an alternative JSX transform). Never infer runtime component count. */
-export function extractAst(src:string,file:string,loc:(a:number,b:number)=>GraphSourceLocation,base:number,jsx:boolean,declared:Declared):CreativeExtraction{
+export function extractAst(src:string,file:string,loc:(a:number,b:number)=>GraphSourceLocation,base:number,jsx:boolean,declared:Declared,resolveImported:Imported):CreativeExtraction{
  const out:CreativeExtraction={components:[],relations:[],exports:[],references:[],styleBindings:[],partial:false};
  const ts=compiler();if(!ts){out.partial=true;return out;}
  const is=(n:Node|undefined,k:string)=>!!n&&n.kind===ts.SyntaxKind[k];
@@ -62,7 +63,7 @@ export function extractAst(src:string,file:string,loc:(a:number,b:number)=>Graph
  const children=(n:Node)=>{const result:Node[]=[];ts.forEachChild(n,v=>{result.push(v);});return result;};
  const unwrap=(n:Node|undefined):Node|undefined=>{while(n&&(is(n,'ParenthesizedExpression')||is(n,'AsExpression')||is(n,'SatisfiesExpression')||is(n,'NonNullExpression')))n=n.expression;return n;};
  let sf:Node;
- try{sf=ts.createSourceFile(file,src,ts.ScriptTarget.Latest,true,jsx?(file.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.JSX):/\.(?:[cm]?ts)$/i.test(file)?ts.ScriptKind.TS:ts.ScriptKind.JS);}
+ try{sf=ts.createSourceFile(file,src,ts.ScriptTarget.Latest,true,jsx?(/\.tsx$/i.test(file)?ts.ScriptKind.TSX:ts.ScriptKind.JSX):/\.(?:[cm]?ts)$/i.test(file)?ts.ScriptKind.TS:ts.ScriptKind.JS);}
  catch{out.partial=true;return out;}
  if(sf.parseDiagnostics?.length){out.partial=true;return out;}
  const position=(n:Node)=>loc(base+n.getStart(sf),base+n.end);
@@ -78,7 +79,7 @@ export function extractAst(src:string,file:string,loc:(a:number,b:number)=>Graph
  };
  // Scope safety: collect all binding names, not property names. Direct bridge
  // evidence is disabled for a spelling if that global is shadowed anywhere.
- const declaredNames=new Set<string>(),p5Names=new Set<string>();
+ const declaredNames=new Set<string>(),p5Names=new Set<string>(),importedComponents=new Map<string,Component>();
  const collectName=(n?:Node)=>{
   const name=ident(n);if(name){declaredNames.add(name);return;}
   if(n&&(is(n,'ObjectBindingPattern')||is(n,'ArrayBindingPattern')))for(const e of n.elements??[])collectName(e.name);
@@ -93,6 +94,12 @@ export function extractAst(src:string,file:string,loc:(a:number,b:number)=>Graph
   if(is(n,'ImportDeclaration')&&!n.importClause?.isTypeOnly){
    const spec=literal(n.moduleSpecifier),name=ident(n.importClause?.name);
    if(spec&&name&&declared(spec,'p5'))p5Names.add(name);
+   if(spec&&is(n.importClause?.namedBindings,'NamedImports'))for(const binding of n.importClause?.namedBindings?.elements??[]){
+    if(binding.isTypeOnly)continue;
+    const local=ident(binding.name),original=ident(binding.propertyName)??local;
+    if(!local||!original)continue;
+    const item=resolveImported(spec,original);if(item?.api==='jsx.component')importedComponents.set(local,item);
+   }
   }
  }))return out;
  const bridge=(raw:Node|undefined):{kind:'asset'|'parameter';value:string}|undefined=>{
@@ -119,16 +126,17 @@ export function extractAst(src:string,file:string,loc:(a:number,b:number)=>Graph
   const returns=(body.statements??[]).filter(n=>is(n,'ReturnStatement'));
   if(returns.length===1){const value=unwrap(returns[0].expression);if(jsxNode(value))return value;}
  };
- const register=(nameNode:Node|undefined,fn:Node)=>{
+ const register=(nameNode:Node|undefined,fn:Node,exported:boolean)=>{
   const name=ident(nameNode);if(!name||!nameNode||!/[A-Z]/.test(name[0]))return;
   const root=jsxReturn(fn);if(!root)return;
-  const item=add(nameNode,name,'component','jsx.component');if(item){definitions.set(name,item);roots.set(root,item);}
+  const item=add(fn,name,'component','jsx.component');if(item){definitions.set(name,item);roots.set(root,item);if(exported)out.exports.push(item);}
  };
+ const namedExport=(n:Node)=>!!n.modifiers?.some(m=>is(m,'ExportKeyword'))&&!n.modifiers?.some(m=>is(m,'DefaultKeyword'));
  if(jsx)for(const statement of sf.statements??[]){
-  if(is(statement,'FunctionDeclaration'))register(statement.name,statement);
+  if(is(statement,'FunctionDeclaration'))register(statement.name,statement,namedExport(statement));
   else if(is(statement,'VariableStatement')&&((statement.declarationList?.flags??0)&ts.NodeFlags.Const)!==0){
    for(const declaration of statement.declarationList?.declarations??[]){
-    const init=unwrap(declaration.initializer);if(init&&(is(init,'ArrowFunction')||is(init,'FunctionExpression')))register(declaration.name,init);
+    const init=unwrap(declaration.initializer);if(init&&(is(init,'ArrowFunction')||is(init,'FunctionExpression')))register(declaration.name,init,namedExport(statement));
    }
   }
  }
@@ -166,7 +174,7 @@ export function extractAst(src:string,file:string,loc:(a:number,b:number)=>Graph
   // using the same name anywhere makes this conservative link unavailable.
   const counts=new Map<string,number>();
   walk(sf,n=>{if(['VariableDeclaration','Parameter','FunctionDeclaration','FunctionExpression','ClassDeclaration','ImportClause','ImportSpecifier','NamespaceImport','BindingElement'].some(k=>is(n,k))){const name=ident(n.name);if(name)counts.set(name,(counts.get(name)??0)+1);}});
-  for(const p of pending)if(counts.get(p.name)===1)rel(p.item,definitions.get(p.name),'jsx-component',p.n);
+  for(const p of pending)if(counts.get(p.name)===1)rel(p.item,definitions.get(p.name)??importedComponents.get(p.name),'jsx-component',p.n);
  }
  // p5 instance mode: inspect only a direct, declared import with an inline
  // callback and direct setup/draw assignments. Nested arbitrary closures are
@@ -179,6 +187,12 @@ export function extractAst(src:string,file:string,loc:(a:number,b:number)=>Graph
    const callback=unwrap(init.arguments?.[0]);if(!callback||!is(callback,'ArrowFunction')&&!is(callback,'FunctionExpression'))continue;
    const param=ident(callback.parameters?.[0]?.name);if(!param||callback.parameters?.length!==1||!callback.body||!is(callback.body,'Block'))continue;
    const instance=add(declaration.name,name,'canvas','p5.instance');if(!instance)continue;
+   let rebound=false;
+   const bound=(n:Node|undefined):boolean=>ident(n)===param||!!n&&(is(n,'ObjectBindingPattern')||is(n,'ArrayBindingPattern'))&&(n.elements??[]).some(e=>bound(e.name));
+   if(!walk(callback.body,n=>{
+    if(['VariableDeclaration','Parameter','FunctionDeclaration','FunctionExpression','ClassDeclaration','BindingElement'].some(k=>is(n,k))&&bound(n.name))rebound=true;
+    if(is(n,'BinaryExpression')&&ident(n.left)===param)rebound=true;
+   })||rebound){out.partial=true;continue;}
    // The direct instance parameter is the only receiver we trust. Reject
    // shadowing declarations anywhere inside each lifecycle callback.
    for(const entry of callback.body.statements??[]){
@@ -186,9 +200,6 @@ export function extractAst(src:string,file:string,loc:(a:number,b:number)=>Graph
     if(!is(entry,'ExpressionStatement')||!assignment||!is(assignment,'BinaryExpression')||!is(assignment.operatorToken,'EqualsToken')||!assignment.left||!is(assignment.left,'PropertyAccessExpression')||ident(assignment.left.expression)!==param)continue;
     const phase=ident(assignment.left.name),fn=unwrap(assignment.right);
     if(!phase||!['setup','draw','preload'].includes(phase)||!fn||!is(fn,'ArrowFunction')&&!is(fn,'FunctionExpression')||fn.parameters?.length||!fn.body||!is(fn.body,'Block'))continue;
-    let shadowed=false;
-    walk(fn.body,n=>{if(['VariableDeclaration','Parameter','FunctionDeclaration','FunctionExpression','ClassDeclaration','BindingElement'].some(k=>is(n,k))&&ident(n.name)===param)shadowed=true;});
-    if(shadowed){out.partial=true;continue;}
     const motion=add(assignment.left,phase,phase==='draw'?'motion':'component','p5.'+phase);rel(instance,motion,'scene-member',assignment);
     for(const stmt of fn.body.statements??[]){
      const call=stmt.expression;

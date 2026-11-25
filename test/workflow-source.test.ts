@@ -113,3 +113,20 @@ test('CSS animation dependencies use only document-linked stylesheets and unique
  assert.equal(ambiguous.graph.links.filter(l=>l.k==='css-animation').length,0);
  assert.deepEqual(w.semanticLinks,[identity.links[0]]);
 });
+
+test('named JSX component imports use committed member bindings rather than tag spelling',()=>{
+ const list=[
+  {path:'index.html',content:'<script type="module" src="./scene.jsx"></script>'},
+  {path:'scene.jsx',content:'import {Hero as Character} from "./hero.jsx"; const view=<svg><Character/><Unknown/></svg>;'},
+  {path:'hero.jsx',content:'export function Hero(){return <g><rect id="body"/></g>;} function Private(){return <circle/>;}'}
+ ];
+ const w=projectWorkflow({...source,source:{entry:'index.html',files:list},definition:{...source.definition,files:list.map(f=>({path:f.path,digest:'b'.repeat(64),bytes:Buffer.byteLength(f.content)}))}},identity);
+ const hero=w.graph.nodes.find(n=>n.label==='Hero'&&n.creative?.api==='jsx.component')!;
+ const use=w.graph.nodes.find(n=>n.label==='Character'&&n.creative?.api==='jsx.Character')!;
+ const edge=w.graph.links.find(l=>l.k==='jsx-component'&&l.a==='n:'+use.id&&l.b==='n:'+hero.id)!;
+ assert.equal(edge.evidence?.[0].file,'scene.jsx');
+ assert.equal(hero.creative?.location?.file,'hero.jsx');
+ assert.ok(createGraphQuery(w.graph).trace('n:'+hero.id,'impact').items.some(x=>x.id==='n:'+use.id));
+ assert.equal(w.graph.links.filter(l=>l.k==='jsx-component').length,1);
+ assert.deepEqual(w.semanticLinks,[identity.links[0]]);
+});
