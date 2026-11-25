@@ -20,6 +20,7 @@ export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   runtimes: Object.freeze(["canvas2d", "p5", "three", "shader", "svg", "react"] as const),
   production: Object.freeze({ still: "client-reported-library-image", format: "png",
     interactive: "unavailable", preview: "browser-source", video: "client-reported-library-webm" } as const),
+  workflowRead: "workflow" as const,
   storage: "existing-library-and-synapse" as const,
 });
 
@@ -259,6 +260,10 @@ export class Framer {
     private readonly capabilities = new FramerCapabilities()) {}
   discover(group?: string) { return this.capabilities.discover(group); }
   async invoke(botId: string, conversationId: string, input: unknown) {
+    if(input&&typeof input==="object"&&(input as {operation?:unknown}).operation==="workflow"){
+      const r=record(input);only(r,["operation","workflowQuery"]);
+      return this.codraw.queryWorkflow(botId,conversationId,r.workflowQuery,this.formation,validateFramerRequest,mediaOperation);
+    }
     const capability = capabilityRequest(input);
     if (capability) return this.capabilities.invoke(capability, { botId, conversationId, codraw: this.codraw });
     validateFramerRequest(input);

@@ -489,3 +489,37 @@ describe("Framer actual Codraw audio operations", () => {
     await expect(f.framer.invoke("one", f.other.id, request)).rejects.toThrow("input not in active session");
   }, 120_000);
 });
+
+describe("Framer shared Workflow query",()=>{
+  it("discovers current work and reads targeted source evidence without writes",async()=>{
+    const f=fixture();
+    const query=(workflowQuery:Record<string,unknown>)=>f.invoke({operation:"workflow",workflowQuery}) as Promise<any>;
+    const empty=await query({action:"overview"});
+    expect(empty.counts.nodes).toBe(0);
+    expect(empty.workId).toBe(f.session.current("one",f.conversation.id).id);
+    const first=await f.invoke({...request,sourceHtml:undefined,source:{entry:"index.html",files:[{path:"index.html",content:html("red")}]}}) as any;
+    const before=f.store.db.prepare("SELECT total_changes() AS n").get();
+    const work=await query({action:"overview"});
+    expect(work.items.some((i:any)=>i.resource?.unitId===first.frameUnitId)).toBe(true);
+    expect(work).not.toHaveProperty("sourceRevision");
+    const frame=await query({action:"overview",frameUnitId:first.frameUnitId});
+    expect(frame).toMatchObject({workId:work.workId,frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision,expectedRevision:first.revision});
+    const scope={workId:frame.workId,frameUnitId:frame.frameUnitId,sourceRevision:frame.sourceRevision,expectedRevision:frame.expectedRevision};
+    const found=await query({action:"find",search:"canvas",kind:"creative",...scope});
+    const id=found.items.find((i:any)=>i.type==="canvas").id;
+    const shown=await query({action:"show",id,...scope});
+    const actual=first.workflow.graph.nodes.find((n:any)=>"n:"+n.id===id).creative;
+    expect(shown.sourceEvidence).toEqual(actual);
+    const part=await query({action:"read",id,length:5,...scope});
+    const next=await query({action:"read",id,offset:part.nextOffset,...scope});
+    expect(part.content+next.content).toBe(html("red").slice(actual.location.start,actual.location.end));
+    expect(next.nextOffset).toBeNull();
+    expect(f.store.db.prepare("SELECT total_changes() AS n").get()).toEqual(before);
+    await expect(query({action:"read",id:"f:outside.html",...scope})).rejects.toThrow(/selection/);
+    await expect(query({action:"show",id,...scope,expectedRevision:first.revision+1})).rejects.toThrow(/changed/);
+    await expect(query({action:"show",id,...scope,workId:"other"})).rejects.toThrow(/changed/);
+    await expect(f.framer.invoke("one",f.other.id,{operation:"workflow",workflowQuery:{action:"overview",frameUnitId:first.frameUnitId}})).rejects.toThrow(/unauthorized/);
+    await expect(query({action:"read",id,frameUnitId:first.frameUnitId})).rejects.toThrow();
+    await expect(query({action:"overview",mutation:true})).rejects.toThrow(/unexpected/);
+  });
+});

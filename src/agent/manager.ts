@@ -1365,7 +1365,7 @@ export class AgentManager {
         // tools; do not provide an unapproved host-side alternate route.
         if (bot.app) throw new Error("Framer: catalog-bot audio search needs existing network approval integration");
       }
-    } else if (operation !== "inspect") {
+    } else if (operation !== "inspect" && operation !== "workflow") {
       if (this.settings(botId).permission === "readonly") throw new Error("Framer: this bot is read-only");
       if (bot.app && !bot.app.permissions.includes("workspace-write"))
         throw new Error("Framer: this bot has no workspace-write permission");

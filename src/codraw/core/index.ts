@@ -14,11 +14,13 @@ import type { FramerRequest } from "../../tools/framer/index.js";
 import type { Formation } from "../../formation/formation.js";
 import type { JsonValue } from "../../meta/Contract.js";
 import { synapseActor } from "../../synapse/Integration.js";
-import { effectiveParameterValues, sourceStore, normalizeSource, type CreativeData } from "./source.js";
+import { effectiveParameterValues, sourceStore, normalizeSource, sourceDigest, type CreativeData } from "./source.js";
 import { capturedOutput, sourceResponse, browserPreview } from "./output.js";
 import { processMedia } from "./media.js";
 import { scaffoldProduction } from "./runtime.js";
-import type { MediaOperationReader } from "../../workspace/workflow/core/context.js";
+import { workIdentity, type MediaOperationReader } from "../../workspace/workflow/core/context.js";
+import { projectWork } from "../../workspace/workflow/core/source.js";
+import { parseAgentQuery, runAgentQuery } from "../../workspace/workflow/core/agent-query.js";
 
 export interface CodrawProject {
   readonly project: Asset;
@@ -120,6 +122,26 @@ export class CodrawProjects {
   creative(botId: string, conversationId: string, request: FramerRequest,
     formation: Formation, validate: (input: unknown) => void, readMedia?:MediaOperationReader) {
     return creative(this.owner, botId, conversationId, request, formation, validate, readMedia);
+  }
+
+  /** The existing Framer owner admits both work-only and committed-source reads. */
+  async queryWorkflow(botId:string,conversationId:string,input:unknown,formation:Formation,validate:(input:unknown)=>void,readMedia?:MediaOperationReader){
+    const query=parseAgentQuery(input),scope=this.session.current(botId,conversationId);
+    if(query.workId!==undefined&&query.workId!==scope.id)throw Error("Workflow: changed; refresh overview");
+    if(!query.frameUnitId){
+      const title=this.session.history.resolve(botId,conversationId,scope.id).title;
+      const view=projectWork(workIdentity(this.session,this.library,botId,conversationId,scope.id,title,this.workspace,readMedia));
+      return runAgentQuery(query,view);
+    }
+    const result=await this.creative(botId,conversationId,{operation:"inspect",frameUnitId:query.frameUnitId},formation,validate,readMedia);
+    if(!("workflow" in result)||!result.workflow||result.workflow.workId!==scope.id||this.session.current(botId,conversationId).id!==scope.id)
+      throw Error("Workflow: changed; refresh overview");
+    const view={...result.workflow,workId:scope.id,revision:result.revision,currentSourceRevision:result.currentSourceRevision};
+    return runAgentQuery(query,view,(file,digest)=>{
+      const content=result.source?result.source.files.find(f=>f.path===file)?.content:file===result.definition.entry?result.sourceHtml:undefined;
+      if(content===undefined||sourceDigest(content)!==digest)throw Error("Workflow: source member integrity failure");
+      return content;
+    });
   }
 
   media(botId: string, conversationId: string, operation: "measure" | "beats" | "mix" | "master",
