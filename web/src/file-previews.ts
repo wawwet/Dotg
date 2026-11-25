@@ -4,7 +4,7 @@
  * assets without receiving the console's credentials; a small script reports link
  * clicks to the panel instead of navigating inside the frame. */
 import crypto from "node:crypto";
-import { browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, browserTimeline, browserVideoExportAvailable, type browserAssetFile } from "../../src/codraw/output.js";
+import { browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, browserTimeline, browserVideoExportAvailable, type browserAssetFile } from "../../src/codraw/core/output.js";
 import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";

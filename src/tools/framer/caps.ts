@@ -2,7 +2,7 @@
  * The same definitions drive discovery, parameter validation and dispatch.
  */
 import type { JsonValue } from "../../meta/Contract.js";
-import type { CodrawRuntime } from "../../codraw/index.js";
+import type { CodrawRuntime } from "../../codraw/core/index.js";
 
 export type Field = Readonly<{ type: "string" | "number" | "boolean" | "array"; description: string;
   required?: boolean; choices?: readonly string[]; min?: number; max?: number;

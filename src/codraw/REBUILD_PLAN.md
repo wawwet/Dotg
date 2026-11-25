@@ -286,10 +286,12 @@ After the executable functions are pinned, redesign the central foundation.
 
 ```text
 codraw/
-├── index.ts
-├── source.ts
-├── runtime.ts
-└── output.ts
+└── core/
+    ├── index.ts
+    ├── source.ts
+    ├── runtime.ts
+    ├── media.ts
+    └── output.ts
 ```
 
 ### `index.ts` — Entry point
@@ -756,10 +758,12 @@ This abbreviated tree represents the target distribution of responsibilities aft
 ```text
 src/
 ├── codraw/
-│   ├── index.ts
-│   ├── source.ts
-│   ├── runtime.ts
-│   ├── output.ts
+│   ├── core/
+│   │   ├── index.ts
+│   │   ├── source.ts
+│   │   ├── runtime.ts
+│   │   ├── media.ts
+│   │   └── output.ts
 │   │   # Former Codraw frames.ts adapter removed; no replacement adapter
 
 │   ├── starter/

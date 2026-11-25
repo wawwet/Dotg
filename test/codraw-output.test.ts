@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import http from "node:http";
 import { once } from "node:events";
-import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, browserTimeline, validateCapturedWebm, browserVideoExportAvailable } from "../src/codraw/output.js";
+import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, browserTimeline, validateCapturedWebm, browserVideoExportAvailable } from "../src/codraw/core/output.js";
 import { sceneDocumentHeaders, FilePreviews } from "../web/src/file-previews.js";
-import { sourceDigest } from "../src/codraw/source.js";
+import { sourceDigest } from "../src/codraw/core/source.js";
 import { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml, framerDocumentUrl } from "../web/src/routes/framer.js";
 
 // A real 1x1 PNG; this test checks container structure, not pixel decoding.

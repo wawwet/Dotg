@@ -1,6 +1,6 @@
 /** Authenticated transport only: Framer remains the single capability authority. */
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
-import { browserDocumentSource, browserAssetFile, validateCapturedPng, validateCapturedWebm, browserVideoExportAvailable } from "../../../src/codraw/output.js";
+import { browserDocumentSource, browserAssetFile, validateCapturedPng, validateCapturedWebm, browserVideoExportAvailable } from "../../../src/codraw/core/output.js";
 
 import { type FilePreviews, MAX_SCENE_EXPORT_BYTES, MAX_SCENE_VIDEO_BYTES } from "../file-previews.js";
 import { saveLibraryUpload } from "./library.js";

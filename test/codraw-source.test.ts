@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateSourceDefinition, sourceMemberPath, type SourceDefinition } from "../src/codraw/source.js";
+import { validateSourceDefinition, sourceMemberPath, type SourceDefinition } from "../src/codraw/core/source.js";
 const digest = "a".repeat(64);
 const member = (path: string) => ({ path, digest, bytes: 100 });
 const base: SourceDefinition = { version: 1, entry: "index.html", files: [member("index.html")],
