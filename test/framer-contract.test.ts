@@ -917,3 +917,75 @@ describe("Hybrid media adoption", () => {
       .toBe(code.replace(inputs[0], outputUnitId));
   });
 });
+
+describe("Codraw orbital city demo through real owners", () => {
+  it("admits real media, commits the complete source and projects its creative relationships", async () => {
+    const f = fixture();
+    const demo = path.join(kit, "demo");
+    const manifest = JSON.parse(fs.readFileSync(path.join(demo, "manifest.json"), "utf8"));
+    const root = f.workspace("one");
+    fs.mkdirSync(path.join(root, "media"), { recursive: true });
+    const replacements = new Map<string, string>();
+
+    for (const asset of manifest.assets) {
+      const bytes = Buffer.from(
+        fs.readFileSync(path.join(demo, asset.file + ".base64"), "utf8").trim(),
+        "base64"
+      );
+      const relative = "media/" + asset.file;
+      fs.writeFileSync(path.join(root, relative), bytes);
+      const item = f.library.index("one", relative)!;
+      expect(item.kind).toBe(asset.kind);
+      f.session.attach("one", f.conversation.id, {
+        unitId: item.unitId,
+        label: asset.name
+      });
+      replacements.set(asset.unitId, item.unitId);
+    }
+    const files = manifest.files.map((file: string) => {
+      let content = fs.readFileSync(path.join(demo, file), "utf8");
+      for (const [fixtureId, realId] of replacements)
+        content = content.replaceAll(fixtureId, realId);
+      return { path: file, content };
+    });
+
+    const result = await f.invoke({
+      operation: "create",
+      title: manifest.title,
+      composition: manifest.composition,
+      runtime: manifest.runtime,
+      source: {
+        entry: manifest.entry,
+        files,
+        dependencies: manifest.dependencies,
+        parameters: manifest.parameters,
+        capabilities: manifest.capabilities,
+        assets: [...replacements.values()]
+      }
+    }) as any;
+    const inspected = await f.invoke({
+      operation: "inspect",
+      frameUnitId: result.frameUnitId
+    }) as any;
+
+    expect(inspected.source.files).toHaveLength(files.length);
+    expect(inspected.workflow.frameUnitId).toBe(result.frameUnitId);
+    expect(inspected.workflow.sourceRevision).toBe(result.sourceRevision);
+    expect(inspected.workflow.timeline).toEqual({ durationSeconds: 18, fps: 30 });
+    const graph = inspected.workflow.graph;
+    expect(graph.files).toHaveLength(files.length);
+    for (const kind of ["scene", "camera", "light", "object", "material", "texture", "motion", "parameter"]) {
+      expect(graph.nodes.some((node: any) => node.creative?.kind === kind)).toBe(true);
+    }
+    for (const id of replacements.values()) {
+      expect(graph.links.some((link: any) =>
+        link.k === "asset-binding" && link.b === "n:ref:" + id
+      )).toBe(true);
+      expect(graph.nodes.some((node: any) =>
+        node.resource?.unitId === id && node.resource.preview
+      )).toBe(true);
+    }
+    expect(graph.links.some((link: any) => link.k === "scene-member")).toBe(true);
+    expect(graph.links.some((link: any) => link.k === "creative-dependency")).toBe(true);
+  });
+});

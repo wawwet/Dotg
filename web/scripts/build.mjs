@@ -109,6 +109,13 @@ const {stageWorkflow}=await import("../../scripts/build-workflow.mjs");
 stageWorkflow(resolve(root,".."),join(output,"amb","static","workflow"),boardTypeScript);
 await mkdir(join(output,"workflow"),{recursive:true});
 await cp(join(output,"amb","static","workflow","index.html"),join(output,"workflow","index.html"));
+const { stageWorkflowDemo } = await import("../../scripts/build-workflow-demo.mjs");
+await stageWorkflowDemo(
+  resolve(root, ".."),
+  join(output, "amb", "static", "workflow"),
+  join(output, "workflow", "demo"),
+  boardTypeScript
+);
 const workflowHtml=await readFile(join(output,"workflow","index.html"),"utf8");
 if(!workflowHtml.includes('id="workflow-app"')||
    !workflowHtml.includes('/amb/static/workflow/surface/index.js')||

@@ -1,6 +1,6 @@
 /** Direct browser surface, not a separate owner, iframe or execution host. */
 import { mountBoard, projectBoardGraph, type BoardGraph, type BoardHandle, type BoardEdge } from '../../board/board.js';
-import { mediaPresentation } from './cards.js';
+import { libraryPreviewUrl, mediaPresentation } from './cards.js';
 import { mountTheme } from './ui/theme.js';
 import { mountGlossary } from './ui/glossary.js';
 import { mountTour } from './ui/tour.js';
@@ -47,6 +47,18 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => {
 };
 const exportedData = document.getElementById('workflow-export-data');
 const exported = !!exportedData;
+// Only the explicitly staged, detached demo may resolve these public files.
+const demo = exportedData?.dataset.demo === 'true';
+function previewUrl(file: NonNullable<GraphResource['preview']>): string | undefined {
+  if (demo) {
+    if (file.assetId === 'demo-city' && file.kind === 'image')
+      return '/amb/static/workflow/demo/city.png';
+    if (file.assetId === 'demo-signal' && file.kind === 'video')
+      return '/amb/static/workflow/demo/signal.webm';
+    return undefined;
+  }
+  return exported ? undefined : libraryPreviewUrl(file);
+}
 if (exported)
   document.body.classList.add('exported');
 const params = new URLSearchParams(location.search);
@@ -159,7 +171,7 @@ ask: askHost, change: (id: string) => {
       editOperation: (id?: string) => editor.openOperation(id),
       frameId: 'n:ref:' + frameUnitId
     } : {}),
-    preview: (resource: GraphResource) => resource.preview ? '/amb/api/library/' + encodeURIComponent(resource.preview.assetId) + '/file' : undefined,
+    preview: (resource: GraphResource) => resource.preview ? previewUrl(resource.preview) : undefined,
   }, edge);
   queueMicrotask(() => glossary.refresh());
 };
@@ -600,7 +612,7 @@ if (engineConstructor) {
   const elk = new engineConstructor();
   const fontsReady = document.fonts?.ready ? Promise.race([document.fonts.ready, new Promise<void>(resolve => setTimeout(resolve, 1500))]) : Promise.resolve();
   handle = mountBoard(root, board, {
-    presentation: mediaPresentation(() => graph),
+    presentation: mediaPresentation(() => graph, previewUrl),
     arrange: async (ns, es, m) => {
       await fontsReady;
       return arrangeWorkflow(elk, ns, es, m);
@@ -786,13 +798,19 @@ details(null);
 buildMenus();
 if (exported) {
   try {
-    const data = JSON.parse(exportedData!.textContent ?? '') as ExportSnapshot;
+    const data = JSON.parse(exportedData!.textContent ?? '') as ExportSnapshot & Partial<SourceView>;
     if (!data.graph || !Array.isArray(data.graph.nodes) || !Array.isArray(data.graph.files) || !Array.isArray(data.graph.links))
       throw Error('Invalid offline snapshot');
     sourceView = {
       graph: data.graph,
-      frameUnitId: '',
-      sourceRevision: '',
+      frameUnitId: demo ? data.frameUnitId ?? '' : '',
+      sourceRevision: demo ? data.sourceRevision ?? '' : '',
+      ...(demo ? {
+        entry: data.entry,
+        assets: data.assets,
+        parameters: data.parameters,
+        values: data.values
+      } : {}),
       diagnostics: data.diagnostics,
       truncated: data.truncated
     };

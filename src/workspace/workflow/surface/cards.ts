@@ -32,19 +32,35 @@ export function cardPreview(graph: GraphProjection, node: BoardNode): GraphResou
     return;
   return graph.nodes.find(n => 'n:' + n.id === node.id)?.resource?.preview ?? operationOutputs(graph, node.id)[0]?.file;
 }
-export function mediaPresentation(graph: () => GraphProjection): BoardPresentation {
+type MediaPreview = NonNullable<GraphResource['preview']>;
+type PreviewUrl = (file: MediaPreview) => string | undefined;
+
+export function libraryPreviewUrl(file: MediaPreview): string {
+  return '/amb/api/library/' + encodeURIComponent(file.assetId) + '/file';
+}
+
+export function mediaPresentation(
+  graph: () => GraphProjection,
+  resolvePreview: PreviewUrl = libraryPreviewUrl
+): BoardPresentation {
   const preview = (node: BoardNode) => cardPreview(graph(), node);
   const styled = (node: BoardNode) => graph().nodes.some(n => 'n:' + n.id === node.id && n.creative) ? { ...node, kind: itemVisual(node).color } : node;
   return {
     ...sourcePresentation,
     measure(node, degree) {
       const size = sourcePresentation.measure(styled(node), degree);
-      return preview(node) ? { width: size.width, height: size.height + MEDIA_H } : size;
+      const file = preview(node);
+      return file && resolvePreview(file)
+        ? { width: size.width, height: size.height + MEDIA_H }
+        : size;
     },
     render(node, placement, delay) {
       const card = sourcePresentation.render(styled(node), placement, delay),
         file = preview(node);
       if (!file)
+        return card;
+      const url = resolvePreview(file);
+      if (!url)
         return card;
       const host = card.querySelector('.card');
       if (!host)
@@ -54,7 +70,6 @@ export function mediaPresentation(graph: () => GraphProjection): BoardPresentati
       const outputs = operationOutputs(graph(), node.id);
       if (outputs.length)
         box.title = 'Saved output: ' + outputs[0].label + (outputs.length > 1 ? ' (1 of ' + outputs.length + ')' : '');
-      const url = '/amb/api/library/' + encodeURIComponent(file.assetId) + '/file';
       if (file.kind === 'image') {
         const img = document.createElement('img');
         img.loading = 'lazy';
