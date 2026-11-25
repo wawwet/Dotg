@@ -33,6 +33,7 @@ if(install){
   // Cloudflare's project root is web/; install the existing locked test
   // dependencies from their actual package roots. Never download Electron.
   run("root dependencies",npm,args);
+  run("web dependencies",npm,["install","--ignore-scripts","--no-audit","--no-fund"],join(root,"web"));
   run("site dependencies",npm,args,site);
 }
 const codraw=join(root,"src","codraw","tests");

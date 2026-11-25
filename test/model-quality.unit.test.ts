@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 // @ts-expect-error 界面代码是不经构建的 JS
-import { candidates, paretoFrontier, pickStops, levelOf, defaultStop, anchorOf, tiers } from "../ui/lib/frontier.js";
+import { candidates, paretoFrontier, pickStops, levelOf, defaultStop, anchorOf, tiers } from "../web/ui/lib/frontier.js";
 // @ts-expect-error 脚本是不经构建的 JS
 import * as upd from "../scripts/update-model-quality.mjs";
 import { loadModelInfo, strategyFactors, type PricingCatalog, type PricingEntry } from "../src/account/model-info.js";

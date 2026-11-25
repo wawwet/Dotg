@@ -188,6 +188,9 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
   });
 });
 
+const mediaInstalled = ["python3", "ffmpeg", "ffprobe"].every(exe =>
+  spawnSync(exe, [exe === "python3" ? "--version" : "-version"], { stdio: "ignore" }).status === 0);
+
 function wav(seconds: number): Buffer {
   const rate = 16000, samples = rate * seconds;
   const b = Buffer.alloc(44 + samples * 2);
@@ -203,7 +206,7 @@ function wav(seconds: number): Buffer {
 }
 
 describe("Framer actual Codraw audio operations", () => {
-  it.skipIf(!mediaInstalled && process.env.FRAMER_REQUIRE_CHROME !== "1")("mixes PCM WAV, analyzes beats and publishes an owned audio Unit", async () => {
+  it.skipIf(!mediaInstalled)("mixes PCM WAV, analyzes beats and publishes an owned audio Unit", async () => {
     expect(mediaInstalled).toBe(true);
     const f = fixture();
     const folder = path.join(f.workspace("one"), "inbox", "uploads");

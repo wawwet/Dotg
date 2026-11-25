@@ -4,9 +4,14 @@
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import ts from "typescript";
+import { createRequire } from "node:module";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// The Board compiler uses the same JS compiler API as the actual Pages build.
+// Root TypeScript 7 provides the native CLI, not this legacy JS API.
+const ts = createRequire(join(root, "web", "package.json"))("typescript");
+if (!ts.ScriptTarget || typeof ts.createProgram !== "function")
+  throw Error("Install the existing web dependencies before running board:check");
 const boardCssPath = resolve(root, "src/workspace/board/board.css");
 const cardsCssPath = resolve(root, "src/workspace/board/cards.css");
 const viewerPath = resolve(root, "src/workspace/board/viewer.html");

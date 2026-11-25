@@ -13,10 +13,11 @@ const src = join(root, "ui");
 const output = join(root, "dist");
 const require = createRequire(import.meta.url);
 
-// Run repository checks on Cloudflare's existing Pages build machine, before
-// emitting deployable assets. A nested build invoked by a test must not
-// recursively start the whole test suite.
-if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
+// The normal Pages deployment checks its own actual browser bundle below.
+// Full repository validation is a separate, explicit Cloudflare build mode;
+// it installs backend/site dependencies and must not gate ordinary UI deploys.
+if (process.env.CF_PAGES === "1" && process.env.DOTG_FULL_VALIDATION === "1" &&
+    process.env.DOTG_PAGES_TEST_CHILD !== "1") {
   execFileSync(process.execPath, [join(root, "..", "scripts", "test-pages.mjs"), "--install"], {
     cwd: join(root, ".."), stdio: "inherit",
   });

@@ -15,7 +15,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { catalogs } from "./messages/index.js";
 import type { Msg } from "./types.js";
-import manifest from "../../ui/locales/manifest.json" with { type: "json" };
+import manifest from "../../web/ui/locales/manifest.json" with { type: "json" };
 import ja from "./locales/ja/index.js";
 import ko from "./locales/ko/index.js";
 import ru from "./locales/ru/index.js";

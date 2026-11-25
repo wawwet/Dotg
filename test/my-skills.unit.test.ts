@@ -11,7 +11,7 @@ import { findPersonal, findSecrets } from "../src/skills/redact.js";
 import { readSkillZip, SkillError } from "../src/skills/archive.js";
 import { skillRecordsOf } from "../src/skills/records.js";
 import { zipFiles } from "../src/skills/zip.js";
-import { skillsView } from "../src/web/skills.js";
+import { skillsView } from "../web/src/skills.js";
 import { TaskService, type TaskHost } from "../src/tasks/service.js";
 import { DEFAULT_SETTINGS } from "../src/domain/bot-settings.js";
 import { setLangPref } from "../src/i18n/index.js";

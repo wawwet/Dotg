@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LANGS, LOCALES, href, normalizeLang, switchHref } from "../src/i18n/locales";
 import siteManifest from "../src/i18n/manifest.json";
-import appManifest from "../../ui/locales/manifest.json";
+import appManifest from "../../web/ui/locales/manifest.json";
 import { fmtMoney, fmtSmall } from "../src/lib/calc";
 import { fmtPrice } from "../src/lib/pricing";
 import { localizeSnapshotUSD } from "../src/lib/locale-format";
