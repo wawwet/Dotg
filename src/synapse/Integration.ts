@@ -110,7 +110,8 @@ export class DotgSynapse {
   }
 
   private owns(actor: string, id: string): boolean {
-    return actor.startsWith(SCOPE("")) && id.startsWith(actor + ":");
+    const separator = id.indexOf(":");
+    return separator > 0 && actor === SCOPE(id.slice(0, separator));
   }
 
   private skill(id: string): { name: string } | undefined {

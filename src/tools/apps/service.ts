@@ -1447,11 +1447,6 @@ export class AppService {
     if (input.ruleMode === "observe" && tool.category !== "read") return { action: "deny", reason: "This task is observe-only and can't use write, delete, or outbound tools." };
     if (isCustomKey(key)) return { action: "ask", always: false };
     if (tool.category === "read") return { action: "allow" };
-    if (input.permission === "readonly") return { action: "deny", reason: "This bot is read-only, so it can't change anything in connected apps." };
-    if (input.ruleMode === "observe") return { action: "deny", reason: "This task is observe-only and can't use write, delete, or outbound tools." };
-    if (tool.category === "read") return { action: "allow" };
-    if (input.permission === "readonly") return { action: "deny", reason: "This bot is read-only, so it can't change anything in connected apps." };
-    if (input.ruleMode === "observe") return { action: "deny", reason: "This task is observe-only and can't use write, delete, or outbound tools." };
     if (tool.category === "delete" || tool.category === "send") return { action: "ask", always: false };
     if (input.permission === "full") return { action: "allow" };
     return input.apps.alwaysAllow[key]?.[tool.name] === tool.hash ? { action: "allow" } : { action: "ask", always: true };

@@ -503,7 +503,7 @@ export function libraryFormationOwner(library: Library): FormationOwner {
       edit.folderId === undefined ? asset.folderId : edit.folderId);
     return { asset, patch: edit };
   }
-  return Object.freeze({
+  return Object.freeze<FormationOwner>({
     owner: "library",
     preview(intent, actor) {
       const { asset } = request(intent, actor);
