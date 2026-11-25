@@ -16,5 +16,6 @@ Rebuild Workflow from the original implementation, not from the existing Board p
 ## Migration status
 
 - Typed graph query projection, naming and page-safety utilities imported.
-- Remaining scanner, builder, viewer, layout, orchestration, assets and full original test migration are pending. No production route or runtime wiring yet.
+- Shared scan utilities (glob matching, file classification, repository discovery, JSON/comment/import scanning), data-declared route extraction, and edge-function routing ported with TypeScript contracts.
+- Main language extractor, dependency resolver, full scanner, builder, viewer, layout, orchestration, assets and full original test migration remain pending. No production route or runtime wiring yet.
 - Strict checking and full behavioral parity must be demonstrated before release.
