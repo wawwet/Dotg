@@ -35,16 +35,19 @@ describe("source-based Composer replacement", () => {
   it("matches user-supplied initial and expanded geometry / surfaces", () => {
     for (const value of [
       "max-width: 768px;", "height: 52px;", "height: calc(116px + var(--composer-next-extra-height, 0px));",
-      "padding: 8px;", "padding: 12px;",
+      "padding: var(--space-2);", "padding: var(--space-3);",
       "border-radius: var(--r-composer);", "border: .5px solid var(--composer-next-border);",
       "backdrop-filter: var(--site-card-blur);", "background: var(--composer-next-expanded-bg);",
       "box-shadow: var(--composer-next-expanded-shadow);",
       "--composer-next-ease: var(--ease-out);", "--composer-next-motion: 200ms var(--composer-next-ease);",
-      "left: 52px;", "right: 52px;", "top: 8px;",
-      "left: 12px;", "right: 12px;", "top: calc(68px + var(--composer-next-extra-height, 0px));",
-      "bottom: 15px;", "width: 36px;", "width: 30px;",
-      "font-size: 16px;", "line-height: 24px;",
+      "left: var(--space-exact-52);", "right: var(--space-exact-52);", "top: var(--space-2);",
+      "left: var(--space-3);", "right: var(--space-3);", "top: calc(var(--space-exact-68) + var(--composer-next-extra-height, 0px));",
+      "bottom: var(--space-exact-15);", "width: 36px;", "width: 30px;",
+      "font-size: var(--fs-fixed-16px);", "line-height: 24px;",
     ]) expect(css).toContain(value);
+    const primitives = read("design/tokens/primitives.css");
+    for (const token of ["--space-2: 8px;", "--space-3: 12px;"]) expect(primitives).toContain(token);
+    for (const token of ["--space-exact-52: 52px;", "--space-exact-68: 68px;", "--space-exact-15: 15px;", "--fs-fixed-16px: 16px;"]) expect(midjourneyTokens).toContain(token);
     expect(composer).toContain('"Create a visual identity"');
     expect(composer).toContain('"Create anything..."');
     expect(composer).toContain('Create\\u00a0');
