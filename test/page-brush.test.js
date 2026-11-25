@@ -163,10 +163,11 @@ describe("portable Brush overlay for web pages and arbitrary elements", () => {
     expect(build).toContain('src", "tools", "drawing", "brush.ts"');
     expect(build).toContain('brush-core.js');
     expect(server).toContain('src", "tools", "drawing", "brush.ts"');
-    // Drawing remains available to Board and opt-in hosts, but never mounts
-    // an always-visible Brush button over every Dotg screen.
-    const board = fs.readFileSync(path.join(root, "web/ui/screens/board.js"), "utf8");
-    expect(board).toContain('from "../lib/brush-core.js"');
+    // Drawing remains available to explicit hosts, without an always-visible page overlay.
+    expect(fs.existsSync(path.join(root, "web/ui/screens/board.js"))).toBe(false);
+    const board = fs.readFileSync(path.join(root, "web/ui/board/main.js"), "utf8");
+    expect(board).toContain('from "./engine/board.js"');
+    expect(board).not.toContain("installPageBrush(");
     expect(main).not.toContain('import { installPageBrush }');
     expect(main).not.toContain("installPageBrush(");
     expect(main).not.toContain('from "./lib/brush-core.js"');
