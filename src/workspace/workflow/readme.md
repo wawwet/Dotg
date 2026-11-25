@@ -18,8 +18,10 @@ Unified Source-first Workflow: understand and compose creative work using one vi
 
 ## Surface migration
 
-The original viewer markup and full stylesheet, exact vendored ELK library with its license, and typed layered-layout adapter are now present under surface/. The build now stages and mounts them at /workflow/. No changes to free Board placement. All reference controls are retained in the template; activation and integration still need implementation.
+The original viewer markup (index.html) and full stylesheet, exact vendored ELK library with its license, and typed layered-layout adapter are now present under surface/. The build now stages and mounts them at /workflow/. No changes to free Board placement. All reference controls are retained in the template; activation and integration still need implementation.
 
 The shared renderer now accepts optional view-only layout and inspector callbacks. Free Board behavior remains the default. The inspector port includes source identity, hierarchy, related resources, existing ports, previews and recent-work sections.
 
 The page requires botId, conversationId and frameUnitId and reads the existing authorized Framer inspect result. Library previews use real file catalog IDs resolved by the owner, never guessed Unit IDs. Search, filters, panel resize, theme, declared flows, JSON view export, refresh and diagnostic view are wired. Ask captures context only; actual agent submission, Change, full recent-work/health/tour/glossary/cloud/HTML export parity, card media rendering and visual authoring remain pending. No claim of visual or browser verification.
+
+The source shell has one authored HTML entry. Existing free-Board retirement tests now prohibit old entry points and check that ELK remains exclusive to the Workflow feature. New tests cover the Pages route, checked browser staging, vendor integrity and inspector sections. The original font binaries were not available through the text-only repository connector; CSS retains its font-family declarations and fallbacks.

@@ -1,0 +1,28 @@
+import {test,expect} from 'vitest';
+import {createRequire} from 'node:module';
+import {mkdtempSync,rmSync,readFileSync,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {stageWorkflow} from '../scripts/build-workflow.mjs';
+const root=resolve(import.meta.dirname,'..');
+test('stages checked TypeScript, full surface shell and exact original ELK independently of free Board',()=>{
+  const output=mkdtempSync(join(tmpdir(),'workflow-surface-'));
+  try{
+    const ts=createRequire(join(root,'web/package.json'))('typescript');
+    stageWorkflow(root,output,ts);
+    const html=readFileSync(join(output,'index.html'),'utf8');
+    for(const id of ['stage','svg','viewport','context','zoom','flowbar','ask-form','panel','panel-resize','ctxmenu','modal','toast','palette','results','legend','flowmenu'])
+      expect(html).toContain('id="'+id+'"');
+    expect(html).not.toContain('<iframe');
+    for(const file of ['surface/index.js','surface/details.js','surface/layout.js','core/graph-query.js','surface/surface.css','vendor/elk.bundled.js','vendor/elk-license.md'])
+      expect(existsSync(join(output,file)),file).toBe(true);
+    const js=readFileSync(join(output,'surface/index.js'),'utf8');
+    expect(js).toContain('../../board/engine/board.js');
+    expect(js).toContain('/amb/api/framer');
+    expect(js).not.toContain('new Worker(');
+    const vendor=readFileSync(join(output,'vendor/elk.bundled.js'));
+    const hash=createHash('sha1').update('blob '+vendor.length+'\0').update(vendor).digest('hex');
+    expect(hash).toBe('5e77ca50087cf50f52eeb732490fbe33d9eaf8c8');
+  }finally{rmSync(output,{recursive:true,force:true});}
+},30000);
