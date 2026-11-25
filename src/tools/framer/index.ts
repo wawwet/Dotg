@@ -9,6 +9,7 @@ import type { Formation } from "../../formation/formation.js";
 import { assertToken, type JsonValue } from "../../meta/Contract.js";
 import { codrawKit } from "../../skills/codraw.js";
 import { CAPS, UNINTEGRATED, type Capability, type Field, type Parameters } from "./caps.js";
+import { mediaOperation } from "../media/work.js";
 
 export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   kind: "framer" as const,
@@ -261,6 +262,6 @@ export class Framer {
     const capability = capabilityRequest(input);
     if (capability) return this.capabilities.invoke(capability, { botId, conversationId, codraw: this.codraw });
     validateFramerRequest(input);
-    return this.codraw.creative(botId, conversationId, input, this.formation, validateFramerRequest);
+    return this.codraw.creative(botId, conversationId, input, this.formation, validateFramerRequest, mediaOperation);
   }
 }

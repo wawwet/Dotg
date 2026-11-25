@@ -5,7 +5,7 @@ import type { FramerRequest } from "../../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
 import { sourceDigest, sourceMemberPath, validateParameterPatch, type ParameterValues, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
 import { CodrawRuntime } from "./runtime.js";
-import { workflowIdentity } from "../../workspace/workflow/core/context.js";
+import { workflowIdentity, type MediaOperationReader } from "../../workspace/workflow/core/context.js";
 import { projectWorkflow } from "../../workspace/workflow/core/source.js";
 
 type Store = ReturnType<typeof sourceStore>;
@@ -133,11 +133,11 @@ function lastValidOutput(owner: CodrawOwner, botId: string, store: Store, data: 
   return null;
 }
 
-export function sourceResponse(owner: CodrawOwner, botId: string, conversationId:string, store: Store, asset: Asset, data: CreativeData, revision = data.sourceRevision) {
+export function sourceResponse(owner: CodrawOwner, botId: string, conversationId:string, store: Store, asset: Asset, data: CreativeData, revision = data.sourceRevision, readMedia?:MediaOperationReader) {
   const loaded = CodrawRuntime.loadSource(store,data,revision);
   try {
     const source=loaded.readSource();
-    const workflow=projectWorkflow(source,workflowIdentity(owner.session,owner.library,botId,conversationId,source,asset.unitId,asset.name,owner.workspace));
+    const workflow=projectWorkflow(source,workflowIdentity(owner.session,owner.library,botId,conversationId,source,asset.unitId,asset.name,owner.workspace,readMedia));
     return {
     frameUnitId: asset.unitId, revision: asset.revision!, title: asset.name,
     currentSourceRevision: data.sourceRevision, ...source, executionState:loaded.inspect(), workflow,

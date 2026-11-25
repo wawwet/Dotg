@@ -207,6 +207,10 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const other=await f.framer.invoke("one",f.other.id,{...request,title:"Other scene"}) as any;
     expect(other.workflow.graph.nodes.some((n:any)=>n.id==="ref:"+unitId)).toBe(false);
     expect(f.session.hasResource("one",f.other.id,saved.unitId)).toBe(false);
+    // Even an attached operation is not projected after its receipt loses the active work binding.
+    journal.write({...done,work:{conversationId:f.other.id,workId:f.session.current("one",f.other.id).id}});
+    const stale=await inspect();
+    expect(stale.workflow.graph.nodes.some((n:any)=>n.id==="ref:"+unitId)).toBe(false);
   });
   it("commits only declared parameter values through Formation",async()=>{
     const f=fixture();

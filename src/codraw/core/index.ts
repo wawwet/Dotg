@@ -18,6 +18,7 @@ import { effectiveParameterValues, sourceStore, normalizeSource, type CreativeDa
 import { capturedOutput, sourceResponse, browserPreview } from "./output.js";
 import { processMedia } from "./media.js";
 import { scaffoldProduction } from "./runtime.js";
+import type { MediaOperationReader } from "../../workspace/workflow/core/context.js";
 
 export interface CodrawProject {
   readonly project: Asset;
@@ -117,8 +118,8 @@ export class CodrawProjects {
   }
 
   creative(botId: string, conversationId: string, request: FramerRequest,
-    formation: Formation, validate: (input: unknown) => void) {
-    return creative(this.owner, botId, conversationId, request, formation, validate);
+    formation: Formation, validate: (input: unknown) => void, readMedia?:MediaOperationReader) {
+    return creative(this.owner, botId, conversationId, request, formation, validate, readMedia);
   }
 
   media(botId: string, conversationId: string, operation: "measure" | "beats" | "mix" | "master",
@@ -128,12 +129,12 @@ export class CodrawProjects {
 }
 
 async function creative(owner: CodrawOwner, botId: string, conversationId: string,
-  request: FramerRequest, formation: Formation, validate: (input: unknown) => void) {
+  request: FramerRequest, formation: Formation, validate: (input: unknown) => void, readMedia?:MediaOperationReader) {
   const scope = owner.session.current(botId, conversationId);
   const store = sourceStore(owner, botId, conversationId, validate);
   const { save, open } = store;
   const response = (asset: Asset, data: CreativeData, revision = data.sourceRevision) =>
-    sourceResponse(owner, botId, conversationId, store, asset, data, revision);
+    sourceResponse(owner, botId, conversationId, store, asset, data, revision, readMedia);
   const update = async (asset: Asset, data: CreativeData, expectedRevision: number) => {
     await formation.apply({ targetUnitId: asset.unitId, kind: "asset.update", expectedRevision,
       input: { patch: { properties: data as unknown as JsonValue } } }, synapseActor(botId));
