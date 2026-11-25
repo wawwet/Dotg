@@ -129,7 +129,7 @@ export class CodrawProjects {
     const query=parseAgentQuery(input),scope=this.session.current(botId,conversationId);
     if(query.workId!==undefined&&query.workId!==scope.id)throw Error("Workflow: changed; refresh overview");
     if(!query.frameUnitId){
-      const title=this.session.history.resolve(botId,conversationId,scope.id).title;
+      const title=this.session.currentTitle(botId,conversationId);
       const view=projectWork(workIdentity(this.session,this.library,botId,conversationId,scope.id,title,this.workspace,readMedia));
       return runAgentQuery(query,view);
     }

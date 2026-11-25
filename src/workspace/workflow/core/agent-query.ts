@@ -27,7 +27,7 @@ export function parseAgentQuery(input:unknown):AgentQuery{
  if(input.sourceRevision!==undefined&&(typeof input.sourceRevision!=='string'||!/^[a-f0-9]{64}$/.test(input.sourceRevision)))throw Error('Workflow: invalid source revision');
  if(input.expectedRevision!==undefined&&!integer(input.expectedRevision,0,Number.MAX_SAFE_INTEGER))throw Error('Workflow: invalid revision');
  if(!input.frameUnitId&&(input.sourceRevision!==undefined||input.expectedRevision!==undefined||action==='read'))throw Error('Workflow: frame required');
- if(input.frameUnitId&&(action!=='overview'||input.sourceRevision!==undefined||input.expectedRevision!==undefined)&&
+ if(input.frameUnitId&&(action!=='overview'||input.sourceRevision!==undefined||input.expectedRevision!==undefined||(typeof input.offset==='number'&&input.offset>0))&&
    (input.sourceRevision===undefined||input.expectedRevision===undefined||!input.workId))throw Error('Workflow: inspect current frame overview for revision and work identity first');
  if(action==='find'&&(!text(input.search,500)||input.kind!==undefined&&!kinds.includes(input.kind as GraphKind)))throw Error('Workflow: invalid search');
  if(['show','impact','lineage','read'].includes(action)&&!text(input.id,2000))throw Error('Workflow: selection required');
@@ -62,7 +62,8 @@ export function runAgentQuery(request:AgentQuery,view:QueryView,readMember?:Read
  if(request.action==='impact'||request.action==='lineage')return {...envelope,...query.trace(selected(request.id!),request.action,4,32)};
  if(request.action==='path'){
   const result=query.path(selected(request.from!),selected(request.to!));
-  return {...envelope,...result};
+  if(!result.found)return {...envelope,...result};
+  return {...envelope,...result,hops:result.hops?.map(h=>({...h,...(h.evidence?{evidence:h.evidence.slice(0,1)}:{})}))};
  }
  if(!readMember||!view.frameUnitId)throw Error('Workflow: committed source required');
  const id=selected(request.id!),evidence=graph.nodes.find(n=>'n:'+n.id===id)?.creative;

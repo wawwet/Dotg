@@ -83,6 +83,13 @@ export class Session {
     });
   }
 
+  /** Resolve the actual work title, including a trusted saved-work execution lane. */
+  currentTitle(botId:string,conversationId:string):string {
+    const scope=this.current(botId,conversationId);
+    const binding=readWorkBinding(this.store,conversationId);
+    return this.history.resolve(botId,binding?.sourceConversationId??conversationId,scope.id).title;
+  }
+
   /**
    * Idempotently record the active work scope in Meta.
    * Called by the chat runtime on a real inbound conversation and by the

@@ -80,3 +80,5 @@ Direct named exports of JSX function/const components participate in the existin
 
 ## Agent query context
 The existing Framer bridge accepts a read-only `operation: workflow` with a `workflowQuery` object. Overview discovers current work resources without a scene; frame overview opens the same committed-source projection as the UI. Find, show, impact, lineage, path and read are bounded requests with work identity and, for scene reads, the exact current source revision and asset revision. Read returns a verified UTF-16 source member or creative selection range in chunks, never an arbitrary workspace path. Selected Ask/Change uses the same selectedContext function. The normal existing Framer edit/publish permission checks remain; workflow reads do not run generation, write, or grant permission. No new bridge, store, graph or runtime.
+
+Current-work titles are resolved by Session, including trusted saved-work continuation bindings. Source overview paging after the first page requires the returned revision identity, and path results retain bounded use-site evidence.
