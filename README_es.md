@@ -60,7 +60,7 @@ Las conversaciones, la memoria, los archivos y las claves de API se quedan en tu
 
 Listo para usar desde la instalación: las tareas en segundo plano, las reglas programadas y los asuntos que esperan tu visto bueno ya vienen integrados.
 
-**0.1.42:** envía problemas y sugerencias desde la app: con sesión en Modelflare se convierten en una consulta de soporte y las respuestas llegan a tu correo; si lo abres desde un error, se incluye ese error. [Historial de cambios](./CHANGELOG_es.md#0142---2026-11-18)
+**0.1.42:** envía problemas y sugerencias desde la app: con sesión en Modelflare se convierten en una consulta de soporte y las respuestas llegan a tu correo; si lo abres desde un error, se incluye ese error. [Historial de cambios](./CHANGELOG.md#0142---2026-11-18)
 
 📥 [Descargar](#-descargar-y-ejecutar) · 🌠 [Capturas](#-capturas-de-pantalla) · 🌟 [Funciones](#-funciones-principales) · 🆚 [Comparativa](#-anymodelbot-frente-a-grok-bot-openai-dots-y-claude-duet) · 🔐 [Privacidad](#-cómo-funciona-y-privacidad)
 
@@ -354,7 +354,7 @@ Modelflare guarda registros de las solicitudes; su [Centro de confianza](https:/
 
 # 📝 Hoja de ruta
 
-Direcciones que estamos explorando. No son promesas, y el orden no es un calendario. Para ver qué cambió en cada versión, consulta el [registro de cambios](./CHANGELOG_es.md).
+Direcciones que estamos explorando. No son promesas, y el orden no es un calendario. Para ver qué cambió en cada versión, consulta el [registro de cambios](./CHANGELOG.md).
 
 - [x] **Tareas programadas**: que un bot ejecute trabajos según un horario (ya disponible como reglas, ver más arriba).
 - [x] **Chats grupales en la app**: crea un grupo en la app y chatea con varios bots a la vez.
@@ -387,7 +387,7 @@ Los reportes de errores, las correcciones, la documentación y las ideas son bie
 
 4. Abre un pull request contra `master` y describe qué cambió y por qué. Para cualquier cambio mayor que una corrección pequeña, abre primero un issue para que acordemos el enfoque.
 
-Lee la [guía de contribución](./CONTRIBUTING_es.md) completa. Para reportar un problema de seguridad, sigue la [política de seguridad](./SECURITY_es.md) en lugar de abrir un issue público.
+
 
 # 🔗 Proyectos relacionados
 
@@ -399,7 +399,7 @@ Lee la [guía de contribución](./CONTRIBUTING_es.md) completa. Para reportar un
 - [openclaw-weixin](https://github.com/Tencent/openclaw-weixin): el canal de WeChat a partir del cual hicimos nuestra adaptación (MIT).
 - [DS Bot](https://github.com/Fei2411/DS-Bot): la referencia de diseño de nuestra memoria y nuestro gestor de contexto (Apache-2.0).
 
-Licencias y avisos completos: [THIRD_PARTY_NOTICES_es.md](./THIRD_PARTY_NOTICES_es.md).
+
 
 # 💬 Comunidad
 
@@ -428,7 +428,7 @@ Licencias y avisos completos: [THIRD_PARTY_NOTICES_es.md](./THIRD_PARTY_NOTICES_
 
 # 📜 Licencia
 
-AnyModelBot se publica bajo la [licencia MIT](./LICENSE). El software de terceros incluido conserva sus propias licencias; consulta [THIRD_PARTY_NOTICES_es.md](./THIRD_PARTY_NOTICES_es.md) y la carpeta [`LICENSES/`](./LICENSES).
+AnyModelBot se publica bajo la [licencia MIT](./LICENSE). El software de terceros incluido conserva sus propias licencias.
 
 <!-- link & badge references -->
 [release-shield]: https://img.shields.io/github/v/release/modelflare-ai/AnyModelBot?include_prereleases&label=release&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB4PSIzIiB5PSI5IiB3aWR0aD0iOTQiIGhlaWdodD0iODIiIHJ4PSIzNiIgZmlsbD0iI2Q3ZmYwMCIvPjxyZWN0IHg9IjI5IiB5PSIzNiIgd2lkdGg9IjEzIiBoZWlnaHQ9IjI4IiByeD0iNi41IiBmaWxsPSIjMTYxYTAwIi8+PHJlY3QgeD0iNTgiIHk9IjM2IiB3aWR0aD0iMTMiIGhlaWdodD0iMjgiIHJ4PSI2LjUiIGZpbGw9IiMxNjFhMDAiLz48L3N2Zz4=&style=flat-square&labelColor=161a00&color=d7ff00
