@@ -123,7 +123,10 @@ describe("free Board geometry, selection and gestures", () => {
     const nav = new BoardNavigation(graph);
     expect(nav.project().nodes.map(n => n.id)).toEqual(["a", "b"]);
     expect(nav.go("a")).toBe(true);
-    expect(nav.project().nodes.map(n => n.id)).toEqual(["child"]);
+    const projected = nav.project();
+    expect(projected.nodes.map(n => n.id)).toEqual(["child", "x:out:b"]);
+    expect(projected.edges).toEqual([expect.objectContaining({ source: "child", target: "x:out:b", kind: "data" })]);
+    expect(projected.nodes.find(n => n.id === "x:out:b")).toMatchObject({ type: "connector", connectorEntity: "b" });
     const converted = fromFloorplan({
       project: { name: "Project" },
       nodes: [{ id: "api", label: "API", kind: "service", stats: { files: 1 } }],
