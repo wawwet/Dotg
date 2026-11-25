@@ -9,7 +9,7 @@ describe("PRD：错误归类和恢复入口", () => {
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }), addEventListener() {}, dispatchEvent() {} });
     vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
     // @ts-expect-error Browser JS.
-    return import("../ui/lib/errors.js");
+    return import("../web/ui/lib/errors.js");
   };
   it("任意语言前缀保留状态码、请求编号，额度预占优先于鉴权和限流", async () => {
     const { classifyError, previewText } = await load();
@@ -63,11 +63,11 @@ describe("PRD：重新打开保留草稿", () => {
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }), addEventListener() {}, dispatchEvent() {} });
     vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
     // @ts-expect-error Browser JS.
-    const chat = await import("../ui/lib/chat-view.js");
+    const chat = await import("../web/ui/lib/chat-view.js");
     // @ts-expect-error Browser JS.
-    const forms = await import("../ui/lib/template-flow.js");
+    const forms = await import("../web/ui/lib/template-flow.js");
     // @ts-expect-error Browser JS.
-    const relaunch = await import("../ui/lib/relaunch.js");
+    const relaunch = await import("../web/ui/lib/relaunch.js");
     const long = "长草稿".repeat(4000);
     chat.saveChatView("long", { text: long }); forms.blankBotDraft.set({ name: "未完成的机器人", prompt: long });
     forms.templateFlow.set({ entry: "new", category: "all", preview: { id: "writer", name: "写作", model: "chosen", modelTouched: true, busy: true } });
