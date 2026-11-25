@@ -497,6 +497,12 @@ The integration increment adds explicit render and preview request contracts thr
 - The local host has Chromium 144, but the root launch refused to run without its sandbox; a non-root headless smoke with a temporary profile timed out (EGL initialization errors). Bubblewrap was absent and the cgroup hierarchy was read-only. No sandbox-disabling flag was used.
 - Gate remains closed. Before Phase 5, run the native repository suite, then execute reviewed single-file/modular/parameter/temporal fixtures and negative network/file/memory/cancellation/cleanup cases on the actual provisioned isolated host. Verify output evidence and publication separately. No claim of successful rendering or production isolation is made.
 
+### Cloudflare Pages validation migration
+
+Automatic repository validation runs in the existing `web/scripts/build.mjs` entry when Cloudflare sets `CF_PAGES=1`. The shared `scripts/test-pages.mjs` invokes the complete root Vitest suite (TS and JS), strict TypeScript and Board checks, script syntax checks, Codraw's native Node and Python regression suites, and site Vitest. It installs only existing locked dependencies for the root and site, without lifecycle scripts or Electron binary download. Each required suite reports its exit status; failures prevent Pages publishing. Nested test builds do not recursively run the suite. GitHub Actions workflows are manual-only, retained for explicit host-specific checks rather than automatic CI. Local invocation: `npm run test:pages` after installing root/site dependencies.
+
+Native browser cases retain their existing environment/availability gates; `DOTG_PAGES_BROWSER_TESTS=1` requires Chrome, Python, FFmpeg, and a pinned p5 test fixture. No sandbox bypass or browser installation is introduced. The Linux Bubblewrap/cgroup and OCI baseline acceptance checks still require a separately provisioned host; Pages deployment success cannot certify those tests. No test result is asserted until the actual Pages build runs. The public site bundle contains no test reports, test runner, or host runtime.
+
 ### Dependencies
 
 Study how to record library versions and improve their availability instead of unconditional reliance on CDN — by recording the version used in the Source (see Section 3.2), not by mandatory local vendoring. Link every execution to the actual dependency versions it used. Recording a version improves reproducibility; it does not guarantee identical results, because browser version, GPU, fonts, timing, seed/randomness, and network can also affect the output.

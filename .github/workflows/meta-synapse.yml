@@ -1,62 +1,7 @@
 name: Meta, Synapse and Library checks
+# Automatic validation moved to Cloudflare Pages; retain manual host checks.
 on:
-  push:
-    branches:
-      - main
-      - feat/meta-synapse-foundation
-    paths:
-      - 'src/formation/**'
-      - 'src/codraw/**'
-      - 'test/codraw-layout.test.ts'
-      - 'src/library/**'
-      - 'src/workspace/**'
-      - 'src/app.ts'
-      - 'src/tools/media/**'
-      - 'src/tools/framer/**'
-      - 'test/framer-contract.test.ts'
-      - 'test/framer-capabilities.test.ts'
-      - 'web/src/routes/framer.ts'
-      - 'dsh-runtime/plugins/amb-codraw.mjs'
-      - 'dsh-runtime/plugins/amb-media.mjs'
-      - 'test/media-image-contract.test.ts'
-      - 'test/media-video-contract.test.ts'
-      - 'test/media-recovery.test.ts'
-      - 'test/formation.test.ts'
-      - '.github/workflows/meta-synapse.yml'
-  pull_request:
-    paths:
-      - 'src/formation/**'
-      - 'src/codraw/**'
-      - 'test/codraw-layout.test.ts'
-      - 'test/formation.test.ts'
-      - 'src/meta/**'
-      - 'src/synapse/**'
-      - 'src/store/**'
-      - 'src/library/**'
-      - 'src/workspace/**'
-      - 'web/scripts/build.mjs'
-      - 'src/app.ts'
-      - 'test/retired-workspace-board.test.ts'
-      - 'web/src/server.ts'
-      - 'web/ui/screens/sidebar.js'
-      - 'web/ui/main.js'
-      - 'web/ui/index.html'
-      - 'src/tools/media/**'
-      - 'src/tools/framer/**'
-      - 'test/framer-contract.test.ts'
-      - 'test/framer-capabilities.test.ts'
-      - 'web/src/routes/framer.ts'
-      - 'dsh-runtime/plugins/amb-codraw.mjs'
-      - 'dsh-runtime/plugins/amb-media.mjs'
-      - 'test/media-video-contract.test.ts'
-      - 'web/src/routes/library.ts'
-      - 'web/ui/screens/library.js'
-      - 'web/ui/components/library-content.js'
-      - 'test/library.test.ts'
-      - 'test/library-assets.test.ts'
-      - 'test/meta-synapse.test.ts'
-      - 'test/synapse-integration.test.ts'
-      - '.github/workflows/meta-synapse.yml'
+  workflow_dispatch:
 jobs:
   check:
     runs-on: ubuntu-latest

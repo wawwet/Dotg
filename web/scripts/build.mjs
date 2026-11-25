@@ -13,6 +13,15 @@ const src = join(root, "ui");
 const output = join(root, "dist");
 const require = createRequire(import.meta.url);
 
+// Run repository checks on Cloudflare's existing Pages build machine, before
+// emitting deployable assets. A nested build invoked by a test must not
+// recursively start the whole test suite.
+if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
+  execFileSync(process.execPath, [join(root, "..", "scripts", "test-pages.mjs"), "--install"], {
+    cwd: join(root, ".."), stdio: "inherit",
+  });
+}
+
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
