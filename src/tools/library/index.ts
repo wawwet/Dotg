@@ -1,5 +1,6 @@
 import type { Library } from "../../library/Library.js";
 import type { Asset } from "../../library/Asset.js";
+import type { Session } from "../../session/session.js";
 
 export interface LibrarySearch {
   query?: string;
@@ -19,6 +20,8 @@ export interface AgentLibraryItem {
   capabilities: readonly string[];
   properties: Asset["properties"];
   sourceUnitId?: string;
+  revision?: number;
+  dependencyUnitIds?: readonly string[];
 }
 
 function view(item: Asset): AgentLibraryItem {
@@ -28,7 +31,28 @@ function view(item: Asset): AgentLibraryItem {
     capabilities: item.capabilities, properties: item.properties,
     ...(item.storage === "file" ? { path: "workspace:" + item.path } : {}),
     ...(item.sourceUnitId ? { sourceUnitId: item.sourceUnitId } : {}),
+    ...(item.revision!==undefined?{revision:item.revision}:{}),
+    ...(item.dependencyUnitIds?{dependencyUnitIds:item.dependencyUnitIds}:{}),
   };
+}
+
+/** Explicit promotion, not an analyzer side effect. The asset is a normal
+ * Library Unit; its dependencies are ordinary Synapse/Meta Links. The host
+ * supplies the current work identity, never a guessed graph/display ID. */
+export function createWorkComponent(library:Library,session:Session,botId:string,conversationId:string,workId:string,input:unknown):Asset{
+  if(session.current(botId,conversationId).id!==workId)throw Error("Library: unavailable work");
+  if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Library: invalid component");
+  const r=input as Record<string,unknown>;
+  const kinds=["character","environment","motion","effect","geometry","material","component"];
+  if(Object.keys(r).some(k=>!["name","kind","dependencyUnitIds"].includes(k))||
+    typeof r.name!=="string"||typeof r.kind!=="string"||!kinds.includes(r.kind)||
+    !Array.isArray(r.dependencyUnitIds)||!r.dependencyUnitIds.length||r.dependencyUnitIds.length>64||
+    new Set(r.dependencyUnitIds).size!==r.dependencyUnitIds.length||
+    r.dependencyUnitIds.some(id=>typeof id!=="string"||!session.hasResource(botId,conversationId,id)||!library.assetForUnit(botId,id)))
+    throw Error("Library: invalid component or unavailable work dependency");
+  const item=library.createAsset(botId,{name:r.name,kind:r.kind,dependencyUnitIds:r.dependencyUnitIds as string[]});
+  session.attach(botId,conversationId,{unitId:item.unitId,label:item.name});
+  return item;
 }
 
 /** Agent adapter sees the same asset catalog; every read is bot-scoped. */
@@ -46,6 +70,9 @@ export class LibraryTools {
     return Object.freeze(this.library.listAssets({
       botId, kind: input.kind, query: input.query, limit,
     }).items.map(view));
+  }
+  createComponent(session:Session,botId:string,conversationId:string,workId:string,input:unknown):AgentLibraryItem{
+    return view(createWorkComponent(this.library,session,botId,conversationId,workId,input));
   }
   asset(botId: string, id: string): AgentLibraryItem | undefined {
     const item = this.library.getAsset(id, botId);

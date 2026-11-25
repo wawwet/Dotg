@@ -9,6 +9,7 @@ import { createUnit, changeFacet, type Unit } from "../meta/Unit.js";
 import { assertToken } from "../meta/Contract.js";
 import { ASSET_FACET, assetData, assetFacet, assetOf, type Asset, type AssetInput, type AssetPatch } from "./Asset.js";
 import type { FormationOwner } from "../formation/contracts.js";
+import { RELATIONS } from "../synapse/Relations.js";
 
 /** One Library catalog of real files and Meta-backed assets.
  * The canonical Meta Graph and SQLite Store remain the sole resource authority. */
@@ -329,12 +330,17 @@ export class Library {
       { relation: "references", direction: "outgoing", maxDepth: 1, maxResults: 16 },
       target => target.id === id || (!!resourceOf(target) &&
         this.synapse.synapse.providers.readable(actor.actorId, resourceOf(target)!)));
+    const dependencies=this.store.graph.traverse(id,actor,
+      {relation:RELATIONS.dependsOn,direction:"outgoing",maxDepth:1,maxResults:65},
+      target=>target.id===id|| (!!resourceOf(target)&&this.synapse.synapse.providers.readable(actor.actorId,resourceOf(target)!)));
+    const dependencyUnitIds=dependencies.filter(match=>match.unit.id!==id).map(match=>match.unit.id);
     return Object.freeze({
       id, unitId: id, botId: owner, name: data.name, kind: data.kind, storage: "meta" as const,
       path: "", size: 0, folderId: data.folderId, favorite: data.favorite,
       createdAt: data.createdAt, modifiedAt: data.updatedAt,
       revision: unit.revision, capabilities: data.capabilities, properties: data.properties,
       ...(sources.length > 1 ? { sourceUnitId: sources[1].unit.id } : {}),
+      ...(dependencyUnitIds.length?{dependencyUnitIds:Object.freeze(dependencyUnitIds)}:{}),
     });
   }
 
@@ -360,6 +366,14 @@ export class Library {
       // Resolve against the real provider, rather than trusting a graph ID.
       this.synapse.synapse.resolve({ unitId: input.sourceUnitId, label: "source" }, actor);
     }
+    const dependencies=input.dependencyUnitIds??[];
+    if(!Array.isArray(dependencies)||dependencies.length>64||new Set(dependencies).size!==dependencies.length)
+      throw Error("Library: invalid dependencies");
+    for(const unitId of dependencies){
+      assertToken(unitId,"dependency Unit ID");
+      this.synapse.synapse.resolve({unitId,label:"dependency"},actor);
+      if(!this.assetForUnit(botId,unitId))throw Error("Library: unavailable dependency asset");
+    }
     const entityId = botId + ":" + randomUUID();
     const id = resourceNodeId("library", entityId);
     const ref = { owner: "library", entityId, kind: data.kind };
@@ -372,6 +386,11 @@ export class Library {
           .update(id).update("\0").update("references").update("\0")
           .update(input.sourceUnitId).digest("hex").slice(0, 40);
         this.synapse.synapse.link(linkId, id, input.sourceUnitId, "references", actor);
+      }
+      for(const dependency of dependencies){
+        const linkId="l:"+createHash("sha256").update(id).update("\0").update(RELATIONS.dependsOn)
+          .update("\0").update(dependency).digest("hex").slice(0,40);
+        this.synapse.synapse.link(linkId,id,dependency,RELATIONS.dependsOn,actor);
       }
     });
     return this.getAsset(id, botId)!;

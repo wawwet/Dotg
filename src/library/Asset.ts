@@ -40,6 +40,8 @@ export interface Asset {
   readonly capabilities: readonly string[];
   readonly properties: Readonly<Record<string, JsonValue>>;
   readonly sourceUnitId?: string;
+  /** Derived from authorized canonical depends_on Links; never a stored property list. */
+  readonly dependencyUnitIds?: readonly string[];
 }
 
 export interface AssetInput {
@@ -49,6 +51,8 @@ export interface AssetInput {
   readonly properties?: Readonly<Record<string, JsonValue>>;
   /** An existing, owner-authorized Synapse resource (e.g. source code or media). */
   readonly sourceUnitId?: string;
+  /** Explicit existing Library inputs to a reusable asset, stored only as Meta Links. */
+  readonly dependencyUnitIds?: readonly string[];
 }
 
 export interface AssetPatch {

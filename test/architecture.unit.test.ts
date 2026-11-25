@@ -31,7 +31,7 @@ const OWNER_EDGES: Readonly<Record<string, readonly string[]>> = {
   "tools/drawing/index.ts": ["library", "meta", "synapse", "workspace"],
   "tools/framer/caps.ts": ["meta", "codraw"],
   "tools/framer/index.ts": ["codraw", "formation", "meta", "skills"],
-  "tools/library/index.ts": ["library"],
+  "tools/library/index.ts": ["library", "session"], // explicit scoped component admission; type-only Session port
   // Media Work observes real receipts into existing canonical owners only.
   "tools/media/work.ts": ["session", "library", "synapse", "meta"],
 };

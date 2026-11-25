@@ -1,4 +1,4 @@
-// Read-only library tools. Host validates bot identity and workspace ownership.
+// Library tools. Host validates bot identity, current work and write permissions.
 import { defineTool } from '@deepseek-ai/dsh-tools'
 export const name = 'amb-library'
 export const inject = ['tools']
@@ -25,14 +25,25 @@ export function apply(ctx) {
   }
   ctx.tools.register(defineTool({
     name: 'library_search',
-    description: 'Search this bot’s real image, video, audio and document assets in the Dotg Library. Returns stable Synapse Unit IDs and exact workspace paths. Only files this bot owns are visible; never guess asset names.',
+    description: 'Search this bot’s real Library assets, including reusable creative components. Returns stable Synapse Unit IDs and exact workspace paths for files. Never guess identities.',
     parameters: {
       query: { type: 'string', description: 'Optional part of filename to search for.' },
-      kind: { type: 'string', enum: ['image', 'video', 'audio', 'document', 'other'], description: 'Optional file kind.' },
+      kind: { type: 'string', enum: ['image', 'video', 'audio', 'document', 'other', 'scene', 'character', 'environment', 'motion', 'effect', 'geometry', 'material', 'component'], description: 'Optional file kind.' },
       limit: { type: 'number', description: 'Maximum 50 results, default 20.' },
     },
     output: OUT,
     execute: run('search'),
+  }))
+  ctx.tools.register(defineTool({
+    name: 'library_create_component',
+    description: 'Explicitly create a reusable creative component from existing Library assets already attached to the current work. Uses one Meta Unit and real Synapse dependencies. Only use when the user requests creation or reuse of a standalone component, not for every analyzed symbol. No rendering or paid model execution.',
+    parameters: {
+      name: { type: 'string', required: true },
+      kind: { type: 'string', enum: ['character','environment','motion','effect','geometry','material','component'], required: true },
+      dependencyUnitIds: { type: 'array', items: { type: 'string' }, required: true, description: 'Exact existing Library Unit IDs admitted to this work.' },
+    },
+    output: OUT,
+    execute: run('create_component'),
   }))
   ctx.tools.register(defineTool({
     name: 'library_asset',

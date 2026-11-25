@@ -55,7 +55,7 @@ function readIdentity(session:Session,library:Library,botId:string,conversationI
     return {unitId:ref.unitId,revision:unit.revision,owner:ref.resource.owner,kind:ref.resource.kind,
       ...(ports?{ports}:{}),...(preview?{preview}:{}),...(operation?{operation}:{})};
   });
-  const links=session.synapse.linksAmong(ids,actor,2048);
+  const links=ids.length?session.synapse.linksAmong(ids,actor,2048):[];
   return {title,workId:work.id,scopeLimited:listed.length===100||links.length===2048,references,resources,links};
 }
 /** Whole active work; no source or frame is required and no writes are performed. */

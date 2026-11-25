@@ -39,9 +39,10 @@ function resourceProjection(identity:ResourceIdentity,references:readonly Resolv
 /** Read-only whole-work view of real admitted resources and links. No fabricated
  * SourceRevision, files, execution state or graph owner. */
 export function projectWork(identity:WorkIdentity){
-  const {nodes,links}=resourceProjection(identity,identity.references);
+  const {nodes,links,semanticLinks}=resourceProjection(identity,identity.references);
   const graph:GraphProjection={project:{name:identity.title,summary:'Resources and relationships in the current work'},nodes,files:[],links};
-  return {version:1 as const,workId:identity.workId,resourceContext:'current-work' as const,graph,truncated:identity.scopeLimited===true};
+  return {version:1 as const,workId:identity.workId,resourceContext:'current-work' as const,
+    references:identity.references,semanticLinks,graph,truncated:identity.scopeLimited===true};
 }
 export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity) {
   const {definition:d}=source;
