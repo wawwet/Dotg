@@ -29,9 +29,9 @@ describe("界面：侧栏的「需要你」行", () => {
     // 界面模块在浏览器里跑：只补上它们加载时要的那一点
     (globalThis as any).window ??= { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    const { NeedsRow } = await import("../ui/screens/needs-you.js");
+    const { NeedsRow } = await import("../web/ui/screens/needs-you.js");
     // @ts-expect-error 同上
-    const ui = await import("../ui/lib/i18n.js");
+    const ui = await import("../web/ui/lib/i18n.js");
     expect(NeedsRow({ count: 0 })).toBeNull();
     expect(NeedsRow({ count: undefined })).toBeNull();
     ui.setLangPref("zh-CN");
