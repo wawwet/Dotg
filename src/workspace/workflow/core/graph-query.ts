@@ -38,6 +38,13 @@ export interface GraphProjection {
   recent?: { tasks: readonly { title: string; request?: string; summary?: string }[]; items: readonly { id: string; task: number; note: string; change?:'new'|'changed' }[] };
   meta?: { blueprint?: { source?: string } };
 }
+/** Visual lens only; the full graph stays available to the agent, inspector and export. */
+export function creativeProjection(graph:GraphProjection,technical:boolean):GraphProjection{
+  if(technical||!graph.nodes.some(n=>n.creative))return graph;
+  const nodes=graph.nodes.filter(n=>n.creative||n.resource||n.planned||n.kind==='resource');
+  const ids=new Set(nodes.map(n=>'n:'+n.id));
+  return {...graph,nodes,files:[],routes:[],links:graph.links.filter(l=>ids.has(l.a)&&ids.has(l.b))};
+}
 export interface GraphBrief { id: string; type: string; name: string; description: string; path?: string }
 export type GraphKind = 'module' | 'file' | 'endpoint' | 'symbol' | 'resource' | 'creative';
 type Connection = { id: string; via: string; weight: number; endpoints: Set<number> };

@@ -2,6 +2,7 @@
 import {sourcePresentation} from '../../board/cards.js';
 import type {BoardPresentation,BoardNode} from '../../board/board.js';
 import type {GraphProjection,GraphResource} from '../core/graph-query.js';
+import {itemVisual} from './ui/controls.js';
 const MEDIA_H=160;
 /** Preview only actual owner-linked output files; never use a reference input as a result. */
 export function operationOutputs(graph:GraphProjection,id:string){
@@ -22,11 +23,12 @@ export function cardPreview(graph:GraphProjection,node:BoardNode):GraphResource[
 }
 export function mediaPresentation(graph:()=>GraphProjection):BoardPresentation {
   const preview=(node:BoardNode)=>cardPreview(graph(),node);
+  const styled=(node:BoardNode)=>graph().nodes.some(n=>'n:'+n.id===node.id&&n.creative)?{...node,kind:itemVisual(node).color}:node;
   return {
     ...sourcePresentation,
-    measure(node,degree){const size=sourcePresentation.measure(node,degree);return preview(node)?{width:size.width,height:size.height+MEDIA_H}:size;},
+    measure(node,degree){const size=sourcePresentation.measure(styled(node),degree);return preview(node)?{width:size.width,height:size.height+MEDIA_H}:size;},
     render(node,placement,delay){
-      const card=sourcePresentation.render(node,placement,delay),file=preview(node);
+      const card=sourcePresentation.render(styled(node),placement,delay),file=preview(node);
       if(!file)return card;
       const host=card.querySelector('.card');if(!host)return card;
       const box=document.createElement('div');box.className='workflow-media-preview';

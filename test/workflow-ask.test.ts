@@ -26,3 +26,10 @@ test('answer references must exist and non-JSON answers are retained',()=>{
  const a=parseAnswer(JSON.stringify({answer:'hi',items:[{id:'n:node'},{id:'invented'}],steps:[{id:'invented'}],followups:['more']}),graph);
  expect(a.items.map(x=>x.id)).toEqual(['n:node']);expect(a.steps).toEqual([]);expect(parseAnswer('Plain answer',graph).answer).toBe('Plain answer');
 });
+
+test('selected creative source evidence comes from admitted graph',()=>{
+ const creative={kind:'camera' as const,api:'three.PerspectiveCamera',evidence:'static-source' as const,sourceUnitId:'source',sourceRevision:'source-v1',location:{file:'scene.js',memberDigest:'digest',start:10,end:40,line:2,endLine:2}};
+ const g={...graph,nodes:[{...graph.nodes[0],creative}]};
+ const prompt=workflowPrompt(request,'Change camera','work',3,{...view,graph:g});
+ expect(prompt).toContain('"sourceEvidence"');expect(prompt).toContain('"file":"scene.js"');expect(prompt).toContain('not proof of runtime behavior');
+});

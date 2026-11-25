@@ -4,10 +4,11 @@ import {iconI} from '../../../board/cards.js';
 
 const h=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const visualKinds=new Set(['ui','service','worker','library','feature','data','config','test','script','infra','external','misc','dir','file','module','route','symbol']);
+const creativeColors:Readonly<Record<string,string>>={scene:'ui',group:'ui',object:'feature',geometry:'data',material:'library',camera:'config',light:'feature',renderer:'service',texture:'library',motion:'feature',effect:'feature',canvas:'ui',context:'service',draw:'script',timeline:'config',parameter:'config'};
 const methods=new Set(['GET','POST','PUT','PATCH','DELETE','CALL','ANY']);
 export function itemVisual(n:BoardNode){
   const type=n.type??'node',kind=n.kind??type;
-  const color=type==='node'?(visualKinds.has(kind)?kind:'misc'):visualKinds.has(type)?type:'misc';
+  const color=type==='node'?(visualKinds.has(kind)?kind:Object.hasOwn(creativeColors,kind)?creativeColors[kind]:'misc'):visualKinds.has(type)?type:'misc';
   const icon=type==='symbol'?(kind==='class'?'class':'function'):color;
   return {color,icon,kind:type==='route'?'Endpoint':kind};
 }
@@ -35,7 +36,7 @@ export function searchMarkup(items:readonly BoardNode[],active:number){
   return items.map((n,i)=>'<div class="r'+(i===active?' active':'')+'" data-i="'+i+'" role="option" aria-selected="'+(i===active)+'">'+itemIcon(n)+'<span class="rt"><div class="rn">'+h(n.label)+'</div><div class="rd">'+h(n.description||n.path)+'</div></span><span class="rk">'+h(n.type==='route'?n.path:itemVisual(n).kind)+'</span></div>').join('')||'<div class="empty">No matches</div>';
 }
 const connectionKinds=['import','http','call','rpc','event','queue','data','config','contains'];
-const labels:Record<string,string>={import:'Imports',http:'HTTP',call:'Calls',rpc:'RPC',event:'Events',queue:'Queues',data:'Data',config:'Configuration',contains:'Contains',uses:'Uses',produces:'Produces','declares-operation':'Declares operation','planned-input':'Planned input'};
+const labels:Record<string,string>={import:'Imports',http:'HTTP',call:'Calls',rpc:'RPC',event:'Events',queue:'Queues',data:'Data',config:'Configuration',contains:'Contains',uses:'Uses',produces:'Produces','declares-operation':'Declares operation','planned-input':'Planned input','source-component':'Source component','source-location':'Source location','creative-dependency':'Creative dependency','scene-member':'Scene member','render-input':'Render input','canvas-context':'Canvas context','draw-target':'Draw target'};
 export function legendMarkup(board:BoardGraph,visibility:ReadonlyMap<string,boolean>,technical:boolean){
   const counts=new Map<string,number>();for(const e of board.edges){const k=e.kind??'import';counts.set(k,(counts.get(k)??0)+1);}
   const kinds=[...connectionKinds.filter(k=>counts.has(k)),...[...counts.keys()].filter(k=>!connectionKinds.includes(k))];

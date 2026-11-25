@@ -94,7 +94,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     for(const ancestor of ancestors){ancestor.stats.files++;ancestor.stats.loc+=loc;}
     const parsed=extractSource(text,member.path);
     if(creativeCount<256){
-      const extracted=extractCreative(text,member.path,member.digest,spec=>{const target=resolve(member.path,spec);return 'dependency' in target&&target.dependency==='three';});
+      const extracted=extractCreative(text,member.path,member.digest,spec=>{const target=resolve(member.path,spec);return 'dependency' in target&&target.dependency==='three'&&(spec==='three'||d.dependencies?.some(dep=>dep.name==='three'&&dep.url===spec)===true);});
       creativePartial||=extracted.partial;
       if(extracted.partial)note(member.path,1,'Creative static analysis is partial for this member');
       const ids=new Set<string>();
@@ -130,7 +130,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     for(const input of op.inputs)edge("assetUnitId" in input?"n:ref:"+input.assetUnitId:"n:op:"+input.operationId,"n:"+id,"planned-input");
   }
   // Canonical port connections remain distinct even when endpoints match.
-  const graph:GraphProjection={project:{name:identity.title},nodes,files,links:[...links.values(),...resources.links]};
+  const graph:GraphProjection={project:{name:identity.title,summary:'Creative source evidence (partial static analysis) and authorized work resources'},nodes,files,links:[...links.values(),...resources.links]};
   return {version:1 as const,frameUnitId:identity.frameUnitId,sourceUnitId:source.sourceUnitId,
     sourceRevision:source.sourceRevision,entry:d.entry,contentKind:d.contentKind,width:d.width,height:d.height,
     ...(d.timeline?{timeline:d.timeline}:{}),parameters:d.parameters??{},values:d.values??{},

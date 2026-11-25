@@ -1,7 +1,7 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {projectWorkflow,type WorkflowSource,type WorkflowIdentity} from '../src/workspace/workflow/core/source.js';
-import {createGraphQuery} from '../src/workspace/workflow/core/graph-query.js';
+import {createGraphQuery,creativeProjection} from '../src/workspace/workflow/core/graph-query.js';
 const contents=[{path:'index.html',content:'<script type="module" src="./scene.js"></script>'},{path:'scene.js',content:'import {Mesh} from "three";\nexport function draw() {}'},{path:'shader.glsl',content:'void main() {}'}];
 const source:WorkflowSource={sourceRevision:'a'.repeat(64),sourceUnitId:'source',sourceHtml:contents[0].content,
   source:{entry:'index.html',files:contents},definition:{version:1,entry:'index.html',files:contents.map(f=>({path:f.path,digest:'b'.repeat(64),bytes:Buffer.byteLength(f.content)})),width:80,height:60,contentKind:'3d',dependencies:[{name:'three',version:'0.180.0'}],assets:['media']}};
@@ -55,4 +55,8 @@ test('creative nodes are revision-bound with exact evidence and separate from ca
  assert.deepEqual(w.semanticLinks,[identity.links[0]]);
  assert.equal(createGraphQuery(w.graph).find('hero','creative')[0]?.id,'n:'+c('hero').id);
  assert.equal(createGraphQuery(w.graph).path('n:'+c('hero').id,'n:'+c('mat').id).found,true);
+ const lens=creativeProjection(w.graph,false);assert.equal(lens.files.length,0);
+ assert.ok(lens.nodes.some(n=>n.id===c('hero').id));assert.ok(lens.nodes.some(n=>n.id==='ref:frame'));
+ assert.ok(lens.links.every(l=>lens.nodes.some(n=>'n:'+n.id===l.a)&&lens.nodes.some(n=>'n:'+n.id===l.b)));
+ assert.equal(creativeProjection(w.graph,true),w.graph);assert.equal(w.graph.files.length,2);
 });

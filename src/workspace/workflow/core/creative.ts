@@ -60,7 +60,7 @@ function scan(src:string,base:number,file:string,loc:(a:number,b:number)=>GraphS
   if(tok(i+1)!=='{')continue;
   let j=i+2;const names:[string,string][]=[];
   while(j<t.length&&t[j].depth===1&&word(j)){
-   const original=tok(j++);let local=original;
+   const original=tok(j++);if(original==='type')break;let local=original;
    if(tok(j)==='as'&&word(j+1)){local=tok(j+1);j+=2;}
    names.push([local,original]);if(tok(j)!==',')break;j++;
   }
