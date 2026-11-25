@@ -188,7 +188,13 @@ describe("computer use detection", () => {
     expect(mcpPatchLines({ available: false, reason: "" }, "/n", JSON.stringify)).toEqual([]);
   });
   it("adapts the bundled skill to our tool names", () => {
-    const md = fs.readFileSync(path.join(__dirname, "..", "vendor", "kimi-computer-use", "skills", "computer-use", "SKILL.md"), "utf8");
+    // Unit fixture for the optional adapter; the desktop vendor bundle is not shipped by Pages.
+    const md = [
+      "---", "name: computer-use", "---",
+      "Use mcp__plugin-kimi-computer-use_computer-use__get_app_state.",
+      "The bridge automatically handles the service\'s app-access elicitation.",
+      "Do not ask the user to approve.", "The bridge handles the allowlist.", "",
+    ].join("\n");
     const out = adaptSkill(md);
     expect(out.startsWith("---\nname: computer-use")).toBe(true);
     expect(out).toContain("mcp__computer-use__");
