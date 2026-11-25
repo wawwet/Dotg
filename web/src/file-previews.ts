@@ -4,7 +4,7 @@
  * assets without receiving the console's credentials; a small script reports link
  * clicks to the panel instead of navigating inside the frame. */
 import crypto from "node:crypto";
-import { browserDocumentMember } from "../../src/codraw/output.js";
+import { browserDocumentMember, browserDependencyUrls } from "../../src/codraw/output.js";
 import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
@@ -98,12 +98,15 @@ function sceneOrigin(req:http.IncomingMessage):string {
   return url.origin;
 }
 
-export function sceneDocumentHeaders(origin:string,key:string,mime:string):Record<string,string> {
+export function sceneDocumentHeaders(origin:string,key:string,mime:string,dependencies:unknown=[]):Record<string,string> {
+  const urls=browserDependencyUrls(dependencies);
+  if(!urls) throw Error("Invalid browser dependencies");
   const prefix=origin+PREFIX+key+"/";
+  const scripts=[prefix,...urls].join(" ");
   return {...FRAMER_DOCUMENT_HEADERS,"content-type":mime,
     "cross-origin-resource-policy":"cross-origin","access-control-allow-origin":"*",
     "content-security-policy":FRAMER_DOCUMENT_HEADERS["content-security-policy"]
-      .replace("script-src 'unsafe-inline'","script-src 'unsafe-inline' "+prefix)
+      .replace("script-src 'unsafe-inline'","script-src 'unsafe-inline' "+scripts)
       .replace("style-src 'unsafe-inline'","style-src 'unsafe-inline' "+prefix)
       .replace("connect-src 'none'","connect-src "+prefix)};
 }
@@ -285,7 +288,7 @@ export class FilePreviews {
         if(this.grants.get(key)!==grant || grant.expires<=Date.now()) return fail();
         const member=browserDocumentMember(input,rel);
         if(!member) return fail();
-        const headers=sceneDocumentHeaders(sceneOrigin(req),key,member.mime);
+        const headers=sceneDocumentHeaders(sceneOrigin(req),key,member.mime,(input as {dependencies:unknown}).dependencies);
         const body=member.entry?framerDocumentHtml(member.content):member.content;
         res.writeHead(200,headers);
         res.end(req.method==="HEAD"?undefined:body);

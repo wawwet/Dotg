@@ -33,7 +33,7 @@ export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Ro
       try { result=await load(); }
       catch(error) { throw new HttpError(400,(error as Error).message); }
       const location=filePreviews.sceneGrant(result,load);
-      if(!location) throw new HttpError(409,"Framer: standalone preview currently requires a committed still with supported text members and no external resources");
+      if(!location) throw new HttpError(409,"Framer: standalone preview requires a committed still with supported text members and explicit pinned CDN scripts; parameters and Library assets are not yet supported");
       res.writeHead(303,{"location":location,"cache-control":"no-store","referrer-policy":"no-referrer"});
       res.end();
       return;

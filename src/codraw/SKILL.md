@@ -36,8 +36,7 @@ before editing and send the returned expectedRevision with the changed source.
 Do not overwrite a committed source file with the shell: Framer snapshots the
 submitted HTML and composition. External dependencies are not frozen by that
 snapshot. Request preview for verified source data only, not a render.
-Never launch a server Chromium process for Framer. The web preview can open a committed self-contained still in a standalone
-sandboxed browser document; modular sources and resources are not yet supported. Publish
+Never launch a server Chromium process for Framer. The web preview opens committed stills in a standalone sandboxed browser document, with HTML, JS/MJS, CSS, JSON and text members. For a needed library declare each script in Source.dependencies as {name,version,url}, using an exact npm version and file on https://cdn.jsdelivr.net/npm/ or https://unpkg.com/. Write the actual script tag or ES module import in the source; include all transitive script URLs (for example Three.js core and required addons). Do not use latest, version ranges, arbitrary CDN origins or server downloads. A classic script should use crossorigin="anonymous"; ES modules use CORS. No library is loaded just because it is declared. CDN availability and browser compatibility are not guaranteed; version pinning is not a content hash. External resources other than these scripts, Library assets, parameters and temporal playback are later increments. Publish
 only an existing session-linked Library PNG by outputUnitId; do not claim that
 a saved source has rendered.
 

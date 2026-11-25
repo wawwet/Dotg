@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCapturedPng, browserDocumentSource, browserDocumentMember } from "../src/codraw/output.js";
+import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls } from "../src/codraw/output.js";
 import { sceneDocumentHeaders, FilePreviews } from "../web/src/file-previews.js";
 import { sourceDigest } from "../src/codraw/source.js";
 import { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml, framerDocumentUrl } from "../web/src/routes/framer.js";
@@ -77,5 +77,46 @@ describe("Codraw multi-file browser source",()=>{
     expect(csp).toContain("https://dotg.example/amb/file-preview/"+key+"/");
     expect(csp).not.toContain("allow-same-origin");
     expect(headers["access-control-allow-origin"]).toBe("*");
+  });
+});
+
+describe("Codraw on-demand browser dependencies",()=>{
+  const three={name:"three",version:"0.180.0",url:"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"};
+  const core={...three,url:"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.js"};
+  const p5={name:"p5",version:"1.11.3",url:"https://unpkg.com/p5@1.11.3/lib/p5.min.js"};
+  it("accepts explicit npm script members, including declared transitive modules",()=>{
+    expect(browserDependencyUrls([])).toEqual([]);
+    expect(browserDependencyUrls([three,core,p5])).toEqual([three.url,core.url,p5.url].sort());
+    const content='<script type="module">import * as THREE from "'+three.url+'";</script>';
+    expect(browserDocumentSource({version:1,execution:"browser-only",rendered:false,frame:0,entry:"index.html",
+      dependencies:[three,core],assets:[],files:[{path:"index.html",content,bytes:Buffer.byteLength(content),digest:sourceDigest(content)}]})).toBe(content);
+  });
+  it("rejects missing, floating, mismatched or unsafe declarations",()=>{
+    for(const dep of [{...three,url:undefined},{...three,version:"latest"},
+      {...three,url:three.url.replace("@0.180.0","@latest")},
+      {...three,url:three.url.replace("three@","other@")},
+      {...three,url:three.url+"?x=1"},{...three,url:three.url+"#x"},
+      {...three,url:three.url.replace("build/","../")},
+      {...three,url:three.url.replace("build/","%2e%2e/")},
+      {...three,url:three.url.replace(".js",".json")},
+      {...three,url:three.url.replace("cdn.jsdelivr.net","example.com")},
+      {...three,url:three.url.replace("https:","http:")},
+      {...three,url:"https://cdn.jsdelivr.net.evil/npm/three@0.180.0/build/three.module.js"}])
+      expect(browserDependencyUrls([dep])).toBeUndefined();
+    expect(browserDependencyUrls([three,three])).toBeUndefined();
+    expect(browserDependencyUrls([three,{...three,version:"0.179.0",url:three.url.replace("0.180.0","0.179.0")}])).toBeUndefined();
+  });
+  it("extends only script-src, without a CDN wildcard, fetch or app access",()=>{
+    const headers=sceneDocumentHeaders("https://dotg.example","test","text/html; charset=utf-8",[three,p5]);
+    const csp=headers["content-security-policy"];
+    const scripts=csp.split("; ").find(s=>s.startsWith("script-src "))!;
+    expect(scripts).toContain(three.url);
+    expect(scripts).toContain(p5.url);
+    expect(scripts.split(" ")).not.toContain("https:");
+    expect(scripts.split(" ")).not.toContain("https://cdn.jsdelivr.net");
+    expect(csp.split("; ").find(s=>s.startsWith("connect-src "))).toBe("connect-src https://dotg.example/amb/file-preview/test/");
+    expect(csp).not.toContain("allow-same-origin");
+    expect(sceneDocumentHeaders("https://dotg.example","test","text/html")["content-security-policy"]).not.toContain("cdn.jsdelivr.net");
+    expect(()=>sceneDocumentHeaders("https://dotg.example","test","text/html",[{...three,url:"https://example.com/evil.js"}])).toThrow();
   });
 });

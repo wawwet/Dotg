@@ -77,6 +77,34 @@ export function sourceResponse(owner: CodrawOwner, botId: string, store: Store, 
   } finally { loaded.dispose(); }
 }
 
+/** Browser-only admission of explicit, version-pinned npm script members.
+ * Source can retain other declarations for editing, but cannot open them here.
+ * CSP is a browser load policy, not a hash check or a redirect-proof firewall.
+ */
+export function browserDependencyUrls(input:unknown):string[]|undefined {
+  if(!Array.isArray(input)||input.length>32) return;
+  const urls=new Set<string>();
+  const versions=new Map<string,string>();
+  for(const dep of input) {
+    if(!dep || typeof dep.name!=="string" || typeof dep.version!=="string" ||
+      typeof dep.url!=="string" || dep.url.length>2048 ||
+      !/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/.test(dep.name) ||
+      !/^\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?$/i.test(dep.version)) return;
+    const prior=versions.get(dep.name);
+    if(prior!==undefined && prior!==dep.version) return;
+    const prefix=["https://cdn.jsdelivr.net/npm/","https://unpkg.com/"]
+      .map(base=>base+dep.name+"@"+dep.version+"/").find(base=>dep.url.startsWith(base));
+    if(!prefix) return;
+    const member=dep.url.slice(prefix.length);
+    if(!sourceMemberPath(member)||!/\.(?:js|mjs)$/.test(member) || urls.has(dep.url)) return;
+    // Reject noncanonical spellings and URL parser normalization.
+    try { if(new URL(dep.url).href!==dep.url) return; } catch { return; }
+    versions.set(dep.name,dep.version);
+    urls.add(dep.url);
+  }
+  return [...urls].sort();
+}
+
 /** Exact revision members only; these are data, not a workspace directory grant. */
 export function browserDocumentMember(input: unknown, requested?: string):
   {path:string; content:string; mime:string; entry:boolean} | undefined {
@@ -88,7 +116,7 @@ export function browserDocumentMember(input: unknown, requested?: string):
   };
   if(value.version!==1 || value.execution!=="browser-only" || value.rendered!==false ||
     value.frame!==0 || value.timeline!==undefined || value.parameterState!==undefined ||
-    !Array.isArray(value.dependencies) || value.dependencies.length!==0 ||
+    browserDependencyUrls(value.dependencies)===undefined ||
     !Array.isArray(value.assets) || value.assets.length!==0 ||
     !sourceMemberPath(value.entry) || !/\.html?$/i.test(value.entry) ||
     !Array.isArray(value.files) || !value.files.length || value.files.length>64) return;
