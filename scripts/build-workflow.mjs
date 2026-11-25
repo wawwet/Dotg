@@ -3,7 +3,7 @@ import {mkdirSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 import {join} from 'node:path';
 export function stageWorkflow(root,output,ts){
   const source=join(root,'src/workspace/workflow');
-  const modules=['surface/index','surface/details','surface/layout','surface/cards','surface/ui/theme','surface/ui/glossary','surface/ui/tour','surface/ui/ask','surface/ui/recent','surface/ui/health','surface/ui/screens','core/graph-query'];
+  const modules=['surface/index','surface/details','surface/layout','surface/cards','surface/ui/theme','surface/ui/glossary','surface/ui/tour','surface/ui/ask','surface/ui/recent','surface/ui/health','surface/ui/screens','surface/ui/export','core/graph-query'];
   const program=ts.createProgram(modules.map(p=>join(source,p+'.ts')),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,strict:true,noEmit:true,skipLibCheck:true,types:[],lib:['lib.es2022.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts']});
   const diagnostics=ts.getPreEmitDiagnostics(program);
   if(diagnostics.length)throw Error(ts.formatDiagnosticsWithColorAndContext(diagnostics,{getCanonicalFileName:n=>n,getCurrentDirectory:()=>root,getNewLine:()=>'\n'}));
@@ -17,4 +17,19 @@ export function stageWorkflow(root,output,ts){
   copyFileSync(join(source,'surface/index.html'),join(output,'index.html'));
   copyFileSync(join(source,'surface/surface.css'),join(output,'surface/surface.css'));
   for(const file of ['elk.bundled.js','elk-license.md'])copyFileSync(join(source,'surface/vendor',file),join(output,'vendor',file));
+  // Offline distribution uses the very same checked modules, not a second renderer.
+  const boardModules=['board','cards','connections','interaction','layout','navigation','viewport'].map(name=>'src/workspace/board/'+name);
+  const entries=[...modules.map(name=>'src/workspace/workflow/'+name),...boardModules];
+  const factories=entries.map(name=>{
+    const file=join(root,name+'.ts');
+    const code=ts.transpileModule(readFileSync(file,'utf8'),{fileName:file,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+    return JSON.stringify(name+'.js')+':function(require,module,exports){\n'+code+'\n}';
+  });
+  const runtime='(()=>{"use strict";const factories={'+factories.join(',\n')+'};const cache=Object.create(null);function load(id){if(id.endsWith("/board.css"))return {};if(cache[id])return cache[id].exports;const factory=factories[id];if(!factory)throw Error("Missing offline module "+id);const m={exports:{}};cache[id]=m;factory(spec=>{const p=id.split("/");p.pop();for(const s of spec.split("/")){if(s==="..")p.pop();else if(s&&s!==".")p.push(s);}return load(p.join("/"));},m,m.exports);return m.exports;}load("src/workspace/workflow/surface/index.js");})();';
+  const inline=code=>code.replace(/<\/script/gi,'<\\/script');
+  const template=readFileSync(join(source,'surface/index.html'),'utf8')
+    .replace('<link rel="stylesheet" href="/amb/static/workflow/surface/surface.css">',()=>'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; worker-src blob:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'"><style>'+readFileSync(join(source,'surface/surface.css'),'utf8')+'</style>')
+    .replace('<script src="/amb/static/workflow/vendor/elk.bundled.js"></script>',()=>'<script>'+inline(readFileSync(join(source,'surface/vendor/elk.bundled.js'),'utf8'))+'</script>')
+    .replace('<script type="module" src="/amb/static/workflow/surface/index.js"></script>',()=>'<script id="workflow-export-data" type="application/json">__DOTG_EXPORT_SNAPSHOT__</script><script>'+inline(runtime)+'</script>');
+  writeFileSync(join(output,'offline-template.txt'),template);
 }

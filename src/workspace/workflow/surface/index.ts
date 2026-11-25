@@ -8,12 +8,16 @@ import {mountAsk,type WorkflowAnswer,type Scope} from './ui/ask.js';
 import {mountRecent,observedChanges,recentProjection,type ObservedChanges} from './ui/recent.js';
 import {mountHealth} from './ui/health.js';
 import {mountScreens,sceneLenses} from './ui/screens.js';
+import {mountExport,type ExportSnapshot} from './ui/export.js';
 import {createGraphQuery,type GraphProjection,type GraphResource} from '../core/graph-query.js';
 import {arrangeWorkflow,type ElkEngine} from './layout.js';
 import {renderDetails,h} from './details.js';
 type SourceView={graph:GraphProjection;frameUnitId:string;sourceRevision:string;workId?:string;entry?:string;assets?:readonly string[];diagnostics?:readonly {file:string;line:number;message:string}[];truncated?:boolean};
 interface InspectResult {result?:{workflow?:SourceView;revision?:number}}
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>{const e=document.getElementById(id);if(!e)throw Error('Missing surface element: '+id);return e as T;};
+const exportedData=document.getElementById('workflow-export-data');
+const exported=!!exportedData;
+if(exported)document.body.classList.add('exported');
 const params=new URLSearchParams(location.search);
 const botId=params.get('botId'),conversationId=params.get('conversationId'),frameUnitId=params.get('frameUnitId');
 const root=$('workflow-app'),panel=$('panel'),ask=$<HTMLInputElement>('ask-input'),askForm=$<HTMLFormElement>('ask-form');
@@ -23,11 +27,11 @@ let refreshGeneration=0,committedRevision:number|undefined;
 let answerView=false,lastChanges:ObservedChanges|undefined,undoRevision:number|undefined;
 function canUndo(changes:ObservedChanges){const current=scope();return !!current&&changes.from!==changes.to&&current.sourceRevision===changes.to&&current.revision===undoRevision;}
 async function restoreSource(changes:ObservedChanges){const current=scope();if(!current||!canUndo(changes))throw Error('Refresh before restoring the source.');const res=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId:current.botId,conversationId:current.conversationId,request:{operation:'edit',frameUnitId:current.frameUnitId,expectedRevision:current.revision,restoreRevision:changes.from}})});const body=await res.json();if(!res.ok||body.result?.sourceRevision!==changes.from)throw Error(body.error??'Restore was not verified');if(!await refresh())throw Error('Source restored but refresh failed');recent.open();}
-const scope=():Scope|undefined=>botId&&conversationId&&frameUnitId&&sourceView?.workId&&committedRevision!==undefined?{botId,conversationId,frameUnitId,workId:sourceView.workId,sourceRevision:sourceView.sourceRevision,revision:committedRevision}:undefined;
+const scope=():Scope|undefined=>!exported&&botId&&conversationId&&frameUnitId&&sourceView?.workId&&committedRevision!==undefined?{botId,conversationId,frameUnitId,workId:sourceView.workId,sourceRevision:sourceView.sourceRevision,revision:committedRevision}:undefined;
 const askHost=(id:string)=>{selectionContext=id; $('ask-chips').textContent=id==='root'?'Current view':id;ask.focus();};
 const glossary=mountGlossary(root,panel,$('context'));
 const details=(id:string|null,edge?:BoardEdge)=>{renderDetails(panel,board,graph,id??(current==='root'?null:current),{
-  reveal:id=>handle?.reveal(id),open:id=>handle?.go(id),ask:askHost,change:id=>{askHost(id);agent.change();},
+  reveal:id=>handle?.reveal(id),open:id=>handle?.go(id),...(!exported?{ask:askHost,change:(id:string)=>{askHost(id);agent.change();}}:{}),
   preview:(resource:GraphResource)=>resource.preview?'/amb/api/library/'+encodeURIComponent(resource.preview.assetId)+'/file':undefined,
 },edge);queueMicrotask(()=>glossary.refresh());};
 function setPanel(open:boolean){document.body.classList.toggle('no-panel',!open);$('btn-panel').setAttribute('aria-expanded',String(open));}
@@ -67,14 +71,15 @@ function playFlow(flow:{title:string;steps:readonly {ref:string;note:string}[]})
 }
 const ext=$('hdr-ext');
 function tool(label:string,run:()=>void){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=run;ext.append(b);}
-const health=mountHealth(ext,panel,{view:()=>sourceView,openPanel:()=>setPanel(true),reveal:revealWork,fix:(id,text)=>{askHost(id);agent.change();ask.value=text;}});
+const health=mountHealth(ext,panel,{view:()=>sourceView,openPanel:()=>setPanel(true),reveal:revealWork,...(!exported?{fix:(id:string,text:string)=>{askHost(id);agent.change();ask.value=text;}}:{})});
 const recent=mountRecent(ext,panel,{openPanel:()=>setPanel(true),graph:()=>graph,reveal:revealWork,back:restoreBoard,canUndo,undo:restoreSource,show:ids=>showAnswerBoard({title:'Recent work',answer:'Observed changes',items:ids.map(id=>({id,note:lastChanges?.items.find(i=>i.id===id)?.note??''})),steps:[],followups:[]})});
 const screens=mountScreens(root,ext,{lenses:()=>sourceView?.entry?sceneLenses(graph,sourceView.frameUnitId,sourceView.entry,sourceView.assets??[]):[],show:lens=>showAnswerBoard({title:lens.name,answer:lens.limited?'Bounded source and resource relationships':'Source and direct resource relationships',items:[...lens.items],steps:[],followups:[]})});
 screens.sync();
-tool('Refresh',()=>void refresh());
+if(!exported)tool('Refresh',()=>void refresh());
 const disposeTheme=mountTheme(ext,root);
 const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:id=>handle?.reveal(id),flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
-tool('Export JSON',()=>{if(!sourceView)return;const url=URL.createObjectURL(new Blob([JSON.stringify(graph,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='workflow.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+let exportView:ExportSnapshot|undefined;
+const exporter=exported?undefined:mountExport(ext,$('modal'),()=>exportView);
 function restoreBoard(){if(answerView){answerView=false;handle?.setGraph(board);}handle?.go('root');}
 function revealWork(id:string){if(answerView)restoreBoard();handle?.reveal(id);}
 function showAnswerBoard(answer:WorkflowAnswer){
@@ -91,11 +96,12 @@ agent.sync();
 const engineConstructor=(globalThis as unknown as {ELK?:new()=>ElkEngine}).ELK;
 if(engineConstructor){
   const elk=new engineConstructor();
-  handle=mountBoard(root,board,{presentation:mediaPresentation(()=>graph),arrange:(ns,es,m)=>arrangeWorkflow(elk,ns,es,m),toolbar:false,readOnlyGeometry:true,onSelect:n=>{selected=n?.id??null;details(selected);if(n)setPanel(true);},onEdgeSelect:e=>{details(null,e);setPanel(true);},onNavigate:id=>{current=id;selected=null;details(null);},onAsk:askHost,onSearch:openSearch});
+  handle=mountBoard(root,board,{presentation:mediaPresentation(()=>graph),arrange:(ns,es,m)=>arrangeWorkflow(elk,ns,es,m),toolbar:false,readOnlyGeometry:true,onSelect:n=>{selected=n?.id??null;details(selected);if(n)setPanel(true);},onEdgeSelect:e=>{details(null,e);setPanel(true);},onNavigate:id=>{current=id;selected=null;details(null);},...(!exported?{onAsk:askHost}:{}),onSearch:openSearch});
 }
 async function refresh():Promise<boolean>{
   const empty=$('empty'),generation=++refreshGeneration;
   if(!engineConstructor){empty.hidden=false;empty.textContent='Layout engine unavailable';return false;}
+  if(exported)return false;
   if(!botId||!conversationId||!frameUnitId){empty.hidden=false;empty.textContent='Open Workflow from a committed scene (botId, conversationId, frameUnitId).';return false;}
   try{
     const response=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId,conversationId,request:{operation:'inspect',frameUnitId}})});
@@ -105,10 +111,18 @@ async function refresh():Promise<boolean>{
     const next=result.result.workflow,previous=sourceView;
     if(previous){const diff=observedChanges(previous,next);if(previous.workId!==next.workId||previous.frameUnitId!==next.frameUnitId){lastChanges=undefined;undoRevision=undefined;}else if(diff){lastChanges=diff;undoRevision=diff.from!==diff.to?result.result.revision:undefined;}}
     sourceView=next;committedRevision=result.result.revision;graph=lastChanges?recentProjection(next.graph,lastChanges):next.graph;board=projectBoardGraph(graph);answerView=false;
-    recent.sync(lastChanges);health.sync();screens.sync();
+    recent.sync(lastChanges);health.sync();screens.sync();exportView={graph,diagnostics:next.diagnostics,truncated:next.truncated};exporter?.sync();
     if(selectionContext&&selectionContext!=='root'&&!createGraphQuery(graph).exists(selectionContext)){selectionContext=null;$('ask-chips').textContent='';}
     $('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(selected);agent.sync();return true;
-  }catch(e){if(generation!==refreshGeneration)return false;sourceView=undefined;committedRevision=undefined;lastChanges=undefined;undoRevision=undefined;graph={project:{name:'Workflow'},nodes:[],files:[],links:[]};board=projectBoardGraph(graph);answerView=false;selected=null;selectionContext=null;$('ask-chips').textContent='';handle?.setGraph(board);recent.sync(undefined);health.sync();screens.sync();buildMenus();details(null);agent.sync();empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);return false;}
+  }catch(e){if(generation!==refreshGeneration)return false;sourceView=undefined;committedRevision=undefined;lastChanges=undefined;undoRevision=undefined;graph={project:{name:'Workflow'},nodes:[],files:[],links:[]};board=projectBoardGraph(graph);answerView=false;selected=null;selectionContext=null;$('ask-chips').textContent='';handle?.setGraph(board);recent.sync(undefined);health.sync();screens.sync();exportView=undefined;exporter?.sync();buildMenus();details(null);agent.sync();empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);return false;}
 }
-details(null);buildMenus();void refresh();
-window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();agent.dispose();recent.dispose();health.dispose();screens.dispose();},{once:true});
+details(null);buildMenus();
+if(exported){
+  try{
+    const data=JSON.parse(exportedData!.textContent??'') as ExportSnapshot;
+    if(!data.graph||!Array.isArray(data.graph.nodes)||!Array.isArray(data.graph.files)||!Array.isArray(data.graph.links))throw Error('Invalid offline snapshot');
+    sourceView={graph:data.graph,frameUnitId:'',sourceRevision:'',diagnostics:data.diagnostics,truncated:data.truncated};
+    graph=data.graph;board=projectBoardGraph(graph);$('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(null);health.sync();
+  }catch(e){$('empty').hidden=false;$('empty').textContent=e instanceof Error?e.message:String(e);}
+}else void refresh();
+window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();agent.dispose();recent.dispose();health.dispose();screens.dispose();exporter?.dispose();},{once:true});

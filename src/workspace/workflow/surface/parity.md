@@ -18,8 +18,8 @@ This is an implementation ledger, not a claim of visual or behavioral equivalenc
 | Recent work (25) | Observed admitted revision/member digest comparison, changed cards, original inspector styling | Durable canonical change feed and task attribution; source restore implemented |
 | Screens (30) | Original searchable menu; selected scene entry and reachable source dependencies/declared resources | Multiple scene/component lenses and preview verification |
 | Tour (40) | Original card style and manual guided source/resource tour | First-visit behavior and full original navigation parity |
-| Cloud (50) | Not ported | Adapt sharing to authorized Dotg owner; no separate cloud store |
-| Export (60) | Derived JSON view export | Standalone HTML export with explicit sharing/privacy options |
+| Cloud (50) | Original is an external product waitlist, intentionally not copied | Live sharing through existing Dotg collaboration, if requested |
+| Export (60) | Standalone HTML using same checked renderer and ELK, JSON snapshot, explicit inclusion options | Browser verification and optional authorized media embedding |
 | Ask | Existing scoped session stream, context validation, progress, answer board and follow-ups | Full approval UI, saved-work continuation, browser verification |
 | Change | Request through the same scoped agent with preflight revision check and post-turn committed-revision observation | Owner-enforced tool policy for the selected revision, multi-resource undo and exact change report |
 | Flows | Playback of declared flow steps | Creation/editing via owner, flow effects and full original controls |
