@@ -14,7 +14,11 @@
 
 The existing Framer web route now provides a standalone document for committed, self-contained stills. Its preview response provides `browserUrl` when supported, and opening that URL repeats the exact authorized session/revision lookup. HTTP CSP sandbox creates an opaque document origin with no app bridge, external resource loads, forms, popups, worker creation or embedding. A scene may still navigate its own document; this is not a general network or resource sandbox. The browser runs the source and optional existing READY/renderFrame(0) hooks, not the server. No iframe, new route service, store or renderer. The source is unchanged, and preview remains `rendered:false` until actual output exists. The ordinary Pages-only interface still needs a connected Dotg backend to fetch a saved scene.
 
-This increment does not deliver multi-file sources, declared external dependencies, Library assets, parameters, temporal playback, inline Board rendering or export. Browser behavior and actual output are not yet verified. The next increment should extend this same boundary for resources instead of adding another execution system.
+The initial increment did not deliver multi-file sources, declared external dependencies, Library assets, parameters, temporal playback, inline Board rendering or export. Browser behavior and actual output are not yet verified. The next increment should extend this same boundary for resources instead of adding another execution system.
+
+## Browser rendering — multi-file sources
+
+Committed stills can now contain HTML entry, JavaScript modules, CSS, JSON and text, using ordinary relative paths (including nested directories). Framer reuses the existing expiring FilePreviews capability map, with exact revision membership and digest checks instead of a directory grant. Each request revalidates the original bot, conversation and source revision; neither additional storage nor an execution process is introduced. The opaque document CSP permits resource loads only under its own capability path, with Pages supplying its public origin. Unsupported members, extra HTML entries and external dependencies remain unavailable; parameters, Library assets, animation and export are later increments. Browser rendering and Cloudflare validation remain unverified.
 
 ## Next acceptance
 

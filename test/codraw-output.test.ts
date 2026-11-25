@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { validateCapturedPng, browserDocumentSource } from "../src/codraw/output.js";
+import { validateCapturedPng, browserDocumentSource, browserDocumentMember } from "../src/codraw/output.js";
+import { sceneDocumentHeaders, FilePreviews } from "../web/src/file-previews.js";
 import { sourceDigest } from "../src/codraw/source.js";
 import { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml, framerDocumentUrl } from "../web/src/routes/framer.js";
 
@@ -46,5 +47,35 @@ describe("Codraw standalone browser document",()=>{
     const url=new URL(framerDocumentUrl("one","one:web:console","r:1","a".repeat(64)),"https://example.test");
     expect(url.pathname).toBe("/amb/api/framer/document");
     expect(url.searchParams.get("conversationId")).toBe("one:web:console");
+  });
+});
+
+describe("Codraw multi-file browser source",()=>{
+  const member=(path:string,content:string)=>({path,content,bytes:Buffer.byteLength(content),digest:sourceDigest(content)});
+  const source={version:1,execution:"browser-only",rendered:false,frame:0,entry:"scene/index.html",dependencies:[],assets:[],
+    files:[member("scene/index.html",'<script type="module" src="../lib/draw.js"></script>'),
+      member("lib/draw.js","export const draw=()=>1;"),member("scene/style.css","canvas{display:block}"),
+      member("scene/data.json",'{"x":1}')]};
+  it("selects exact declared revision members and browser MIME types",()=>{
+    expect(browserDocumentSource(source)).toBe(source.files[0].content);
+    expect(browserDocumentMember(source,"lib/draw.js")).toMatchObject({mime:"text/javascript; charset=utf-8",entry:false});
+    expect(browserDocumentMember(source,"scene/style.css")?.mime).toBe("text/css; charset=utf-8");
+    expect(browserDocumentMember(source,"scene/data.json")?.mime).toBe("application/json; charset=utf-8");
+    for(const name of ["../lib/draw.js","lib/Draw.js","scene/secret.json","/scene/index.html"])
+      expect(browserDocumentMember(source,name)).toBeUndefined();
+    expect(browserDocumentSource({...source,files:[...source.files,member("other.html","<script/>")]})).toBeUndefined();
+    expect(browserDocumentSource({...source,files:[...source.files,member("LIB/draw.js","x")]})).toBeUndefined();
+  });
+  it("reuses the bounded preview grant with exact path scoped CSP",()=>{
+    const previews=new FilePreviews();
+    const grant=previews.sceneGrant(source,async()=>source)!;
+    expect(grant).toMatch(/^\/amb\/file-preview\/[\w-]+\/scene\/index\.html$/);
+    expect(previews.renew(grant)).toBe(false);
+    const key=grant.split("/")[3];
+    const headers=sceneDocumentHeaders("https://dotg.example",key,"text/html; charset=utf-8");
+    const csp=headers["content-security-policy"];
+    expect(csp).toContain("https://dotg.example/amb/file-preview/"+key+"/");
+    expect(csp).not.toContain("allow-same-origin");
+    expect(headers["access-control-allow-origin"]).toBe("*");
   });
 });

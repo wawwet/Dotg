@@ -2,7 +2,7 @@
 import type { Asset } from "../library/Asset.js";
 import type { FramerRequest } from "../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
-import { sourceDigest, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
+import { sourceDigest, sourceMemberPath, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
 import { CodrawRuntime } from "./runtime.js";
 
 type Store = ReturnType<typeof sourceStore>;
@@ -77,11 +77,9 @@ export function sourceResponse(owner: CodrawOwner, botId: string, store: Store, 
   } finally { loaded.dispose(); }
 }
 
-/** Initial browser document support is intentionally limited to self-contained stills.
- * The preview data must have been produced by an authorized revision lookup.
- * No external network, multi-file delivery, transient inputs or asset bridge yet.
- */
-export function browserDocumentSource(input: unknown): string | undefined {
+/** Exact revision members only; these are data, not a workspace directory grant. */
+export function browserDocumentMember(input: unknown, requested?: string):
+  {path:string; content:string; mime:string; entry:boolean} | undefined {
   if(!input || typeof input!=="object") return;
   const value=input as {
     version?:unknown; execution?:unknown; rendered?:unknown; frame?:unknown;
@@ -92,12 +90,35 @@ export function browserDocumentSource(input: unknown): string | undefined {
     value.frame!==0 || value.timeline!==undefined || value.parameterState!==undefined ||
     !Array.isArray(value.dependencies) || value.dependencies.length!==0 ||
     !Array.isArray(value.assets) || value.assets.length!==0 ||
-    !Array.isArray(value.files) || value.files.length!==1) return;
-  const file=value.files[0];
-  if(!file || file.path!==value.entry || typeof file.path!=="string" ||
-    !/\.html?$/i.test(file.path) || typeof file.content!=="string" ||
-    Buffer.byteLength(file.content,"utf8")!==file.bytes || sourceDigest(file.content)!==file.digest) return;
-  return file.content;
+    !sourceMemberPath(value.entry) || !/\.html?$/i.test(value.entry) ||
+    !Array.isArray(value.files) || !value.files.length || value.files.length>64) return;
+  const target=requested??value.entry;
+  if(!sourceMemberPath(target)) return;
+  const names=new Set<string>();
+  let total=0, result:ReturnType<typeof browserDocumentMember>;
+  for(const file of value.files) {
+    if(!file || !sourceMemberPath(file.path) || typeof file.content!=="string" ||
+      names.has(file.path.toLowerCase()) || Buffer.byteLength(file.content,"utf8")!==file.bytes ||
+      file.bytes>256*1024 || sourceDigest(file.content)!==file.digest) return;
+    names.add(file.path.toLowerCase());
+    total+=file.bytes;
+    if(total>2*1024*1024) return;
+    const entry=file.path===value.entry;
+    const ext=file.path.split(".").pop()?.toLowerCase();
+    const mime=entry?"text/html; charset=utf-8":
+      ext==="js"||ext==="mjs"?"text/javascript; charset=utf-8":
+      ext==="css"?"text/css; charset=utf-8":
+      ext==="json"?"application/json; charset=utf-8":
+      ext==="txt"?"text/plain; charset=utf-8":undefined;
+    if(!mime) return;
+    if(file.path===target) result={path:file.path,content:file.content,mime,entry};
+  }
+  if(!value.files.some(file=>file.path===value.entry)) return;
+  return result;
+}
+
+export function browserDocumentSource(input: unknown): string | undefined {
+  return browserDocumentMember(input)?.content;
 }
 
 /** Data-only preview. The client decides whether to open the isolated document. */

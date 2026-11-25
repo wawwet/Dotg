@@ -4,6 +4,7 @@
  * assets without receiving the console's credentials; a small script reports link
  * clicks to the panel instead of navigating inside the frame. */
 import crypto from "node:crypto";
+import { browserDocumentMember } from "../../src/codraw/output.js";
 import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
@@ -50,7 +51,63 @@ export interface PreviewOptions {
   encoding?: string;
 }
 
-type Grant = { root: string; entry: string; scope: FileScope; expires: number };
+type Grant = { root: string; entry: string; scope: FileScope; expires: number } |
+  { entry:string; load:()=>Promise<unknown>; expires:number };
+/** A real standalone browser document, never an app-origin eval or a server render.
+ * The HTTP sandbox (not an HTML meta tag) makes the document origin opaque.
+ * Its source can still navigate itself; it is not a general network/OS sandbox.
+ */
+export const FRAMER_DOCUMENT_HEADERS = Object.freeze({
+  "content-type": "text/html; charset=utf-8",
+  "cache-control": "private, no-store",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-resource-policy": "same-origin",
+  "x-frame-options": "DENY",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=()",
+  "content-security-policy": [
+    "sandbox allow-scripts", "default-src 'none'", "script-src 'unsafe-inline'",
+    "style-src 'unsafe-inline'", "img-src data: blob:", "font-src data:",
+    "media-src data: blob:", "connect-src 'none'", "worker-src 'none'",
+    "object-src 'none'", "frame-src 'none'", "base-uri 'none'",
+    "form-action 'none'", "frame-ancestors 'none'",
+  ].join("; "),
+});
+
+/** Reuse the existing optional READY/renderFrame hook. No app bridge, no status
+ * attestation and no changes to the stored scene. Ordinary HTML draws normally.
+ */
+export function framerDocumentHtml(source:string) {
+  const boot="<script>window.addEventListener('load',async()=>{if(window.READY!==undefined)await window.READY;if(typeof window.renderFrame==='function')await window.renderFrame(0);},{once:true});</script>";
+  const doctype=/^\uFEFF?\s*<!doctype html\s*>/i.exec(source);
+  return doctype ? source.slice(0,doctype[0].length)+boot+source.slice(doctype[0].length) : "<!doctype html>"+boot+source;
+}
+
+
+/** Pages forwards its own public origin; direct Node requests use their Host.
+ * Only a parsed HTTP(S) origin is ever included in the capability-scoped CSP.
+ */
+function sceneOrigin(req:http.IncomingMessage):string {
+  const forwarded=req.headers["x-dotg-preview-origin"];
+  const raw=typeof forwarded==="string"?forwarded:
+    ((req.socket as {encrypted?:boolean}).encrypted?"https://":"http://")+(req.headers.host||"localhost");
+  const url=new URL(raw);
+  if(!["http:","https:"].includes(url.protocol)||url.username||url.password||
+    url.pathname!=="/"||url.search||url.hash) throw Error("Invalid preview origin");
+  return url.origin;
+}
+
+export function sceneDocumentHeaders(origin:string,key:string,mime:string):Record<string,string> {
+  const prefix=origin+PREFIX+key+"/";
+  return {...FRAMER_DOCUMENT_HEADERS,"content-type":mime,
+    "cross-origin-resource-policy":"cross-origin","access-control-allow-origin":"*",
+    "content-security-policy":FRAMER_DOCUMENT_HEADERS["content-security-policy"]
+      .replace("script-src 'unsafe-inline'","script-src 'unsafe-inline' "+prefix)
+      .replace("style-src 'unsafe-inline'","style-src 'unsafe-inline' "+prefix)
+      .replace("connect-src 'none'","connect-src "+prefix)};
+}
+
 const inside = (file: string, root: string) => {
   const rel = path.relative(root, file);
   return !path.isAbsolute(rel) && rel !== ".." && !rel.startsWith(".." + path.sep);
@@ -173,13 +230,27 @@ export class FilePreviews {
     return { ...meta, kind: "text", ...decoded, truncated, ...(totalLines ? { totalLines } : {}) };
   }
 
-  private grant(entry: string, scope: FileScope): string {
+  private nextKey():string {
     const now = Date.now();
     for (const [key, grant] of this.grants) if (grant.expires <= now) this.grants.delete(key);
     while (this.grants.size >= 64) this.grants.delete(this.grants.keys().next().value!);
-    const key = crypto.randomBytes(24).toString("base64url");
-    this.grants.set(key, { root: path.dirname(entry), entry, scope, expires: now + TTL });
+    return crypto.randomBytes(24).toString("base64url");
+  }
+
+  private grant(entry: string, scope: FileScope): string {
+    const key=this.nextKey();
+    this.grants.set(key, { root: path.dirname(entry), entry, scope, expires: Date.now() + TTL });
     return `${PREFIX}${key}/${encodeURIComponent(path.basename(entry))}`;
+  }
+
+  /** Scene grants share the existing expiry and capacity; no files are copied.
+   * Every member request rechecks the session and the committed revision. */
+  sceneGrant(input:unknown,load:()=>Promise<unknown>):string|undefined {
+    const entry=browserDocumentMember(input);
+    if(!entry) return;
+    const key=this.nextKey();
+    this.grants.set(key,{entry:entry.path,load,expires:Date.now()+TTL});
+    return PREFIX+key+"/"+entry.path.split("/").map(encodeURIComponent).join("/");
   }
 
   /** Keep an open page's asset grant alive (the panel calls this while the tab stays open). */
@@ -189,7 +260,7 @@ export class FilePreviews {
     try { pathname = new URL(url, "http://localhost").pathname; } catch { return false; }
     if (!pathname.startsWith(PREFIX)) return false;
     const grant = this.grants.get(pathname.slice(PREFIX.length).split("/")[0]);
-    if (!grant || grant.expires <= Date.now()) return false;
+    if (!grant || grant.expires <= Date.now() || "load" in grant) return false;
     grant.expires = Date.now() + TTL;
     return true;
   }
@@ -207,6 +278,20 @@ export class FilePreviews {
     let rel: string;
     try { rel = parts.map(decodeURIComponent).join("/"); } catch { return fail(); }
     if (!rel || rel.includes("\\") || rel.includes("\0") || rel.split("/").some((p) => p === ".." || p === ".") || path.isAbsolute(rel)) return fail();
+    if("load" in grant) {
+      // A capability authorizes only this verified revision. Never resolve an
+      // arbitrary filesystem path or reuse browser credentials inside the scene.
+      grant.load().then(input=>{
+        if(this.grants.get(key)!==grant || grant.expires<=Date.now()) return fail();
+        const member=browserDocumentMember(input,rel);
+        if(!member) return fail();
+        const headers=sceneDocumentHeaders(sceneOrigin(req),key,member.mime);
+        const body=member.entry?framerDocumentHtml(member.content):member.content;
+        res.writeHead(200,headers);
+        res.end(req.method==="HEAD"?undefined:body);
+      }).catch(fail);
+      return true;
+    }
     const file = resolveFile(path.join(grant.root, rel), grant.scope);
     if (!file || !inside(file.path, grant.root) || file.size > ASSET_LIMIT) return fail();
     // Delivered files outside the workspace do not grant access to their siblings.
