@@ -543,6 +543,9 @@ describe("Hybrid source edits through existing owners",()=>{
     const span={file:"scene.js",memberDigest,start,end,expected:input.unitId,replacement:output.unitId};
     const patch={workId:work.workId,sourceRevision:first.sourceRevision,edits:[span],mediaOutputs:[{operationUnitId,inputUnitId:input.unitId,outputUnitId:output.unitId}]};
     const edit={operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,sourcePatch:patch};
+    journal.write({...receipt,status:"pending"});
+    await expect(f.invoke(edit)).rejects.toThrow(/completed media output/);
+    journal.write(receipt);
     await expect(f.invoke({...edit,sourcePatch:{...patch,edits:[{...span,expected:"x".repeat(end-start)}]}})).rejects.toThrow(/stale source span/);
     await expect(f.invoke({...edit,sourcePatch:{...patch,edits:[span,span]}})).rejects.toThrow(/overlapping/);
     await expect(f.invoke({...edit,sourcePatch:{...patch,mediaOutputs:[{...patch.mediaOutputs[0],outputUnitId:unrelated.unitId}]}})).rejects.toThrow(/lineage/);
@@ -562,4 +565,20 @@ describe("Hybrid source edits through existing owners",()=>{
     expect(old.definition.assets).toEqual([input.unitId]);
     await expect(f.invoke(edit)).rejects.toThrow(/stale/);
   });
+});
+
+it("uses the same targeted edit contract for code-only changes",async()=>{
+ const f=fixture(),code="const color = 'red'; const size = 10;";
+ const files=[{path:"index.html",content:'<script type="module" src="./scene.js"></script>'},{path:"scene.js",content:code}];
+ const first=await f.invoke({...request,sourceHtml:undefined,source:{entry:"index.html",files}}) as any;
+ const memberDigest=first.definition.files.find((x:any)=>x.path==="scene.js").digest;
+ const make=(expected:string,replacement:string)=>({file:"scene.js",memberDigest,start:code.indexOf(expected),end:code.indexOf(expected)+expected.length,expected,replacement});
+ const patch={workId:first.workflow.workId,sourceRevision:first.sourceRevision,edits:[make("red","blue"),make("10","200")]};
+ const edit={operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,sourcePatch:patch};
+ await expect(f.invoke({...edit,sourcePatch:{...patch,edits:[{...patch.edits[0],memberDigest:"a".repeat(64)}]}})).rejects.toThrow(/stale source span/);
+ await expect(f.invoke({...edit,sourceHtml:"<html></html>"})).rejects.toThrow(/unexpected/);
+ const changed=await f.invoke(edit) as any;
+ expect(changed.frameUnitId).toBe(first.frameUnitId);
+ expect(changed.source.files.find((x:any)=>x.path==="scene.js").content).toBe("const color = 'blue'; const size = 200;");
+ expect(changed.source.files.find((x:any)=>x.path==="index.html")).toEqual(files[0]);
 });
