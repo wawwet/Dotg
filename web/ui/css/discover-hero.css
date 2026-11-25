@@ -234,7 +234,7 @@
     position: absolute;
     top: calc(-1 * var(--space-1-5));
     right: calc(-1 * var(--space-1-5));
-    z-index: 1;
+    z-index: var(--z-raised);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -256,7 +256,7 @@
     justify-content: center;
     width: var(--discover-edit-ref-size);
     height: var(--discover-edit-ref-size);
-    border: 1px dashed var(--discover-edit-add-border);
+    border: 1px dashed var(--discover-edit-add-border); /* 描边：Reference image upload control */
     border-radius: var(--discover-edit-ref-radius);
     color: var(--discover-edit-inactive-fg);
     transition: border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
