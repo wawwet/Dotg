@@ -2,7 +2,7 @@
 
 简体中文 | [English](./development_en.md) | [日本語](./development_ja.md) | [한국어](./development_ko.md) | [Русский](./development_ru.md) | [Español](./development_es.md) | [Português (Brasil)](./development_pt.md) | [Türkçe](./development_tr.md)
 
-这份文档给想从源码运行、打包或参与开发的人看。普通用户直接从 [Releases](https://github.com/modelflare-ai/AnyModelBot/releases) 下载安装包即可，见 [README](../README.md#-下载与运行)。
+这份文档给想从源码运行、打包或参与开发的人看。普通用户直接从 [Releases](https://github.com/modelflare-ai/AnyModelBot/releases) 下载安装包即可，见 [README](../README.md)。
 
 - 一个机器人 = 人设 + 默认模型 + 记忆。账号是全局的（设置 › 聊天渠道），所有机器人共用，同一个服务可以加多个。定位：自用、单用户。
 - 模型来自 Modelflare 账户或用户自己的官方 API Key。[Modelflare](https://modelflare.dev/?utm_source=anymodelbot&utm_campaign=amb_readme)：首次启动登录（或注册）Modelflare 账户，模型自动列出。请求经过内置的 [magpie](https://github.com/yetone/magpie) 网关转发。
@@ -301,7 +301,7 @@ README 的素材清单与录制规范见 [docs/assets/README.md](./assets/README
 
 ## 许可
 
-MIT，见 `LICENSE`；第三方组件（magpie MIT——含界面样式改编、Tencent openclaw-weixin MIT 等）见 `THIRD_PARTY_NOTICES.md`，也可在 设置 → 关于 中查看。
+MIT，见 `LICENSE`；第三方组件（magpie MIT——含界面样式改编、Tencent openclaw-weixin MIT 等）可在 设置 → 关于 中查看。
 
 ## 用户技能与聊天记录搜索
 
