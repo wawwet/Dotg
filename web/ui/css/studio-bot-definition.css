@@ -16,7 +16,7 @@
     display: block;
     width: 100%;
     min-width: 0;
-    padding: clamp(96px, 10vw, 154px) clamp(16px, 3.8vw, 52px);
+    padding: clamp(var(--space-exact-96), 10vw, var(--measure-154)) clamp(var(--space-4), 3.8vw, var(--space-exact-52));
     overflow: clip;
     background: var(--bot-def-bg);
     color: var(--bot-def-ink);
@@ -26,14 +26,14 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: clamp(24px, 3.5vw, 40px);
+    gap: clamp(var(--space-6), 3.5vw, var(--space-10));
     width: 100%;
     max-width: 1220px;
     margin-inline: auto;
     text-align: center;
     opacity: 0;
     transform: translateY(22px);
-    transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out);
+    transition: opacity var(--dur-exact-500) var(--ease-out), transform var(--dur-exact-500) var(--ease-out);
   }
   .studio-bot-definition .rise[data-in] {
     opacity: 1;
@@ -44,7 +44,7 @@
   .studio-bot-definition .eyebrow {
     margin: 0;
     color: var(--bot-def-blue);
-    font-size: clamp(13px, 1.4vw, 19px);
+    font-size: clamp(var(--fs-fixed-13px), 1.4vw, var(--fs-fixed-19px));
     line-height: 1.3;
     font-weight: 600;
     letter-spacing: -.015em;
@@ -54,7 +54,7 @@
     margin: 0;
     max-width: 100%;
     color: var(--bot-def-ink);
-    font-size: clamp(37px, 5vw, 76px);
+    font-size: clamp(var(--fs-fixed-37px), 5vw, var(--fs-fixed-76px));
     line-height: 1.12;
     font-weight: 600;
     letter-spacing: -.045em;
@@ -107,7 +107,7 @@
     text-underline-offset: .13em;
     text-decoration-skip-ink: none;
     opacity: 1;
-    transition: opacity 300ms ease;
+    transition: opacity var(--dur-exact-300) var(--ease-native-ease);
   }
   .studio-bot-definition .swap.face .bot {
     position: absolute;
@@ -120,7 +120,7 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 300ms ease, visibility 300ms ease;
+    transition: opacity var(--dur-exact-300) var(--ease-native-ease), visibility var(--dur-exact-300) var(--ease-native-ease);
   }
   .studio-bot-definition .swap.face.showing-bot {
     width: 39px;
@@ -149,8 +149,8 @@
     inset: 5%;
     border-radius: 50%;
     opacity: 0;
-    box-shadow: 0 0 0 1px var(--line-strong);
-    transition: opacity 300ms ease;
+    box-shadow: 0 0 0 1px var(--line-strong); /* 描边：Animated face ring artwork */
+    transition: opacity var(--dur-exact-300) var(--ease-native-ease);
   }
   .studio-bot-definition .swap.face.showing-bot .ring-border { opacity: 1; }
   .studio-bot-definition .swap.face img {
@@ -159,13 +159,13 @@
     max-width: none;
     width: 68px;
     height: 68px;
-    left: -14px;
-    top: -14px;
+    left: calc(-1 * var(--space-3-5));
+    top: calc(-1 * var(--space-3-5));
     object-fit: contain;
     pointer-events: none;
     user-select: none;
     opacity: 1;
-    transition: opacity 300ms ease;
+    transition: opacity var(--dur-exact-300) var(--ease-native-ease);
   }
 
   /* Animated phrases retain the supplied slot and dotted underline. */
@@ -177,7 +177,7 @@
     margin-inline-start: .2em;
     vertical-align: baseline;
     white-space: nowrap;
-    transition: width 200ms var(--ease-out);
+    transition: width var(--dur-exact-200) var(--ease-out);
   }
   .studio-bot-definition .task .phrase {
     position: absolute;
@@ -192,7 +192,7 @@
     opacity: 0;
     pointer-events: none;
     transform: translateY(.25em);
-    transition: opacity 380ms ease, transform 200ms var(--ease-out);
+    transition: opacity var(--dur-exact-380) var(--ease-native-ease), transform var(--dur-exact-200) var(--ease-out);
   }
   .studio-bot-definition .task .phrase.current {
     opacity: 1;
@@ -213,7 +213,7 @@
     align-items: center;
     gap: .12em;
     padding: .015em .16em .045em .12em;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--bot-def-done-bg);
     color: var(--bot-def-done-ink);
     font: inherit;
@@ -225,7 +225,7 @@
      a static green capsule. Trigger the capsule entrance when .rest is ticked.
      Keep the full word in the document throughout (no layout-width changes). */
   .studio-bot-definition .rest.ticked .done {
-    animation: studio-bot-done-pill 640ms cubic-bezier(.22, 1, .36, 1) 120ms both;
+    animation: studio-bot-done-pill var(--dur-exact-640) var(--ease-reference-pill) var(--dur-exact-120) both;
   }
   @keyframes studio-bot-done-pill {
     0%   { opacity: 0; transform: translateY(.20em) scale(.72); filter: brightness(.8); }
@@ -243,11 +243,11 @@
     border: 0;
     border-radius: 50%;
     background: var(--bot-def-check-bg);
-    color: #fff;
+    color: var(--paint-fff);
     transform-origin: center;
   }
   .studio-bot-definition .rest.ticked .ring {
-    animation: studio-bot-done-check 420ms cubic-bezier(.22, 1.4, .4, 1) 400ms both;
+    animation: studio-bot-done-check var(--dur-exact-420) var(--ease-reference-check) var(--dur-exact-400) both;
   }
   @keyframes studio-bot-done-check {
     0%   { opacity: 0; transform: scale(.15) rotate(-25deg); }
@@ -259,7 +259,7 @@
     width: 80%;
     height: 80%;
     fill: none;
-    stroke: #fff;
+    stroke: var(--paint-fff);
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -270,7 +270,7 @@
     stroke-dashoffset: 1;
   }
   .studio-bot-definition .rest.ticked .ring svg path {
-    animation: studio-bot-definition-tick 430ms cubic-bezier(.22, .7, .3, 1) 660ms both;
+    animation: studio-bot-definition-tick var(--dur-exact-430) var(--ease-reference-tick) var(--dur-exact-660) both;
   }
   @keyframes studio-bot-definition-tick {
     from { stroke-dashoffset: 1; }
@@ -279,15 +279,15 @@
 
   @media (max-width: 760px) {
     .studio-bot-definition {
-      padding: 110px clamp(16px, 4vw, 28px) 124px;
+      padding: var(--measure-110) clamp(var(--space-4), 4vw, var(--space-exact-28)) var(--measure-124);
     }
-    .studio-bot-definition .rise { gap: 27px; }
+    .studio-bot-definition .rise { gap: var(--space-exact-27); }
     .studio-bot-definition .eyebrow {
-      font-size: 13px;
+      font-size: var(--fs-fixed-13px);
       line-height: 1.4;
     }
     .studio-bot-definition .definition {
-      font-size: clamp(29px, 8vw, 38px);
+      font-size: clamp(var(--fs-fixed-29px), 8vw, var(--fs-fixed-38px));
       line-height: 1.08;
       font-weight: 600;
       letter-spacing: -.05em;
@@ -298,7 +298,7 @@
     .studio-bot-definition .rest { margin-top: .19em; }
   }
   @media (max-width: 370px) {
-    .studio-bot-definition .definition { font-size: clamp(26px, 7.8vw, 30px); }
+    .studio-bot-definition .definition { font-size: clamp(var(--fs-fixed-26px), 7.8vw, var(--fs-fixed-30px)); }
   }
   :root:is([data-motion="reduce"], [data-motion="off"]) .studio-bot-definition * { animation: none !important; transition: none !important; }
   :root:is([data-motion="reduce"], [data-motion="off"]) .studio-bot-definition .rise { opacity: 1; transform: none; }
