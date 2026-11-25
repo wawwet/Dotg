@@ -258,10 +258,11 @@ export class LoadedSource {
   /** Transfer data only, no workspace paths, credentials or execution grant. */
   private fixtureBase(patch?: unknown) {
     const source = this.current(), definition = source.definition;
-    if (definition.timeline) throw new Error("Codraw Runtime: temporal fixture delivery is not integrated");
     const parameterState=this.parameterState(patch);
     return {version:1 as const,sourceRevision:source.sourceRevision,entry:definition.entry,
       width:definition.width,height:definition.height,
+      ...(definition.timeline ? {timeline:{...definition.timeline},
+        temporalCapabilities:(definition.capabilities ?? []).filter(op=>temporalOperations.has(op))} : {}),
       ...(Object.keys(parameterState.values).length ? {parameterState} : {}),
       files:definition.files.map(f=>({path:f.path,digest:f.digest,bytes:f.bytes,content:this.member(f.path)}))};
   }

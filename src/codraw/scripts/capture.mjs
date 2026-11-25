@@ -53,6 +53,7 @@ if (revisionFixture) {
 for (const key of ['out', 'video', 'audio', 'status', 'params']) {
   if (args[key] !== undefined && (typeof args[key] !== 'string' || !args[key].trim())) usage(`--${key} needs a value`);
 }
+const fixtureTimeline = revisionFixture?.timeline;
 const staticSize = revisionFixture ? {width:revisionFixture.width,height:revisionFixture.height} :
   args.static === undefined ? null : parseStaticSize(args.static);
 if (args.static !== undefined && !staticSize) usage('--static needs WIDTHxHEIGHT within the composition budget');
@@ -62,8 +63,15 @@ if (staticSize) {
   for (const key of ['video','audio','verify','text-check','frames','start','end','workers','flags','fresh']) {
     if (args[key] !== undefined) usage('--static does not support --' + key);
   }
-  if (!args.probe && !args.out) usage('--static needs --out or --probe');
+  if (!args.probe && !args.out) usage('--static or revision fixture needs --out or --probe');
   if (!revisionFixture && !buildUrl(args.url,args.params).startsWith('file:')) usage('--static requires a reviewed local HTML fixture');
+}
+if (args.playback !== undefined && !fixtureTimeline) usage('--playback requires a temporal revision fixture');
+if (args.playback !== undefined && args.probe) usage('--playback cannot be combined with --probe');
+let playbackSteps=[];
+if (fixtureTimeline && !args.probe) {
+  try { playbackSteps=validatePlayback(args.playback,fixtureTimeline,revisionFixture.temporalCapabilities); }
+  catch(e) { usage('--playback: '+e.message); }
 }
 const workers = +(args.workers ?? 1);
 // One frame, READY or one audio chunk gets this long (CINECODE_FRAME_TIMEOUT seconds, default 180); the whole
@@ -125,15 +133,21 @@ const t0 = Date.now();
 const first = await openPage(chrome, pageUrl);
 const info = await first.ready();
 if (staticSize) {
-  // The static path reports dimensions only; no invented fps/frame count.
-  Object.assign(status,{renderer:info.renderer,width:info.width,height:info.height});
-  log('static: ' + info.width + 'x' + info.height + ' (' + info.renderer + ')');
+  // No invented time metadata on static sources. Temporal fixtures reuse renderFrame.
+  Object.assign(status,{renderer:info.renderer,width:info.width,height:info.height,
+    ...(fixtureTimeline ? {timeline:fixtureTimeline,frames:Math.round(fixtureTimeline.durationSeconds*fixtureTimeline.fps),
+      verifiedHooks:info.verifiedHooks,playbackMode:'stepped-fixture'} : {})});
+  log((fixtureTimeline?'temporal fixture: ':'static: ') + info.width + 'x' + info.height + ' (' + info.renderer + ')');
   if (!args.probe) {
+    if (fixtureTimeline) {
+      const report=await runPlayback(first,playbackSteps,fixtureTimeline);
+      status.playback=report;
+    }
     const buffer = await first.screenshot();
     first.assertResources();
     const out = resolve(args.out);
     mkdirSync(out,{recursive:true});
-    const file = join(out,'000000.'+ext);
+    const file = join(out,String(status.playback?.frame ?? 0).padStart(6,'0')+'.'+ext);
     writeFileSync(file+'.part',buffer);
     renameSync(file+'.part',file);
     status.output = file;
@@ -589,6 +603,14 @@ async function openPage(chromePath, url) {
     // A page that throws while loading (a syntax error in a module, a scene that fails as it builds) never resolves
     // READY: it fails a few seconds after the error, with the error, instead of after the whole frame timeout.
     async ready() {
+      if (fixtureTimeline) {
+        const meta=await this.eval('(async()=>({render:typeof window.renderFrame==="function",ready:typeof window.READY==="undefined"?null:await window.READY}))()',10000);
+        if (!meta?.render) throw Error('temporal fixture requires window.renderFrame');
+        if (meta.ready!==null && (!meta.ready || meta.ready.width!==staticSize.width || meta.ready.height!==staticSize.height ||
+          meta.ready.frames!==Math.round(fixtureTimeline.durationSeconds*fixtureTimeline.fps) || meta.ready.fps!==fixtureTimeline.fps))
+          throw Error('temporal fixture READY differs from declared timeline or dimensions');
+        return {...staticSize,renderer:'browser-temporal',verifiedHooks:['renderFrame']};
+      }
       if (staticSize) return {...staticSize,renderer:'browser-static'};
       const settled = this.eval('window.READY');
       for (;;) {
@@ -667,11 +689,19 @@ function readRevisionFixture(filename) {
 function validateRevisionFixture(v) {
   const validKeys=(o,keys)=>o && typeof o==='object' && !Array.isArray(o) &&
     Object.keys(o).length===keys.length && Object.keys(o).every(k=>keys.includes(k));
-  if (!validKeys(v,['version','sourceRevision','entry','width','height','files',...(v?.resources===undefined?[]:['resources']),...(v?.parameterState===undefined?[]:['parameterState'])]) || v.version!==1 ||
+  if (!validKeys(v,['version','sourceRevision','entry','width','height','files',...(v?.resources===undefined?[]:['resources']),...(v?.parameterState===undefined?[]:['parameterState']),...(v?.timeline===undefined?[]:['timeline','temporalCapabilities'])]) || v.version!==1 ||
     !/^[a-f0-9]{64}$/.test(v.sourceRevision) || typeof v.sourceRevision!=='string' ||
     !Number.isSafeInteger(v.width)||!Number.isSafeInteger(v.height)||
     !parseStaticSize(v.width+'x'+v.height)||!fixturePath(v.entry)||! /\.html?$/i.test(v.entry) ||
     !Array.isArray(v.files)||v.files.length<1||v.files.length>64) throw Error('invalid package');
+  if(v.timeline!==undefined){
+    const time=v.timeline;
+    if(!validKeys(time,['durationSeconds','fps'])||typeof time.durationSeconds!=='number'||!Number.isFinite(time.durationSeconds)||
+      time.durationSeconds<=0||time.durationSeconds>600||!Number.isSafeInteger(time.fps)||time.fps<1||time.fps>120||
+      Math.round(time.durationSeconds*time.fps)<1||!Array.isArray(v.temporalCapabilities)||
+      v.temporalCapabilities.some(op=>!['play','pause','seek'].includes(op))||
+      new Set(v.temporalCapabilities).size!==v.temporalCapabilities.length) throw Error('invalid timeline or temporal capabilities');
+  }
   let total=0;
   const seen=new Map(), members=new Map();
   for (const f of v.files) {
@@ -775,6 +805,63 @@ function fixtureResource(fixture,url,method) {
   return {...member,mime,contentBase64:Buffer.from(member.content,'utf8').toString('base64')};
 }
 
+/** A bounded, explicit stepped exercise of the existing renderFrame contract.
+ * This is not a real-time playback session, audio sync or a live command channel.
+ * Each play advances exactly the requested number of frames; pause ends that
+ * logical run. Nothing continues rendering between commands.
+ */
+function validatePlayback(raw,timeline,declared) {
+  const total=Math.round(timeline.durationSeconds*timeline.fps);
+  if(raw===undefined) return [{op:'initial'}];
+  if(typeof raw!=='string'||raw.length>8192) throw Error('expected a bounded JSON command array');
+  const steps=JSON.parse(raw);
+  if(!Array.isArray(steps)||!steps.length||steps.length>32) throw Error('invalid command count');
+  let frame=0,playing=false,renders=1;
+  for(const step of steps){
+    if(!step||typeof step!=='object'||Array.isArray(step)||!declared.includes(step.op))
+      throw Error('undeclared playback operation');
+    const keys=Object.keys(step);
+    if(step.op==='seek'){
+      if(keys.length!==2||!Object.hasOwn(step,'frame')||!Number.isSafeInteger(step.frame)||step.frame<0||step.frame>=total)
+        throw Error('seek outside timeline');
+      frame=step.frame;renders++;
+    }else if(step.op==='play'){
+      if(keys.length!==2||!Object.hasOwn(step,'frames')||!Number.isSafeInteger(step.frames)||step.frames<1||
+        step.frames>=total-frame||playing) throw Error('invalid play range or already playing');
+      frame+=step.frames;renders+=step.frames;playing=true;
+    }else if(step.op==='pause'){
+      if(keys.length!==1||!playing) throw Error('pause requires a playing state');
+      playing=false;
+    }else throw Error('unsupported playback operation');
+    if(renders>32) throw Error('fixture render count exceeds 32');
+  }
+  return [{op:'initial'},...steps];
+}
+async function runPlayback(page,steps,timeline){
+  const deadline=Date.now()+60000, rendered=[], transitions=[];
+  let frame=0,playing=false;
+  const render=async(index)=>{
+    if(Date.now()>=deadline) throw Error('fixture playback deadline exceeded');
+    await page.eval('Promise.resolve(window.renderFrame('+index+')).then(()=>true)',Math.max(1,Math.min(10000,deadline-Date.now())));
+    page.assertResources();
+    rendered.push(index);
+    frame=index;
+  };
+  for(const step of steps){
+    if(step.op==='initial') await render(0);
+    if(step.op==='seek') await render(step.frame);
+    if(step.op==='play'){
+      playing=true;
+      const end=frame+step.frames;
+      for(let index=frame+1;index<=end;index++) await render(index);
+    }
+    if(step.op==='pause') playing=false;
+    transitions.push({op:step.op,frame,state:playing?'playing':'paused'});
+  }
+  // The reviewed fixture always ends here; no background playback remains.
+  return {mode:'stepped',frame,timeSeconds:frame/timeline.fps,state:'stopped',rendered,transitions};
+}
+
 function parseStaticSize(value) {
   if (typeof value !== 'string' || !/^\d{1,4}x\d{1,4}$/.test(value)) return null;
   const [width,height]=value.split('x').map(Number);
@@ -805,7 +892,7 @@ function usage(msg) {
     '                        [--status progress.json] [--flags "--extra-chrome-flag ..."] [--frames "0,48,96"]\n' +
     '                        [--video picture.mp4 [--crf 17] [--maxrate 10M]] [--fresh] [--audio sound.wav]\n' +
     '       reviewed local static fixture: node capture.mjs --url page.html --static 800x600 --out <dir>\n' +
-    '       reviewed revision fixture: node capture.mjs --revision-fixture package.json --out <dir>');
+    '       reviewed revision fixture: node capture.mjs --revision-fixture package.json --out <dir> [--playback <JSON command array>]');
   process.exit(msg ? 2 : 0);
 }
 function log(s) { console.log(`[capture] ${s}`); }

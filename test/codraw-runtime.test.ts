@@ -53,7 +53,10 @@ describe("Codraw verified revision runtime foundation",()=>{
     expect(loaded.inspect().declared).toContain("play");
     expect(loaded.inspect().verified).toEqual([]);
     expect(loaded.frameCount()).toBe(48);
-    expect(()=>loaded.fixtureResources()).toThrow(/temporal fixture/);
+    const transfer=loaded.fixtureResources();
+    expect(transfer.timeline).toEqual({durationSeconds:2,fps:24});
+    expect(transfer.temporalCapabilities).toEqual(["play","seek"]);
+    expect(loaded.inspect().verified).toEqual([]);
     expect(()=>loaded.assertFrame(47)).not.toThrow();
     for(const frame of [-1,48,0.5,NaN]) expect(()=>loaded.assertFrame(frame)).toThrow(/outside timeline/);
     expect(()=>loaded.requireExecution("play")).toThrow(/authorized revision runtime/);

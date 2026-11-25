@@ -119,3 +119,38 @@ test('reviewed Source reads transient initial values as data',
     assert.deepEqual(info.parameterState,{mode:'transient',digest,delivered:true});
   }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('temporal fixture rejects undeclared operations and invalid frames before Chrome',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'codraw-playback-plan-'));
+  try{
+    const file=join(dir,'package.json');
+    const base={...resourcePackage({'index.html':'<h1>Fixture</h1>'}),
+      timeline:{durationSeconds:2,fps:24},temporalCapabilities:['play','pause','seek']};
+    writeFileSync(file,JSON.stringify(base));
+    for(const steps of [[{op:'seek',frame:48}],[{op:'pause'}],[{op:'play',frames:48}],
+      [{op:'play',frames:32}],[{op:'update'}],[{op:'seek',frame:0.5}]]){
+      const r=run(['--revision-fixture',file,'--out',join(dir,'out'),'--playback',JSON.stringify(steps)]);
+      assert.equal(r.status,2,r.stderr);assert.match(r.stderr,/playback/);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
+test('reviewed temporal fixture renders exact seek/play/pause sequence',
+  {skip:!chrome||process.env.CODRAW_TEST_STATIC_BROWSER!=='1'},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'codraw-playback-fixture-'));
+  try{
+    const file=join(dir,'package.json'),out=join(dir,'out'),status=join(dir,'status.json');
+    writeFileSync(file,JSON.stringify({...resourcePackage({
+      'index.html':'<!doctype html><link rel="icon" href="data:,"><body><canvas width="80" height="60"></canvas><script>const g=document.querySelector("canvas").getContext("2d");window.renderFrame=i=>{g.fillStyle="rgb("+i+",0,0)";g.fillRect(0,0,80,60)};</script></body>',
+    }),timeline:{durationSeconds:2,fps:24},temporalCapabilities:['play','pause','seek']}));
+    const sequence=[{op:'seek',frame:3},{op:'play',frames:2},{op:'pause'},{op:'seek',frame:1}];
+    const r=run(['--revision-fixture',file,'--out',out,'--status',status,'--playback',JSON.stringify(sequence)],{...process.env,CHROME_PATH:chrome});
+    assert.equal(r.status,0,r.stderr+r.stdout);
+    const info=JSON.parse(readFileSync(status,'utf8'));
+    assert.deepEqual(info.verifiedHooks,['renderFrame']);
+    assert.deepEqual(info.playback.rendered,[0,3,4,5,1]);
+    assert.equal(info.playback.transitions[3].state,'paused');
+    assert.equal(info.playback.frame,1);
+    const png=readFileSync(join(out,'000001.png'));
+    assert.equal(png.readUInt32BE(16),80);assert.equal(png.readUInt32BE(20),60);
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
