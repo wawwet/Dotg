@@ -279,7 +279,7 @@ npm run docs:check  # проверка README: наличие и размер ф
 
 ## Лицензия
 
-MIT, см. `LICENSE`. Сторонние компоненты, включая magpie под MIT и адаптированные стили, Tencent openclaw-weixin под MIT и другие, перечислены в [THIRD_PARTY_NOTICES_ru.md](../THIRD_PARTY_NOTICES_ru.md) и в разделе «Настройки → О приложении».
+MIT, см. `LICENSE`. Сторонние компоненты, включая magpie под MIT и адаптированные стили, Tencent openclaw-weixin под MIT и другие, перечислены в разделе «Настройки → О приложении».
 
 ## Пользовательские навыки и поиск по переписке
 
