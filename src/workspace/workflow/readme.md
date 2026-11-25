@@ -15,3 +15,7 @@ Unified Source-first Workflow: understand and compose creative work using one vi
 - Source projection and owner-response integration implemented. The same projection includes up to 100 currently attached resources, their real Meta revisions and existing graph-ports, and canonical Synapse links (including workflow-flow). Historical source revisions retain their own source members; resource context is explicitly the current work, not a historical execution snapshot.
 - Resource queries support search, details, canonical port links and dependency paths. No execution status, model invocation or authoring capability is inferred from a resource or link. Tests added; strict checking and Cloudflare execution pending.
 - Next: scene-level object/component relationships beyond static member/symbol extraction, incremental refresh, layout, viewer/interactions and workflow.json export. No changes to Board.
+
+## Surface migration
+
+The original viewer markup and full stylesheet, exact vendored ELK library with its license, and typed layered-layout adapter are now present under surface/. They are not yet mounted or published. No changes to free Board placement. All reference controls are retained in the template; activation and integration still need implementation.

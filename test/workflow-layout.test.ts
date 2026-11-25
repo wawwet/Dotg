@@ -1,0 +1,23 @@
+import {test} from 'vitest';
+import assert from 'node:assert/strict';
+import {layoutRequest,arrangeWorkflow} from '../src/workspace/workflow/surface/layout.js';
+import type {BoardNode,BoardEdge} from '../src/workspace/board/board.js';
+const nodes:BoardNode[]=[{id:'a',label:'A',type:'connector',connectorSide:'in'},{id:'b',label:'B'},{id:'c',label:'C',kind:'external'}];
+const edges:BoardEdge[]=[{id:'ab',source:'a',target:'b'},{id:'bc',source:'b',target:'c'}];
+const measure=(_n:BoardNode,d:number)=>({width:300,height:128+d});
+test('original layered options, connector constraints and measured degrees are retained',()=>{
+  const g=layoutRequest(nodes,edges,measure);
+  assert.equal(g.layoutOptions['elk.layered.nodePlacement.strategy'],'NETWORK_SIMPLEX');
+  assert.equal(g.layoutOptions['elk.layered.spacing.nodeNodeBetweenLayers'],'130');
+  assert.equal(g.children[0].layoutOptions?.['elk.layered.layering.layerConstraint'],'FIRST_SEPARATE');
+  assert.equal(g.children[2].layoutOptions?.['elk.layered.layering.layerConstraint'],'LAST');
+  assert.equal(g.children[1].height,130);
+  assert.deepEqual(g.edges.map(e=>e.id),['ab','bc']);
+});
+test('layout transforms only presentation coordinates and edge sections',async()=>{
+  const result=await arrangeWorkflow({layout:async g=>({...g,children:g.children.map((n,i)=>({...n,x:i*450,y:40})),edges:g.edges.map(e=>({...e,sections:[{startPoint:{x:300,y:40},bendPoints:[{x:375,y:40}],endPoint:{x:450,y:40}}]}))})},nodes,edges,measure);
+  assert.equal(result.nodes[1].x,450);
+  assert.equal(result.edges[0].points.length,3);
+  assert.equal(result.bounds.w,1200);
+  assert.equal(nodes[1].x,undefined);
+});
