@@ -281,7 +281,7 @@ Para bots do catálogo (bots prontos com interface própria), veja [docs/bot-fra
 
 ## Licença
 
-MIT; veja `LICENSE`. Os componentes de terceiros (magpie MIT — incluindo os estilos de interface adaptados, Tencent openclaw-weixin MIT e outros) estão listados em [THIRD_PARTY_NOTICES_pt.md](../THIRD_PARTY_NOTICES_pt.md) e em Configurações → Sobre.
+MIT; veja `LICENSE`. Os componentes de terceiros (magpie MIT — incluindo os estilos de interface adaptados, Tencent openclaw-weixin MIT e outros) estão listados em Configurações → Sobre.
 
 ## Habilidades do usuário e pesquisa no histórico de conversas
 
