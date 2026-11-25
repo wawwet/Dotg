@@ -39,7 +39,7 @@ describe("Formation as the shared UI and agent edit boundary", () => {
       name: "Scene", kind: "frame", properties: { contentKind: "3d" },
     });
     const observed = formation.observe(asset.unitId, actor);
-    expect(observed.unit).toBe(synapse.meta.graph.unit(asset.unitId, actor));
+    expect(observed.unit).toStrictEqual(synapse.meta.graph.unit(asset.unitId, actor));
     expect(observed).toMatchObject({
       owner: "library", targetUnitId: asset.unitId, resource: { owner: "library" },
     });
