@@ -87,7 +87,7 @@ export function mountBrushSurface({
     ctx.clearRect(0, 0, width, height);
     ctx.save();
     ctx.scale(bounds.scaleX || 1, bounds.scaleY || 1);
-    ctx.translate(-bounds.offsetX, -bounds.offsetY);
+    ctx.translate(-bounds.offsetX || 0, -bounds.offsetY || 0);
     paintStrokes(ctx, strokes);
     if (pending.length) {
       paintStrokes(ctx, [surfaceStroke({
