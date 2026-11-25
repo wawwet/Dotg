@@ -87,6 +87,12 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
   edge('n:ref:'+identity.frameUnitId,'n:ref:'+source.sourceUnitId,'source-revision');
   edge('n:ref:'+source.sourceUnitId,'f:'+d.entry,'entry');
   for(const id of d.assets??[])edge('n:ref:'+source.sourceUnitId,'n:ref:'+id,'source-asset');
+  for(const op of d.operations??[]){
+    const id="op:"+op.id;
+    nodes.push({id,label:op.id,kind:"resource",summary:"Planned "+op.kind+" · "+op.model,stats:{files:0,loc:0},planned:op});
+    edge("n:ref:"+source.sourceUnitId,"n:"+id,"declares-operation");
+    for(const input of op.inputs)edge("assetUnitId" in input?"n:ref:"+input.assetUnitId:"n:op:"+input.operationId,"n:"+id,"planned-input");
+  }
   // Keep canonical port connections separate, even when both endpoints match.
   const canonical:GraphLink[]=semanticLinks.map(l=>({a:'n:ref:'+l.from,b:'n:ref:'+l.to,k:l.relation,w:1,metaLinkId:l.id,
     ...(l.sourceHandle&&l.targetHandle?{sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}),...(l.order?{order:l.order}:{})}));
@@ -94,7 +100,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
   return {version:1 as const,frameUnitId:identity.frameUnitId,sourceUnitId:source.sourceUnitId,
     sourceRevision:source.sourceRevision,entry:d.entry,contentKind:d.contentKind,width:d.width,height:d.height,
     ...(d.timeline?{timeline:d.timeline}:{}),parameters:d.parameters??{},values:d.values??{},
-    capabilities:d.capabilities??[],dependencies:d.dependencies??[],assets:d.assets??[],
+    capabilities:d.capabilities??[],dependencies:d.dependencies??[],assets:d.assets??[],operations:d.operations??[],
     ...(identity.workId?{workId:identity.workId,resourceContext:'current-work' as const}:{}),
     references,semanticLinks,graph,diagnostics,truncated};
 }

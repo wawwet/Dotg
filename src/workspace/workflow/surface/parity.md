@@ -27,3 +27,5 @@ This is an implementation ledger, not a claim of visual or behavioral equivalenc
 | Creative authoring | Direct editing of committed declared parameters and Library references, with review and source restore | Media receipt nodes and admitted inputs/outputs now observed; planned operation contracts, port editing, arbitrary scene/member editing remain |
 
 No unsupported feature is considered complete just because its HTML or CSS is present. The current implementation has not been browser-verified or built successfully in the target environment.
+
+Planned media declarations now live in immutable Codraw Source (no legacy Workflow store). They have distinct local display IDs, planned-input edges and inspector fields. Model catalog validation and actual job binding remain separate next steps.

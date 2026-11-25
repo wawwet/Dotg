@@ -39,6 +39,7 @@ export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:stri
       const related=(kind:string)=>graph.links.filter(l=>l.metaLinkId&&l.a===item.id&&l.k===kind).map(l=>toRow(l.b,kind)).filter(Boolean);
       markup+=section('Reference inputs',related('uses'))+section('Saved outputs',related('produces'));
     }
+    if(node?.planned){const op=node.planned;markup+='<div class="sec"><h3>Planned operation</h3><p class="pd">'+h(op.kind)+' · '+h(op.model)+'</p><p class="pd">Declared in source. Not submitted or validated against the provider.</p></div><div class="sec"><h3>Prompt</h3><p class="pd" style="white-space:pre-wrap">'+h(op.prompt)+'</p></div>'+section("Planned inputs",op.inputs.map(x=>toRow("assetUnitId" in x?"n:ref:"+x.assetUnitId:"n:op:"+x.operationId)).filter(Boolean));}
     const inside=(id:string)=>{let n=byId.get(id);const seen=new Set<string>();while(n&&!seen.has(n.id)){if(n.id===item.id)return true;seen.add(n.id);n=n.parentId?byId.get(n.parentId):undefined;}return false;};
     const recent=(graph.recent?.items??[]).filter(r=>inside(r.id));
     markup+=section('Recent work inside',recent.map(r=>toRow(r.id,r.note)).filter(Boolean))+section('Inside',children.map(n=>row(n)))+

@@ -4,6 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import type { FramerComposition, FramerRuntime } from "../../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
+import {validateOperations,type SourceOperation} from "./operations.js";
 
 export const sourceDigest = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
 export const normalizeSource = (composition: FramerComposition, runtime: FramerRuntime, sourceHtml: string) => ({
@@ -49,10 +50,12 @@ export interface SourceDefinition {
   readonly capabilities?: readonly string[];
   readonly dependencies?: readonly { readonly name: string; readonly version: string; readonly url?: string }[];
   readonly assets?: readonly string[];
+  readonly operations?: readonly SourceOperation[];
 }
 type SourceAccess = {
   readonly file?: (assetId: string, digest: string, bytes: number) => boolean;
   readonly asset?: (unitId: string) => boolean;
+  readonly assetKind?: (unitId:string)=>string|undefined;
 };
 function invalid(label: string): never { throw new Error("Codraw Source: invalid " + label); }
 function record(value: unknown, allowed?: readonly string[]): Record<string, unknown> {
@@ -128,7 +131,7 @@ export function effectiveParameterValues(definition: SourceDefinition, patch?: u
 /** Validate data only. References must be checked by the admitted owner, never by declaration. */
 export function validateSourceDefinition(input: unknown, access: SourceAccess = {}): asserts input is SourceDefinition {
   const s = record(input, ["version","entry","files","contentKind","width","height","timeline",
-    "parameters","values","capabilities","dependencies","assets"]);
+    "parameters","values","capabilities","dependencies","assets","operations"]);
   if (s.version !== 1 || !sourceMemberPath(s.entry)) invalid("entry");
   if (!integer(s.width,1,8192) || !integer(s.height,1,8192) || Number(s.width)*Number(s.height)>33_554_432)
     invalid("dimensions");
@@ -206,6 +209,7 @@ export function validateSourceDefinition(input: unknown, access: SourceAccess = 
   const assets = list(s.assets ?? [],64);
   if (new Set(assets).size !== assets.length || assets.some(id =>
       typeof id !== "string" || !/^r:[a-f0-9]{40}$/.test(id) || !access.asset?.(id))) invalid("unauthorized asset");
+  if(s.operations!==undefined)validateOperations(s.operations,assets as string[],access.assetKind);
 }
 
 /** Author input: complete membership, not a patch against mutable files. */
@@ -228,7 +232,7 @@ function canonical(value: unknown): string {
 /** Build a validated revision from content, never from caller-supplied digests. */
 export function normalizeBundle(composition: FramerComposition, runtime: FramerRuntime,
   input: unknown, access: SourceAccess = {}): BundleSnapshot {
-  const raw = record(input, ["entry","files","parameters","values","capabilities","dependencies","assets"]);
+  const raw = record(input, ["entry","files","parameters","values","capabilities","dependencies","assets","operations"]);
   const files = list(raw.files,64).map(item => {
     const f = record(item, ["path","content"]);
     if (!sourceMemberPath(f.path) || !stringValue(f.content,256*1024) ||
@@ -276,7 +280,8 @@ export function validateSourceInput(input: unknown, composition?: FramerComposit
 export function sourceStore(owner: CodrawOwner, botId: string, conversationId: string,
   validate: (input: unknown) => void) {
   const access: SourceAccess = { asset: unitId =>
-    owner.session.hasResource(botId,conversationId,unitId) && !!owner.library.assetForUnit(botId,unitId) };
+    owner.session.hasResource(botId,conversationId,unitId) && !!owner.library.assetForUnit(botId,unitId),
+    assetKind:unitId=>owner.session.hasResource(botId,conversationId,unitId)?owner.library.assetForUnit(botId,unitId)?.kind:undefined };
   const bundle = (composition: FramerComposition, runtime: FramerRuntime, input: unknown) =>
     normalizeBundle(composition,runtime,input,access);
   const hash = sourceDigest;

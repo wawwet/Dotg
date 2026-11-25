@@ -13,6 +13,8 @@ export interface GraphNode {
   id: string; parent?: string | null; label: string; kind: string; summary?: string; details?: string;
   stats: { files: number; loc: number };
   resource?: GraphResource;
+  /** Local declaration in the committed Source; never a Meta resource or job. */
+  planned?: {readonly id:string;readonly kind:"image"|"video";readonly model:string;readonly prompt:string;readonly inputs:readonly ({readonly assetUnitId:string;readonly kind:"image"|"video"|"audio"}|{readonly operationId:string})[]};
 }
 export type GraphSymbol = readonly [name: string, kind: string, line: number, isDefault: number | boolean, doc?: string];
 export interface GraphFile {
