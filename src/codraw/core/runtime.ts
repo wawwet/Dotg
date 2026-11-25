@@ -4,8 +4,8 @@ import path from "node:path";
 import os from "node:os";
 import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
-import type { JsonValue } from "../meta/Contract.js";
-import { codrawKit } from "../skills/codraw.js";
+import type { JsonValue } from "../../meta/Contract.js";
+import { codrawKit } from "../../skills/codraw.js";
 import { effectiveParameterValues, sourceDigest, sourceMemberPath, type CreativeData, type sourceStore } from "./source.js";
 
 const exec = promisify(execFile);
@@ -238,7 +238,7 @@ export async function scaffoldProduction(kit: string, target: string, ownedRoot:
     if (!output) throw new Error("Codraw: Python 3 is required for project initialization");
     result = JSON.parse(output) as Scaffold;
     if (result.mode !== mode ||
-      result.source !== (mode === "quick" ? "film.html" : "engine/scene.html") ||
+      result.source !== (mode === "quick" ? "film.html" : "engine/index.html") ||
       result.state !== "STATE.md" || !Array.isArray(result.created)) {
       throw new Error("Codraw: invalid initializer output");
     }

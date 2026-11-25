@@ -45,7 +45,7 @@ TOOLS = ["sparks.json", "seeds.json", "make.py", "capture.mjs", "qc.py", "scene_
          "asset_search.py", "deal.py", "dice.py", "footage_cut.py", "type_deal.py", "type_refs.py", "type_extract.py",
          "captions.py", "styles.py", "moves.py", "formats.py", "direction.py", "beat_grid.py", "lyrics_align.py", "voice_treat.py", "ref_video.py",
          "keys.py", "tts.py", "snapshot.py", "usage.py", "fonts.py", "words_check.py", "handoff.py", "samples.py", "sounds.py", "brief.py"]
-ENGINE = ["index.html", "scene.html", "p5.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs", "drawing.mjs", "sound.mjs"]
+ENGINE = ["index.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs", "drawing.mjs", "sound.mjs"]
 TYPE_KIT = [("references", "type-library.json"), ("templates", "type-specimen.html"), ("starter", "type.mjs")]   # into tools/ for deal.py type
 DIRS = ["refs", "refs/type", "notes", "assets", "audio", "research", "review", "renders", "logs", "tools", "engine"]
 # direction.py in Quick mode too: the measuring library ref_video.py uses
@@ -490,7 +490,7 @@ def create_dotg(root, title, quick, workspace):
 
         result = {
             "mode": "quick" if quick else "film",
-            "source": "film.html" if quick else "engine/scene.html",
+            "source": "film.html" if quick else "engine/index.html",
             "state": "STATE.md",
             "created": sorted(str(p.relative_to(root)).replace(os.sep, "/")
                               for p in Path(root).rglob("*") if p.is_file()),
@@ -605,7 +605,7 @@ def main():
         # The language comes as FORMAT.md; the source film's code only as a reference to look techniques up in. The new
         # film starts from the fresh template (a copied film.html carried its score and scenes into the next film).
         refs = [("film.html", "research/format-reference.html")] if a.quick else \
-            [("engine/scene.html", "research/format-reference-scene.html")]
+            [("engine/scene.html" if os.path.exists(os.path.join(fmt, "source", "engine/scene.html")) else "engine/index.html", "research/format-reference-scene.html")]
         for f, to in refs:
             if os.path.exists(os.path.join(fmt, "source", f)):
                 copy(os.path.join(fmt, "source", f), os.path.join(root, to), made)

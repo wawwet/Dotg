@@ -69,7 +69,7 @@ Check it: `python3 tools/qc.py hook <video>` (motion energy of 0–2 s; default 
 
 - ≤ 6 words per card; on screen ≥ 0.6 s + 0.25 s per word; 1–3 cards in a short ad or mood piece; a film that informs (a documentary, an explainer, a film without a narrator) carries words and graphics wherever they tell (`motion-design.md`).
 - Set in the film's TYPE roles (`typography.md`: pairing, scale, phone minimums, tracking, Turkish casing); placed where the composition leaves room.
-- Draw it in the engine (`OVERLAY` in `engine/scene.html`, `drawOverlay` in `looks.mjs`), so it is part of the deterministic frame.
+- Draw it in the engine (`OVERLAY` in `engine/index.html`, `drawOverlay` in `looks.mjs`), so it is part of the deterministic frame.
 - **9:16 safe areas** (1080×1920): keep text and key action out of the top 12 % (230 px), the bottom 20 % (384 px) and the right 10 % (108 px); platform buttons and captions sit there. 1:1 and 4:5 keep a 6 % margin, 16:9 a 5 % margin (`purpose-ad.md`).
 - **Identity on screen.** In a place, product, brand or promo piece, name the key elements on screen when identity matters (the landmark, the product, the maker, the street): short labels or lower thirds in the film's typeface, held long enough to read. They complete the specificity test (`writing.md` §12): the picture shows what only this subject has, the label makes sure the viewer knows whose it is.
 - **Headroom for every letter.** A text box or plate is sized from the font's ascent and descent and the string's own ink, plus padding, never from the font size alone; test new type and every box with `İĞÜŞÖÇ ÉÅ Ñ` so dots, breves, cedillas and rings stay inside (`label()` in the Quick mode starter does this).

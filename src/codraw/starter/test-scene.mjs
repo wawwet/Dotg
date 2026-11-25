@@ -1,7 +1,7 @@
 /**
  * Trusted Three.js smoke-test runtime owned by Codraw, not Board UI.
  *
- * This intentionally uses a small version of the starter/scene.html world,
+ * This intentionally uses a small version of the starter/index.html Three.js world,
  * without importing/executing authored HTML, scripts or look presets.
  * The real film render/capture pipeline is unchanged.
  *

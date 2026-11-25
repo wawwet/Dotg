@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import path from "node:path";
 import fs from "node:fs";
-import { CodrawRuntime } from "../src/codraw/runtime.js";
+import { CodrawRuntime } from "../src/codraw/core/runtime.js";
 import { CAPS, UNINTEGRATED } from "../src/tools/framer/caps.js";
 import { FramerCapabilities, capabilityRequest, isNetworkCapability } from "../src/tools/framer/index.js";
 const kit = () => path.resolve("src/codraw");

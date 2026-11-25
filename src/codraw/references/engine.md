@@ -4,29 +4,27 @@ Every film frame is a **pure function of time**: `frame = f(t, seed)`. Any frame
 
 ## 1. The frame contract
 
-An engine page (`engine/scene.html`, `engine/index.html` or the film's own) exposes:
+An engine page (`engine/index.html` or the film's own) exposes:
 
 ```js
 window.READY          // Promise<{ frames, fps, width, height, renderer }>, resolves after every asset and font loads
-window.renderFrame(i) // draws frame i (t = i / fps); no state carried between frames
+window.renderFrame(i) // draws frame i (t = i / fps); may return a Promise
 window.captureFrame(i, type, quality) // renderFrame(i), then returns a PNG/JPEG data URL
 ```
 
 URL parameters: `w`, `h`, `seed`, `look`, and `capture=1` (added by capture.mjs: no preview loop).
 
-Two starters:
-- `engine/scene.html` + `engine/looks.mjs`: three.js scene, look presets, text/subtitle overlay (loads three.js and postprocessing from a pinned CDN).
-- `engine/index.html`: one fragment shader, no libraries, works offline.
+One starter: `engine/index.html`. Set its `ENGINE` constant or use `engine=shader|three|p5|canvas2d|svg|react` in URL parameters. Native shader (WebGL2), Canvas2D and SVG work offline; Three.js, p5.js and React load their pinned dependencies only on selection. The starter is neutral by default: `demo=1` runs the included examples (the original shader and Three.js look fixture are retained). Set `DEMO` and edit the chosen drawing function when authoring; the same READY/renderFrame/captureFrame contract and one output canvas apply to every renderer. Set `w`, `h`, `fps`, `frames` and `seed` explicitly for a production scene. React 18.3.1 uses ReactDOM to render self-contained SVG components, then rasterizes them on that canvas; it does not capture arbitrary HTML/CSS DOM. No JSX compiler is included. `captureFrame` is async. Framer source bundles must declare each needed CDN URL, including React and ReactDOM UMD scripts, and the local source members; no authorization is bypassed.
 
 One page per shot or one page for the whole film (a `shot` URL parameter choosing the scene) both work.
 
 ## 2. Capture
 
 ```bash
-node tools/capture.mjs --url engine/scene.html --probe                       # which GPU? (warns on software rendering)
-node tools/capture.mjs --url engine/scene.html --verify                      # deterministic? must say IDENTICAL
-node tools/capture.mjs --url engine/scene.html --out review/frames/S01 --start 0 --end 0 --params "w=960&h=540"   # one still
-node tools/capture.mjs --url engine/scene.html --out frames/S01 --start 0 --end 71 --workers 2 --params "w=1080&h=1920&shot=S01"
+node tools/capture.mjs --url engine/index.html --probe                       # which GPU? (warns on software rendering)
+node tools/capture.mjs --url engine/index.html --verify --params "engine=three&demo=1" # deterministic? must say IDENTICAL
+node tools/capture.mjs --url engine/index.html --out review/frames/S01 --start 0 --end 0 --params "w=960&h=540"   # one still
+node tools/capture.mjs --url engine/index.html --out frames/S01 --start 0 --end 71 --workers 2 --params "w=1080&h=1920&shot=S01"
 ```
 
 - More options: `--frames "0,48,96"` (only these frames, for previews), `--video out.mp4` (pipe frames into ffmpeg with the encode settings of §3, no frame files), `--audio out.wav` (export the page's `window.renderAudio()` soundtrack as a 32-bit float WAV; Quick mode, `quick-mode.md` §4).
@@ -34,7 +32,7 @@ node tools/capture.mjs --url engine/scene.html --out frames/S01 --start 0 --end 
 - `--workers` is a positive integer; `--start`, `--end` and every `--frames` entry are non-negative integers. Invalid ranges fail without clearing an existing frame folder. The page's `READY` metadata must provide positive integer `frames`, `width` and `height`, and a positive `fps`.
 - **Long jobs run in the background with a status file** and the agent ends its turn instead of waiting: start the command with the shell tool's background option (`run_in_background`, the same in bash and PowerShell):
   ```
-  node tools/capture.mjs --url engine/scene.html --out frames/S03 --start 192 --end 335 --workers 2 --status renders/S03.status.json
+  node tools/capture.mjs --url engine/index.html --out frames/S03 --start 192 --end 335 --workers 2 --status renders/S03.status.json
   ```
   Record the job in `STATE.md` (Running jobs). Next turn: read the status file (`state`, `done`, `total`, `eta_s`).
 - One heavy render at a time on the machine; 2–3 workers inside it.
@@ -103,7 +101,7 @@ python3 tools/scene_check.py action renders/film-v1.mp4 --shots shots.json   # t
 | `--probe` says SwiftShader / llvmpipe | no GPU in headless mode: on Linux try `--flags "--use-angle=vulkan --enable-features=Vulkan"`; on Windows set Chrome to "High performance" in the graphics settings; or render on another machine |
 | `page never defined window.READY` with an error, or `the page threw while loading` | a script or shader error, with its file and line: fix that line |
 | `SyntaxError: Unary operator used immediately before exponentiation` | JavaScript refuses `-x ** 2`: write `-(x ** 2)` or `x * x` |
-| module or texture fails on `file://` | serve the folder: `python3 -m http.server 8000`, then `--url http://localhost:8000/engine/scene.html` |
+| module or texture fails on `file://` | serve the folder: `python3 -m http.server 8000`, then `--url http://localhost:8000/engine/index.html` |
 | `--verify` says DIFFERENT | wall-clock time, `Math.random`, state carried between frames, assets loading late |
 | `READY` fails with "Cannot access 'SEED' before initialization", or seeded data comes out the same for every seed | seeded data built at the top level before `SEED` is set: build it lazily on first use (`lazy()`, `looks.md` §7) |
 | diacritics or descenders cut off in a text box | size the box from the font's ascent and descent plus padding (`label()`); test with `İĞÜŞÖÇ ÉÅ Ñ` |

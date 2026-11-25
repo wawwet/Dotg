@@ -10,7 +10,7 @@ import { DotgSynapse, codrawWorkspaceFile } from "../src/synapse/Integration.js"
 import { Library } from "../src/library/Library.js";
 import { Session } from "../src/session/session.js";
 import { UserSkills } from "../src/skills/service.js";
-import { CodrawProjects } from "../src/codraw/index.js";
+import { CodrawProjects } from "../src/codraw/core/index.js";
 
 const rootKit = path.resolve("src/codraw");
 const python = (process.platform === "win32" ? ["py", "python"] : ["python3", "python"])
@@ -73,7 +73,7 @@ describe("Codraw project ownership", () => {
       expect(fs.existsSync(path.join(base, "AGENTS.md"))).toBe(false);
       expect(fs.existsSync(path.join(base, ".git"))).toBe(false);
       expect(fs.existsSync(path.join(base, "HANDOFF.md"))).toBe(false);
-      expect(fs.existsSync(path.join(base, mode === "quick" ? "film.html" : "engine/scene.html"))).toBe(true);
+      expect(fs.existsSync(path.join(base, mode === "quick" ? "film.html" : "engine/index.html"))).toBe(true);
       const state = fs.readFileSync(path.join(base, "STATE.md"), "utf8");
       expect(state).toContain("Dotg Session owns conversation identity");
       expect(state).not.toContain("scripts/init_film.py . --update-tools");

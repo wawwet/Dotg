@@ -2,7 +2,7 @@
  * The same definitions drive discovery, parameter validation and dispatch.
  */
 import type { JsonValue } from "../../meta/Contract.js";
-import type { CodrawRuntime } from "../../codraw/index.js";
+import type { CodrawRuntime } from "../../codraw/core/index.js";
 
 export type Field = Readonly<{ type: "string" | "number" | "boolean" | "array"; description: string;
   required?: boolean; choices?: readonly string[]; min?: number; max?: number;
@@ -83,11 +83,11 @@ export const CAPS: readonly Capability[] = [
 
   // Drawing
   author("drawing.shapes", "Drawing", "Shapes and paths", "Draw, paint and morph geometry using native scene code",
-    ["templates/quick/film.html", "starter/p5.html"], { brief: str("Drawing instructions", true) }, { runtimes: ["canvas2d", "p5"] }),
+    ["templates/quick/film.html", "starter/index.html"], { brief: str("Drawing instructions", true) }, { runtimes: ["canvas2d", "p5", "svg", "react", "shader"] }),
   author("drawing.characters", "Drawing", "Characters", "Build characters, expressions, poses and actions",
     ["templates/quick/film.html", "references/characters.md"], { brief: str("Character design", true) }),
   author("drawing.model", "Drawing", "3D model", "Create geometry and compose a 3D scene with Three.js",
-    ["starter/scene.html", "references/engine.md"], { brief: str("Scene instructions", true) }, three),
+    ["starter/index.html", "references/engine.md"], { brief: str("Scene instructions", true) }, three),
 
   // Materials
   author("materials.shading", "Materials", "Shading", "Codraw material shading and surface parameters", lookSource,

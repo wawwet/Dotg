@@ -46,7 +46,7 @@ describe("workspace Board relocation keeps the retired engine removed", () => {
 
   it("does not resurrect the old Board API or couple Codraw and Frames to it", () => {
     for (const name of ["web/ui/main.js", "web/src/server.ts", "src/app.ts",
-      "src/workspace/frames.ts", "src/codraw/index.ts"]) {
+      "src/workspace/frames.ts", "src/codraw/core/index.ts"]) {
       const value = read(name);
       expect(value, name).not.toContain("boardFormationOwner");
       expect(value, name).not.toContain("boardRoutes");
@@ -57,8 +57,8 @@ describe("workspace Board relocation keeps the retired engine removed", () => {
     expect(read("web/ui/screens/chat.js")).not.toContain("Open session Board");
     expect(read("src/workspace/frames.ts")).toContain("this.session.resources(");
     expect(read("src/workspace/frames.ts")).not.toContain("this.board");
-    expect(read("src/codraw/index.ts")).toContain("this.session.attach(");
-    expect(read("src/codraw/index.ts")).not.toContain("this.board");
+    expect(read("src/codraw/core/index.ts")).toContain("this.session.attach(");
+    expect(read("src/codraw/core/index.ts")).not.toContain("this.board");
     expect(read("dsh-runtime/plugins/amb-codraw.mjs")).toContain("codraw_project");
     expect(fs.existsSync(path.join(root, "src/codraw/frames.ts"))).toBe(false);
     expect(read("src/app.ts")).not.toContain("codrawFrameTools");

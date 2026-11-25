@@ -10,7 +10,7 @@ import { Meta } from "./meta/Meta.js";
 import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session/session.js";
-import { CodrawProjects } from "./codraw/index.js";
+import { CodrawProjects } from "./codraw/core/index.js";
 import { Framer } from "./tools/framer/index.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Frames } from "./workspace/frames.js";

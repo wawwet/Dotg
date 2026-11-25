@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { LoadedSource } from "../src/codraw/runtime.js";
-import { normalizeBundle, sourceDigest, type CreativeData, type sourceStore } from "../src/codraw/source.js";
-import { CodrawRuntime } from "../src/codraw/runtime.js";
+import { LoadedSource } from "../src/codraw/core/runtime.js";
+import { normalizeBundle, sourceDigest, type CreativeData, type sourceStore } from "../src/codraw/core/source.js";
+import { CodrawRuntime } from "../src/codraw/core/runtime.js";
 
 const revision = "a".repeat(64);
 const html = '<script type="module" src="nested/draw.js"></script>';

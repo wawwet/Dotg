@@ -17,7 +17,7 @@ Measured per still and pooled: palette (k-means in CIELAB, k = 5, sorted dark to
 luminance percentiles (p5, p50, p95), contrast (p95 - p5), dark and bright shares, saturation (mean CIELAB chroma),
 warmth (mean b* of the mid-tones), vignette (corner to centre), and an **estimate** of the key light: the centroid of
 the brightest pixels gives the side (frame left or right, or frontal) and the height. The estimate is a starting
-point for `light.azimuthDeg` / `elevationDeg` (scene.html: 180 = from the camera, about 90 = frame right, about 270 =
+point for `light.azimuthDeg` / `elevationDeg` (index.html Three.js renderer: 180 = from the camera, about 90 = frame right, about 270 =
 frame left); the eye decides at the style frame.
 
 Film stills are copyrighted: they are thumbnails for choosing and measuring, never fetched in full, never in a frame.

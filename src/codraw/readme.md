@@ -3,7 +3,9 @@
 Codraw is Dotg's code-driven visual production engine, relocated from the
 repository root `cincode/` to `src/codraw/` without splitting its source.
 
-- `starter/`: native HTML, Three.js, WebGL, Camera, Looks and Typography.
+- `core/`: TypeScript integration, source, runtime, media and output contracts; entry `core/index.ts`.
+- `starter/index.html`: the one rendering entry, with native WebGL2, Canvas2D, SVG and lazy pinned Three.js, p5.js and React. Original drawing fixtures are opt-in (`demo=1`); no external library is loaded by the default shader renderer.
+- `starter/` also contains the shared Camera, Looks, Typography, Motion, Drawing and Sound utilities, and the existing trusted Board smoke-test helper. React renders self-contained SVG onto the same canvas (not arbitrary DOM capture).
 - `scripts/`: generation, capture, rendering, animation, audio, and quality checks.
 - `templates/`, `styles/`, `references/`, `docs/`, `tests/`: original source groups.
 - `SKILL.md`: local skill identifier `codraw`.
@@ -21,7 +23,7 @@ Sarp Yıldız. See the upstream repository for the original source manual and
 ## Dotg project initialization
 
 The existing DSH `codraw_project` tool calls the trusted
-`CodrawProjects` adapter (`src/codraw/index.ts`). After verifying the
+`CodrawProjects` adapter (`src/codraw/core/index.ts`). After verifying the
 owning bot and conversation, the adapter invokes the original
 `scripts/init_film.py --dotg --workspace ...` scaffold. This mode generates
 only film-specific templates and starter scene sources inside the bot's

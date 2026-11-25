@@ -16,7 +16,7 @@ import { ApiFallbacks, type ApiFallback } from "./api-fallback.js";
 import type { MediaModel, MediaPlan, MediaService, ImageResult, VideoResult } from "../tools/media/index.js";
 import type { LibraryTools } from "../tools/library/index.js";
 import type { Session } from "../session/session.js";
-import type { CodrawProjects } from "../codraw/index.js";
+import type { CodrawProjects } from "../codraw/core/index.js";
 import { capabilityRequest, capabilityAccess, type Framer } from "../tools/framer/index.js";
 import type { Frames } from "../workspace/frames.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";

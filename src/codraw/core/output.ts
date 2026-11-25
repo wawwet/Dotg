@@ -1,7 +1,7 @@
 /** Captured output handling for the existing Library scene, not a renderer. */
 import path from "node:path";
-import type { Asset } from "../library/Asset.js";
-import type { FramerRequest } from "../tools/framer/index.js";
+import type { Asset } from "../../library/Asset.js";
+import type { FramerRequest } from "../../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
 import { sourceDigest, sourceMemberPath, validateParameterPatch, type ParameterValues, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
 import { CodrawRuntime } from "./runtime.js";

@@ -14,7 +14,7 @@ the same genre) and timing are new. The next film starts from the fresh template
 only as research/format-reference.html, to look up how a technique was drawn. Formats live in the user's folder
 (~/.cinecode/formats, or CINECODE_FORMATS), never in the kit or a repo.
 
-save copies film.html (Quick mode) or engine/looks.mjs, engine/scene.html and shots.json (Film mode), plus STATE.md
+save copies film.html (Quick mode) or engine/looks.mjs, engine/index.html and shots.json (Film mode), plus STATE.md
 and ROADMAP.md as the source, and writes FORMAT.md from the STATE.md lines that describe the form plus the three
 Structure lines given with --rhythm, --hook and --ending (read them from the beat table). A Film mode format is used
 the same way: init_film.py without --quick, then the interview asks only the idea (references/film-mode.md).
@@ -27,7 +27,7 @@ import shutil
 import sys
 
 ROOT = os.environ.get("CINECODE_FORMATS") or os.path.join(os.path.expanduser("~"), ".cinecode", "formats")
-FILES = ["film.html", "engine/looks.mjs", "engine/scene.html", "shots.json", "STATE.md", "ROADMAP.md"]
+FILES = ["film.html", "engine/looks.mjs", "engine/index.html", "shots.json", "STATE.md", "ROADMAP.md"]
 FORM_LINES = ("Purpose", "Format", "Look", "Director card", "Type", "Sound", "Sound identity", "Sound design",
               "Finishing", "Chapters")
 
@@ -60,7 +60,8 @@ def cmd_save(a):
         shutil.rmtree(dst)                           # a replaced format keeps nothing of the old one
     os.makedirs(os.path.join(dst, "source"), exist_ok=True)
     copied = []
-    for f in FILES:
+    files = ["engine/scene.html" if f == "engine/index.html" else f for f in FILES] if os.path.exists(os.path.join(src, "engine/scene.html")) else FILES
+    for f in files:
         p = os.path.join(src, f)
         if os.path.exists(p):
             out = os.path.join(dst, "source", f)

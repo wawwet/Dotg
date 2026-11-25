@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { createHash } from "node:crypto";
-import type { JsonValue } from "../meta/Contract.js";
+import type { JsonValue } from "../../meta/Contract.js";
 import type { CodrawOwner } from "./index.js";
 import { runCodrawScript } from "./runtime.js";
 

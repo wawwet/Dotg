@@ -41,7 +41,7 @@ describe("Codraw built-in skill", () => {
     expect(metadata.hooks).toBeUndefined();
     expect(text).toContain("Dotg native skill contract");
     for (const file of ["scripts/capture.mjs", "scripts/make.py", "scripts/qc.py",
-      "starter/scene.html", "references/context-protocol.md"]) {
+      "starter/index.html", "references/context-protocol.md"]) {
       expect(fs.existsSync(path.join(kit, file)), file).toBe(true);
     }
   });

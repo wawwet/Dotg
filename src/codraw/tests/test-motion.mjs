@@ -93,8 +93,12 @@ test('new Quick output uses canonical motion and keeps its seeded API', () => {
   }
   assert.equal((generated.match(/^function retime\(/gm)||[]).length,1);
   assert.doesNotThrow(()=>new vm.Script(generated.slice(generated.indexOf('<script>')+8,generated.lastIndexOf('</script>'))));
-  const scene=readFileSync(new URL('../starter/scene.html',import.meta.url),'utf8');
-  assert.match(scene,/import \{ EASE, hash as seededHash \} from '\.\/motion\.mjs'/);
+  const scene=readFileSync(new URL('../starter/index.html',import.meta.url),'utf8');
+  assert.match(scene,/const \{ EASE, hash: seededHash \} = await import\("\.\/motion\.mjs"\)/);
+  assert.match(scene,/EASE\.inertia\(u\)/);
+  assert.match(scene,/const hash = n => seededHash\(n, SEED\)/);
   const scaffold=readFileSync(new URL('../scripts/init_film.py',import.meta.url),'utf8');
-  assert.match(scaffold,/^ENGINE = \[[^\n]*"p5\.html"[^\n]*"drawing\.mjs"[^\n]*"sound\.mjs"/m);
+  const entries=JSON.parse(scaffold.match(/^ENGINE = (\[[^\n]*\])/m)[1]);
+  assert.deepEqual(entries.filter(name=>name.endsWith('.html')), ['index.html']);
+  for (const name of ['camera.mjs','motion.mjs','drawing.mjs','sound.mjs']) assert.ok(entries.includes(name),name);
 });
