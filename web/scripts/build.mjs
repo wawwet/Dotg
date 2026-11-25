@@ -103,7 +103,7 @@ await writeFile(boardCardsOutput, boardCardsEsm);
 execFileSync(process.execPath, ["--check", boardCardsOutput], { stdio: "pipe" });
 await cp(join(workspaceBoardRoot, "board.css"), join(boardDir, "board.css"));
 await cp(join(workspaceBoardRoot, "cards.css"), join(boardDir, "cards.css"));
-// The old /workflow/ static bundle is retired, including prior generated files.
+// Replace any stale workflow bundle with the current independent Surface.
 await rm(join(output, "amb", "static", "workflow"), { recursive: true, force: true });
 const {stageWorkflow}=await import("../../scripts/build-workflow.mjs");
 stageWorkflow(resolve(root,".."),join(output,"amb","static","workflow"),boardTypeScript);

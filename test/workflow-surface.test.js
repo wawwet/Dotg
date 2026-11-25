@@ -15,12 +15,19 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     for(const id of ['stage','svg','viewport','context','zoom','flowbar','ask-form','panel','panel-resize','ctxmenu','modal','toast','palette','results','legend','flowmenu'])
       expect(html).toContain('id="'+id+'"');
     expect(html).not.toContain('<iframe');
-    for(const file of ['surface/index.js','surface/details.js','surface/layout.js','surface/cards.js','surface/ui/theme.js','surface/ui/glossary.js','surface/ui/tour.js','surface/ui/ask.js','surface/ui/recent.js','surface/ui/health.js','surface/ui/screens.js','surface/ui/export.js','surface/ui/blueprint.js','core/graph-query.js','surface/surface.css','vendor/elk.bundled.js','vendor/elk-license.md','offline-template.txt'])
+    for(const file of ['surface/index.js','surface/details.js','surface/layout.js','surface/cards.js','surface/ui/theme.js','surface/ui/glossary.js','surface/ui/tour.js','surface/ui/ask.js','surface/ui/recent.js','surface/ui/health.js','surface/ui/screens.js','surface/ui/export.js','surface/ui/blueprint.js','surface/ui/open-work.js','core/graph-query.js','surface/surface.css','vendor/elk.bundled.js','vendor/elk-license.md','offline-template.txt','starter-preview.json'])
       expect(existsSync(join(output,file)),file).toBe(true);
     const js=readFileSync(join(output,'surface/index.js'),'utf8');
     expect(js).toContain('../../board/engine/board.js');
     expect(js).toContain('/amb/api/framer');
     expect(js).not.toContain('new Worker(');
+    const preview=JSON.parse(readFileSync(join(output,'starter-preview.json'),'utf8'));
+    expect(preview.graph.project.name).toBe('Codraw starter · Preview');
+    expect(preview.graph.files.some(f=>f.p==='index.html')).toBe(true);
+    expect(preview.graph.nodes.every(n=>!n.resource)).toBe(true);
+    expect(preview.graph.links.every(l=>!l.metaLinkId)).toBe(true);
+    expect(html).not.toContain('/amb/static/board/main.js');
+    expect(js).toContain('toolbar: false');
     const offline=readFileSync(join(output,'offline-template.txt'),'utf8');
     expect(offline).toContain('id="workflow-export-data" type="application/json">__DOTG_EXPORT_SNAPSHOT__');
     expect(offline).toContain("connect-src 'none'");

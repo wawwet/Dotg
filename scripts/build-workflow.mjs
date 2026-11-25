@@ -1,9 +1,10 @@
 /** Stage one checked Workflow surface for both existing hosts. */
 import {mkdirSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {stageStarterPreview} from './build-workflow-preview.mjs';
 export function stageWorkflow(root,output,ts){
   const source=join(root,'src/workspace/workflow');
-  const modules=['surface/index','surface/details','surface/layout','surface/cards','surface/ui/theme','surface/ui/glossary','surface/ui/tour','surface/ui/ask','surface/ui/recent','surface/ui/health','surface/ui/screens','surface/ui/export','surface/ui/blueprint','core/graph-query'];
+  const modules=['surface/index','surface/details','surface/layout','surface/cards','surface/ui/theme','surface/ui/glossary','surface/ui/tour','surface/ui/ask','surface/ui/recent','surface/ui/health','surface/ui/screens','surface/ui/export','surface/ui/blueprint','surface/ui/open-work','core/graph-query'];
   const program=ts.createProgram(modules.map(p=>join(source,p+'.ts')),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,strict:true,noEmit:true,skipLibCheck:true,types:[],lib:['lib.es2022.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts']});
   const diagnostics=ts.getPreEmitDiagnostics(program);
   if(diagnostics.length)throw Error(ts.formatDiagnosticsWithColorAndContext(diagnostics,{getCanonicalFileName:n=>n,getCurrentDirectory:()=>root,getNewLine:()=>'\n'}));
@@ -15,6 +16,7 @@ export function stageWorkflow(root,output,ts){
     writeFileSync(join(output,module+'.js'),js);
   }
   copyFileSync(join(source,'surface/index.html'),join(output,'index.html'));
+  stageStarterPreview(root,output,ts);
   copyFileSync(join(source,'surface/surface.css'),join(output,'surface/surface.css'));
   for(const file of ['elk.bundled.js','elk-license.md'])copyFileSync(join(source,'surface/vendor',file),join(output,'vendor',file));
   // Offline distribution uses the very same checked modules, not a second renderer.

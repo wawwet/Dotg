@@ -11,6 +11,7 @@ export const mainSidNavPrimary = Object.freeze([
   { id: "files", label: "Files" },
   { id: "generations", label: "Generations" },
   { id: "skills", label: "Skills" },
+  { id: "workflow", label: "Workflow" },
   { id: "new-side-chat", label: "New side chat", disabled: true },
 ]);
 
@@ -18,7 +19,7 @@ function MainSidNavGroup({ items, actions, selected }) {
   return html`<div class="mainsidnav-group">
     ${items.map((item) => html`<${MainSidNavItem} key=${item.id} item=${item}
       selected=${selected === item.id}
-      onSelect=${actions?.[item.id]} />`)}
+      onSelect=${item.id === "workflow" ? () => location.assign("/workflow/") : actions?.[item.id]} />`)}
   </div>`;
 }
 
