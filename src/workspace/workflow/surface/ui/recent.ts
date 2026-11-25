@@ -21,7 +21,7 @@ export function observedChanges(before:Snapshot,after:Snapshot):ObservedChanges|
 export function recentProjection(graph:GraphProjection,changes:ObservedChanges):GraphProjection{
   return {...graph,recent:{tasks:[{title:'Observed changes',summary:'Comparison of two admitted work views; not an execution trace or complete history.'}],items:changes.items}};
 }
-export function mountRecent(header:HTMLElement,panel:HTMLElement,actions:{openPanel():void;graph():GraphProjection;show(ids:readonly string[]):void;reveal(id:string):void;back():void}){
+export function mountRecent(header:HTMLElement,panel:HTMLElement,actions:{openPanel():void;graph():GraphProjection;show(ids:readonly string[]):void;reveal(id:string):void;back():void;canUndo(changes:ObservedChanges):boolean;undo(changes:ObservedChanges):Promise<void>}){
   let changes:ObservedChanges|undefined;
   const button=document.createElement('button');button.className='btn';button.id='btn-recent';button.hidden=true;header.append(button);
   function sync(next:ObservedChanges|undefined){changes=next;button.hidden=!next;button.innerHTML=iconI('feature')+'<span class="bl">Recent work</span><span class="badge">'+(next?next.items.length+next.removed.length:0)+'</span>';}
@@ -29,7 +29,11 @@ export function mountRecent(header:HTMLElement,panel:HTMLElement,actions:{openPa
     panel.innerHTML='<div class="sec"><h2 class="pt">Recent work</h2><div class="rw-task"><div class="rw-tt">Observed changes</div><div class="rw-s">'+h(c.from.slice(0,12))+' → '+h(c.to.slice(0,12))+'</div><div class="rw-q">Compared two authorized views. '+(c.scopeIncomplete?'Scope was incomplete; absence is not deletion.':'Not a complete work history.')+'</div><div class="rw-a"><button class="btn soft" data-show>Show '+c.items.length+' cards</button><button class="btn soft" data-back>Back to map</button></div></div></div>'+
       '<div class="sec"><h3>Changed items <span class="c">'+c.items.length+'</span></h3><div class="list">'+c.items.map(i=>'<a class="row" data-go="'+h(i.id)+'"><span class="dot" style="background:var(--recent)"></span><span class="rt"><div class="rn">'+h(byId.get(i.id)??i.id)+'</div><div class="rd">'+h(i.note)+'</div></span></a>').join('')+'</div></div>'+
       (c.removed.length?'<div class="sec"><h3>Removed source members <span class="c">'+c.removed.length+'</span></h3>'+c.removed.map(p=>'<div class="rw-note">'+h(p)+'</div>').join('')+'</div>':'');
-    panel.querySelector<HTMLElement>('[data-show]')!.onclick=()=>actions.show(c.items.map(i=>i.id));panel.querySelector<HTMLElement>('[data-back]')!.onclick=actions.back;panel.querySelectorAll<HTMLElement>('[data-go]').forEach(el=>el.onclick=()=>{if(el.dataset.go)actions.reveal(el.dataset.go);});
+    panel.querySelector<HTMLElement>('[data-show]')!.onclick=()=>actions.show(c.items.map(i=>i.id));panel.querySelector<HTMLElement>('[data-back]')!.onclick=actions.back;
+    if(actions.canUndo(c)){
+      const undo=document.createElement('button');undo.className='btn soft';undo.textContent='Undo source change';panel.querySelector('.rw-a')?.append(undo);
+      undo.onclick=async()=>{if(!confirm('Restore the earlier committed source? Other resources, generated media and agent actions will not be undone.'))return;undo.disabled=true;try{await actions.undo(c);}catch(e){alert(e instanceof Error?e.message:String(e));undo.disabled=false;}};
+    }panel.querySelectorAll<HTMLElement>('[data-go]').forEach(el=>el.onclick=()=>{if(el.dataset.go)actions.reveal(el.dataset.go);});
   }
   button.onclick=open;
   return {sync,open,dispose(){button.remove();}};

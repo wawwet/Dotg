@@ -7,10 +7,11 @@ import {mountTour} from './ui/tour.js';
 import {mountAsk,type WorkflowAnswer,type Scope} from './ui/ask.js';
 import {mountRecent,observedChanges,recentProjection,type ObservedChanges} from './ui/recent.js';
 import {mountHealth} from './ui/health.js';
+import {mountScreens,sceneLenses} from './ui/screens.js';
 import {createGraphQuery,type GraphProjection,type GraphResource} from '../core/graph-query.js';
 import {arrangeWorkflow,type ElkEngine} from './layout.js';
 import {renderDetails,h} from './details.js';
-type SourceView={graph:GraphProjection;frameUnitId:string;sourceRevision:string;workId?:string;diagnostics?:readonly {file:string;line:number;message:string}[];truncated?:boolean};
+type SourceView={graph:GraphProjection;frameUnitId:string;sourceRevision:string;workId?:string;entry?:string;assets?:readonly string[];diagnostics?:readonly {file:string;line:number;message:string}[];truncated?:boolean};
 interface InspectResult {result?:{workflow?:SourceView;revision?:number}}
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>{const e=document.getElementById(id);if(!e)throw Error('Missing surface element: '+id);return e as T;};
 const params=new URLSearchParams(location.search);
@@ -19,7 +20,9 @@ const root=$('workflow-app'),panel=$('panel'),ask=$<HTMLInputElement>('ask-input
 let graph:GraphProjection={project:{name:'Workflow'},nodes:[],files:[],links:[]},board:BoardGraph={nodes:[],edges:[],title:'Workflow'};
 let handle:BoardHandle|undefined,current='root',selected:string|null=null,sourceView:SourceView|undefined,selectionContext:string|null=null;
 let refreshGeneration=0,committedRevision:number|undefined;
-let answerView=false,lastChanges:ObservedChanges|undefined;
+let answerView=false,lastChanges:ObservedChanges|undefined,undoRevision:number|undefined;
+function canUndo(changes:ObservedChanges){const current=scope();return !!current&&changes.from!==changes.to&&current.sourceRevision===changes.to&&current.revision===undoRevision;}
+async function restoreSource(changes:ObservedChanges){const current=scope();if(!current||!canUndo(changes))throw Error('Refresh before restoring the source.');const res=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId:current.botId,conversationId:current.conversationId,request:{operation:'edit',frameUnitId:current.frameUnitId,expectedRevision:current.revision,restoreRevision:changes.from}})});const body=await res.json();if(!res.ok||body.result?.sourceRevision!==changes.from)throw Error(body.error??'Restore was not verified');if(!await refresh())throw Error('Source restored but refresh failed');recent.open();}
 const scope=():Scope|undefined=>botId&&conversationId&&frameUnitId&&sourceView?.workId&&committedRevision!==undefined?{botId,conversationId,frameUnitId,workId:sourceView.workId,sourceRevision:sourceView.sourceRevision,revision:committedRevision}:undefined;
 const askHost=(id:string)=>{selectionContext=id; $('ask-chips').textContent=id==='root'?'Current view':id;ask.focus();};
 const glossary=mountGlossary(root,panel,$('context'));
@@ -65,7 +68,9 @@ function playFlow(flow:{title:string;steps:readonly {ref:string;note:string}[]})
 const ext=$('hdr-ext');
 function tool(label:string,run:()=>void){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=run;ext.append(b);}
 const health=mountHealth(ext,panel,{view:()=>sourceView,openPanel:()=>setPanel(true),reveal:revealWork,fix:(id,text)=>{askHost(id);agent.change();ask.value=text;}});
-const recent=mountRecent(ext,panel,{openPanel:()=>setPanel(true),graph:()=>graph,reveal:revealWork,back:restoreBoard,show:ids=>showAnswerBoard({title:'Recent work',answer:'Observed changes',items:ids.map(id=>({id,note:lastChanges?.items.find(i=>i.id===id)?.note??''})),steps:[],followups:[]})});
+const recent=mountRecent(ext,panel,{openPanel:()=>setPanel(true),graph:()=>graph,reveal:revealWork,back:restoreBoard,canUndo,undo:restoreSource,show:ids=>showAnswerBoard({title:'Recent work',answer:'Observed changes',items:ids.map(id=>({id,note:lastChanges?.items.find(i=>i.id===id)?.note??''})),steps:[],followups:[]})});
+const screens=mountScreens(root,ext,{lenses:()=>sourceView?.entry?sceneLenses(graph,sourceView.frameUnitId,sourceView.entry,sourceView.assets??[]):[],show:lens=>showAnswerBoard({title:lens.name,answer:lens.limited?'Bounded source and resource relationships':'Source and direct resource relationships',items:[...lens.items],steps:[],followups:[]})});
+screens.sync();
 tool('Refresh',()=>void refresh());
 const disposeTheme=mountTheme(ext,root);
 const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:id=>handle?.reveal(id),flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
@@ -98,12 +103,12 @@ async function refresh():Promise<boolean>{
     if(generation!==refreshGeneration)return false;
     if(!response.ok||!result.result?.workflow||typeof result.result.revision!=='number')throw Error('Committed workflow unavailable');
     const next=result.result.workflow,previous=sourceView;
-    if(previous){const diff=observedChanges(previous,next);if(previous.workId!==next.workId||previous.frameUnitId!==next.frameUnitId)lastChanges=undefined;else if(diff)lastChanges=diff;}
+    if(previous){const diff=observedChanges(previous,next);if(previous.workId!==next.workId||previous.frameUnitId!==next.frameUnitId){lastChanges=undefined;undoRevision=undefined;}else if(diff){lastChanges=diff;undoRevision=diff.from!==diff.to?result.result.revision:undefined;}}
     sourceView=next;committedRevision=result.result.revision;graph=lastChanges?recentProjection(next.graph,lastChanges):next.graph;board=projectBoardGraph(graph);answerView=false;
-    recent.sync(lastChanges);health.sync();
+    recent.sync(lastChanges);health.sync();screens.sync();
     if(selectionContext&&selectionContext!=='root'&&!createGraphQuery(graph).exists(selectionContext)){selectionContext=null;$('ask-chips').textContent='';}
     $('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(selected);agent.sync();return true;
-  }catch(e){if(generation!==refreshGeneration)return false;sourceView=undefined;committedRevision=undefined;lastChanges=undefined;graph={project:{name:'Workflow'},nodes:[],files:[],links:[]};board=projectBoardGraph(graph);answerView=false;selected=null;selectionContext=null;$('ask-chips').textContent='';handle?.setGraph(board);recent.sync(undefined);health.sync();buildMenus();details(null);agent.sync();empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);return false;}
+  }catch(e){if(generation!==refreshGeneration)return false;sourceView=undefined;committedRevision=undefined;lastChanges=undefined;undoRevision=undefined;graph={project:{name:'Workflow'},nodes:[],files:[],links:[]};board=projectBoardGraph(graph);answerView=false;selected=null;selectionContext=null;$('ask-chips').textContent='';handle?.setGraph(board);recent.sync(undefined);health.sync();screens.sync();buildMenus();details(null);agent.sync();empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);return false;}
 }
 details(null);buildMenus();void refresh();
-window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();agent.dispose();recent.dispose();health.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();agent.dispose();recent.dispose();health.dispose();screens.dispose();},{once:true});
