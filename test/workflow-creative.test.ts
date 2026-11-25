@@ -46,3 +46,22 @@ test('direct Codraw bridge lookups retain only literal binding evidence',()=>{
  const r=run('import {MeshStandardMaterial} from "three"; const color=window.CODRAW_PARAMETERS.color; const mat=new MeshStandardMaterial({color:color}); const img=new Image(); img.src=window.CODRAW_ASSETS["r:asset"];');
  expect(r.references.map(x=>[x.kind,x.value])).toEqual([['parameter','color'],['asset','r:asset']]);
 });
+
+test('Three texture loader chains retain real asset evidence',()=>{
+ const r=run('import * as T from "three"; const tex=new T.TextureLoader().load(window.CODRAW_ASSETS["r:asset"]); const mat=new T.MeshStandardMaterial(); mat.map=tex;');
+ expect(r.components.map(x=>x.api)).toEqual(['three.TextureLoader.load','three.MeshStandardMaterial']);
+ expect(r.references.map(x=>[x.kind,x.value])).toEqual([['asset','r:asset']]);
+ expect(r.relations.map(x=>x.kind)).toEqual(['creative-property']);
+});
+test('only directly registered simple callbacks gain motion evidence',()=>{
+ const code='import * as T from "three"; const scene=new T.Scene(); const camera=new T.PerspectiveCamera(); const renderer=new T.WebGLRenderer(); function tick(){renderer.render(scene,camera);} function unrelated(){renderer.render(scene,camera);} renderer.setAnimationLoop(tick);';
+ const r=run(code);
+ const callback=r.components.find(x=>x.name==='tick')!;
+ expect(callback.kind).toBe('motion');expect(r.components.some(x=>x.name==='unrelated')).toBe(false);
+ expect(r.relations.some(x=>x.to===callback.key&&x.kind==='animation-registration')).toBe(true);
+ expect(r.relations.filter(x=>x.kind==='render-input')).toHaveLength(2);
+});
+test('a registered function with local shadow bindings is not analyzed as motion',()=>{
+ const r=run('import * as T from "three"; const renderer=new T.WebGLRenderer(); function tick(){const renderer=other;renderer.render(scene,camera);} renderer.setAnimationLoop(tick);');
+ expect(r.components.map(x=>x.name)).toEqual(['renderer']);
+});

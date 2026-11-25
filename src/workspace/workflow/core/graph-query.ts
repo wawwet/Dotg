@@ -9,7 +9,7 @@ export interface GraphResource {
   readonly preview?: {readonly assetId:string;readonly kind:"image"|"video"|"audio"};
   readonly operation?: {readonly kind:'image'|'video';readonly model:string;readonly status:'submitting'|'pending'|'done'|'failed';readonly updatedAt:string;readonly progress?:number};
 }
-export type CreativeKind='scene'|'group'|'object'|'geometry'|'material'|'camera'|'light'|'renderer'|'texture'|'motion'|'effect'|'canvas'|'context'|'draw'|'timeline'|'parameter'|'image'|'video'|'audio'|'component';
+export type CreativeKind='scene'|'group'|'object'|'geometry'|'material'|'camera'|'light'|'renderer'|'texture'|'motion'|'effect'|'canvas'|'context'|'draw'|'timeline'|'parameter'|'image'|'video'|'audio'|'component'|'loader';
 export interface GraphSourceLocation {readonly file:string;readonly memberDigest:string;readonly start:number;readonly end:number;readonly line:number;readonly endLine:number}
 export interface GraphCreative {
   readonly kind:CreativeKind;readonly api:string;readonly sourceUnitId:string;readonly sourceRevision:string;
@@ -225,7 +225,7 @@ export function createGraphQuery(G: GraphProjection) {
     if(!exists(id)||!['impact','lineage'].includes(mode)||!Number.isSafeInteger(maxDepth)||maxDepth<0||maxDepth>8||
       !Number.isSafeInteger(maxResults)||maxResults<1||maxResults>128)throw Error('Invalid Workflow trace');
     const reverse=new Set(['creative-dependency','creative-property','scene-member','render-input','canvas-context','draw-target',
-      'source-revision','source-asset','entry','import','script','style','asset','dependency','svg-reference','asset-binding','parameter-binding','member-binding']);
+      'source-revision','source-asset','entry','import','script','style','asset','dependency','svg-reference','asset-binding','parameter-binding','member-binding','animation-registration']);
     const forward=new Set(['planned-input']);
     const adj=new Map<string,{id:string;link:GraphLink}[]>();
     for(const l of G.links){

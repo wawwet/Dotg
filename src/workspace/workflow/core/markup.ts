@@ -1,5 +1,6 @@
 /** Bounded static markup evidence. Never constructs a DOM or fetches a URL. */
-import type {Component,Relation,SourceReference,CreativeExtraction} from './creative.js';
+import {scriptBlocks} from './page-safety.js';
+import type {Component,Relation,CreativeExtraction} from './creative.js';
 import type {CreativeKind,GraphSourceLocation} from './graph-query.js';
 const kinds:Readonly<Record<string,CreativeKind>>={
  svg:'canvas',g:'group',defs:'group',symbol:'group',path:'geometry',rect:'geometry',circle:'geometry',ellipse:'geometry',
@@ -13,6 +14,7 @@ const idPattern=/^[A-Za-z_][A-Za-z0-9_.:-]{0,127}$/;
 export function extractMarkup(src:string,file:string,loc:(start:number,end:number)=>GraphSourceLocation):CreativeExtraction{
  const out:CreativeExtraction={components:[],relations:[],exports:[],references:[],partial:false};
  const lower=src.replace(/[A-Z]/g,c=>c.toLowerCase());
+ const scripts=new Map(scriptBlocks(src).map(b=>[b.start,b.end]));
  const stack:{tag:string;item?:Component}[]=[];
  let scope:{ids:Map<string,Component|null>;pending:{item:Component;id:string}[]}|undefined;
  const tagRE=/<(\/?)([A-Za-z][A-Za-z0-9:-]*)(?=[\s/>])(?:[^"'<>]|"[^"]*"|'[^']*'){0,4096}>/y;
@@ -38,7 +40,7 @@ export function extractMarkup(src:string,file:string,loc:(start:number,end:numbe
   tagRE.lastIndex=start;const m=tagRE.exec(src);
   if(!m){if(stack.length||/[A-Za-z!/]/.test(src[start+1]??'')){out.partial=true;break;}cursor=start+1;continue;}
   cursor=tagRE.lastIndex;
-  const tag=m[2].toLowerCase(),closing=m[1]==='/',self=/\/\s*>$/.test(m[0]);
+  const tag=m[2].toLowerCase(),closing=m[1]==='/',self=/\/>$/.test(m[0]);
   if(closing){
    if(stack.length){
     if(stack[stack.length-1].tag!==tag){out.partial=true;break;}
@@ -48,6 +50,7 @@ export function extractMarkup(src:string,file:string,loc:(start:number,end:numbe
   }
   if(inert.has(tag)){out.partial=true;break;}
   if(rawTags.has(tag)){
+   if(tag==='script'){const end=scripts.get(start);const after=end===undefined?-1:src.indexOf('>',end);if(after<0){out.partial=true;break;}cursor=after+1;continue;}
    const re=new RegExp('</'+tag+'\\s*>','g');re.lastIndex=cursor;const end=re.exec(lower);
    if(!end){out.partial=true;break;}cursor=re.lastIndex;continue;
   }
@@ -81,7 +84,7 @@ export function extractMarkup(src:string,file:string,loc:(start:number,end:numbe
    }
    // Literal local resource URLs are interpreted only against admitted source membership.
    const spec=tag==='image'?attrs.get('href')??attrs.get('xlink:href'):['img','video','audio'].includes(tag)?attrs.get('src'):undefined;
-   if(spec&&spec.length<=2048&&!/^[#]|^[a-z][a-z0-9+.-]*:/i.test(spec))out.references.push({from:item.key,kind:'member',value:spec,location});
+   if(spec&&spec.length<=2048&&!/^[#\/]|^[a-z][a-z0-9+.-]*:/i.test(spec))out.references.push({from:item.key,kind:'member',value:spec,location});
   }
   if(svg&&!self)stack.push({tag,item});
   if(svg&&self&&!stack.length)finish();

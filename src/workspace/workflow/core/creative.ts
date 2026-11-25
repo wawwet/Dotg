@@ -5,7 +5,7 @@ import type {CreativeKind,GraphSourceLocation} from './graph-query.js';
 
 interface Token {text:string;start:number;end:number;kind:'word'|'string'|'punct'|'literal';depth:number}
 export interface Component {key:string;name:string;kind:CreativeKind;api:string;location:GraphSourceLocation}
-export interface Relation {from:string;to:string;kind:'creative-dependency'|'scene-member'|'render-input'|'canvas-context'|'draw-target'|'creative-property'|'svg-reference';location:GraphSourceLocation}
+export interface Relation {from:string;to:string;kind:'creative-dependency'|'scene-member'|'render-input'|'canvas-context'|'draw-target'|'creative-property'|'svg-reference'|'animation-registration';location:GraphSourceLocation}
 export interface SourceReference {from:string;kind:'asset'|'parameter'|'member';value:string;location:GraphSourceLocation}
 export interface CreativeExtraction {components:Component[];relations:Relation[];exports:Component[];references:SourceReference[];partial:boolean}
 type ImportedComponent=(spec:string,name:string)=>Component|undefined;
@@ -16,7 +16,7 @@ const constructors:Readonly<Record<string,CreativeKind>>={
  BoxGeometry:'geometry',SphereGeometry:'geometry',PlaneGeometry:'geometry',CylinderGeometry:'geometry',ConeGeometry:'geometry',TorusGeometry:'geometry',BufferGeometry:'geometry',CircleGeometry:'geometry',ExtrudeGeometry:'geometry',
  MeshBasicMaterial:'material',MeshStandardMaterial:'material',MeshPhysicalMaterial:'material',MeshPhongMaterial:'material',MeshLambertMaterial:'material',ShaderMaterial:'effect',RawShaderMaterial:'effect',PointsMaterial:'material',LineBasicMaterial:'material',SpriteMaterial:'material',
  PerspectiveCamera:'camera',OrthographicCamera:'camera',AmbientLight:'light',DirectionalLight:'light',PointLight:'light',SpotLight:'light',HemisphereLight:'light',
- WebGLRenderer:'renderer',WebGPURenderer:'renderer',Texture:'texture',CanvasTexture:'texture',VideoTexture:'texture',AnimationMixer:'motion',AnimationClip:'motion',NumberKeyframeTrack:'motion',VectorKeyframeTrack:'motion',QuaternionKeyframeTrack:'motion',ColorKeyframeTrack:'motion',Fog:'effect',FogExp2:'effect',
+ WebGLRenderer:'renderer',WebGPURenderer:'renderer',TextureLoader:'loader',Texture:'texture',CanvasTexture:'texture',VideoTexture:'texture',AnimationMixer:'motion',AnimationClip:'motion',NumberKeyframeTrack:'motion',VectorKeyframeTrack:'motion',QuaternionKeyframeTrack:'motion',ColorKeyframeTrack:'motion',Fog:'effect',FogExp2:'effect',
 };
 const drawMethods=new Set(['fillRect','strokeRect','clearRect','drawImage','fillText','strokeText','fill','stroke','putImageData']);
 /** Conservative lexical subset. Unsupported slash/template/JSX syntax stops
@@ -85,10 +85,10 @@ function scan(src:string,base:number,file:string,loc:(a:number,b:number)=>GraphS
  }
  const close=(open:number)=>{if(tok(open)!=='(')return -1;for(let j=open+1;j<t.length;j++)if(tok(j)===')'&&t[j].depth===t[open].depth)return j;return -1;};
  const args=(open:number,end:number)=>{const out:Token[][]=[[]];for(let j=open+1;j<end;j++)if(tok(j)===','&&t[j].depth===t[open].depth+1)out.push([]);else out[out.length-1].push(t[j]);return out;};
- const aliases=new Map<string,{kind:'asset'|'parameter';value:string}>();
+ const aliases=new Map<string,{kind:'asset'|'parameter';value:string;offset:number}>();
  const directRef=(a:Token[]):{kind:'asset'|'parameter';value:string}|undefined=>{
   const x=(i:number)=>a[i]?.kind==='string'?'':a[i]?.text??'';
-  if(a.length===1&&a[0].kind==='word')return aliases.get(a[0].text);
+  if(a.length===1&&a[0].kind==='word'){const alias=aliases.get(a[0].text);return alias&&alias.offset<a[0].start?{kind:alias.kind,value:alias.value}:undefined;}
   const start=x(0)==='window'&&x(1)==='.'?2:0;
   const kind=x(start)==='CODRAW_ASSETS'?'asset':x(start)==='CODRAW_PARAMETERS'?'parameter':undefined;
   if(!kind)return;
@@ -129,7 +129,11 @@ function scan(src:string,base:number,file:string,loc:(a:number,b:number)=>GraphS
    if(tok(p)==='new'&&word(p+1)){
     const qualified=tok(p+2)==='.';
     const ctor=qualified&&namespaces.has(tok(p+1))?tok(p+3):!qualified?imported.get(tok(p+1)):undefined;
-    if(ctor&&Object.hasOwn(constructors,ctor)){open=qualified?p+4:p+2;kind=constructors[ctor];api='three.'+ctor;}
+    if(ctor&&Object.hasOwn(constructors,ctor)){
+     open=qualified?p+4:p+2;kind=constructors[ctor];api='three.'+ctor;
+     const first=close(open);
+     if(ctor==='TextureLoader'&&first>=0&&tok(first+1)==='.'&&tok(first+2)==='load'&&tok(first+3)==='('){open=first+3;kind='texture';api='three.TextureLoader.load';}
+    }
     else if(!qualified&&p5Constructors.has(tok(p+1))){open=p+2;kind='canvas';api='p5.instance';}
     else if(!qualified&&tok(p+1)==='Image'){open=p+2;kind='image';api='browser.Image';}
    }else if(reactFactories.has(tok(p))||reactNamespaces.has(tok(p))&&tok(p+1)==='.'&&tok(p+2)==='createElement'){
@@ -140,6 +144,8 @@ function scan(src:string,base:number,file:string,loc:(a:number,b:number)=>GraphS
     }
    }else if(tok(p)==='document'&&tok(p+1)==='.'&&['createElement','querySelector'].includes(tok(p+2))&&str(p+4)==='canvas'&&tok(p+5)===')'){
     open=p+3;kind='canvas';api='document.'+tok(p+2);
+   }else if(word(p)&&tok(p+1)==='.'&&tok(p+2)==='load'&&bindings.get(tok(p))?.api==='three.TextureLoader'){
+    receiver=bindings.get(tok(p));open=p+3;kind='texture';api='three.TextureLoader.load';
    }else if(word(p)&&tok(p+1)==='.'&&tok(p+2)==='getContext'&&str(p+4)==='2d'&&tok(p+5)===')'){
     receiver=bindings.get(tok(p));if(receiver?.kind==='canvas'){open=p+3;kind='context';api='canvas.getContext';}
    }
@@ -147,21 +153,49 @@ function scan(src:string,base:number,file:string,loc:(a:number,b:number)=>GraphS
    if(!kind){
     // Recognize a direct immutable alias without treating other code as a binding.
     let stop=p;while(stop<t.length&&stop<p+8&&!(top(stop)&&[',',';'].includes(tok(stop))))stop++;
-    const value=directRef(t.slice(p,stop));if(value&&boundary(stop-1))aliases.set(name,value);break;
+    const value=directRef(t.slice(p,stop));if(value&&boundary(stop-1))aliases.set(name,{...value,offset:t[j].start});break;
    }
    if(!boundary(end)||bindings.has(name))break;
    const item=add(name,kind,api,j,end);
-   if(receiver)rel(item,receiver,'canvas-context',j,end);
+   if(receiver)rel(item,receiver,kind==='context'?'canvas-context':'creative-dependency',j,end);
    else if(api.startsWith('three.'))for(const arg of args(open,end)){const n=nameOf(arg),target=n&&bindings.get(n);if(target)rel(item,target,'creative-dependency',j,end);}
+   if(api.startsWith('react.createElement'))for(const arg of args(open,end).slice(2)){
+    const n=nameOf(arg),child=n&&bindings.get(n);if(child)rel(item,child,'scene-member',j,end);
+   }
    refArgs(item,args(open,end));
    bindings.set(name,item);
    if(tok(i-1)==='export')exports.push(item);
    if(tok(end+1)!==',')break;j=end+2;
   }
  }
+ /** Named zero-argument callbacks with no local declarations. Only expose a
+  * function as motion if a direct registration actually refers to that binding.
+  * Calls inside it remain syntactic evidence, never observations of execution. */
+ const functions=new Map<string,{start:number;open:number;end:number}>();
+ for(let i=0;i<t.length&&functions.size<LIMIT;i++)if(top(i)&&tok(i)==='function'&&word(i+1)&&tok(i+2)==='('&&tok(i+3)===')'&&tok(i+4)==='{'&&
+  (i===0||[';','}','export'].includes(tok(i-1)))){
+  const end=t.findIndex((v,j)=>j>i+4&&v.depth===0&&v.kind==='punct'&&v.text==='}');
+  if(end<0)continue;
+  if(t.slice(i+5,end).some(v=>v.kind==='word'&&['let','const','var','class','function','catch','with','eval'].includes(v.text)))continue;
+  const name=tok(i+1);if(!functions.has(name))functions.set(name,{start:i,open:i+4,end});
+ }
+ const callbacks=new Map<number,Component>(),registered=new Map<string,Component>();
  for(let i=0;i<t.length&&components.length<LIMIT;i++){
-  if(!top(i)||!word(i)||tok(i+1)!=='.'||tok(i-1)==='.')continue;
-  if(i>0&&![';','}'].includes(tok(i-1))&&!nextLine(i-1,i))continue;
+  if(!top(i)||i>0&&![';','}'].includes(tok(i-1))&&!nextLine(i-1,i))continue;
+  const owner=bindings.get(tok(i));
+  const open=tok(i)==='requestAnimationFrame'&&tok(i+1)==='('?i+1:owner?.kind==='renderer'&&available(owner,t[i].start)&&tok(i+1)==='.'&&tok(i+2)==='setAnimationLoop'&&tok(i+3)==='('?i+3:-1;
+  const end=close(open);if(end!==open+2||!word(open+1)||!boundary(end))continue;
+  const name=tok(open+1),fn=functions.get(name);if(!fn)continue;
+  let motion=registered.get(name);
+  if(!motion){motion=add(name,'motion','animation.callback',fn.start,fn.end);registered.set(name,motion);
+   for(let j=fn.open+1;j<fn.end;j++)if(t[j].depth===1)callbacks.set(j,motion);
+  }
+  if(owner?.kind==='renderer')rel(owner,motion,'animation-registration',i,end);
+ }
+ for(let i=0;i<t.length&&components.length<LIMIT;i++){
+  const callback=callbacks.get(i);
+  if(!(top(i)||callback)||!word(i)||tok(i+1)!=='.'||tok(i-1)==='.')continue;
+  if(i>0&&![';','}','{'].includes(tok(i-1))&&!nextLine(i-1,i))continue;
   const owner=bindings.get(tok(i)),method=tok(i+2);
   if(!owner||!available(owner,t[i].start))continue;
   // Explicit object-property bindings, not arbitrary assignments or guessed data flow.
@@ -180,16 +214,17 @@ function scan(src:string,base:number,file:string,loc:(a:number,b:number)=>GraphS
    continue;
   }
   const end=close(i+3);
-  if(!boundary(end))continue;
+  if(!boundary(end)&&!(callback&&end>=0&&tok(end+1)==='}'))continue;
+  if(callback&&['render','fillRect','strokeRect','clearRect','drawImage','fillText','strokeText','fill','stroke','putImageData','rect','ellipse','circle','line','set','update'].includes(method))rel(callback,owner,'creative-dependency',i,end);
   if((['scene','group','object'].includes(owner.kind)&&method==='add')||(owner.kind==='renderer'&&method==='render')){
    for(const arg of args(i+3,end)){const n=nameOf(arg),target=n&&bindings.get(n);
     if(target&&available(target,t[i].start)&&(method==='add'||['scene','camera'].includes(target.kind)))rel(owner,target,method==='add'?'scene-member':'render-input',i,end);
    }
   }else if(owner.kind==='context'&&drawMethods.has(method)){
-   const draw=add(method,'draw','canvas.'+method,i,end);rel(draw,owner,'draw-target',i,end);refArgs(draw,args(i+3,end));
+   const draw=add(method,'draw','canvas.'+method,i,end);rel(draw,owner,'draw-target',i,end);if(callback)rel(callback,draw,'creative-dependency',i,end);refArgs(draw,args(i+3,end));
    for(const arg of args(i+3,end)){const name=nameOf(arg),target=name&&bindings.get(name);if(target&&available(target,t[i].start))rel(draw,target,'creative-dependency',i,end);}
   }else if(owner.api==='p5.instance'&&['rect','ellipse','circle','line','triangle','image','text','background','fill','stroke','createCanvas'].includes(method)){
-   const draw=add(method,'draw','p5.'+method,i,end);rel(draw,owner,'draw-target',i,end);refArgs(draw,args(i+3,end));
+   const draw=add(method,'draw','p5.'+method,i,end);rel(draw,owner,'draw-target',i,end);if(callback)rel(callback,draw,'creative-dependency',i,end);refArgs(draw,args(i+3,end));
   }else if(['set','setSize','setClearColor','setPixelRatio'].includes(method))refArgs(owner,args(i+3,end));
  }
  return {components,relations,exports,references,partial:partial||components.length>=LIMIT||relations.length>=LIMIT*4||references.length>=512};
