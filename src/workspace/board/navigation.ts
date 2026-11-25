@@ -134,6 +134,12 @@ export class BoardNavigation {
     const edges = new Map<string, BoardEdge>();
     const connectors = new Map<string, BoardNode>();
     const add = (a: string, b: string, link: BoardEdge, w = link.weight ?? 1): void => {
+      if(link.metaLinkId){
+        // Canonical links retain their identity even when represented through a
+        // projected hierarchy connector. Never merge distinct port connections.
+        edges.set(link.id,{...link,source:a,target:b,weight:w});
+        return;
+      }
       if (a === link.source && b === link.target && (!this.floorplan || link.kind==="workflow-flow")) {
         edges.set(link.id, link);
         return;

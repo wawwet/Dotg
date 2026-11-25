@@ -8,7 +8,7 @@ This is an implementation ledger, not a claim of visual or behavioral equivalenc
 | Layered layout | Byte-identical ELK bundle and original option set | Compare complex layouts, connector geometry, mobile and performance |
 | Hierarchy, breadcrumbs, card opening, pan/pinch, zoom/fit | Shared typed Board | Validate gestures and keyboard behavior against reference |
 | Cards, detail panel, copy actions | Shared original card preset and inspector classes | Exact per-kind details and context-menu actions; side-by-side comparison |
-| Selection and connection inspection | Shared renderer, opt-in view callbacks | Original highlighting/edge payload parity |
+| Selection and connection inspection | Shared renderer; canonical Link IDs and port handles preserved through hierarchy, details show exact endpoints | Per-port visual routing and connection authoring |
 | Library preview | Real owner-resolved file catalog ID on card and inspector | Asset picker, reference insertion, arbitrary slots and edit actions |
 | Search and technical filters | Existing graph queries and surface controls | Match original ranking, empty state, shortcuts and result rendering |
 | Theme (05) | Original icons, styles and three-state cycle | Prepaint and browser verification |

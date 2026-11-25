@@ -19,8 +19,14 @@ export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:stri
   const item=selected?byId.get(selected):undefined;
   let markup='';
   if(edge){
-    const source=edge.source.replace(/^x:(in|out):/,''),target=edge.target.replace(/^x:(in|out):/,'');
+    const actual=edge.metaLinkId?graph.links.find(l=>l.metaLinkId===edge.metaLinkId):undefined;
+    const source=actual?.a??edge.source.replace(/^x:(in|out):/,''),target=actual?.b??edge.target.replace(/^x:(in|out):/,'');
     markup='<div class="sec"><div class="ph"><span class="kindlabel">'+h(edge.kind??'Connection')+'</span></div><h2 class="pt">'+h(byId.get(source)?.label??source)+' → '+h(byId.get(target)?.label??target)+'</h2><div class="actions">'+button('Go to source','data-go',source)+button('Go to target','data-go',target)+'</div></div>'+section('Imported names',(edge.names??[]).map(n=>'<div class="row">'+h(n)+'</div>'));
+    if(actual){const a=graph.nodes.find(n=>'n:'+n.id===source)?.resource,b=graph.nodes.find(n=>'n:'+n.id===target)?.resource;
+      const out=a?.ports?.outputs.find(p=>p.id===actual.sourceHandle),input=b?.ports?.inputs.find(p=>p.id===actual.targetHandle);
+      markup+='<div class="sec"><h3>Canonical connection</h3>'+pathBox(actual.metaLinkId!)+'<p class="pd">'+h(actual.k)+'</p></div>';
+      if(actual.sourceHandle&&actual.targetHandle)markup+=section('Ports',['<div class="row">'+h(actual.sourceHandle)+' · '+h(out?.type??'Unknown type')+'</div>','<div class="row">'+h(actual.targetHandle)+' · '+h(input?.type??'Unknown type')+'</div>']);
+    }
   }else if(item){
     const node=graph.nodes.find(n=>'n:'+n.id===item.id),resource=node?.resource;
     const children=board.nodes.filter(n=>n.parentId===item.id);

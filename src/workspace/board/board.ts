@@ -59,6 +59,10 @@ export interface BoardEdge {
   readonly weight?: number;
   readonly names?: readonly string[];
   readonly calls?: ReadonlyArray<readonly [number | null, number?]>;
+  readonly metaLinkId?:string;
+  readonly sourceHandle?:string;
+  readonly targetHandle?:string;
+  readonly order?:string;
 }
 export interface BoardGraph {
   readonly nodes: readonly BoardNode[];
@@ -133,7 +137,7 @@ interface FloorplanData {
   files?: FileData[];
   routes?: RouteData[];
   links?: Array<{ a: string; b: string; k: string; w?: number;
-    names?: string[]; calls?: Array<[number | null, number?]> }>;
+    names?: string[]; calls?: Array<[number | null, number?]>; metaLinkId?:string; sourceHandle?:string; targetHandle?:string; order?:string }>;
   recent?: { items?: Array<{ id: string; change?: string }> };
 }
 
@@ -260,7 +264,8 @@ export function fromFloorplan(input: unknown): BoardGraph {
     ...(inside.has(node.id) ? { recentInside: inside.get(node.id)! } : {}),
   }));
   const edges: BoardEdge[] = (g.links ?? []).map((link, i) => ({
-    id: "l:" + i, source: link.a, target: link.b,
+    id: link.metaLinkId?"meta:"+link.metaLinkId:"l:" + i, source: link.a, target: link.b,
+    ...(link.metaLinkId?{metaLinkId:link.metaLinkId,sourceHandle:link.sourceHandle,targetHandle:link.targetHandle,order:link.order}:{}),
     kind: link.k, weight: link.w ?? 1,
     ...(link.names ? { names: link.names } : {}),
     ...(link.calls ? { calls: link.calls } : {}),

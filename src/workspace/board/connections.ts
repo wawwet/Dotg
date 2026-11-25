@@ -55,6 +55,8 @@ export function renderConnection(
   g.setAttribute("class", `edge k-${kind}`);
   g.setAttribute("style", `color:var(--k-${kind}, var(--text-2))`);
   g.dataset.edgeId = edge.id;
+  if(edge.metaLinkId)g.dataset.metaLinkId=edge.metaLinkId;
+  if(edge.sourceHandle&&edge.targetHandle){g.dataset.sourceHandle=edge.sourceHandle;g.dataset.targetHandle=edge.targetHandle;}
   traces.appendChild(g);
 
   const width = 1.3 + Math.min(4, Math.log2((edge.weight ?? 1) + 1)) * 0.5;
