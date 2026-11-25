@@ -1517,14 +1517,12 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
         self.assertIn("The three finishing passes (motion blur, print tone, gate weave) stay off unless the user", quick)
 
     def test_the_hooks_run_without_a_shell_and_find_a_python_or_stay_out_of_the_way(self):
-        import re as _re
+        # Dotg deliberately does not register Claude hooks. Exercise the retained
+        # standalone hook module explicitly, rather than the removed skill finder.
         head = (ROOT / "SKILL.md").read_text(encoding="utf-8").split("\n---", 1)[0]
-        self.assertNotIn("shell:", head, "no shell between Claude Code and the guard, so no bash is needed on Windows")
-        self.assertEqual(head.count("command: node"), 3)
-        finders = _re.findall(r'^\s+- "(.+)"$', head, _re.M)
-        self.assertEqual((len(finders), len(set(finders))), (3, 1))
-        self.assertEqual(_re.findall(r"^\s+- (prompt|stop|tool)$", head, _re.M), ["prompt", "stop", "tool"])
-        self.assertEqual(head.count("onFailure: continue"), 3, "a hook in trouble never blocks a prompt, a tool or a turn end")
+        self.assertNotIn("hooks:", head)
+        self.assertNotIn("command: node", head)
+        self.assertNotIn("shell:", head)
         node = shutil.which("node")
         if not node:
             self.skipTest("needs node")
@@ -1536,11 +1534,11 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
         home.mkdir()
         event = json.dumps({"cwd": str(self.root), "session_id": "s", "transcript_path": "/nonexistent",
                             "tool_name": "Read", "tool_input": {"file_path": "/x/.cinecode/keys.env"}})
-        def run(path, cache, skill_dir=str(self.root / "kit")):
-            env = {"PATH": path, "HOME": str(home), "USERPROFILE": str(home), "CLAUDE_SKILL_DIR": skill_dir,
+        def run(path, cache):
+            env = {"PATH": path, "HOME": str(home), "USERPROFILE": str(home),  
                    "CINECODE_PYTHON_CACHE": str(self.root / cache), "CINECODE_GUARD_SEEN": str(self.root / "seen"),
                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
-            return subprocess.run([node, "-e", finders[0], "tool"], input=event, env=env, capture_output=True,
+            return subprocess.run([node, "-e", "require(process.argv[1])('tool')", str(kit / "hook.cjs")], input=event, env=env, capture_output=True,
                                   text=True).returncode
         if os.name == "nt":                      # as Claude Code starts it on Windows: no bash, only node and Python
             self.assertEqual(run(os.path.dirname(sys.executable), "a.txt"), 2, "the machine's Python: the guard runs")
@@ -1568,10 +1566,6 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
         self.assertEqual((self.root / "7.txt").read_text(encoding="utf-8").strip(), sys.executable)
         (self.root / "8.txt").write_text(str(stub / "python3") + "\n", encoding="utf-8")
         self.assertEqual(run("/nonexistent", "8.txt"), 0, "and with no other Python, the session goes on")
-        self.assertEqual(run(f"{has3}:/bin", "5.txt", skill_dir=""), 0, "no kit found: the guard stays out")
-        (home / ".claude" / "skills").mkdir(parents=True)
-        shutil.copytree(self.root / "kit", home / ".claude" / "skills" / "cinecode-main")
-        self.assertEqual(run(f"{has3}:/bin", "6.txt", skill_dir=""), 2, "a kit under another folder name is found")
 
     def test_windows_powershell_commands_are_read_like_bash(self):
         sys.path.insert(0, str(ROOT / "scripts"))
@@ -2234,7 +2228,7 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
         (self.film / "engine").mkdir(exist_ok=True)
         (self.film / "ROADMAP.md").write_text("# Roadmap\n- **Motion design:**\n\n## Shot plan\nShots follow.\n", encoding="utf-8")
         self.assertIn("no Motion design line", guard.card_unwritten(self.film))
-        for doc in ("README.md", "README.en.md"):
+        for doc in ("readme.md", "SKILL.md"):
             self.assertNotIn("macOS on every push", (ROOT / doc).read_text(encoding="utf-8"), doc)
 
     def test_docs_agree_on_notes_recipes_and_named_looks(self):
@@ -2245,8 +2239,8 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
                          (ROOT / "scripts" / "init_film.py").read_text(encoding="utf-8"))
         for t in (ROOT / "templates").rglob("*.md"):         # a new film's files tell the next chat the same method
             self.assertNotIn("fresh subagent per task", t.read_text(encoding="utf-8"), t.name)
-        self.assertIn("prediction test", (ROOT / "README.en.md").read_text(encoding="utf-8"))
-        self.assertIn("tahmin testi", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("prediction test", (ROOT / "SKILL.md").read_text(encoding="utf-8"))
+        self.assertIn("prediction test", (ROOT / "references" / "writing.md").read_text(encoding="utf-8"))
         quick = (ROOT / "references" / "quick-mode.md").read_text(encoding="utf-8")
         self.assertIn("**Look named:**", quick)
         self.assertIn("(Quick mode's code score)", (ROOT / "references" / "sound.md").read_text(encoding="utf-8"))
