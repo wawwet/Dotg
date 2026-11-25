@@ -4,10 +4,11 @@ import {mediaPresentation} from './cards.js';
 import {mountTheme} from './ui/theme.js';
 import {mountGlossary} from './ui/glossary.js';
 import {mountTour} from './ui/tour.js';
+import {mountAsk,type WorkflowAnswer,type Scope} from './ui/ask.js';
 import {createGraphQuery,type GraphProjection,type GraphResource} from '../core/graph-query.js';
 import {arrangeWorkflow,type ElkEngine} from './layout.js';
 import {renderDetails,h} from './details.js';
-type SourceView={graph:GraphProjection;frameUnitId:string;sourceRevision:string;diagnostics?:readonly {file:string;line:number;message:string}[];truncated?:boolean};
+type SourceView={graph:GraphProjection;frameUnitId:string;sourceRevision:string;workId?:string;diagnostics?:readonly {file:string;line:number;message:string}[];truncated?:boolean};
 interface InspectResult {result?:{workflow?:SourceView;revision?:number}}
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>{const e=document.getElementById(id);if(!e)throw Error('Missing surface element: '+id);return e as T;};
 const params=new URLSearchParams(location.search);
@@ -15,7 +16,9 @@ const botId=params.get('botId'),conversationId=params.get('conversationId'),fram
 const root=$('workflow-app'),panel=$('panel'),ask=$<HTMLInputElement>('ask-input'),askForm=$<HTMLFormElement>('ask-form');
 let graph:GraphProjection={project:{name:'Workflow'},nodes:[],files:[],links:[]},board:BoardGraph={nodes:[],edges:[],title:'Workflow'};
 let handle:BoardHandle|undefined,current='root',selected:string|null=null,sourceView:SourceView|undefined,selectionContext:string|null=null;
-let refreshGeneration=0;
+let refreshGeneration=0,committedRevision:number|undefined;
+let answerView=false;
+const scope=():Scope|undefined=>botId&&conversationId&&frameUnitId&&sourceView?.workId&&committedRevision!==undefined?{botId,conversationId,frameUnitId,workId:sourceView.workId,sourceRevision:sourceView.sourceRevision,revision:committedRevision}:undefined;
 const askHost=(id:string)=>{selectionContext=id; $('ask-chips').textContent=id==='root'?'Current view':id;ask.focus();};
 const glossary=mountGlossary(root,panel,$('context'));
 const details=(id:string|null,edge?:BoardEdge)=>{renderDetails(panel,board,graph,id??(current==='root'?null:current),{
@@ -52,8 +55,9 @@ function buildMenus(){
   flowmenu.innerHTML=(graph.flows??[]).map((f,i)=>'<div class="r" role="button" tabindex="0" data-flow="'+i+'"><b>'+h(f.title)+'</b><span>'+f.steps.length+' steps</span></div>').join('')||'<div class="r">No declared flows yet</div>';
   flowmenu.querySelectorAll<HTMLElement>('[data-flow]').forEach(el=>{const run=()=>{flowmenu.classList.remove('open');startFlow(Number(el.dataset.flow));};el.onclick=run;el.onkeydown=e=>{if(e.key==='Enter')run();};});
 }
-function startFlow(i:number){
-  const flow=graph.flows?.[i];if(!flow?.steps.length)return;let step=0;
+function startFlow(i:number){const flow=graph.flows?.[i];if(flow)playFlow(flow);}
+function playFlow(flow:{title:string;steps:readonly {ref:string;note:string}[]}){
+  if(!flow.steps.length)return;let step=0;
   const draw=()=>{const s=flow.steps[step];flowbar.hidden=false;flowbar.innerHTML='<button class="btn" data-prev>‹</button> '+h(flow.title)+' · '+(step+1)+' / '+flow.steps.length+' · '+h(s.note)+' <button class="btn" data-next>›</button><button class="btn" data-stop>×</button>';handle?.reveal(s.ref);flowbar.querySelector<HTMLElement>('[data-prev]')!.onclick=()=>{step=Math.max(0,step-1);draw();};flowbar.querySelector<HTMLElement>('[data-next]')!.onclick=()=>{step=Math.min(flow.steps.length-1,step+1);draw();};flowbar.querySelector<HTMLElement>('[data-stop]')!.onclick=()=>flowbar.hidden=true;};draw();
 }
 const ext=$('hdr-ext');
@@ -63,27 +67,37 @@ tool('Refresh',()=>void refresh());
 const disposeTheme=mountTheme(ext,root);
 const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:id=>handle?.reveal(id),flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
 tool('Export JSON',()=>{if(!sourceView)return;const url=URL.createObjectURL(new Blob([JSON.stringify(graph,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='workflow.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-// No fake answer or second agent. Context capture is available until the existing
-// Dotg agent submission is connected to this surface.
-askForm.onsubmit=e=>{e.preventDefault();const question=ask.value.trim();if(!question)return;const text=(selectionContext?'Workflow item '+selectionContext+' — ':'')+question;const sheet=$('ask-sheet');sheet.hidden=false;sheet.textContent='Agent submission is not connected. Copy this request into the current Dotg chat: '+text;};
-$('ask-engine').textContent='Context only';$<HTMLButtonElement>('ask-send').disabled=false;
+function restoreBoard(){if(answerView){answerView=false;handle?.setGraph(board);}handle?.go('root');}
+function revealWork(id:string){if(answerView)restoreBoard();handle?.reveal(id);}
+function showAnswerBoard(answer:WorkflowAnswer){
+  const ids=new Set(answer.items.map(i=>i.id));
+  const nodes=board.nodes.filter(n=>ids.has(n.id)).map(n=>({...n,parentId:'root',note:{n:answer.items.findIndex(i=>i.id===n.id)+1,text:answer.items.find(i=>i.id===n.id)?.note??''}}));
+  if(!nodes.length)return;
+  answerView=true;handle?.setGraph({...board,title:answer.title,nodes,edges:board.edges.filter(e=>ids.has(e.source)&&ids.has(e.target))});handle?.go('root');
+}
+const agent=mountAsk(askForm,ask,$('ask-sheet'),$<HTMLButtonElement>('ask-send'),$('ask-engine'),{
+  scope,graph:()=>graph,selected:()=>selectionContext??selected,refresh,reveal:revealWork,answerBoard:showAnswerBoard,back:restoreBoard,
+  walkthrough:a=>{restoreBoard();playFlow({title:a.title,steps:a.steps.map(s=>({ref:s.id,note:s.note}))});},
+});
+agent.sync();
 const engineConstructor=(globalThis as unknown as {ELK?:new()=>ElkEngine}).ELK;
 if(engineConstructor){
   const elk=new engineConstructor();
   handle=mountBoard(root,board,{presentation:mediaPresentation(()=>graph),arrange:(ns,es,m)=>arrangeWorkflow(elk,ns,es,m),toolbar:false,readOnlyGeometry:true,onSelect:n=>{selected=n?.id??null;details(selected);if(n)setPanel(true);},onEdgeSelect:e=>{details(null,e);setPanel(true);},onNavigate:id=>{current=id;selected=null;details(null);},onAsk:askHost,onSearch:openSearch});
 }
-async function refresh(){
+async function refresh():Promise<boolean>{
   const empty=$('empty'),generation=++refreshGeneration;
-  if(!engineConstructor){empty.hidden=false;empty.textContent='Layout engine unavailable';return;}
-  if(!botId||!conversationId||!frameUnitId){empty.hidden=false;empty.textContent='Open Workflow from a committed scene (botId, conversationId, frameUnitId).';return;}
+  if(!engineConstructor){empty.hidden=false;empty.textContent='Layout engine unavailable';return false;}
+  if(!botId||!conversationId||!frameUnitId){empty.hidden=false;empty.textContent='Open Workflow from a committed scene (botId, conversationId, frameUnitId).';return false;}
   try{
     const response=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId,conversationId,request:{operation:'inspect',frameUnitId}})});
     const result=await response.json() as InspectResult;
-    if(generation!==refreshGeneration)return;
-    if(!response.ok||!result.result?.workflow)throw Error('Committed workflow unavailable');
-    sourceView=result.result.workflow;graph=sourceView.graph;board=projectBoardGraph(graph);
-    $('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(selected);
-  }catch(e){if(generation!==refreshGeneration)return;empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);}
+    if(generation!==refreshGeneration)return false;
+    if(!response.ok||!result.result?.workflow||typeof result.result.revision!=='number')throw Error('Committed workflow unavailable');
+    sourceView=result.result.workflow;committedRevision=result.result.revision;graph=sourceView.graph;board=projectBoardGraph(graph);answerView=false;
+    if(selectionContext&&selectionContext!=='root'&&!createGraphQuery(graph).exists(selectionContext)){selectionContext=null;$('ask-chips').textContent='';}
+    $('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(selected);agent.sync();return true;
+  }catch(e){if(generation!==refreshGeneration)return false;sourceView=undefined;committedRevision=undefined;agent.sync();empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);return false;}
 }
 details(null);buildMenus();void refresh();
-window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();agent.dispose();},{once:true});

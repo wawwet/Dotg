@@ -29,3 +29,5 @@ The source shell has one authored HTML entry. Existing free-Board retirement tes
 Original theme icons, three-state toggle, glossary vocabulary and matching/tooltip styling, and the guided tour card are now ported to typed modules. Images/video/audio can appear on resource cards and in the inspector through the same Library catalog reference. The tour explains the source/resource structure, not an observed execution. It is manually started for now.
 
 See [surface/parity.md](surface/parity.md) for the capability-by-capability migration ledger.
+
+Ask and Change now use the existing scoped session stream (active work only). The server validates the frame, work, selected graph item and committed revisions before passing a normal request to the existing agent. Ask requests explanatory behavior, not a security sandbox. Change uses existing owner tools and approvals; UI reports whether a new committed revision is observed after the turn, not inferred success. No direct edit or undo endpoint has been added.

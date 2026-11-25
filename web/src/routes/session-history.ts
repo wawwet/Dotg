@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readWorkBinding } from "../../../src/session/continuation.js";
 import { SseReply } from "../sse-reply.js";
+import {parseWorkflowRequest,workflowPrompt,type WorkflowAdmission} from "../../../src/workspace/workflow/core/request.js";
 import { HttpError, publicMessage, readJson, send, webEvent, publicApproval, type Route, type WebContext } from "../http.js";
 
 /** Read-only foundation contract. Deliberately no activate/resume endpoint yet. */
@@ -53,10 +54,23 @@ export function sessionHistoryRoutes(ctx: WebContext): Route {
       if (method !== "POST") throw new HttpError(405, "Use POST for session continuation");
       if (!ctx.app.agent.available) throw new HttpError(409, "The original agent runtime is unavailable");
       const body = await readJson(_req);
-      const text = seg[2] === "stream" ? String(body.text ?? "").trim() : "";
+      let text = seg[2] === "stream" ? String(body.text ?? "").trim() : "";
       if (seg[2] === "stream" && (!text || /^\/(new|reset)(\s|$)/i.test(text))) throw new HttpError(400, "Send a message here. Start new/reset from the main chat.");
       const requestId = String(body.requestId || "");
       if (seg[2] === "stream" && !/^[A-Za-z0-9_-]{16,100}$/.test(requestId)) throw new HttpError(400, "A stable submission identity is required");
+      // Workflow requests must stay in the selected active work. The existing
+      // continuation transport and receipt remain the execution authority.
+      let workflowReference: {unitId:string;label:string}|undefined;
+      if(body.workflow!==undefined){
+        if(seg[2]!=="stream"||!session.current)throw new HttpError(409,"Open the active work before using Workflow actions");
+        try{
+          const request=parseWorkflowRequest(body.workflow);
+          const result=await ctx.app.agent.framerInvoke(botId,conversationId,{operation:"inspect",frameUnitId:request.frameUnitId}) as {revision:number;workflow?:WorkflowAdmission};
+          if(!result.workflow)throw Error("Workflow unavailable");
+          text=workflowPrompt(request,text,id,result.revision,result.workflow);
+          workflowReference={unitId:request.frameUnitId,label:"Selected frame"};
+        }catch(error){throw new HttpError(409,(error as Error).message);}
+      }
       let binding;
       try {
         ctx.app.agent.assertSavedWorkCompatible(`${botId}:web:saved:${id}`, session.current ? undefined : conversationId);
@@ -80,7 +94,7 @@ export function sessionHistoryRoutes(ctx: WebContext): Route {
         return;
       }
       const target = ctx.app.store.getConversation(binding.conversationId)!;
-      const event = { ...webEvent(botId, text, { kind: "dm" as const, id: target.peerId }), id: requestId, workId: id };
+      const event = { ...webEvent(botId, text, { kind: "dm" as const, id: target.peerId },workflowReference?[workflowReference]:undefined), id: requestId, workId: id };
       const out = new SseReply(res);
       try {
         const intercepted = ctx.interceptWeb(event);

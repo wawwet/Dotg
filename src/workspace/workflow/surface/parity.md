@@ -20,8 +20,8 @@ This is an implementation ledger, not a claim of visual or behavioral equivalenc
 | Tour (40) | Original card style and manual guided source/resource tour | First-visit behavior and full original navigation parity |
 | Cloud (50) | Not ported | Adapt sharing to authorized Dotg owner; no separate cloud store |
 | Export (60) | Derived JSON view export | Standalone HTML export with explicit sharing/privacy options |
-| Ask | Context capture only | Route through current Dotg agent, progress, answer board, follow-ups |
-| Change | Not wired | Existing Formation/owner commits, exact revision checks, undo |
+| Ask | Existing scoped session stream, context validation, progress, answer board and follow-ups | Full approval UI, saved-work continuation, browser verification |
+| Change | Request through the same scoped agent with preflight revision check and post-turn committed-revision observation | Owner-enforced tool policy for the selected revision, explicit undo and exact change report |
 | Flows | Playback of declared flow steps | Creation/editing via owner, flow effects and full original controls |
 | Refresh | Authorized inspect reload | Incremental analysis and preserve view state |
 | Creative authoring | Read-only view | Typed operations, real ports, source editing, existing tools and journal integration |
