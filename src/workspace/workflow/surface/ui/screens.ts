@@ -15,6 +15,7 @@ export function sceneLenses(graph:GraphProjection,frameUnitId:string,entry:strin
     if(!q.exists(l.b)||seen.has(l.b))continue;
     seen.add(l.b);if(add(l.b,'Source '+l.k+' from '+(q.brief(l.a)?.name??l.a)))queue.push(l.b);
   }
+  for(const n of graph.nodes)if(n.creative)add('n:'+n.id,'Derived '+n.creative.kind+' from committed source');
   for(const unitId of assets){const id='n:ref:'+unitId;if(q.exists(id))add(id,'Declared Library reference');}
   for(const l of graph.links){if(!l.metaLinkId||l.a!==frame&&l.b!==frame)continue;const id=l.a===frame?l.b:l.a;if(q.exists(id))add(id,'Canonical '+l.k+' relationship');}
   return [{id:frame,name:q.brief(frame)!.name,entry,items:[...ids].map(([id,note])=>({id,note})),limited}];

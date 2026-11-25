@@ -9,10 +9,18 @@ export interface GraphResource {
   readonly preview?: {readonly assetId:string;readonly kind:"image"|"video"|"audio"};
   readonly operation?: {readonly kind:'image'|'video';readonly model:string;readonly status:'submitting'|'pending'|'done'|'failed';readonly updatedAt:string;readonly progress?:number};
 }
+export type CreativeKind='scene'|'group'|'object'|'geometry'|'material'|'camera'|'light'|'renderer'|'texture'|'motion'|'effect'|'canvas'|'context'|'draw'|'timeline'|'parameter';
+export interface GraphSourceLocation {readonly file:string;readonly memberDigest:string;readonly start:number;readonly end:number;readonly line:number;readonly endLine:number}
+export interface GraphCreative {
+  readonly kind:CreativeKind;readonly api:string;readonly sourceUnitId:string;readonly sourceRevision:string;
+  readonly evidence:'static-source'|'source-definition';readonly location?:GraphSourceLocation;readonly field?:string;
+}
 export interface GraphNode {
   id: string; parent?: string | null; label: string; kind: string; summary?: string; details?: string;
   stats: { files: number; loc: number };
   resource?: GraphResource;
+  /** Revision-bound derived evidence, not a Meta Unit. */
+  creative?: GraphCreative;
   /** Local declaration in the committed Source; never a Meta resource or job. */
   planned?: {readonly id:string;readonly kind:"image"|"video";readonly model:string;readonly prompt:string;readonly inputs:readonly ({readonly assetUnitId:string;readonly kind:"image"|"video"|"audio"}|{readonly operationId:string})[]};
 }
@@ -21,7 +29,7 @@ export interface GraphFile {
   p: string; n: string; name: string; d?: string; loc: number; digest?:string; note?: string; s?: readonly GraphSymbol[];
 }
 export interface GraphRoute { f: string; m: string; p: string; l: number; h?: string | null; name: string; d?: string }
-export interface GraphLink { a: string; b: string; k: string; w: number; names?: readonly string[]; calls?: readonly (readonly [number | null, ...unknown[]])[]; metaLinkId?:string; sourceHandle?:string; targetHandle?:string; order?:string }
+export interface GraphLink { a: string; b: string; k: string; w: number; names?: readonly string[]; calls?: readonly (readonly [number | null, ...unknown[]])[]; metaLinkId?:string; sourceHandle?:string; targetHandle?:string; order?:string; evidence?:readonly GraphSourceLocation[] }
 export interface GraphProjection {
   project: { name: string; summary?: string };
   nodes: readonly GraphNode[]; files: readonly GraphFile[]; routes?: readonly GraphRoute[];
@@ -31,7 +39,7 @@ export interface GraphProjection {
   meta?: { blueprint?: { source?: string } };
 }
 export interface GraphBrief { id: string; type: string; name: string; description: string; path?: string }
-export type GraphKind = 'module' | 'file' | 'endpoint' | 'symbol' | 'resource';
+export type GraphKind = 'module' | 'file' | 'endpoint' | 'symbol' | 'resource' | 'creative';
 type Connection = { id: string; via: string; weight: number; endpoints: Set<number> };
 type Detail = GraphBrief & Record<string, unknown>;
 type SearchEntry = [string, string, string, string, number];
@@ -56,7 +64,7 @@ export function createGraphQuery(G: GraphProjection) {
     return [];
   }
   function brief(id: string): GraphBrief | null | undefined {
-    if (id.startsWith('n:')) { const n = nodes.get(id.slice(2)); return n && { id, type: n.planned ? 'planned-'+n.planned.kind : n.resource ? n.resource.kind : n.kind === 'external' ? 'external' : 'module', name: n.label, description: n.summary || '' }; }
+    if (id.startsWith('n:')) { const n = nodes.get(id.slice(2)); return n && { id, type: n.creative ? n.creative.kind : n.planned ? 'planned-'+n.planned.kind : n.resource ? n.resource.kind : n.kind === 'external' ? 'external' : 'module', name: n.label, description: n.summary || '', ...(n.creative?.location?{path:n.creative.location.file+':'+n.creative.location.line}:{}) }; }
     if (id.startsWith('f:')) { const f = files.get(id.slice(2)); return f && { id, type: 'file', name: f.name, description: f.d || '', path: f.p }; }
     if (id.startsWith('r:')) { const r = routes[+id.slice(2)]; return r && { id, type: 'endpoint', name: r.name, description: r.d || '', path: `${r.m} ${r.p}` }; }
     if (id.startsWith('s:')) {
@@ -86,7 +94,7 @@ export function createGraphQuery(G: GraphProjection) {
     const terms = words.filter((t) => !FILLER.has(t)).length ? words.filter((t) => !FILLER.has(t)) : words;
     if (!terms.length) return [];
     const pool: SearchEntry[] = [];
-    if (!kind || kind === 'module' || kind === 'resource') for (const n of G.nodes) if (!kind || (kind === 'resource' ? !!(n.resource||n.planned) : !(n.resource||n.planned))) pool.push(['n:' + n.id, n.label, n.summary || '', n.id, 4]);
+    if (!kind || kind === 'module' || kind === 'resource' || kind === 'creative') for (const n of G.nodes) if (!kind || (kind === 'creative' ? !!n.creative : kind === 'resource' ? !!(n.resource||n.planned) : !(n.resource||n.planned||n.creative))) pool.push(['n:' + n.id, n.label, n.summary || '', n.creative?.location?.file??n.id, 4]);
     if (!kind || kind === 'file') for (const f of G.files) pool.push(['f:' + f.p, f.name, f.d || '', f.p, 3]);
     if (!kind || kind === 'endpoint') routes.forEach((r, i) => pool.push(['r:' + i, r.name, r.d || '', `${r.m} ${r.p}`, 3]));
     if (!kind || kind === 'symbol') for (const f of G.files) (f.s || []).forEach((s, i) => pool.push([`s:${f.p}#${i}`, s[0], s[4] || '', f.p, 1]));
@@ -139,6 +147,7 @@ export function createGraphQuery(G: GraphProjection) {
       const n = nodes.get(id.slice(2))!;
       if (n.details) res.details = n.details;
       if (n.resource) res.resource = n.resource;
+      if(n.creative)res.creative=n.creative;
       if(n.planned)res.planned=n.planned;
       const canonical=G.links.filter(l=>l.metaLinkId&&(l.a===id||l.b===id));
       if(canonical.length) res.semanticLinks=canonical.slice(0,40);
@@ -197,7 +206,7 @@ export function createGraphQuery(G: GraphProjection) {
     const hops = [];
     for (let x: string = goal; prev.get(x); x = prev.get(x)![0]) {
       const [p, l] = prev.get(x)!;
-      hops.unshift({ from: brief(p), to: brief(x), via: l.k, ...(l.metaLinkId ? {metaLinkId:l.metaLinkId,sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}), ...(l.calls?.length ? { endpoints: l.calls.slice(0, 3).map(([ri]) => ri != null ? `r:${ri} ${routes[ri].m} ${routes[ri].p}` : '').filter(Boolean) } : {}) });
+      hops.unshift({ from: brief(p), to: brief(x), via: l.k, ...(l.evidence?.length?{evidence:l.evidence}:{}), ...(l.metaLinkId ? {metaLinkId:l.metaLinkId,sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}), ...(l.calls?.length ? { endpoints: l.calls.slice(0, 3).map(([ri]) => ri != null ? `r:${ri} ${routes[ri].m} ${routes[ri].p}` : '').filter(Boolean) } : {}) });
     }
     return { found: true, hops: hops.slice(0, 15) };
   }

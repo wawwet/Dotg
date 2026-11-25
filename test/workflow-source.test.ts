@@ -36,3 +36,23 @@ test('the same graph carries authorized work resources and distinct canonical po
   assert.equal(q.path('n:ref:media','n:ref:step').found,true);
   assert.ok(!w.semanticLinks.some(l=>l.id==='hidden'));
 });
+
+test('creative nodes are revision-bound with exact evidence and separate from canonical links',()=>{
+ const code='import * as T from "three";\nconst scene=new T.Scene();\nconst geo=new T.BoxGeometry();\nconst mat=new T.MeshStandardMaterial();\nconst hero=new T.Mesh(geo,mat);\nconst camera=new T.PerspectiveCamera();\nconst renderer=new T.WebGLRenderer();\nscene.add(hero);\nrenderer.render(scene,camera);';
+ const list=[{path:'index.html',content:'<script type="module" src="./scene.js"></script>'},{path:'scene.js',content:code}];
+ const w=projectWorkflow({...source,source:{entry:'index.html',files:list},definition:{...source.definition,files:list.map(f=>({path:f.path,digest:'b'.repeat(64),bytes:Buffer.byteLength(f.content)})),timeline:{durationSeconds:10,fps:24}}},identity);
+ const c=(label:string)=>w.graph.nodes.find(n=>n.creative&&n.label===label)!;
+ const l=c('hero').creative!.location!;
+ assert.equal(code.slice(l.start,l.end),'hero=new T.Mesh(geo,mat)');
+ assert.equal(l.line,5);
+ assert.equal(c('hero').creative?.sourceRevision,source.sourceRevision);
+ assert.equal(c('hero').resource,undefined);
+ assert.equal(c('Timeline').creative?.field,'timeline');
+ const e=w.graph.links.find(l=>l.a==='n:'+c('hero').id&&l.b==='n:'+c('mat').id&&l.k==='creative-dependency')!;
+ assert.ok(e.evidence?.length);assert.equal(e.metaLinkId,undefined);
+ assert.ok(w.graph.links.some(l=>l.a==='n:'+c('scene').id&&l.b==='n:'+c('hero').id&&l.k==='scene-member'));
+ assert.ok(w.graph.links.some(l=>l.a==='n:'+c('renderer').id&&l.b==='n:'+c('camera').id&&l.k==='render-input'));
+ assert.deepEqual(w.semanticLinks,[identity.links[0]]);
+ assert.equal(createGraphQuery(w.graph).find('hero','creative')[0]?.id,'n:'+c('hero').id);
+ assert.equal(createGraphQuery(w.graph).path('n:'+c('hero').id,'n:'+c('mat').id).found,true);
+});
