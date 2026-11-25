@@ -12,7 +12,13 @@
 //   map anywhere.
 import crypto from 'node:crypto';
 
-const JSON_ESCAPES = { '<': '\\u003c', '>': '\\u003e', '&': '\\u0026', '\u2028': '\\u2028', '\u2029': '\\u2029' };
+const JSON_ESCAPES = { 
+  '<': '\\u003c', 
+  '>': '\\u003e', 
+  '&': '\\u0026', 
+  '\u2028': '\\u2028', 
+  '\u2029': '\\u2029' 
+};
 
 /** JSON for inside a <script> block: parses to exactly the same value, with no character the HTML parser acts on. */
 export function scriptJson(value: unknown) {
@@ -42,27 +48,68 @@ export function scriptBlocks(html: string) {
   let i = 0;
   while (i < lower.length) {
     const lt = lower.indexOf('<', i);
-    if (lt < 0) break;
-    if (lower.startsWith('<!--', lt)) { const e = lower.indexOf('-->', lt + 4); i = e < 0 ? lower.length : e + 3; continue; }
+    if (lt < 0) 
+      break;
+    if (lower.startsWith('<!--', lt)) { 
+      const e = lower.indexOf('-->', lt + 4); 
+      i = e < 0 ? lower.length : e + 3; 
+      continue; 
+    }
     const raw = /^<(style|title|textarea)(?=[\t\n\f\r />])/.exec(lower.slice(lt, lt + 10));
-    if (raw) { const e = lower.indexOf('</' + raw[1], lt); i = e < 0 ? lower.length : e + 2 + raw[1].length; continue; }
-    if (!(lower.startsWith('<script', lt) && isEnd(lower[lt + 7]))) { i = lt + 1; continue; }
+    if (raw) { 
+      const e = lower.indexOf('</' + raw[1], lt); 
+      i = e < 0 ? lower.length : e + 2 + raw[1].length; 
+      continue; 
+    }
+    if (!(lower.startsWith('<script', lt) && isEnd(lower[lt + 7]))) { 
+      i = lt + 1; 
+      continue; 
+    }
     const open = lower.indexOf('>', lt);
-    if (open < 0) break;
-    let j = open + 1, state = 'data', end = -1;
+    if (open < 0) 
+      break;
+    let j = open + 1, 
+      state = 'data', 
+      end = -1;
     while (j < lower.length) {
       const c = lower[j];
       if (c === '<' || c === '-') {
-        if (state !== 'double' && lower.startsWith('</script', j) && isEnd(lower[j + 8])) { end = j; break; }
-        if (state === 'data' && lower.startsWith('<!--', j)) { state = 'escaped'; j += 4; continue; }
-        if (state !== 'data' && lower.startsWith('-->', j)) { state = 'data'; j += 3; continue; }
-        if (state === 'escaped' && lower.startsWith('<script', j) && isEnd(lower[j + 7])) { state = 'double'; j += 7; continue; }
-        if (state === 'double' && lower.startsWith('</script', j) && isEnd(lower[j + 8])) { state = 'escaped'; j += 8; continue; }
+        if (state !== 'double' && lower.startsWith('</script', j) && isEnd(lower[j + 8])) { 
+          end = j; 
+          break; 
+        }
+        if (state === 'data' && lower.startsWith('<!--', j)) { 
+          state = 'escaped'; 
+          j += 4; 
+          continue; 
+        }
+        if (state !== 'data' && lower.startsWith('-->', j)) { 
+          state = 'data'; 
+          j += 3; 
+          continue; 
+        }
+        if (state === 'escaped' && lower.startsWith('<script', j) && isEnd(lower[j + 7])) { 
+          state = 'double'; 
+          j += 7; 
+          continue; 
+        }
+        if (state === 'double' && lower.startsWith('</script', j) && isEnd(lower[j + 8])) { 
+          state = 'escaped'; 
+          j += 8; 
+          continue; 
+        }
       }
       j++;
     }
-    if (end < 0) end = lower.length;
-    out.push({ start: lt, open: open + 1, end, body: html.slice(open + 1, end), attrs: html.slice(lt + 7, open) });
+    if (end < 0) 
+      end = lower.length;
+    out.push({ 
+      start: lt, 
+      open: open + 1, 
+      end, 
+      body: html.slice(open + 1, end), 
+      attrs: html.slice(lt + 7, open) 
+    });
     const close = lower.indexOf('>', end);
     i = close < 0 ? lower.length : close + 1;
   }
@@ -86,7 +133,8 @@ const POLICY_TAG = new RegExp(`<meta http-equiv="Content-Security-Policy" ${MARK
 
 /** The policy text for a page and kind ('export' or 'local'). */
 export function policyFor(html: string, kind: 'export' | 'local') {
-  if (!POLICIES[kind]) throw new Error(`unknown policy "${kind}"`);
+  if (!POLICIES[kind]) 
+    throw new Error(`unknown policy "${kind}"`);
   const hashes = [...new Set(scriptBlocks(html.replace(POLICY_TAG, '')).filter((b) => !/\ssrc\s*=/i.test(b.attrs)).map((b) => scriptHash(b.body)))];
   return [
     "default-src 'none'",
@@ -108,9 +156,11 @@ export function withPolicy(html: string, kind: 'export' | 'local') {
   const clean = html.replace(POLICY_TAG, '');
   const tag = `<meta http-equiv="Content-Security-Policy" ${MARK}="${kind}" content="${policyFor(clean, kind)}">\n`;
   const charset = /<meta charset="utf-8">\n?/i.exec(clean);
-  if (charset) return clean.slice(0, charset.index + charset[0].length) + tag + clean.slice(charset.index + charset[0].length);
+  if (charset) 
+    return clean.slice(0, charset.index + charset[0].length) + tag + clean.slice(charset.index + charset[0].length);
   const head = /<head>\n?/i.exec(clean);
-  if (!head) throw new Error('the page has no <head> to put its policy in');
+  if (!head) 
+    throw new Error('the page has no <head> to put its policy in');
   return clean.slice(0, head.index + head[0].length) + tag + clean.slice(head.index + head[0].length);
 }
 
@@ -131,7 +181,25 @@ export const EDITOR_PRESETS = {
   idea: 'idea://open?file={path}&line={line}',
   phpstorm: 'phpstorm://open?file={path}&line={line}',
 };
-export const EDITOR_SCHEMES = ['vscode', 'vscode-insiders', 'vscodium', 'cursor', 'windsurf', 'zed', 'idea', 'phpstorm', 'pycharm', 'webstorm', 'goland', 'rubymine', 'clion', 'rider', 'txmt', 'mvim', 'subl'];
+export const EDITOR_SCHEMES = [
+  'vscode', 
+  'vscode-insiders', 
+  'vscodium', 
+  'cursor', 
+  'windsurf', 
+  'zed', 
+  'idea', 
+  'phpstorm', 
+  'pycharm', 
+  'webstorm', 
+  'goland', 
+  'rubymine', 
+  'clion', 
+  'rider', 
+  'txmt', 
+  'mvim', 
+  'subl'
+];
 export const EDITOR_DEFAULT = EDITOR_PRESETS.vscode;
 // characters that could end an attribute or a link: quotes, angle brackets, the backtick and the backslash
 const LINK_BREAKERS = ['"', "'", '<', '>', '`', String.fromCharCode(92)];
@@ -140,18 +208,37 @@ const LINK_BREAKERS = ['"', "'", '<', '>', '`', String.fromCharCode(92)];
  * Nothing at all is { template: null }: VS Code, as always.
  */
 export function editorTemplate(value: unknown) {
-  if (value === undefined || value === null || value === '') return { template: null };
-  if (typeof value !== 'string') return { error: `must be an editor's name (${Object.keys(EDITOR_PRESETS).join(', ')}) or a link like "zed://file/{path}:{line}"` };
+  if (value === undefined || value === null || value === '') 
+    return { template: null };
+  if (typeof value !== 'string') 
+    return { 
+      error: `must be an editor's name (${Object.keys(EDITOR_PRESETS).join(', ')}) or a link like "zed://file/{path}:{line}"` 
+    };
   const v = value.trim();
-  if (Object.hasOwn(EDITOR_PRESETS, v.toLowerCase())) return { template: EDITOR_PRESETS[v.toLowerCase() as keyof typeof EDITOR_PRESETS] };
+  if (Object.hasOwn(EDITOR_PRESETS, v.toLowerCase())) 
+    return { template: EDITOR_PRESETS[v.toLowerCase() as keyof typeof EDITOR_PRESETS] };
   const shown = JSON.stringify(v.length > 60 ? `${v.slice(0, 57)}…` : v);
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(v)?.[1].toLowerCase();
-  if (!scheme) return { error: `${shown} isn't an editor's name (${Object.keys(EDITOR_PRESETS).join(', ')}) or a link like "zed://file/{path}:{line}"` };
-  if (!EDITOR_SCHEMES.includes(scheme)) return { error: `${shown} starts with "${scheme}:", which isn't an editor's link; use one of ${EDITOR_SCHEMES.map((s) => s + ':').join(', ')}` };
-  if (v.length > 300) return { error: `${shown} is longer than 300 characters` };
-  if ([...v].some((c) => c.charCodeAt(0) <= 32 || c.charCodeAt(0) === 127 || LINK_BREAKERS.includes(c))) return { error: `${shown} has a space, quote, angle bracket, backslash or control character, which a link can't` };
+  if (!scheme) 
+    return { 
+      error: `${shown} isn't an editor's name (${Object.keys(EDITOR_PRESETS).join(', ')}) or a link like "zed://file/{path}:{line}"` 
+    };
+  if (!EDITOR_SCHEMES.includes(scheme)) 
+    return { 
+      error: `${shown} starts with "${scheme}:", which isn't an editor's link; use one of ${EDITOR_SCHEMES.map((s) => s + ':').join(', ')}` 
+    };
+  if (v.length > 300) 
+    return { error: `${shown} is longer than 300 characters` };
+  if ([...v].some((c) => c.charCodeAt(0) <= 32 || c.charCodeAt(0) === 127 || LINK_BREAKERS.includes(c))) 
+    return { 
+      error: `${shown} has a space, quote, angle bracket, backslash or control character, which a link can't` 
+    };
   const unknown = [...v.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]).filter((k) => !['path', 'line', 'column'].includes(k));
-  if (unknown.length) return { error: `${shown} has {${unknown[0]}}; a link can use {path}, {line} and {column}` };
-  if (!v.includes('{path}')) return { error: `${shown} needs {path} where the file's path goes` };
+  if (unknown.length) 
+    return { 
+      error: `${shown} has {${unknown[0]}}; a link can use {path}, {line} and {column}` 
+    };
+  if (!v.includes('{path}')) 
+    return { error: `${shown} needs {path} where the file's path goes` };
   return { template: v };
 }

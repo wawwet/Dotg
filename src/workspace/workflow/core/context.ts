@@ -8,67 +8,103 @@ import { observeFormation } from '../../../formation/observe.js';
 import type { Unit } from '../../../meta/Unit.js';
 import { assertToken } from '../../../meta/Contract.js';
 /** Read-only Media Journal port, supplied by Framer; no dependency on tools. */
-export type MediaOperationReader = (workspace:(botId:string)=>string,entityId:string,botId:string,
-  scope:{readonly conversationId:string;readonly workId:string})=>GraphResource['operation'];
+export type MediaOperationReader = (workspace: (botId: string) => string, entityId: string, botId: string,
+  scope: {
+    readonly conversationId: string;
+    readonly workId: string
+  }) => GraphResource['operation'];
 
-function object(value: unknown): Record<string,unknown> | undefined {
-  return value && typeof value==='object' && !Array.isArray(value) ? value as Record<string,unknown> : undefined;
+function object(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 function validToken(value: unknown): value is string {
-  try { assertToken(value,'port'); return true; } catch { return false; }
+  try { 
+    assertToken(value, 'port'); 
+    return true; 
+  } catch { 
+    return false; 
+  }
 }
 /** Read existing Meta graph-ports Facet; never synthesize ports from a resource's name. */
 export function resourcePorts(unit: Unit): GraphResource['ports'] {
-  const facet=unit.facets['graph-ports'];
-  if (!facet || facet.version!==1) return undefined;
-  const raw=object(facet.data);
-  if (!raw) return undefined;
-  const read=(direction:'inputs'|'outputs')=>{
-    const ports=object(raw[direction]) ?? {};
-    return Object.entries(ports).flatMap(([id,value])=>{
-      const p=object(value);
-      if (!validToken(id)||!p||!validToken(p.type)) return [];
-      return [{id,type:p.type,...(direction==='inputs'&&p.multiple===true?{multiple:true}:{})}];
-    }).sort((a,b)=>a.id.localeCompare(b.id));
+  const facet = unit.facets['graph-ports'];
+  if (!facet || facet.version !== 1) 
+    return undefined;
+  const raw = object(facet.data);
+  if (!raw) 
+    return undefined;
+  const read = (direction: 'inputs' | 'outputs') => {
+    const ports = object(raw[direction]) ?? {};
+    return Object.entries(ports).flatMap(([id, value]) => {
+      const p = object(value);
+      if (!validToken(id) || !p || !validToken(p.type)) 
+        return [];
+      return [{
+        id,
+        type: p.type,
+        ...(direction === 'inputs' && p.multiple === true ? { multiple: true } : {})
+      }];
+    }).sort((a, b) => a.id.localeCompare(b.id));
   };
-  return {inputs:read('inputs'),outputs:read('outputs')};
+  return { inputs: read('inputs'), outputs: read('outputs') };
 }
 /** Common authorized resource read for both the whole work and the selected source.
  * Required members are private to the committed-source adapter, never client input. */
-function readIdentity(session:Session,library:Library,botId:string,conversationId:string,title:string,
-  required:readonly string[],workspace?:(botId:string)=>string,readMedia?:MediaOperationReader):WorkIdentity {
-  const work=session.current(botId,conversationId);
-  const actor=synapseActor(botId);
-  const listed=session.resources(botId,conversationId,100);
-  const attached=listed.filter(r=>r.owner!=='media'||!!workspace&&!!readMedia?.(workspace,r.entityId,botId,{conversationId,workId:work.id}));
-  const ids=[...new Set([...required,...attached.map(r=>r.unitId)])];
-  const references=ids.map(unitId=>{
-    const asset=library.assetForUnit(botId,unitId);
-    return session.synapse.resolve({unitId,label:asset?.name??unitId},actor);
+function readIdentity(session: Session, library: Library, botId: string, conversationId: string, title: string,
+  required: readonly string[], workspace?: (botId: string) => string, readMedia?: MediaOperationReader): WorkIdentity {
+  const work = session.current(botId, conversationId);
+  const actor = synapseActor(botId);
+  const listed = session.resources(botId, conversationId, 100);
+  const attached = listed.filter(r => r.owner !== 'media' || !!workspace && !!readMedia?.(workspace, r.entityId, botId, { conversationId, workId: work.id }));
+  const ids = [...new Set([...required, ...attached.map(r => r.unitId)])];
+  const references = ids.map(unitId => {
+    const asset = library.assetForUnit(botId, unitId);
+    return session.synapse.resolve({ unitId, label: asset?.name ?? unitId }, actor);
   });
-  const resources:GraphResource[]=references.map(ref=>{
-    const {unit}=observeFormation(session.synapse,ref.unitId,actor);
-    const ports=resourcePorts(unit),asset=library.assetForUnit(botId,ref.unitId);
-    const kind=asset?.kind;
-    const operation=workspace&&ref.resource.owner==='media'?readMedia?.(workspace,ref.resource.entityId,botId,{conversationId,workId:work.id}):undefined;
-    const preview:GraphResource['preview']=asset?.storage==="file"&&(kind==="image"||kind==="video"||kind==="audio")?{assetId:asset.id,kind}:undefined;
-    return {unitId:ref.unitId,revision:unit.revision,owner:ref.resource.owner,kind:ref.resource.kind,
-      ...(ports?{ports}:{}),...(preview?{preview}:{}),...(operation?{operation}:{})};
+  const resources: GraphResource[] = references.map(ref => {
+    const { unit } = observeFormation(session.synapse, ref.unitId, actor);
+    const ports = resourcePorts(unit),
+      asset = library.assetForUnit(botId, ref.unitId);
+    const kind = asset?.kind;
+    const operation = workspace && ref.resource.owner === 'media' ? readMedia?.(workspace, ref.resource.entityId, botId, { conversationId, workId: work.id }) : undefined;
+    const preview: GraphResource['preview'] = asset?.storage === "file" && (kind === "image" || kind === "video" || kind === "audio") ? { assetId: asset.id, kind } : undefined;
+    return {
+      unitId: ref.unitId,
+      revision: unit.revision,
+      owner: ref.resource.owner,
+      kind: ref.resource.kind,
+      ...(ports ? { ports } : {}),
+      ...(preview ? { preview } : {}),
+      ...(operation ? { operation } : {})
+    };
   });
-  const links=ids.length?session.synapse.linksAmong(ids,actor,2048):[];
-  return {title,workId:work.id,scopeLimited:listed.length===100||links.length===2048,references,resources,links};
+  const links = ids.length ? session.synapse.linksAmong(ids, actor, 2048) : [];
+  return {
+    title,
+    workId: work.id,
+    scopeLimited: listed.length === 100 || links.length === 2048,
+    references,
+    resources,
+    links
+  };
 }
 /** Whole active work; no source or frame is required and no writes are performed. */
-export function workIdentity(session:Session,library:Library,botId:string,conversationId:string,workId:string,title:string,
-  workspace?:(botId:string)=>string,readMedia?:MediaOperationReader):WorkIdentity {
-  if(session.current(botId,conversationId).id!==workId)throw Error('Workflow: unavailable work');
-  return readIdentity(session,library,botId,conversationId,title,[],workspace,readMedia);
+export function workIdentity(session: Session, library: Library, botId: string, conversationId: string, workId: string, title: string,
+  workspace?: (botId: string) => string, readMedia?: MediaOperationReader): WorkIdentity {
+  if (session.current(botId, conversationId).id !== workId)
+    throw Error('Workflow: unavailable work');
+  return readIdentity(session, library, botId, conversationId, title, [], workspace, readMedia);
 }
 /** The scene owner has already opened the committed Source. Its exact members
  * are admitted in addition to the same work resources, never engine files. */
-export function workflowIdentity(session:Session,library:Library,botId:string,conversationId:string,
-  source:WorkflowSource,frameUnitId:string,title:string,workspace?:(botId:string)=>string,readMedia?:MediaOperationReader):WorkflowIdentity {
-  if(!session.hasResource(botId,conversationId,frameUnitId))throw Error('Workflow: unavailable scene');
-  if((source.definition.assets??[]).some(id=>!session.hasResource(botId,conversationId,id)))throw Error('Workflow: unavailable source asset');
-  return {...readIdentity(session,library,botId,conversationId,title,[frameUnitId,source.sourceUnitId,...(source.definition.assets??[])],workspace,readMedia),frameUnitId};
+export function workflowIdentity(session: Session, library: Library, botId: string, conversationId: string,
+  source: WorkflowSource, frameUnitId: string, title: string, workspace?: (botId: string) => string, readMedia?: MediaOperationReader): WorkflowIdentity {
+  if (!session.hasResource(botId, conversationId, frameUnitId))
+    throw Error('Workflow: unavailable scene');
+  if ((source.definition.assets ?? []).some(id => !session.hasResource(botId, conversationId, id)))
+    throw Error('Workflow: unavailable source asset');
+  return {
+    ...readIdentity(session, library, botId, conversationId, title, [frameUnitId, source.sourceUnitId, ...(source.definition.assets ?? [])], workspace, readMedia),
+    frameUnitId
+  };
 }

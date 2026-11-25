@@ -1,207 +1,839 @@
 /** Direct browser surface, not a separate owner, iframe or execution host. */
-import {mountBoard,projectBoardGraph,type BoardGraph,type BoardHandle,type BoardEdge} from '../../board/board.js';
-import {mediaPresentation} from './cards.js';
-import {mountTheme} from './ui/theme.js';
-import {mountGlossary} from './ui/glossary.js';
-import {mountTour} from './ui/tour.js';
-import {mountAsk,type WorkflowAnswer,type Scope} from './ui/ask.js';
-import {mountRecent,observedChanges,recentProjection,type ObservedChanges} from './ui/recent.js';
-import {mountHealth} from './ui/health.js';
-import {mountScreens,sceneLenses} from './ui/screens.js';
-import {mountExport,type ExportSnapshot} from './ui/export.js';
-import {mountOpenWork,frameUrl,workUrl} from './ui/open-work.js';
-import {mountSourceEditor,type EditorView,type Parameter,type Value,type PlannedOperation} from './ui/blueprint.js';
-import {createGraphQuery,creativeProjection,type GraphProjection,type GraphResource} from '../core/graph-query.js';
-import {arrangeWorkflow,type ElkEngine} from './layout.js';
-import {renderDetails,h} from './details.js';
-import {searchItems,searchMarkup,legendMarkup,flowMarkup,type SurfaceFlow} from './ui/controls.js';
-type SourceView={graph:GraphProjection;frameUnitId:string;sourceRevision:string;workId?:string;entry?:string;assets?:readonly string[];operations?:readonly PlannedOperation[];parameters?:Readonly<Record<string,Parameter>>;values?:Readonly<Record<string,Value>>;diagnostics?:readonly {file:string;line:number;message:string}[];truncated?:boolean};
-interface InspectResult {result?:{workflow?:SourceView;revision?:number;source?:unknown}}
-const $=<T extends HTMLElement=HTMLElement>(id:string)=>{const e=document.getElementById(id);if(!e)throw Error('Missing surface element: '+id);return e as T;};
-const exportedData=document.getElementById('workflow-export-data');
-const exported=!!exportedData;
-if(exported)document.body.classList.add('exported');
-const params=new URLSearchParams(location.search);
-const botId=params.get('botId'),conversationId=params.get('conversationId'),frameUnitId=params.get('frameUnitId'),workId=params.get('workId');
-const sourceMode=!exported&&!!(botId&&conversationId&&frameUnitId);
-const workMode=!exported&&!frameUnitId&&!!(botId&&conversationId&&workId);
-const emptyMode=!exported&&!sourceMode&&!workMode;
-const root=$('workflow-app'),panel=$('panel'),ask=$<HTMLInputElement>('ask-input'),askForm=$<HTMLFormElement>('ask-form');
-let graph:GraphProjection={project:{name:'Workflow'},nodes:[],files:[],links:[]},board:BoardGraph={nodes:[],edges:[],title:'Workflow'};
-let handle:BoardHandle|undefined,current='root',selected:string|null=null,sourceView:SourceView|undefined,selectionContext:string|null=null;
-let refreshGeneration=0,committedRevision:number|undefined,structured=false;
-let answerView=false,lastChanges:ObservedChanges|undefined,undoRevision:number|undefined;
-function canUndo(changes:ObservedChanges){const current=scope();return !!current&&changes.from!==changes.to&&current.sourceRevision===changes.to&&current.revision===undoRevision;}
-async function restoreSource(changes:ObservedChanges){const current=scope();if(!current||!canUndo(changes))throw Error('Refresh before restoring the source.');const res=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId:current.botId,conversationId:current.conversationId,request:{operation:'edit',frameUnitId:current.frameUnitId,expectedRevision:current.revision,restoreRevision:changes.from}})});const body=await res.json();if(!res.ok||body.result?.sourceRevision!==changes.from)throw Error(body.error??'Restore was not verified');if(!await refresh())throw Error('Source restored but refresh failed');recent.open();}
-const scope=():Scope|undefined=>!exported&&botId&&conversationId&&frameUnitId&&sourceView?.workId&&committedRevision!==undefined?{botId,conversationId,frameUnitId,workId:sourceView.workId,sourceRevision:sourceView.sourceRevision,revision:committedRevision}:undefined;
-const editorView=():EditorView|undefined=>{const s=scope();return s&&structured&&sourceView?{scope:s,graph,parameters:sourceView.parameters??{},values:sourceView.values??{},assets:sourceView.assets??[],operations:sourceView.operations??[]}:undefined;};
-const editor=!sourceMode?undefined:mountSourceEditor($('modal'),{view:editorView,refresh});
-const askHost=(id:string)=>{selectionContext=id; $('ask-chips').textContent=id==='root'?'Current view':id;ask.focus();};
-const glossary=mountGlossary(root,panel,$('context'));
-const details=(id:string|null,edge?:BoardEdge)=>{renderDetails(panel,board,graph,id??(current==='root'?null:current),{
-  reveal:revealWork,open:id=>{ensureVisible(id);handle?.go(id);},...(sourceMode?{ask:askHost,change:(id:string)=>{askHost(id);agent.change();}}:{}),
-  ...(workMode&&botId&&conversationId&&workId?{openSource:(id:string)=>location.assign(frameUrl(botId,conversationId,id,workId))}:{}),
-  ...(editorView()&&editor?{editSource:()=>editor.open(),editOperation:(id?:string)=>editor.openOperation(id),frameId:'n:ref:'+frameUnitId}:{}),
-  preview:(resource:GraphResource)=>resource.preview?'/amb/api/library/'+encodeURIComponent(resource.preview.assetId)+'/file':undefined,
-},edge);queueMicrotask(()=>glossary.refresh());};
-const phone=matchMedia('(max-width: 700px)');
-const header=root.querySelector('header')!,zoom=$('zoom'),zoomHome=zoom.parentNode!,zoomNext=zoom.nextSibling;
-const syncHeader=()=>document.documentElement.style.setProperty('--hh',header.offsetHeight+'px');
-const headerObserver=new ResizeObserver(syncHeader);headerObserver.observe(header);
-const panelPreference=()=>{try{return localStorage.getItem('workflow-panel')!=='closed';}catch{return true;}};
-function setPanel(open:boolean){
-  const was=!document.body.classList.contains('no-panel');document.body.classList.toggle('no-panel',!open);$('btn-panel').setAttribute('aria-expanded',String(open));
-  panel.inert=!open;
-  if(!phone.matches){try{localStorage.setItem('workflow-panel',open?'open':'closed');}catch{}if(was!==open)handle?.fit(true);}
-  else if(open&&was!==open)handle?.focusSelection();
+import { mountBoard, projectBoardGraph, type BoardGraph, type BoardHandle, type BoardEdge } from '../../board/board.js';
+import { mediaPresentation } from './cards.js';
+import { mountTheme } from './ui/theme.js';
+import { mountGlossary } from './ui/glossary.js';
+import { mountTour } from './ui/tour.js';
+import { mountAsk, type WorkflowAnswer, type Scope } from './ui/ask.js';
+import { mountRecent, observedChanges, recentProjection, type ObservedChanges } from './ui/recent.js';
+import { mountHealth } from './ui/health.js';
+import { mountScreens, sceneLenses } from './ui/screens.js';
+import { mountExport, type ExportSnapshot } from './ui/export.js';
+import { mountOpenWork, frameUrl, workUrl } from './ui/open-work.js';
+import { mountSourceEditor, type EditorView, type Parameter, type Value, type PlannedOperation } from './ui/blueprint.js';
+import { createGraphQuery, creativeProjection, type GraphProjection, type GraphResource } from '../core/graph-query.js';
+import { arrangeWorkflow, type ElkEngine } from './layout.js';
+import { renderDetails, h } from './details.js';
+import { searchItems, searchMarkup, legendMarkup, flowMarkup, type SurfaceFlow } from './ui/controls.js';
+type SourceView = {
+  graph: GraphProjection;
+  frameUnitId: string;
+  sourceRevision: string;
+  workId?: string;
+  entry?: string;
+  assets?: readonly string[];
+  operations?: readonly PlannedOperation[];
+  parameters?: Readonly<Record<string, Parameter>>;
+  values?: Readonly<Record<string, Value>>;
+  diagnostics?: readonly {
+    file: string;
+    line: number;
+    message: string
+  }[];
+  truncated?: boolean
+};
+interface InspectResult {
+  result?: {
+    workflow?: SourceView;
+    revision?: number;
+    source?: unknown
+  }
 }
-function placeZoom(){if(phone.matches){header.insertBefore(zoom,header.querySelector('.hc'));panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Details');panel.tabIndex=-1;}
-else{zoomHome.insertBefore(zoom,zoomNext);panel.removeAttribute('role');panel.removeAttribute('aria-label');panel.removeAttribute('tabindex');}syncHeader();}
-const adaptPhone=()=>{placeZoom();setPanel(!phone.matches&&panelPreference());handle?.fit(false);};
-phone.addEventListener('change',adaptPhone);window.addEventListener('resize',syncHeader);placeZoom();setPanel(!phone.matches&&panelPreference());
-if(/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|OPR/.test(navigator.userAgent))document.documentElement.classList.add('wk');
-$('btn-panel').onclick=()=>setPanel(document.body.classList.contains('no-panel'));
-const grip=$('panel-resize');
-grip.onpointerdown=e=>{if(e.button!==0)return;grip.setPointerCapture(e.pointerId);document.body.classList.add('resizing');};
-grip.onpointermove=e=>{if(!grip.hasPointerCapture(e.pointerId))return;document.documentElement.style.setProperty('--panel-w',Math.max(280,Math.min(600,innerWidth-e.clientX-16))+'px');};
-grip.onlostpointercapture=()=>{document.body.classList.remove('resizing');handle?.fit(true);};
-const palette=$('palette'),search=$<HTMLInputElement>('search'),results=$('results');
-let matches:ReturnType<typeof searchItems>=[],active=0;
-const searchRun=()=>{matches=searchItems(visibleBoard(),search.value,technical);active=0;drawSearch();};
-function drawSearch(){results.innerHTML=searchMarkup(matches,active);}
-function setActive(i:number){active=Math.max(0,Math.min(matches.length-1,i));results.querySelectorAll<HTMLElement>('[data-i]').forEach((el,k)=>{el.classList.toggle('active',k===active);el.setAttribute('aria-selected',String(k===active));});results.children[active]?.scrollIntoView({block:'nearest'});}
-function pick(i:number){const r=matches[i];if(!r)return;palette.classList.remove('open');stopFlow();revealWork(r.id);setPanel(true);}
-const openSearch=()=>{palette.classList.add('open');search.value='';searchRun();search.focus();};
-$('search-btn').onclick=openSearch;search.oninput=searchRun;results.setAttribute('role','listbox');
-results.onclick=e=>{const el=(e.target as Element).closest<HTMLElement>('[data-i]');if(el)pick(Number(el.dataset.i));};
-results.onmousemove=e=>{const el=(e.target as Element).closest<HTMLElement>('[data-i]');if(el&&Number(el.dataset.i)!==active)setActive(Number(el.dataset.i));};
-search.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setActive(active+(e.key==='ArrowDown'?1:-1));}else if(e.key==='Enter'){e.preventDefault();pick(active);}else if(e.key==='Escape'){e.preventDefault();palette.classList.remove('open');$('search-btn').focus();}};
-palette.onclick=e=>{if(e.target===palette)palette.classList.remove('open');};
-const legend=$('legend'),flowmenu=$('flowmenu'),flowbar=$('flowbar');
-function toggleMenu(menu:HTMLElement,other:HTMLElement){other.classList.remove('open');menu.classList.toggle('open');}
-$('filters-btn').onclick=()=>toggleMenu(legend,flowmenu);
-$('flows-btn').onclick=()=>toggleMenu(flowmenu,legend);
-document.addEventListener('pointerdown',e=>{if(e.target instanceof Element&&!e.target.closest('#legend,#filters-btn'))legend.classList.remove('open');if(e.target instanceof Element&&!e.target.closest('#flowmenu,#flows-btn'))flowmenu.classList.remove('open');});
-const connectionVisibility=new Map<string,boolean>();let technical=false;
-function visibleBoard(){const lens=creativeProjection(graph,technical);return lens===graph?board:projectBoardGraph(lens);}
-function setTechnical(on:boolean){technical=on;answerView=false;glossary.setTechnical(on);handle?.setGraph(visibleBoard());handle?.setTechnical(on);buildMenus();details(selected);}
-function ensureVisible(id:string){if(!technical&&board.nodes.some(n=>n.id===id)&&!visibleBoard().nodes.some(n=>n.id===id))setTechnical(true);}
-function buildMenus(){
-  const view=legendMarkup(visibleBoard(),connectionVisibility,technical);legend.innerHTML=view.html;
-  const fb=$('filters-btn');fb.querySelector('.badge')?.remove();fb.classList.toggle('icon',!view.off);
-  if(view.off){const badge=document.createElement('span');badge.className='badge';badge.textContent=String(view.off);fb.append(badge);}
-  $<HTMLInputElement>('technical').onchange=e=>setTechnical((e.target as HTMLInputElement).checked);
-  legend.querySelectorAll<HTMLInputElement>('[data-kind]').forEach(el=>el.onchange=()=>{connectionVisibility.set(el.dataset.kind!,el.checked);handle?.setConnectionVisible(el.dataset.kind!,el.checked);buildMenus();});
-  legend.querySelectorAll<HTMLLabelElement>('label').forEach(el=>el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();el.querySelector('input')?.click();}});
-  flowmenu.innerHTML=(graph.flows??[]).map((f,i)=>'<div class="r" role="button" tabindex="0" data-flow="'+i+'"><b>'+h(f.title)+'</b><span>'+f.steps.length+' steps</span></div>').join('')||'<div class="r" style="cursor:default"><span>No declared flows yet</span></div>';
-  flowmenu.querySelectorAll<HTMLElement>('[data-flow]').forEach(el=>{const run=()=>{flowmenu.classList.remove('open');startFlow(Number(el.dataset.flow));};el.onclick=run;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();run();}};});
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => {
+  const e = document.getElementById(id);
+  if (!e)
+    throw Error('Missing surface element: ' + id);
+  return e as T;
+};
+const exportedData = document.getElementById('workflow-export-data');
+const exported = !!exportedData;
+if (exported)
+  document.body.classList.add('exported');
+const params = new URLSearchParams(location.search);
+const botId = params.get('botId'),
+  conversationId = params.get('conversationId'),
+  frameUnitId = params.get('frameUnitId'),
+  workId = params.get('workId');
+const sourceMode = !exported && !!(botId && conversationId && frameUnitId);
+const workMode = !exported && !frameUnitId && !!(botId && conversationId && workId);
+const emptyMode = !exported && !sourceMode && !workMode;
+const root = $('workflow-app'),
+  panel = $('panel'),
+  ask = $<HTMLInputElement>('ask-input'),
+  askForm = $<HTMLFormElement>('ask-form');
+let graph: GraphProjection = {
+  project: { name: 'Workflow' },
+  nodes: [],
+  files: [],
+  links: []
+},
+  board: BoardGraph = {
+    nodes: [],
+    edges: [],
+    title: 'Workflow'
+  };
+let handle: BoardHandle | undefined,
+  current = 'root',
+  selected: string | null = null,
+  sourceView: SourceView | undefined,
+  selectionContext: string | null = null;
+let refreshGeneration = 0,
+  committedRevision: number | undefined,
+  structured = false;
+let answerView = false,
+  lastChanges: ObservedChanges | undefined,
+  undoRevision: number | undefined;
+function canUndo(changes: ObservedChanges) {
+  const current = scope();
+  return !!current && changes.from !== changes.to && current.sourceRevision === changes.to && current.revision === undoRevision;
 }
-let playing:{flow:SurfaceFlow;step:number}|undefined;
-function startFlow(i:number){const flow=graph.flows?.[i];if(flow)playFlow(flow);}
-function stopFlow(){if(!playing)return;playing=undefined;flowbar.hidden=true;document.body.classList.remove('in-flow');handle?.clearFlow();}
-function flowStep(){
-  if(!playing)return;const {flow,step}=playing;document.body.classList.add('in-flow');flowbar.hidden=false;
-  flowbar.innerHTML=flowMarkup(flow,step,board);
-  ensureVisible(flow.steps[step].ref);if(flow.steps[step+1])ensureVisible(flow.steps[step+1].ref);
-  handle?.showFlowStep(flow.steps[step].ref,flow.steps[step+1]?.ref);
-  $('fl-prev').onclick=()=>{if(playing&&playing.step>0){playing.step--;flowStep();}};
-  $('fl-next').onclick=()=>{if(!playing)return;if(playing.step+1>=playing.flow.steps.length)stopFlow();else{playing.step++;flowStep();}};
-  $('fl-x').onclick=stopFlow;
+async function restoreSource(changes: ObservedChanges) {
+  const current = scope();
+  if (!current || !canUndo(changes))
+    throw Error('Refresh before restoring the source.');
+  const res = await fetch('/amb/api/framer', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      botId: current.botId,
+      conversationId: current.conversationId,
+      request: {
+        operation: 'edit',
+        frameUnitId: current.frameUnitId,
+        expectedRevision: current.revision,
+        restoreRevision: changes.from
+      }
+    })
+  });
+  const body = await res.json();
+  if (!res.ok || body.result?.sourceRevision !== changes.from)
+    throw Error(body.error ?? 'Restore was not verified');
+  if (!await refresh())
+    throw Error('Source restored but refresh failed');
+  recent.open();
 }
-function playFlow(flow:SurfaceFlow){if(!flow.steps.length)return;playing={flow,step:0};if(phone.matches)setPanel(false);flowStep();}
-window.addEventListener('keydown',e=>{
-  const editing=e.target instanceof HTMLElement&&!!e.target.closest('input, textarea, select, [contenteditable]');
-  if(e.key==='Escape'&&palette.classList.contains('open')){e.preventDefault();palette.classList.remove('open');$('search-btn').focus();return;}
-  if(editing||$('modal').classList.contains('open'))return;
-  if(e.key==='Escape'&&(legend.classList.contains('open')||flowmenu.classList.contains('open'))){e.preventDefault();legend.classList.remove('open');flowmenu.classList.remove('open');return;}
-  if(e.key==='Escape'&&phone.matches&&!document.body.classList.contains('no-panel')){e.preventDefault();setPanel(false);return;}
-  if(playing&&(e.key==='Escape'||e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();if(e.key==='Escape')stopFlow();else $(e.key==='ArrowRight'?'fl-next':'fl-prev').click();return;}
-  if((e.key==='k'&&(e.ctrlKey||e.metaKey))||e.key==='/'){e.preventDefault();openSearch();}
-  else if(e.key.toLowerCase()==='p'){e.preventDefault();setPanel(document.body.classList.contains('no-panel'));}
-},true);
-const ext=$('hdr-ext');
-function tool(label:string,path:string,run:()=>void){const b=document.createElement('button');b.className='btn';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span class="bl">'+h(label)+'</span>';b.onclick=run;ext.append(b);}
-const health=mountHealth(ext,panel,{view:()=>sourceView,openPanel:()=>setPanel(true),reveal:revealWork,...(sourceMode?{fix:(id:string,text:string)=>{askHost(id);agent.change();ask.value=text;}}:{})});
-const recent=mountRecent(ext,panel,{openPanel:()=>setPanel(true),graph:()=>graph,reveal:revealWork,back:restoreBoard,canUndo,undo:restoreSource,show:ids=>showAnswerBoard({title:'Recent work',answer:'Observed changes',items:ids.map(id=>({id,note:lastChanges?.items.find(i=>i.id===id)?.note??''})),steps:[],followups:[]})});
-const screens=mountScreens(root,ext,{lenses:()=>sourceView?.entry?sceneLenses(graph,sourceView.frameUnitId,sourceView.entry,sourceView.assets??[]):[],show:lens=>showAnswerBoard({title:lens.name,answer:lens.limited?'Bounded source and resource relationships':'Source and direct resource relationships',items:[...lens.items],steps:[],followups:[]})});
+const scope = (): Scope | undefined => !exported && botId && conversationId && frameUnitId && sourceView?.workId && committedRevision !== undefined ? {
+  botId,
+  conversationId,
+  frameUnitId,
+  workId: sourceView.workId,
+  sourceRevision: sourceView.sourceRevision,
+  revision: committedRevision
+} : undefined;
+const editorView = (): EditorView | undefined => {
+  const s = scope();
+  return s && structured && sourceView ? {
+    scope: s,
+    graph,
+    parameters: sourceView.parameters ?? {},
+    values: sourceView.values ?? {},
+    assets: sourceView.assets ?? [],
+    operations: sourceView.operations ?? []
+  } : undefined;
+};
+const editor = !sourceMode ? undefined : mountSourceEditor($('modal'), { view: editorView, refresh });
+const askHost = (id: string) => {
+  selectionContext = id; 
+  $('ask-chips').textContent = id === 'root' ? 'Current view' : id;
+  ask.focus();
+};
+const glossary = mountGlossary(root, panel, $('context'));
+const details = (id: string | null, edge?: BoardEdge) => {
+  renderDetails(panel, board, graph, id ?? (current === 'root' ? null : current), {
+    reveal: revealWork,
+    open: id => {
+      ensureVisible(id);
+      handle?.go(id);
+    },
+    ...(sourceMode ? {      
+ask: askHost, change: (id: string) => {
+        askHost(id);
+        agent.change();
+      }    
+} : {}),
+    ...(workMode && botId && conversationId && workId ? {
+      openSource: (id: string) => location.assign(frameUrl(botId, conversationId, id, workId))
+    } : {}),
+    ...(editorView() && editor ? {
+      editSource: () => editor.open(),
+      editOperation: (id?: string) => editor.openOperation(id),
+      frameId: 'n:ref:' + frameUnitId
+    } : {}),
+    preview: (resource: GraphResource) => resource.preview ? '/amb/api/library/' + encodeURIComponent(resource.preview.assetId) + '/file' : undefined,
+  }, edge);
+  queueMicrotask(() => glossary.refresh());
+};
+const phone = matchMedia('(max-width: 700px)');
+const header = root.querySelector('header')!,
+  zoom = $('zoom'),
+  zoomHome = zoom.parentNode!,
+  zoomNext = zoom.nextSibling;
+const syncHeader = () => document.documentElement.style.setProperty('--hh', header.offsetHeight + 'px');
+const headerObserver = new ResizeObserver(syncHeader);
+headerObserver.observe(header);
+const panelPreference = () => {
+  try {
+    return localStorage.getItem('workflow-panel') !== 'closed';
+  } catch {
+    return true;
+  }
+};
+function setPanel(open: boolean) {
+  const was = !document.body.classList.contains('no-panel');
+  document.body.classList.toggle('no-panel', !open);
+  $('btn-panel').setAttribute('aria-expanded', String(open));
+  panel.inert = !open;
+  if (!phone.matches) {
+    try {
+      localStorage.setItem('workflow-panel', open ? 'open' : 'closed');
+    } catch { }
+    if (was !== open)
+      handle?.fit(true);
+  }
+  else if (open && was !== open)
+    handle?.focusSelection();
+}
+function placeZoom() {
+  if (phone.matches) {
+    header.insertBefore(zoom, header.querySelector('.hc'));
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Details');
+    panel.tabIndex = -1;
+  }
+  else {
+    zoomHome.insertBefore(zoom, zoomNext);
+    panel.removeAttribute('role');
+    panel.removeAttribute('aria-label');
+    panel.removeAttribute('tabindex');
+  }
+  syncHeader();
+}
+const adaptPhone = () => {
+  placeZoom();
+  setPanel(!phone.matches && panelPreference());
+  handle?.fit(false);
+};
+phone.addEventListener('change', adaptPhone);
+window.addEventListener('resize', syncHeader);
+placeZoom();
+setPanel(!phone.matches && panelPreference());
+if (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg|OPR/.test(navigator.userAgent))
+  document.documentElement.classList.add('wk');
+$('btn-panel').onclick = () => setPanel(document.body.classList.contains('no-panel'));
+const grip = $('panel-resize');
+grip.onpointerdown = e => {
+  if (e.button !== 0)
+    return;
+  grip.setPointerCapture(e.pointerId);
+  document.body.classList.add('resizing');
+};
+grip.onpointermove = e => {
+  if (!grip.hasPointerCapture(e.pointerId))
+    return;
+  document.documentElement.style.setProperty('--panel-w', Math.max(280, Math.min(600, innerWidth - e.clientX - 16)) + 'px');
+};
+grip.onlostpointercapture = () => {
+  document.body.classList.remove('resizing');
+  handle?.fit(true);
+};
+const palette = $('palette'),
+  search = $<HTMLInputElement>('search'),
+  results = $('results');
+let matches: ReturnType<typeof searchItems> = [],
+  active = 0;
+const searchRun = () => {
+  matches = searchItems(visibleBoard(), search.value, technical);
+  active = 0;
+  drawSearch();
+};
+function drawSearch() {
+  results.innerHTML = searchMarkup(matches, active);
+}
+function setActive(i: number) {
+  active = Math.max(0, Math.min(matches.length - 1, i));
+  results.querySelectorAll<HTMLElement>('[data-i]').forEach((el, k) => {
+    el.classList.toggle('active', k === active);
+    el.setAttribute('aria-selected', String(k === active));
+  });
+  results.children[active]?.scrollIntoView({ block: 'nearest' });
+}
+function pick(i: number) {
+  const r = matches[i];
+  if (!r)
+    return;
+  palette.classList.remove('open');
+  stopFlow();
+  revealWork(r.id);
+  setPanel(true);
+}
+const openSearch = () => {
+  palette.classList.add('open');
+  search.value = '';
+  searchRun();
+  search.focus();
+};
+$('search-btn').onclick = openSearch;
+search.oninput = searchRun;
+results.setAttribute('role', 'listbox');
+results.onclick = e => {
+  const el = (e.target as Element).closest<HTMLElement>('[data-i]');
+  if (el)
+    pick(Number(el.dataset.i));
+};
+results.onmousemove = e => {
+  const el = (e.target as Element).closest<HTMLElement>('[data-i]');
+  if (el && Number(el.dataset.i) !== active)
+    setActive(Number(el.dataset.i));
+};
+search.onkeydown = e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    setActive(active + (e.key === 'ArrowDown' ? 1 : -1));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    pick(active);
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    palette.classList.remove('open');
+    $('search-btn').focus();
+  }
+};
+palette.onclick = e => {
+  if (e.target === palette)
+    palette.classList.remove('open');
+};
+const legend = $('legend'),
+  flowmenu = $('flowmenu'),
+  flowbar = $('flowbar');
+function toggleMenu(menu: HTMLElement, other: HTMLElement) {
+  other.classList.remove('open');
+  menu.classList.toggle('open');
+}
+$('filters-btn').onclick = () => toggleMenu(legend, flowmenu);
+$('flows-btn').onclick = () => toggleMenu(flowmenu, legend);
+document.addEventListener('pointerdown', e => {
+  if (e.target instanceof Element && !e.target.closest('#legend,#filters-btn'))
+    legend.classList.remove('open');
+  if (e.target instanceof Element && !e.target.closest('#flowmenu,#flows-btn'))
+    flowmenu.classList.remove('open');
+});
+const connectionVisibility = new Map<string, boolean>();
+let technical = false;
+function visibleBoard() {
+  const lens = creativeProjection(graph, technical);
+  return lens === graph ? board : projectBoardGraph(lens);
+}
+function setTechnical(on: boolean) {
+  technical = on;
+  answerView = false;
+  glossary.setTechnical(on);
+  handle?.setGraph(visibleBoard());
+  handle?.setTechnical(on);
+  buildMenus();
+  details(selected);
+}
+function ensureVisible(id: string) {
+  if (!technical && board.nodes.some(n => n.id === id) && !visibleBoard().nodes.some(n => n.id === id))
+    setTechnical(true);
+}
+function buildMenus() {
+  const view = legendMarkup(visibleBoard(), connectionVisibility, technical);
+  legend.innerHTML = view.html;
+  const fb = $('filters-btn');
+  fb.querySelector('.badge')?.remove();
+  fb.classList.toggle('icon', !view.off);
+  if (view.off) {
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = String(view.off);
+    fb.append(badge);
+  }
+  $<HTMLInputElement>('technical').onchange = e => setTechnical((e.target as HTMLInputElement).checked);
+  legend.querySelectorAll<HTMLInputElement>('[data-kind]').forEach(el => el.onchange = () => {
+    connectionVisibility.set(el.dataset.kind!, el.checked);
+    handle?.setConnectionVisible(el.dataset.kind!, el.checked);
+    buildMenus();
+  });
+  legend.querySelectorAll<HTMLLabelElement>('label').forEach(el => el.onkeydown = e => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      el.querySelector('input')?.click();
+    }
+  });
+  flowmenu.innerHTML = (graph.flows ?? []).map((f, i) => '<div class="r" role="button" tabindex="0" data-flow="' + i + '"><b>' + h(f.title) + '</b><span>' + f.steps.length + ' steps</span></div>').join('') || '<div class="r" style="cursor:default"><span>No declared flows yet</span></div>';
+  flowmenu.querySelectorAll<HTMLElement>('[data-flow]').forEach(el => {
+    const run = () => {
+      flowmenu.classList.remove('open');
+      startFlow(Number(el.dataset.flow));
+    };
+    el.onclick = run;
+    el.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        run();
+      }
+    };
+  });
+}
+let playing: {
+  flow: SurfaceFlow;
+  step: number
+} | undefined;
+function startFlow(i: number) {
+  const flow = graph.flows?.[i];
+  if (flow)
+    playFlow(flow);
+}
+function stopFlow() {
+  if (!playing)
+    return;
+  playing = undefined;
+  flowbar.hidden = true;
+  document.body.classList.remove('in-flow');
+  handle?.clearFlow();
+}
+function flowStep() {
+  if (!playing)
+    return;
+  const { flow, step } = playing;
+  document.body.classList.add('in-flow');
+  flowbar.hidden = false;
+  flowbar.innerHTML = flowMarkup(flow, step, board);
+  ensureVisible(flow.steps[step].ref);
+  if (flow.steps[step + 1])
+    ensureVisible(flow.steps[step + 1].ref);
+  handle?.showFlowStep(flow.steps[step].ref, flow.steps[step + 1]?.ref);
+  $('fl-prev').onclick = () => {
+    if (playing && playing.step > 0) {
+      playing.step--;
+      flowStep();
+    }
+  };
+  $('fl-next').onclick = () => {
+    if (!playing)
+      return;
+    if (playing.step + 1 >= playing.flow.steps.length)
+      stopFlow();
+    else {
+      playing.step++;
+      flowStep();
+    }
+  };
+  $('fl-x').onclick = stopFlow;
+}
+function playFlow(flow: SurfaceFlow) {
+  if (!flow.steps.length)
+    return;
+  playing = { flow, step: 0 };
+  if (phone.matches)
+    setPanel(false);
+  flowStep();
+}
+window.addEventListener('keydown', e => {
+  const editing = e.target instanceof HTMLElement && !!e.target.closest('input, textarea, select, [contenteditable]');
+  if (e.key === 'Escape' && palette.classList.contains('open')) {
+    e.preventDefault();
+    palette.classList.remove('open');
+    $('search-btn').focus();
+    return;
+  }
+  if (editing || $('modal').classList.contains('open'))
+    return;
+  if (e.key === 'Escape' && (legend.classList.contains('open') || flowmenu.classList.contains('open'))) {
+    e.preventDefault();
+    legend.classList.remove('open');
+    flowmenu.classList.remove('open');
+    return;
+  }
+  if (e.key === 'Escape' && phone.matches && !document.body.classList.contains('no-panel')) {
+    e.preventDefault();
+    setPanel(false);
+    return;
+  }
+  if (playing && (e.key === 'Escape' || e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    e.preventDefault();
+    if (e.key === 'Escape')
+      stopFlow();
+    else 
+      $(e.key === 'ArrowRight' ? 'fl-next' : 'fl-prev').click();
+    return;
+  }
+  if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || e.key === '/') {
+    e.preventDefault();
+    openSearch();
+  }
+  else if (e.key.toLowerCase() === 'p') {
+    e.preventDefault();
+    setPanel(document.body.classList.contains('no-panel'));
+  }
+}, true);
+const ext = $('hdr-ext');
+function tool(label: string, path: string, run: () => void) {
+  const b = document.createElement('button');
+  b.className = 'btn';
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><path d="' + path + '"/></svg><span class="bl">' + h(label) + '</span>';
+  b.onclick = run;
+  ext.append(b);
+}
+const health = mountHealth(ext, panel, {
+  view: () => sourceView,
+  openPanel: () => setPanel(true),
+  reveal: revealWork,
+  ...(sourceMode ? {    
+fix: (id: string, text: string) => {
+      askHost(id);
+      agent.change();
+      ask.value = text;
+    }  
+} : {})
+});
+const recent = mountRecent(ext, panel, {
+  openPanel: () => setPanel(true),
+  graph: () => graph,
+  reveal: revealWork,
+  back: restoreBoard,
+  canUndo,
+  undo: restoreSource,
+  show: ids => showAnswerBoard({
+    title: 'Recent work',
+    answer: 'Observed changes',
+    items: ids.map(id => ({ id, note: lastChanges?.items.find(i => i.id === id)?.note ?? '' })),
+    steps: [],
+    followups: []
+  })
+});
+const screens = mountScreens(root, ext, {
+  lenses: () => sourceView?.entry ? sceneLenses(graph, sourceView.frameUnitId, sourceView.entry, sourceView.assets ?? []) : [],
+  show: lens => showAnswerBoard({
+    title: lens.name,
+    answer: lens.limited ? 'Bounded source and resource relationships' : 'Source and direct resource relationships',
+    items: [...lens.items],
+    steps: [],
+    followups: []
+  })
+});
 screens.sync();
-const openWork=exported?undefined:mountOpenWork(ext,$('modal'),botId);
-if(sourceMode||workMode)tool('Refresh','M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7',()=>void refresh());
-if(sourceMode&&botId&&conversationId&&workId)tool('Whole work','M3 5h18v14H3zM9 5v14',()=>location.assign(workUrl(botId,conversationId,workId)));
-if(sourceMode){tool('New operation','M12 5v14M5 12h14',()=>{if(editorView())editor?.openOperation();else alert('Open a structured source revision first.');});}
-const disposeTheme=mountTheme(ext,root);
-const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:revealWork,flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
-let exportView:ExportSnapshot|undefined;
-const exporter=exported?undefined:mountExport(ext,$('modal'),()=>exportView);
-exporter?.sync();
-function restoreBoard(){stopFlow();if(answerView){answerView=false;handle?.setGraph(visibleBoard());}handle?.go('root');}
-function revealWork(id:string){if(answerView)restoreBoard();ensureVisible(id);handle?.reveal(id);}
-function showAnswerBoard(answer:WorkflowAnswer){
-  const ids=new Set(answer.items.map(i=>i.id));
-  const nodes=board.nodes.filter(n=>ids.has(n.id)).map(n=>({...n,parentId:'root',note:{n:answer.items.findIndex(i=>i.id===n.id)+1,text:answer.items.find(i=>i.id===n.id)?.note??''}}));
-  if(!nodes.length)return;
-  answerView=true;handle?.setGraph({...board,title:answer.title,nodes,edges:board.edges.filter(e=>ids.has(e.source)&&ids.has(e.target))});handle?.go('root');
+const openWork = exported ? undefined : mountOpenWork(ext, $('modal'), botId);
+if (sourceMode || workMode)
+  tool('Refresh', 'M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7', () => void refresh());
+if (sourceMode && botId && conversationId && workId)
+  tool('Whole work', 'M3 5h18v14H3zM9 5v14', () => location.assign(workUrl(botId, conversationId, workId)));
+if (sourceMode) {
+  tool('New operation', 'M12 5v14M5 12h14', () => {
+    if (editorView())
+      editor?.openOperation();
+    else 
+      alert('Open a structured source revision first.');
+  });
 }
-const agent=mountAsk(askForm,ask,$('ask-sheet'),$<HTMLButtonElement>('ask-send'),$('ask-engine'),{
-  scope,graph:()=>graph,selected:()=>selectionContext??selected,refresh,reveal:revealWork,answerBoard:showAnswerBoard,back:restoreBoard,
-  walkthrough:a=>{restoreBoard();playFlow({title:a.title,steps:a.steps.map(s=>({ref:s.id,note:s.note}))});},
+const disposeTheme = mountTheme(ext, root);
+const tour = mountTour(root, ext, () => graph, {
+  overview: () => handle?.go('root'),
+  reveal: revealWork,
+  flow: startFlow,
+  fit: () => handle?.fit(true),
+  toast: text => {
+    const t = $('toast');
+    t.textContent = text;
+    t.classList.add('on');
+    setTimeout(() => t.classList.remove('on'), 2500);
+  }
+});
+let exportView: ExportSnapshot | undefined;
+const exporter = exported ? undefined : mountExport(ext, $('modal'), () => exportView);
+exporter?.sync();
+function restoreBoard() {
+  stopFlow();
+  if (answerView) {
+    answerView = false;
+    handle?.setGraph(visibleBoard());
+  }
+  handle?.go('root');
+}
+function revealWork(id: string) {
+  if (answerView)
+    restoreBoard();
+  ensureVisible(id);
+  handle?.reveal(id);
+}
+function showAnswerBoard(answer: WorkflowAnswer) {
+  const ids = new Set(answer.items.map(i => i.id));
+  const nodes = board.nodes.filter(n => ids.has(n.id)).map(n => ({
+    ...n,
+    parentId: 'root',
+    note: {
+      n: answer.items.findIndex(i => i.id === n.id) + 1,
+      text: answer.items.find(i => i.id === n.id)?.note ?? ''
+    }
+  }));
+  if (!nodes.length)
+    return;
+  answerView = true;
+  handle?.setGraph({
+    ...board,
+    title: answer.title,
+    nodes,
+    edges: board.edges.filter(e => ids.has(e.source) && ids.has(e.target))
+  });
+  handle?.go('root');
+}
+const agent = mountAsk(askForm, ask, $('ask-sheet'), $<HTMLButtonElement>('ask-send'), $('ask-engine'), {
+  scope,
+  graph: () => graph,
+  selected: () => selectionContext ?? selected,
+  refresh,
+  reveal: revealWork,
+  answerBoard: showAnswerBoard,
+  back: restoreBoard,
+  walkthrough: a => {
+    restoreBoard();
+    playFlow({ title: a.title, steps: a.steps.map(s => ({ ref: s.id, note: s.note })) });
+  },
 });
 agent.sync();
-const engineConstructor=(globalThis as unknown as {ELK?:new()=>ElkEngine}).ELK;
-if(engineConstructor){
-  const elk=new engineConstructor();
-  const fontsReady=document.fonts?.ready?Promise.race([document.fonts.ready,new Promise<void>(resolve=>setTimeout(resolve,1500))]):Promise.resolve();
-  handle=mountBoard(root,board,{presentation:mediaPresentation(()=>graph),arrange:async(ns,es,m)=>{await fontsReady;return arrangeWorkflow(elk,ns,es,m);},toolbar:false,readOnlyGeometry:true,onSelect:n=>{selected=n?.id??null;details(selected);if(n){stopFlow();setPanel(true);}},onEdgeSelect:e=>{stopFlow();details(null,e);setPanel(true);},onNavigate:id=>{current=id;selected=null;if(phone.matches)setPanel(false);details(null);},...(sourceMode?{onAsk:askHost}:{}),onSearch:openSearch});
+const engineConstructor = (globalThis as unknown as {
+  ELK?: new () => ElkEngine
+}).ELK;
+if (engineConstructor) {
+  const elk = new engineConstructor();
+  const fontsReady = document.fonts?.ready ? Promise.race([document.fonts.ready, new Promise<void>(resolve => setTimeout(resolve, 1500))]) : Promise.resolve();
+  handle = mountBoard(root, board, {
+    presentation: mediaPresentation(() => graph),
+    arrange: async (ns, es, m) => {
+      await fontsReady;
+      return arrangeWorkflow(elk, ns, es, m);
+    },
+    toolbar: false,
+    readOnlyGeometry: true,
+    onSelect: n => {
+      selected = n?.id ?? null;
+      details(selected);
+      if (n) {
+        stopFlow();
+        setPanel(true);
+      }
+    },
+    onEdgeSelect: e => {
+      stopFlow();
+      details(null, e);
+      setPanel(true);
+    },
+    onNavigate: id => {
+      current = id;
+      selected = null;
+      if (phone.matches)
+        setPanel(false);
+      details(null);
+    },
+    ...(sourceMode ? { onAsk: askHost } : {}),
+    onSearch: openSearch
+  });
 }
-async function refresh():Promise<boolean>{
-  const empty=$('empty'),generation=++refreshGeneration;
-  if(!engineConstructor){empty.hidden=false;empty.textContent='Layout engine unavailable';return false;}
-  if(exported)return false;
-  if(!botId||!conversationId||emptyMode){empty.hidden=false;empty.textContent='Open a work to view its resources.';return false;}
-  try{
-    if(workMode&&workId){
-      const query=new URLSearchParams({bot:botId,conversation:conversationId});
-      const response=await fetch('/amb/api/sessions/'+encodeURIComponent(workId)+'/workflow?'+query);
-      const body=await response.json() as {workflow?:{workId:string;graph:GraphProjection;truncated?:boolean}};
-      if(generation!==refreshGeneration)return false;
-      const view=body.workflow;
-      if(!response.ok||!view||view.workId!==workId)throw Error('Current work unavailable');
-      stopFlow();sourceView=undefined;structured=false;committedRevision=undefined;lastChanges=undefined;undoRevision=undefined;
-      graph=view.graph;board=projectBoardGraph(graph);answerView=false;
-      recent.sync(undefined);health.sync();screens.sync();exportView={graph,truncated:view.truncated};exporter?.sync();
-      $('proj-name').textContent=graph.project.name;handle?.setGraph(visibleBoard());buildMenus();details(selected);agent.sync();
-      if(!graph.nodes.length){empty.hidden=false;empty.textContent='No resources attached to this work yet.';}
-      if(view.truncated){const t=$('toast');t.textContent='Work view is bounded; some resources or links may be omitted.';t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3500);}
+async function refresh(): Promise<boolean> {
+  const empty = $('empty'),
+    generation = ++refreshGeneration;
+  if (!engineConstructor) {
+    empty.hidden = false;
+    empty.textContent = 'Layout engine unavailable';
+    return false;
+  }
+  if (exported)
+    return false;
+  if (!botId || !conversationId || emptyMode) {
+    empty.hidden = false;
+    empty.textContent = 'Open a work to view its resources.';
+    return false;
+  }
+  try {
+    if (workMode && workId) {
+      const query = new URLSearchParams({ bot: botId, conversation: conversationId });
+      const response = await fetch('/amb/api/sessions/' + encodeURIComponent(workId) + '/workflow?' + query);
+      const body = await response.json() as {
+        workflow?: {
+          workId: string;
+          graph: GraphProjection;
+          truncated?: boolean
+        }
+      };
+      if (generation !== refreshGeneration)
+        return false;
+      const view = body.workflow;
+      if (!response.ok || !view || view.workId !== workId)
+        throw Error('Current work unavailable');
+      stopFlow();
+      sourceView = undefined;
+      structured = false;
+      committedRevision = undefined;
+      lastChanges = undefined;
+      undoRevision = undefined;
+      graph = view.graph;
+      board = projectBoardGraph(graph);
+      answerView = false;
+      recent.sync(undefined);
+      health.sync();
+      screens.sync();
+      exportView = { graph, truncated: view.truncated };
+      exporter?.sync();
+      $('proj-name').textContent = graph.project.name;
+      handle?.setGraph(visibleBoard());
+      buildMenus();
+      details(selected);
+      agent.sync();
+      if (!graph.nodes.length) {
+        empty.hidden = false;
+        empty.textContent = 'No resources attached to this work yet.';
+      }
+      if (view.truncated) {
+        const t = $('toast');
+        t.textContent = 'Work view is bounded; some resources or links may be omitted.';
+        t.classList.add('on');
+        setTimeout(() => t.classList.remove('on'), 3500);
+      }
       return true;
     }
-    if(!frameUnitId)throw Error('Open a committed scene or current work.');
-    const response=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId,conversationId,request:{operation:'inspect',frameUnitId}})});
-    const result=await response.json() as InspectResult;
-    if(generation!==refreshGeneration)return false;
-    if(!response.ok||!result.result?.workflow||typeof result.result.revision!=='number')throw Error('Committed workflow unavailable');
-    const next=result.result.workflow,previous=sourceView;
-    if(workId&&next.workId!==workId)throw Error('Selected source is no longer in this work');
-    if(previous){const diff=observedChanges(previous,next);if(previous.workId!==next.workId||previous.frameUnitId!==next.frameUnitId){lastChanges=undefined;undoRevision=undefined;}else if(diff){lastChanges=diff;undoRevision=diff.from!==diff.to?result.result.revision:undefined;}}
-    stopFlow();sourceView=next;structured=!!result.result.source;committedRevision=result.result.revision;graph=lastChanges?recentProjection(next.graph,lastChanges):next.graph;board=projectBoardGraph(graph);answerView=false;
-    recent.sync(lastChanges);health.sync();screens.sync();exportView={graph,diagnostics:next.diagnostics,truncated:next.truncated};exporter?.sync();
-    if(selectionContext&&selectionContext!=='root'&&!createGraphQuery(graph).exists(selectionContext)){selectionContext=null;$('ask-chips').textContent='';}
-    $('proj-name').textContent=graph.project.name;handle?.setGraph(visibleBoard());buildMenus();details(selected);agent.sync();return true;
-  }catch(e){if(generation!==refreshGeneration)return false;sourceView=undefined;structured=false;committedRevision=undefined;lastChanges=undefined;undoRevision=undefined;graph={project:{name:'Workflow'},nodes:[],files:[],links:[]};board=projectBoardGraph(graph);answerView=false;selected=null;selectionContext=null;$('ask-chips').textContent='';handle?.setGraph(visibleBoard());recent.sync(undefined);health.sync();screens.sync();exportView=undefined;exporter?.sync();buildMenus();details(null);agent.sync();empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);return false;}
+    if (!frameUnitId)
+      throw Error('Open a committed scene or current work.');
+    const response = await fetch('/amb/api/framer', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        botId,
+        conversationId,
+        request: { operation: 'inspect', frameUnitId }
+      })
+    });
+    const result = await response.json() as InspectResult;
+    if (generation !== refreshGeneration)
+      return false;
+    if (!response.ok || !result.result?.workflow || typeof result.result.revision !== 'number')
+      throw Error('Committed workflow unavailable');
+    const next = result.result.workflow,
+      previous = sourceView;
+    if (workId && next.workId !== workId)
+      throw Error('Selected source is no longer in this work');
+    if (previous) {
+      const diff = observedChanges(previous, next);
+      if (previous.workId !== next.workId || previous.frameUnitId !== next.frameUnitId) {
+        lastChanges = undefined;
+        undoRevision = undefined;
+      } else if (diff) {
+        lastChanges = diff;
+        undoRevision = diff.from !== diff.to ? result.result.revision : undefined;
+      }
+    }
+    stopFlow();
+    sourceView = next;
+    structured = !!result.result.source;
+    committedRevision = result.result.revision;
+    graph = lastChanges ? recentProjection(next.graph, lastChanges) : next.graph;
+    board = projectBoardGraph(graph);
+    answerView = false;
+    recent.sync(lastChanges);
+    health.sync();
+    screens.sync();
+    exportView = {
+      graph,
+      diagnostics: next.diagnostics,
+      truncated: next.truncated
+    };
+    exporter?.sync();
+    if (selectionContext && selectionContext !== 'root' && !createGraphQuery(graph).exists(selectionContext)) {
+      selectionContext = null;
+      $('ask-chips').textContent = '';
+    }
+    $('proj-name').textContent = graph.project.name;
+    handle?.setGraph(visibleBoard());
+    buildMenus();
+    details(selected);
+    agent.sync();
+    return true;
+  } catch (e) {
+    if (generation !== refreshGeneration)
+      return false;
+    sourceView = undefined;
+    structured = false;
+    committedRevision = undefined;
+    lastChanges = undefined;
+    undoRevision = undefined;
+    graph = {
+      project: { name: 'Workflow' },
+      nodes: [],
+      files: [],
+      links: []
+    };
+    board = projectBoardGraph(graph);
+    answerView = false;
+    selected = null;
+    selectionContext = null;
+    $('ask-chips').textContent = '';
+    handle?.setGraph(visibleBoard());
+    recent.sync(undefined);
+    health.sync();
+    screens.sync();
+    exportView = undefined;
+    exporter?.sync();
+    buildMenus();
+    details(null);
+    agent.sync();
+    empty.hidden = false;
+    empty.textContent = e instanceof Error ? e.message : String(e);
+    return false;
+  }
 }
-details(null);buildMenus();
-if(exported){
-  try{
-    const data=JSON.parse(exportedData!.textContent??'') as ExportSnapshot;
-    if(!data.graph||!Array.isArray(data.graph.nodes)||!Array.isArray(data.graph.files)||!Array.isArray(data.graph.links))throw Error('Invalid offline snapshot');
-    sourceView={graph:data.graph,frameUnitId:'',sourceRevision:'',diagnostics:data.diagnostics,truncated:data.truncated};
-    graph=data.graph;board=projectBoardGraph(graph);$('proj-name').textContent=graph.project.name;handle?.setGraph(visibleBoard());buildMenus();details(null);health.sync();
-  }catch(e){$('empty').hidden=false;$('empty').textContent=e instanceof Error?e.message:String(e);}
-}else if(emptyMode){
-  $('proj-name').textContent='Workflow';
-  $('empty').hidden=false;$('empty').textContent='Open a work to see its resources and relationships.';
-  $('ask-input').setAttribute('readonly','');$('ask-input').setAttribute('placeholder','Open a committed scene to ask or change its source…');
-}else{
-  if(workMode){$('ask-input').setAttribute('readonly','');$('ask-input').setAttribute('placeholder','Open a scene to use source-specific Ask or Change…');}
+details(null);
+buildMenus();
+if (exported) {
+  try {
+    const data = JSON.parse(exportedData!.textContent ?? '') as ExportSnapshot;
+    if (!data.graph || !Array.isArray(data.graph.nodes) || !Array.isArray(data.graph.files) || !Array.isArray(data.graph.links))
+      throw Error('Invalid offline snapshot');
+    sourceView = {
+      graph: data.graph,
+      frameUnitId: '',
+      sourceRevision: '',
+      diagnostics: data.diagnostics,
+      truncated: data.truncated
+    };
+    graph = data.graph;
+    board = projectBoardGraph(graph);
+    $('proj-name').textContent = graph.project.name;
+    handle?.setGraph(visibleBoard());
+    buildMenus();
+    details(null);
+    health.sync();
+  } catch (e) {
+    $('empty').hidden = false;
+    $('empty').textContent = e instanceof Error ? e.message : String(e);
+  }
+} else if (emptyMode) {
+  $('proj-name').textContent = 'Workflow';
+  $('empty').hidden = false;
+  $('empty').textContent = 'Open a work to see its resources and relationships.';
+  $('ask-input').setAttribute('readonly', '');
+  $('ask-input').setAttribute('placeholder', 'Open a committed scene to ask or change its source…');
+} else {
+  if (workMode) {
+    $('ask-input').setAttribute('readonly', '');
+    $('ask-input').setAttribute('placeholder', 'Open a scene to use source-specific Ask or Change…');
+  }
   void refresh();
 }
-window.addEventListener('pagehide',()=>{++refreshGeneration;headerObserver.disconnect();phone.removeEventListener('change',adaptPhone);window.removeEventListener('resize',syncHeader);handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();agent.dispose();recent.dispose();health.dispose();screens.dispose();exporter?.dispose();editor?.dispose();openWork?.dispose();},{once:true});
+window.addEventListener('pagehide', () => {
+  ++refreshGeneration;
+  headerObserver.disconnect();
+  phone.removeEventListener('change', adaptPhone);
+  window.removeEventListener('resize', syncHeader);
+  handle?.dispose();
+  glossary.dispose();
+  disposeTheme();
+  tour.dispose();
+  agent.dispose();
+  recent.dispose();
+  health.dispose();
+  screens.dispose();
+  exporter?.dispose();
+  editor?.dispose();
+  openWork?.dispose();
+}, { once: true });
