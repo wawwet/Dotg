@@ -100,7 +100,7 @@ const cachedStrings = new Map<Lang, LibraryStrings>();
 /** 全部任务（包括隐藏的联网版）；当前版本没有的应用、版本不够的不算 */
 export function libraryTasks(): RoutineTask[] {
   if (!cachedTasks) {
-    const all = (JSON.parse(fs.readFileSync(path.join(root(), "ui/data/routine-library.json"), "utf8")).tasks ?? []) as RoutineTask[];
+    const all = (JSON.parse(fs.readFileSync(path.join(root(), "web/ui/data/routine-library.json"), "utf8")).tasks ?? []) as RoutineTask[];
     const apps = new Set(BUILTIN_APPS.map((a) => a.id));
     const version = appVersion();
     cachedTasks = all
@@ -114,7 +114,7 @@ export function libraryTasks(): RoutineTask[] {
 export function libraryStrings(l: Lang = currentLang()): LibraryStrings {
   let s = cachedStrings.get(l);
   if (!s) {
-    s = JSON.parse(fs.readFileSync(path.join(root(), "ui/locales", l, "routineLibrary.json"), "utf8")) as LibraryStrings;
+    s = JSON.parse(fs.readFileSync(path.join(root(), "web/ui/locales", l, "routineLibrary.json"), "utf8")) as LibraryStrings;
     cachedStrings.set(l, s);
   }
   return s;
