@@ -134,7 +134,7 @@ export class BoardNavigation {
     const edges = new Map<string, BoardEdge>();
     const connectors = new Map<string, BoardNode>();
     const add = (a: string, b: string, link: BoardEdge, w = link.weight ?? 1): void => {
-      if (!this.floorplan && a === link.source && b === link.target) {
+      if (a === link.source && b === link.target && (!this.floorplan || link.kind==="workflow-flow")) {
         edges.set(link.id, link);
         return;
       }

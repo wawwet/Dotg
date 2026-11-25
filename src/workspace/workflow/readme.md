@@ -19,3 +19,5 @@ Unified Source-first Workflow: understand and compose creative work using one vi
 ## Surface migration
 
 The original viewer markup and full stylesheet, exact vendored ELK library with its license, and typed layered-layout adapter are now present under surface/. They are not yet mounted or published. No changes to free Board placement. All reference controls are retained in the template; activation and integration still need implementation.
+
+The shared renderer now accepts optional view-only layout and inspector callbacks. Free Board behavior remains the default. The inspector port includes source identity, hierarchy, related resources, existing ports, previews and recent-work sections.

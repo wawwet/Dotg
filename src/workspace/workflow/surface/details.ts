@@ -1,0 +1,47 @@
+/** Original inspector classes and hierarchy with trusted Dotg resource references. */
+import type { BoardGraph, BoardNode, BoardEdge } from '../../board/board.js';
+import { iconI } from '../../board/cards.js';
+import type { GraphProjection, GraphResource } from '../core/graph-query.js';
+export const h=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+export interface DetailActions {
+  reveal(id:string):void; open(id:string):void; ask(id:string):void;
+  preview?(resource:GraphResource):string|undefined;
+}
+const button=(label:string,attr:string,value:string)=>'<button class="btn soft" '+attr+'="'+h(value)+'">'+h(label)+'</button>';
+const row=(n:BoardNode,extra='')=>'<a class="row" data-go="'+h(n.id)+'"><span class="dot"></span><span class="rt"><div class="rn">'+h(n.label)+'</div>'+(n.description?'<div class="rd">'+h(n.description)+'</div>':'')+'</span>'+(extra?'<span class="rc">'+h(extra)+'</span>':'')+'</a>';
+const section=(title:string,rows:string[],max=30)=>rows.length?'<div class="sec"><h3>'+h(title)+' <span class="c">'+rows.length+'</span></h3><div class="list">'+rows.slice(0,max).join('')+(rows.length>max?'<div class="more">+'+(rows.length-max)+' more</div>':'')+'</div></div>':'';
+const pathBox=(p:string)=>'<div class="pp"><span>'+h(p)+'</span><button data-copy="'+h(p)+'" title="Copy">'+iconI('copy')+'</button></div>';
+const header=(n:BoardNode)=>'<div class="ph"><span class="ico" style="--c:var(--accent)">'+iconI(n.kind==='external'?'external':n.kind==='ui'?'ui':'feature')+'</span><span class="kindlabel">'+h(n.kind??n.type??'item')+'</span></div><h2 class="pt">'+h(n.label)+'</h2><p class="pd'+(n.description?'':' empty')+'">'+h(n.description??'No description yet.')+'</p>';
+export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:string|null,actions:DetailActions,edge?:BoardEdge):string{
+  const byId=new Map(board.nodes.map(n=>[n.id,n]));
+  const toRow=(id:string,extra='')=>{const n=byId.get(id.replace(/^x:(in|out):/,''));return n?row(n,extra):'';};
+  const item=selected?byId.get(selected):undefined;
+  let markup='';
+  if(edge){
+    const source=edge.source.replace(/^x:(in|out):/,''),target=edge.target.replace(/^x:(in|out):/,'');
+    markup='<div class="sec"><div class="ph"><span class="kindlabel">'+h(edge.kind??'Connection')+'</span></div><h2 class="pt">'+h(byId.get(source)?.label??source)+' → '+h(byId.get(target)?.label??target)+'</h2><div class="actions">'+button('Go to source','data-go',source)+button('Go to target','data-go',target)+'</div></div>'+section('Imported names',(edge.names??[]).map(n=>'<div class="row">'+h(n)+'</div>'));
+  }else if(item){
+    const node=graph.nodes.find(n=>'n:'+n.id===item.id),resource=node?.resource;
+    const children=board.nodes.filter(n=>n.parentId===item.id);
+    const preview=resource?actions.preview?.(resource):undefined;
+    markup='<div class="sec">'+header(item)+(item.path?pathBox(item.path):resource?pathBox(resource.unitId):'')+'<div class="actions">'+(children.length?button('Open','data-open',item.id):'')+button('Show on map','data-go',item.id)+button('Ask about this','data-ask',item.id)+'</div></div>';
+    if(preview&&resource&&['image','video','audio'].includes(resource.kind))markup+='<div class="sec"><h3>Preview</h3>'+(resource.kind==='image'?'<img style="width:100%;border-radius:12px" src="'+h(preview)+'" alt="'+h(item.label)+'">':resource.kind==='video'?'<video controls preload="metadata" style="width:100%" src="'+h(preview)+'"></video>':'<audio controls preload="metadata" style="width:100%" src="'+h(preview)+'"></audio>')+'</div>';
+    if(resource){markup+='<div class="sec"><h3>Resource</h3><div class="pd">'+h(resource.owner)+' · Revision '+h(resource.revision)+'</div></div>'+section('Inputs',(resource.ports?.inputs??[]).map(p=>'<div class="row">'+h(p.id)+' · '+h(p.type)+'</div>'))+section('Outputs',(resource.ports?.outputs??[]).map(p=>'<div class="row">'+h(p.id)+' · '+h(p.type)+'</div>'));}
+    const inside=(id:string)=>{let n=byId.get(id);const seen=new Set<string>();while(n&&!seen.has(n.id)){if(n.id===item.id)return true;seen.add(n.id);n=n.parentId?byId.get(n.parentId):undefined;}return false;};
+    const recent=(graph.recent?.items??[]).filter(r=>inside(r.id));
+    markup+=section('Recent work inside',recent.map(r=>toRow(r.id,r.note)).filter(Boolean))+section('Inside',children.map(n=>row(n)))+
+      section('Used by',board.edges.filter(e=>!inside(e.source)&&inside(e.target)).map(e=>toRow(e.source,e.kind)).filter(Boolean))+
+      section('Depends on',board.edges.filter(e=>inside(e.source)&&!inside(e.target)).map(e=>toRow(e.target,e.kind)).filter(Boolean));
+  }else markup='<div class="sec"><h2 class="pt">'+h(board.title??'Workflow')+'</h2><p class="pd">'+h(board.summary??'Source and authorized work resources')+'</p><div class="stats"><div><b>'+graph.nodes.length+'</b><span>elements</span></div><div><b>'+graph.files.length+'</b><span>files</span></div><div><b>'+graph.links.length+'</b><span>connections</span></div></div></div>'+section('Inside',board.nodes.filter(n=>!n.parentId||n.parentId==='root').map(n=>row(n)));
+  return markup;
+}
+export function renderDetails(panel:HTMLElement,board:BoardGraph,graph:GraphProjection,selected:string|null,actions:DetailActions,edge?:BoardEdge){
+  panel.innerHTML=detailsHtml(board,graph,selected,actions,edge);panel.scrollTop=0;
+  panel.querySelectorAll<HTMLElement>('[data-go],[data-open],[data-ask],[data-copy]').forEach(el=>el.addEventListener('click',ev=>{
+    ev.preventDefault();const d=el.dataset;
+    if(d.go)actions.reveal(d.go);
+    else if(d.open)actions.open(d.open);
+    else if(d.ask)actions.ask(d.ask);
+    else if(d.copy)void navigator.clipboard?.writeText(d.copy).then(()=>el.textContent='✓').catch(()=>{});
+  }));
+}
