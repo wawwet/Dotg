@@ -10,11 +10,10 @@ import { Meta } from "./meta/Meta.js";
 import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session/session.js";
-import { CodrawProjects } from "./codraw/project.js";
+import { CodrawProjects } from "./codraw/index.js";
 import { Framer } from "./tools/framer/index.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
-import { Frames, frameToolSources } from "./workspace/frames.js";
-import { codrawFrameTools } from "./codraw/frames.js";
+import { Frames } from "./workspace/frames.js";
 import { Formation } from "./formation/formation.js";
 import { drawingTools } from "./tools/drawing/index.js";
 import { LibraryTools } from "./tools/library/index.js";
@@ -318,7 +317,7 @@ export class App {
     this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
     this.framer = new Framer(this.codraw, this.formation);
     this.frames = new Frames(this.session, this.library, this.synapse,
-      frameToolSources(drawingTools(this.library, this.synapse), codrawFrameTools(this.library)));
+      drawingTools(this.library, this.synapse));
     this.outbox = new Outbox(this.store);
     this.delivery = new Delivery({ store: this.store, outbox: this.outbox, timeZone: opts.timeZone, ...opts.deliveryLimits });
     this.access = new AccessControl(this.store, { notify: (to, text, id) => this.reach(to, text, id) });

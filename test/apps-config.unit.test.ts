@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 界面库是纯 JS
-import * as cfg from "../ui/lib/connector-config.js";
+import * as cfg from "../web/ui/lib/connector-config.js";
 
 const { MASK, parsePaste, draftToJson, jsonToDraft, draftProblem, placeholdersIn, isPlaceholder, shellSplit, splitHeaderLine, nameFromUrl, nameFromCommand, emptyDraft } = cfg;
 

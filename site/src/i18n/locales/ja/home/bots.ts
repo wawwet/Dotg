@@ -41,32 +41,32 @@ export default {
     },
   ],
   looks: {
-    soft-mochi: {
+    "soft-mochi": {
       name: "Mochi",
       alias: "",
       motto: "A gentle, softly rounded friend.",
     },
-    soft-pebble: {
+    "soft-pebble": {
       name: "Pebble",
       alias: "",
       motto: "Smooth as a polished little stone.",
     },
-    soft-pudding: {
+    "soft-pudding": {
       name: "Pudding",
       alias: "",
       motto: "A fluffy, wobbly little pudding.",
     },
-    soft-bean: {
+    "soft-bean": {
       name: "Bean",
       alias: "",
       motto: "Small, curious and wonderfully lopsided.",
     },
-    soft-puff: {
+    "soft-puff": {
       name: "Puff",
       alias: "",
       motto: "A cloudlike puff with gentle curves.",
     },
-    soft-bloom: {
+    "soft-bloom": {
       name: "Bloom",
       alias: "",
       motto: "A softly blooming eight-petal companion.",

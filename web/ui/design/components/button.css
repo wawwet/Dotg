@@ -102,14 +102,14 @@
    variant, never the default secondary material. Danger semantics stay intact. */
 .btn {
   --btn-h: 36px;
-  --btn-px: 16px;
+  --btn-px: var(--space-4);
   --btn-r: 9999px;
-  gap: 8px;
+  gap: var(--space-2);
   font-weight: 450;
   line-height: 20px;
   box-shadow: none;
 }
-.btn:has(> .ic) { --btn-px: 12px; }
+.btn:has(> .ic) { --btn-px: var(--space-3); }
 .btn:not(.primary):not(.danger):not(.ghost):not(.glass) {
   --btn-bg-hover: color-mix(in oklab, var(--btn-bg) 80%, transparent);
   --btn-bg-press: var(--btn-bg-hover);
@@ -118,57 +118,57 @@
   --btn-bg-hover: color-mix(in oklab, var(--primary) 90%, transparent);
   --btn-bg-press: var(--btn-bg-hover);
 }
-.btn.sm { --btn-h: 32px; --btn-px: 12px; }
-.btn.lg { --btn-h: 40px; --btn-px: 40px; --btn-fs: 14px; }
-.btn.lg:has(> .ic) { --btn-px: 32px; }
+.btn.sm { --btn-h: 32px; --btn-px: var(--space-3); }
+.btn.lg { --btn-h: 40px; --btn-px: var(--space-10); --btn-fs: 14px; }
+.btn.lg:has(> .ic) { --btn-px: var(--space-8); }
 .btn:disabled, .icon-btn:disabled, .text:disabled { opacity: .5; }
 .btn[aria-busy="true"], .btn.primary:disabled:not([aria-busy="true"]) { opacity: 1; }
 .icon-btn { --ib-size: 36px; --ib-r: 9999px; }
 .icon-btn.xs { --ib-size: 28px; }
-:is(button, a).text { border-radius: 9999px; }
+:is(button, a).text { border-radius: var(--r-pill-wide); }
 /* Source media-overlay glass-button; supported without assigning a new role
    to any existing control. Match this only where a glass family is wanted. */
 .btn.glass, .icon-btn.glass {
   position: relative;
   isolation: isolate;
-  background: rgba(255,255,255,.4);
-  background-image: radial-gradient(85% 45% at 42% 0, #ffffffd9, transparent 100%),
-    radial-gradient(82% 42% at 55% 100%, #ffffffd9, transparent 100%),
-    radial-gradient(closest-side, transparent 25%, #00000008 70%, transparent 100%);
+  background: var(--paint-rgba-255-255-255-p4);
+  background-image: radial-gradient(85% 45% at 42% 0, var(--paint-ffffffd9), transparent 100%),
+    radial-gradient(82% 42% at 55% 100%, var(--paint-ffffffd9), transparent 100%),
+    radial-gradient(closest-side, transparent 25%, var(--paint-00000008) 70%, transparent 100%);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow: 0 2px 6px -5px #0000001a;
+  box-shadow: 0 2px 6px -5px var(--paint-0000001a);
 }
 :is(.btn, .icon-btn).glass::before {
-  content: ""; position: absolute; inset: 1px; z-index: 1;
+  content: ""; position: absolute; inset: 1px; z-index: var(--z-raised);
   border-radius: inherit; pointer-events: none;
-  box-shadow: inset 0 1px 1px #ffffffe6, inset 0 -1px 2px #ffffffb3;
+  box-shadow: inset 0 1px 1px var(--paint-ffffffe6), inset 0 -1px 2px var(--paint-ffffffb3);
 }
 :is(.btn, .icon-btn).glass::after {
-  content: ""; position: absolute; inset: 0; z-index: 1;
+  content: ""; position: absolute; inset: 0; z-index: var(--z-raised);
   border-radius: inherit; pointer-events: none; padding: 1px;
-  background: conic-gradient(#00000012 0deg, #0000000d 45deg, #0000003d 90deg,
-    #0000001c 120deg, #0000001f 135deg, #00000017 180deg, #0000000d 225deg,
-    #0000003d 270deg, #0000001a 300deg 315deg, #00000012 330deg 360deg);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  background: conic-gradient(var(--paint-00000012) 0deg, var(--paint-0000000d) 45deg, var(--paint-0000003d) 90deg,
+    var(--paint-0000001c) 120deg, var(--paint-0000001f) 135deg, var(--paint-00000017) 180deg, var(--paint-0000000d) 225deg,
+    var(--paint-0000003d) 270deg, var(--paint-0000001a) 300deg 315deg, var(--paint-00000012) 330deg 360deg);
+  -webkit-mask: linear-gradient(var(--paint-fff) 0 0) content-box, linear-gradient(var(--paint-fff) 0 0);
+  mask: linear-gradient(var(--paint-fff) 0 0) content-box, linear-gradient(var(--paint-fff) 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
 }
 :is(.btn, .icon-btn).glass:hover:not(:disabled) {
-  background-color: #efefefb8; box-shadow: 0 3px 8px -5px #0000001f;
+  background-color: var(--paint-efefefb8); box-shadow: 0 3px 8px -5px var(--paint-0000001f);
 }
-:is(.btn, .icon-btn).glass:active:not(:disabled) { background-color: #ffffff4d; scale: .995; }
+:is(.btn, .icon-btn).glass:active:not(:disabled) { background-color: var(--paint-ffffff4d); scale: .995; }
 [data-theme="dark"] :is(.btn, .icon-btn).glass {
-  background: rgb(16 16 16 / 40%);
+  background: var(--paint-rgb-16-16-16-40);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   box-shadow: none;
 }
 [data-theme="dark"] :is(.btn, .icon-btn).glass::before { content: none; }
 [data-theme="dark"] :is(.btn, .icon-btn).glass::after {
   padding: 0; background: none; -webkit-mask: none; mask: none;
-  box-shadow: inset 0 -1px 1px #ffffff40, inset 0 1px 1px #ffffff40;
+  box-shadow: inset 0 -1px 1px var(--paint-ffffff40), inset 0 1px 1px var(--paint-ffffff40);
 }
-[data-theme="dark"] :is(.btn, .icon-btn).glass:hover:not(:disabled) { background: #28282866; }
+[data-theme="dark"] :is(.btn, .icon-btn).glass:hover:not(:disabled) { background: var(--paint-28282866); }
 /* Keep Dotg's existing reduced-transparency accessibility setting effective. */
 [data-glass="off"] :is(.btn, .icon-btn).glass {
   background: var(--surface-solid); -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -177,9 +177,9 @@
 /* A base button hover uses the background shorthand: restore the glass
    highlight layers explicitly for that opt-in family. */
 :is(.btn, .icon-btn).glass:is(:hover, :active):not(:disabled) {
-  background-image: radial-gradient(85% 45% at 42% 0, #ffffffd9, transparent 100%),
-    radial-gradient(82% 42% at 55% 100%, #ffffffd9, transparent 100%),
-    radial-gradient(closest-side, transparent 25%, #00000008 70%, transparent 100%);
+  background-image: radial-gradient(85% 45% at 42% 0, var(--paint-ffffffd9), transparent 100%),
+    radial-gradient(82% 42% at 55% 100%, var(--paint-ffffffd9), transparent 100%),
+    radial-gradient(closest-side, transparent 25%, var(--paint-00000008) 70%, transparent 100%);
 }
 [data-theme="dark"] :is(.btn, .icon-btn).glass:is(:hover, :active):not(:disabled) { background-image: none; }
 [data-glass="off"] :is(.btn, .icon-btn).glass:is(:hover, :active):not(:disabled) { background: var(--surface-solid); }

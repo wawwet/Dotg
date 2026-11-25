@@ -947,6 +947,9 @@ describe("amb-media 插件与 bridge", () => {
     const M1 = { id: "m1", kind: "image", price: "$0.03/张" };
     const M2 = { id: "m2", kind: "image", price: "" };
     const ran: string[] = [];
+    const imageResult = (model: string) => ({ text: `done ${model}`, kind: "image" as const, model,
+      files: [{ path: `media/${model}.png`, kind: "image" as const, bytes: 16 }] });
+    const response = (model: string) => ({ text: `done ${model}`, result: imageResult(model) });
     const media = {
       prepare: async (_b: string, op: string, args: any) => ({
         kind: op,
@@ -958,7 +961,7 @@ describe("amb-media 插件与 bridge", () => {
         summary: "提示词：猫",
         estimate: 0.03 * (args.body?.n ?? 1),
       }),
-      execute: async (_b: string, model: { id: string }) => (ran.push(model.id), `done ${model.id}`),
+      executeImageResult: async (_b: string, model: { id: string }) => (ran.push(model.id), imageResult(model.id)),
     } as unknown as MediaService;
     const mgr = new AgentManager({ store, dataDir: fs.mkdtempSync(path.join(os.tmpdir(), "amb-mgr-")), runtimeDir: undefined, upstream: () => ({ baseUrl: "", apiKey: "" }), enabled: false, media });
     // 模拟机器人 b1 在会话 c1 里有回合进行中
@@ -985,11 +988,11 @@ describe("amb-media 插件与 bridge", () => {
     };
     try {
       // 默认模型、花费不高：不问，直接生成
-      expect(await call({ prompt: "猫" })).toEqual({ text: "done m1" });
+      expect(await call({ prompt: "猫" })).toEqual(response("m1"));
       // 代理（或用户）选了别的模型：不问
-      expect(await call({ prompt: "猫", model: "m2" })).toEqual({ text: "done m2" });
+      expect(await call({ prompt: "猫", model: "m2" })).toEqual(response("m2"));
       // 旧提示词里的 confirm: true（要求不明确）不再算数：不问
-      expect(await call({ prompt: "猫", confirm: true })).toEqual({ text: "done m1" });
+      expect(await call({ prompt: "猫", confirm: true })).toEqual(response("m1"));
       expect(mgr.approvals.pending("c1", "question")).toEqual([]);
 
       // 花费超过上限：问，附上预计花费
@@ -1004,22 +1007,22 @@ describe("amb-media 插件与 bridge", () => {
       expect(q.question).toBe("这次用 m2 生成图片吗？");
       expect(q.options.map((o: any) => o.label)).toEqual(["m2", "m2", "取消"]);
       expect(q.options[0].description).toBe("机器人选的");
-      expect(r).toEqual({ text: "done m2" });
+      expect(r).toEqual(response("m2"));
 
       // 请求体按 m1 的文档写的，用户换成 m2：先让代理按 m2 的文档重写，重写后的那一次不再确认
       [r] = await Promise.all([call({ prompt: "猫", body: { n: 30 } }), answer({ custom: "用 M2" })]);
       expect(r.text).toMatch(/media_docs 查 m2/);
-      expect(await call({ prompt: "猫", model: "m2", body: { n: 30, b: 1 } })).toEqual({ text: "done m2" });
+      expect(await call({ prompt: "猫", model: "m2", body: { n: 30, b: 1 } })).toEqual(response("m2"));
 
       [r] = await Promise.all([call({ prompt: "猫", body: { n: 30 } }), answer({ custom: "好的" })]);
-      expect(r).toEqual({ text: "done m1" });
+      expect(r).toEqual(response("m1"));
       [r] = await Promise.all([call({ prompt: "猫", body: { n: 30 } }), answer({ custom: "换成竖屏的" })]);
       expect(r.text).toMatch(/「换成竖屏的」/);
 
       // 机器人设成每次都问
       store.updateBot("b1", { settings: normalizeSettings({ media: { confirm: "always" } }) });
       [r] = await Promise.all([call({ prompt: "猫" }), answer({ selected: ["m1"] })]);
-      expect(r).toEqual({ text: "done m1" });
+      expect(r).toEqual(response("m1"));
       expect(ran).toEqual(["m1", "m2", "m1", "m2", "m2", "m1", "m1"]);
     } finally {
       await mgr.bridge.stop();

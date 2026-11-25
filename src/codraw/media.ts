@@ -4,7 +4,7 @@ import path from "node:path";
 import os from "node:os";
 import { createHash } from "node:crypto";
 import type { JsonValue } from "../meta/Contract.js";
-import type { CodrawOwner } from "./project.js";
+import type { CodrawOwner } from "./index.js";
 import { runCodrawScript } from "./runtime.js";
 
 export async function processMedia(owner: CodrawOwner, botId: string, conversationId: string, operation: "measure" | "beats" | "mix" | "master",

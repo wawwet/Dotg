@@ -60,7 +60,7 @@ AnyModelBot은 Windows, macOS, Linux의 내 컴퓨터에서 실행하는 AI 봇 
 
 설치하면 바로 쓸 수 있습니다. 백그라운드 작업, 예약 규칙, 내 확인을 기다리는 항목이 기본으로 들어 있습니다.
 
-**0.1.42:** 앱에서 문제와 제안을 바로 보낼 수 있습니다. Modelflare에 로그인했다면 문의로 접수되고 답변은 이메일로 받습니다. 오류에서 열면 그 오류도 함께 첨부됩니다. [변경 내역](./CHANGELOG_ko.md#0142---2026-11-18)
+**0.1.42:** 앱에서 문제와 제안을 바로 보낼 수 있습니다. Modelflare에 로그인했다면 문의로 접수되고 답변은 이메일로 받습니다. 오류에서 열면 그 오류도 함께 첨부됩니다. [변경 내역](./CHANGELOG.md#0142---2026-11-18)
 
 📥 [다운로드](#-다운로드-및-실행) · 🌠 [스크린샷](#-스크린샷) · 🌟 [기능](#-주요-기능) · 🆚 [비교](#-anymodelbot과-grok-bot-openai-dots-claude-duet-비교) · 🔐 [개인정보](#-작동-방식과-개인정보)
 
@@ -354,7 +354,7 @@ Modelflare는 요청 로그를 보관합니다. 보관 항목과 기간은 [신�
 
 # 📝 로드맵
 
-검토 중인 방향입니다. 약속이나 일정은 아닙니다. 버전별 변경 사항은 [변경 내역](./CHANGELOG_ko.md)을 확인하세요.
+검토 중인 방향입니다. 약속이나 일정은 아닙니다. 버전별 변경 사항은 [변경 내역](./CHANGELOG.md)을 확인하세요.
 
 - [x] **예약 작업**: 봇이 정해진 시간에 작업 실행(위에서 설명한 규칙으로 출시).
 - [x] **앱 내 그룹 대화**: 그룹을 만들고 여러 봇과 동시에 대화.
@@ -387,7 +387,7 @@ Modelflare는 요청 로그를 보관합니다. 보관 항목과 기간은 [신�
 
 4. `master`를 대상으로 풀 리퀘스트를 열고 변경 사항과 이유를 설명하세요. 작은 수정을 넘어서는 작업은 먼저 이슈를 열어 방향을 논의해 주세요.
 
-전체 [기여 안내](./CONTRIBUTING_ko.md)를 읽어 주세요. 보안 문제는 공개 이슈 대신 [보안 정책](./SECURITY_ko.md)을 따라 신고하세요.
+
 
 # 🔗 관련 프로젝트
 
@@ -399,7 +399,7 @@ Modelflare는 요청 로그를 보관합니다. 보관 항목과 기간은 [신�
 - [openclaw-weixin](https://github.com/Tencent/openclaw-weixin): WeChat 채널 포팅 원본(MIT).
 - [DS Bot](https://github.com/Fei2411/DS-Bot): 기억 및 컨텍스트 관리자 설계 참고(Apache-2.0).
 
-전체 라이선스 및 고지: [제3자 고지](./THIRD_PARTY_NOTICES_ko.md).
+
 
 # 💬 커뮤니티
 
@@ -428,7 +428,7 @@ Modelflare는 요청 로그를 보관합니다. 보관 항목과 기간은 [신�
 
 # 📜 라이선스
 
-AnyModelBot은 [MIT 라이선스](./LICENSE)로 배포됩니다. 포함된 제3자 소프트웨어는 각각의 라이선스를 유지합니다. [제3자 고지](./THIRD_PARTY_NOTICES_ko.md)와 [`LICENSES/`](./LICENSES) 폴더를 확인하세요.
+AnyModelBot은 [MIT 라이선스](./LICENSE)로 배포됩니다. 포함된 제3자 소프트웨어는 각각의 라이선스를 유지합니다.
 
 <!-- link & badge references -->
 [release-shield]: https://img.shields.io/github/v/release/modelflare-ai/AnyModelBot?include_prereleases&label=release&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB4PSIzIiB5PSI5IiB3aWR0aD0iOTQiIGhlaWdodD0iODIiIHJ4PSIzNiIgZmlsbD0iI2Q3ZmYwMCIvPjxyZWN0IHg9IjI5IiB5PSIzNiIgd2lkdGg9IjEzIiBoZWlnaHQ9IjI4IiByeD0iNi41IiBmaWxsPSIjMTYxYTAwIi8+PHJlY3QgeD0iNTgiIHk9IjM2IiB3aWR0aD0iMTMiIGhlaWdodD0iMjgiIHJ4PSI2LjUiIGZpbGw9IiMxNjFhMDAiLz48L3N2Zz4=&style=flat-square&labelColor=161a00&color=d7ff00

@@ -948,7 +948,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     .mobile-bottom-nav::before {
       content: "";
       position: absolute;
-      z-index: -1;
+      z-index: var(--z-exact-minus-1);
       inset: 0;
       pointer-events: none;
       background: var(--mobile-bottom-nav-glass);
@@ -966,7 +966,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 
     .mobile-bottom-nav-items {
       position: relative;
-      z-index: 1;
+      z-index: var(--z-raised);
       display: flex;
       width: 100%;
       height: var(--mobile-bottom-nav-h);
@@ -1021,4 +1021,15 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     .app.side-off > .main .chat-head { padding-left: var(--head-px); }
     .app.panel-expanded .mobile-bottom-nav { display: none; }
   }
+}
+
+/* Explicitly enabled page-brush controls. Shared visual tokens; no global mount. */
+[data-dotg-brush-controls] {
+  position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: var(--z-brush-controls);
+  display: flex; gap: var(--space-1-5); align-items: center;
+}
+[data-dotg-brush-controls] > button {
+  min-height: 36px; padding: var(--space-1-5) var(--space-3); border-radius: var(--r-fixed-18px);
+  border: 1px solid var(--paint-666); /* 描边：Explicit brush toggle control */
+  background: var(--paint-242424); color: white; font: var(--fs-fixed-12px) system-ui; cursor: pointer;
 }

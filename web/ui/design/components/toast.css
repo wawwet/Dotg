@@ -14,13 +14,13 @@
   --toast-bg: var(--glass-pop);
   --toast-fg: var(--fg);
   position: relative; box-sizing: border-box;
-  pointer-events: auto; font-size: 13px; line-height: 1.5; font-weight: 500;
-  padding: 16px; border-radius: 8px;
+  pointer-events: auto; font-size: var(--fs-fixed-13px); line-height: 1.5; font-weight: 500;
+  padding: var(--space-4); border-radius: var(--r-item);
   max-width: min(480px, 100%); overflow-wrap: anywhere;
   background: var(--toast-bg); color: var(--toast-fg);
   -webkit-backdrop-filter: var(--glass-filter-sm); backdrop-filter: var(--glass-filter-sm);
   box-shadow: var(--shadow-float);
-  display: flex; gap: 6px; align-items: center;
+  display: flex; gap: var(--space-1-5); align-items: center;
   animation: fade-in var(--dur-base) var(--ease-out);
 }
 /* Keep Dotg's status cues, with the same glass surface for every kind. */
@@ -34,18 +34,18 @@
   --ib-bg-hover: var(--pill); --ib-bg-press: var(--pill-hover);
   position: absolute; inset-block-start: 0; inset-inline-start: 0;
   transform: translate(-35%, -35%);
-  background: var(--toast-bg); border: 1px solid var(--glass-edge);
+  background: var(--toast-bg); border: 1px solid var(--glass-edge); /* 描边：Dismiss button on floating toast */
 }
 [dir="rtl"] .toast > .icon-btn, .toast[dir="rtl"] > .icon-btn { transform: translate(35%, -35%); }
 .main > .toasts { position: absolute; top: calc(var(--head-h) + var(--space-2)); }
 .toast > span { min-width: 0; }
 .toast.rich { align-items: flex-start; }
-.toast.rich::before { margin-top: calc((13px * 1.5 - 6px) / 2); }
-.toast-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.toast-sub { font-weight: 400; color: var(--fg-2); font-size: 13px; line-height: 1.4; }
-.toast-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.toast.rich::before { margin-top: calc((var(--space-exact-13) * 1.5 - var(--space-1-5)) / 2); }
+.toast-body { flex: 1; min-width: 0; display: grid; gap: var(--space-0-5); }
+.toast-sub { font-weight: 400; color: var(--fg-2); font-size: var(--fs-fixed-13px); line-height: 1.4; }
+.toast-actions { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin-top: var(--space-1-5); }
 .toast-actions .btn {
-  --btn-h: 24px; --btn-px: 8px; --btn-r: 4px; --btn-fs: 12px;
+  --btn-h: 24px; --btn-px: var(--space-2); --btn-r: 4px; --btn-fs: 12px;
 }
 /* Krea's action-secondary class is flat, without the global glass button ring. */
 .toast-actions .btn:not(.primary):not(.danger):not(.ghost) { background: var(--btn-bg); box-shadow: none; }

@@ -5,7 +5,7 @@ import {
   setQuotaStore,
   getQuotaStore,
 } from "../gateway/services/provider-quota.js";
-import type { ProviderQuotaStateRow, ProviderQuotaObservation } from "../gateway/types.js";
+import type { ProviderQuotaState, ProviderQuotaObservation } from "../gateway/types.js";
 import {
   recordLogEntry,
   recordConsoleLine,
@@ -22,7 +22,7 @@ import {
   MIN_LIMIT,
 } from "../gateway/utils/server-logs.js";
 
-function stateRow(over: Partial<ProviderQuotaStateRow> = {}): ProviderQuotaStateRow {
+function stateRow(over: Partial<ProviderQuotaState> = {}): ProviderQuotaState {
   return {
     platform: "openrouter",
     keyId: 1,

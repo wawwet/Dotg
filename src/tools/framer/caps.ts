@@ -2,7 +2,7 @@
  * The same definitions drive discovery, parameter validation and dispatch.
  */
 import type { JsonValue } from "../../meta/Contract.js";
-import type { CodrawRuntime } from "../../codraw/runtime.js";
+import type { CodrawRuntime } from "../../codraw/index.js";
 
 export type Field = Readonly<{ type: "string" | "number" | "boolean" | "array"; description: string;
   required?: boolean; choices?: readonly string[]; min?: number; max?: number;
@@ -154,8 +154,8 @@ export const CAPS: readonly Capability[] = [
     (c, p) => c.media("beats", p), "read", ["python3", "ffmpeg", "ffprobe"]),
 
   // Production
-  author("production.capture", "Production", "Capture still", "Use the existing Framer prepare/publish path and Codraw capture",
-    ["scripts/capture.mjs", "references/engine.md"], { brief: str("Capture request", true) }),
+  author("production.capture", "Production", "Capture still", "Capture in a browser; publish an existing session-linked Library PNG",
+    ["references/engine.md"], { brief: str("Capture request", true) }),
 ];
 
 // Source inventory only: never included in the selectable capabilities.

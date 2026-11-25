@@ -109,17 +109,17 @@
 .theme-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-1-5);
 }
 .theme-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-1-5);
   min-width: 0;
   overflow: hidden;
   border-radius: var(--r-item-sm);
-  font-size: 14px;
+  font-size: var(--fs-fixed-14px);
   line-height: 1;
   font-weight: 500;
   cursor: pointer;
@@ -134,14 +134,14 @@
   display: block;
   width: 100%;
   height: auto;
-  transition: transform 200ms ease-out;
+  transition: transform var(--dur-exact-200) var(--ease-native-ease-out);
 }
 .theme-card:hover .theme-image { transform: scale(1.03); }
 .theme-choice {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: var(--space-1-5);
+  font-size: var(--fs-fixed-12px);
   line-height: 16px;
   font-weight: 400;
 }
@@ -154,12 +154,12 @@
   height: 16px;
   padding: 0;
   aspect-ratio: 1;
-  border: .5px solid color-mix(in srgb, var(--fg) 15%, transparent);
+  border: .5px solid color-mix(in srgb, var(--fg) 15%, transparent); /* 描边：Theme selection control */
   border-radius: 50%;
   background: var(--bg);
   box-shadow: var(--seg-edge);
   cursor: pointer;
-  transition: color 200ms ease-out, box-shadow 200ms ease-out;
+  transition: color var(--dur-exact-200) var(--ease-native-ease-out), box-shadow var(--dur-exact-200) var(--ease-native-ease-out);
 }
 .theme-radio[data-state="checked"] {
   background: var(--fg);
@@ -176,9 +176,9 @@
   background: var(--bg);
 }
 @media (min-width: 768px) {
-  .theme-cards { gap: 12px; }
-  .theme-card { gap: 8px; }
-  .theme-choice { gap: 8px; font-size: 14px; line-height: 20px; }
+  .theme-cards { gap: var(--space-3); }
+  .theme-card { gap: var(--space-2); }
+  .theme-choice { gap: var(--space-2); font-size: var(--fs-fixed-14px); line-height: 20px; }
 }
 /* 文字预览：「文字」这组的最后一块，用对话页同样的字号与字体 token，跟着字体大小、字体、代码字体和代码换行实时变 */
 .text-sample { display: grid; gap: var(--space-2); padding: var(--space-3) var(--group-pad) var(--group-pad); }
@@ -532,7 +532,7 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
   @media (max-width: 700px) {
     .settings[data-screen="settings"] > .settings-mobile-nav {
       display: block;
-      padding: 12px;
+      padding: var(--space-3);
       border-bottom: .5px solid var(--line);
       -webkit-app-region: no-drag;
     }
@@ -540,16 +540,16 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: var(--space-2);
       width: 100%;
       height: 36px;
       min-width: 0;
-      padding: 0 12px;
-      border: .5px solid var(--line);
+      padding: 0 var(--space-3);
+      border: .5px solid var(--line); /* 描边：Mobile navigation picker control */
       border-radius: var(--r-item-sm);
       background: transparent;
       color: var(--fg);
-      font-size: 14px;
+      font-size: var(--fs-fixed-14px);
       text-align: left;
       cursor: pointer;
       transition: background var(--t-fast), border-color var(--t-fast);
@@ -570,7 +570,7 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
     .settings-mobile-nav-current {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-2);
       min-width: 0;
     }
     .settings-mobile-nav-current .ic {
@@ -593,10 +593,10 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
 
     .pop.menu-pop.settings-mobile-select-pop {
       --pop-r: 12px;
-      --pop-pad: 6px;
-      --item-px: 8px;
-      max-width: calc(100vw - 24px);
-      border: .5px solid var(--line);
+      --pop-pad: var(--space-1-5);
+      --item-px: var(--space-2);
+      max-width: calc(100vw - var(--space-6));
+      border: .5px solid var(--line); /* 描边：Floating selection menu */
       background: color-mix(in srgb, var(--glass-menu) 94%, transparent);
       -webkit-backdrop-filter: blur(40px);
       backdrop-filter: blur(40px);
@@ -604,9 +604,9 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
     }
     .pop.menu-pop.settings-mobile-select-pop li:not(.group):not(.sep) {
       min-height: 32px;
-      padding: 4px 8px;
+      padding: var(--space-1) var(--space-2);
       border-radius: var(--r-item-sm);
-      font-size: 14px;
+      font-size: var(--fs-fixed-14px);
       cursor: pointer;
     }
     .pop.menu-pop.settings-mobile-select-pop li .lead {
@@ -629,17 +629,17 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
     .pop.menu-pop.settings-mobile-select-pop li .check { color: var(--fg); }
     .pop.menu-pop.settings-mobile-select-pop li.group {
       min-height: 28px;
-      padding: 6px 8px 4px;
+      padding: var(--space-1-5) var(--space-2) var(--space-1);
       border-radius: 0;
-      font-size: 12px;
+      font-size: var(--fs-fixed-12px);
       font-weight: var(--fw-regular);
-      letter-spacing: .3px;
+      letter-spacing: normal;
       color: var(--muted);
     }
     .pop.menu-pop.settings-mobile-select-pop li.sep {
       height: .5px;
       min-height: .5px;
-      margin: 6px 4px;
+      margin: var(--space-1-5) var(--space-1);
       padding: 0;
       background: var(--line);
       border-radius: 0;

@@ -45,7 +45,7 @@ TOOLS = ["sparks.json", "seeds.json", "make.py", "capture.mjs", "qc.py", "scene_
          "asset_search.py", "deal.py", "dice.py", "footage_cut.py", "type_deal.py", "type_refs.py", "type_extract.py",
          "captions.py", "styles.py", "moves.py", "formats.py", "direction.py", "beat_grid.py", "lyrics_align.py", "voice_treat.py", "ref_video.py",
          "keys.py", "tts.py", "snapshot.py", "usage.py", "fonts.py", "words_check.py", "handoff.py", "samples.py", "sounds.py", "brief.py"]
-ENGINE = ["index.html", "scene.html", "looks.mjs", "camera.mjs", "type.mjs"]
+ENGINE = ["index.html", "scene.html", "p5.html", "looks.mjs", "camera.mjs", "type.mjs", "motion.mjs", "drawing.mjs", "sound.mjs"]
 TYPE_KIT = [("references", "type-library.json"), ("templates", "type-specimen.html"), ("starter", "type.mjs")]   # into tools/ for deal.py type
 DIRS = ["refs", "refs/type", "notes", "assets", "audio", "research", "review", "renders", "logs", "tools", "engine"]
 # direction.py in Quick mode too: the measuring library ref_video.py uses
@@ -103,6 +103,120 @@ def copy(src, dst, made):
     if os.path.exists(dst):
         return
     shutil.copy2(src, dst)
+    made.append(shown(dst))
+
+
+def inline_motion(template):
+    """Share deterministic motion math while retaining Quick's seeded API."""
+    source = Path(KIT, "starter", "motion.mjs").read_text(encoding="utf-8")
+    source, exports = re.subn(r"^export (?=(?:const|function) )", "", source, flags=re.M)
+    if exports != 9 or re.search(r"^\s*(?:import|export)\b", source, re.M) or "</script" in source.lower():
+        raise ValueError("Quick motion: unexpected module structure")
+    start = "function rng(salt)"
+    camera = "// ---- Camera (2.5D)."
+    retime_start = "// Speed ramp / slow motion / time-lapse / freeze frame:"
+    retime_end = "// Draw one depth plane"
+    if any(template.count(m) != 1 for m in (start, camera, retime_start, retime_end)):
+        raise ValueError("Quick motion: unexpected source boundaries")
+    a, b, c, d = (template.index(m) for m in (start, camera, retime_start, retime_end))
+    if not a < b < c < d:
+        raise ValueError("Quick motion: source boundaries out of order")
+    inline = ("// ---- MOTION RUNTIME: inlined from starter/motion.mjs ----\n"
+              + "const { rng, hash1, noise1, clamp, lerp, EASE, MOTION, retime } = (() => {\n"
+              + source + "\nreturn { rng: salt => rng(salt, SEED), hash1: n => hash(n, SEED), "
+              + "noise1: x => noise(x, SEED), clamp, lerp, EASE, MOTION: createMotion(SEED), retime };\n})();\n\n")
+    return template[:a] + inline + template[b:c] + template[d:]
+
+
+def inline_drawing(template):
+    """Embed the shared drawing factory without changing Quick's classic script API."""
+    source = Path(KIT, "starter", "drawing.mjs").read_text(encoding="utf-8")
+    source, imports = re.subn(r"^import \{ clamp, hash \} from './motion\.mjs';\n",
+                              "", source, flags=re.M)
+    source, exports = re.subn(r"^export function createDrawing\(", "function createDrawing(",
+                              source, flags=re.M)
+    if imports != 1 or exports != 1 or re.search(r"^\s*(?:import|export)\b", source, re.M) or "</script" in source.lower():
+        raise ValueError("Quick drawing: unexpected module structure")
+    names = "poly, resampleShape, morphShape, fillShape, shade, EMOTIONS, actionPose, characterLimb, characterDot, character, characterFace, characterHair, modelSheet"
+    inline = ("// ---- DRAWING RUNTIME: inlined from starter/drawing.mjs ----\n"
+              + "const { " + names + " } = (() => {\n" + source
+              + "\nreturn createDrawing({ cast: CAST, palette: PALETTE, look: LOOK, seed: SEED, hash1 });\n})();\n")
+    def replace_slice(text, start, end, replacement):
+        if text.count(start) != 1 or text.count(end) != 1:
+            raise ValueError("Quick drawing: unexpected source boundaries")
+        a, b = text.index(start), text.index(end)
+        if a >= b:
+            raise ValueError("Quick drawing: source boundaries out of order")
+        return text[:a] + replacement + text[b:]
+    template = replace_slice(template, "// Shape morph:", "// Light sweep:", inline)
+    # The original shade implementation is now in the shared factory.
+    # Match only the old top-level declaration, not the indented factory body.
+    template = replace_slice(template, "\nfunction shade(hex, light) {", "\nfunction inkLine(", "")
+    template = replace_slice(template, "\n// ---- Characters (KIT/references/characters.md):", "const MODEL_SHEET =",
+                             "\n// ---- Characters (shared drawing runtime above) ----\n")
+    return template
+
+
+def inline_sound(template):
+    """Inline the Web Audio helpers; leave the film's renderAudio orchestration in place."""
+    source = Path(KIT, "starter", "sound.mjs").read_text(encoding="utf-8")
+    source, imports = re.subn(r"^import \{ clamp, rng as seededRng \} from './motion\.mjs';\n",
+                              "", source, flags=re.M)
+    source, exports = re.subn(r"^export function createSound\(", "function createSound(",
+                              source, flags=re.M)
+    if imports != 1 or exports != 1 or re.search(r"^\s*(?:import|export)\b", source, re.M) or "</script" in source.lower():
+        raise ValueError("Quick sound: unexpected module structure")
+    names = "noiseBuffer, env, pad, kick, tick, hit, riser, whoosh, air, pluck, lead, foley, ambience, setRoomIn, makeRoom, wet, sfx, spans, beats, NOTE_PC, midiOfName, hz, CHORD, chord, chordAt, grid, snare, hat, clap, sub808, bass, stab, checkArrangement, duck, loadSamples, noteName, midiOf, sample, loadAudio"
+    start = "// ============================== HELPERS (sound) =============================="
+    end = "window.renderAudio = async () => {"
+    room_line = "ROOM_IN = makeRoom(ctx, bus);"
+    if any(template.count(m) != 1 for m in (start, end, room_line)):
+        raise ValueError("Quick sound: unexpected source boundaries")
+    a, b = template.index(start), template.index(end)
+    if a >= b:
+        raise ValueError("Quick sound: source boundaries out of order")
+    inline = ("// ---- SOUND RUNTIME: inlined from starter/sound.mjs ----\n"
+              + "const { " + names + " } = (() => {\n" + source
+              + "\nreturn createSound({ seed: SEED, duration: DURATION, bpm: BPM, beat0: BEAT0, "
+              + "arrangement: ARRANGEMENT, instruments: INSTRUMENTS, room: ROOM, random: rng });\n})();\n")
+    return (template[:a] + inline + template[b:]).replace(room_line, "setRoomIn(ctx, makeRoom(ctx, bus));")
+
+
+def quick_source():
+    """Inline the canonical type runtime into a new standalone Quick film.
+
+    The checked-in Quick template remains the unchanged reference. Shared
+    motion, typography, drawing and sound functions are embedded.
+    """
+    template = Path(KIT, "templates", "quick", "film.html").read_text(encoding="utf-8")
+    source = Path(KIT, "starter", "type.mjs").read_text(encoding="utf-8")
+    body, sep, exports = source.rpartition("\nexport {")
+    if not sep or not re.fullmatch(r"[^{}]+\};\s*", exports):
+        raise ValueError("Quick typography: unexpected module exports")
+    # Classic inline scripts cannot use import.meta. Relative font URLs are
+    # already relative to film.html, unlike the engine/ and type/ modules.
+    body, count = re.subn(r"^const resolveLocalFont = [^\n]+;$",
+                          "const resolveLocalFont = (file) => file;", body, flags=re.M)
+    if count != 1 or "import.meta" in body or "</script" in body.lower():
+        raise ValueError("Quick typography: unsafe or missing inline adapter")
+    start = "// ---- TYPE RUNTIME:"
+    drawing = "// ---- Characters ("
+    loading = "async function loadType(T) {"
+    end = "// ---- end of TYPE RUNTIME ----"
+    if body.count(loading) != 1 or any(template.count(m) != 1 for m in (start, drawing, loading, end)):
+        raise ValueError("Quick typography: unexpected source boundaries")
+    a, b, c, d = (template.index(m) for m in (start, drawing, loading, end))
+    if not a < b < c < d:
+        raise ValueError("Quick typography: source boundaries out of order")
+    first, rest = body.split(loading)
+    return inline_motion(inline_sound(inline_drawing(template[:a] + "// ---- TYPE RUNTIME: inlined from starter/type.mjs ----\n"
+                          + first + template[b:c] + loading + rest.rstrip() + "\n\n" + template[d:])))
+
+
+def copy_quick(dst, made):
+    if os.path.exists(dst):
+        return
+    Path(dst).write_text(quick_source(), encoding="utf-8")
     made.append(shown(dst))
 
 
@@ -353,7 +467,10 @@ def create_dotg(root, title, quick, workspace):
             selected += [(f"starter/{e}", f"engine/{e}") for e in ENGINE]
 
         for source, dest in selected:
-            copy(os.path.join(KIT, source), os.path.join(root, dest), made)
+            if source == "templates/quick/film.html":
+                copy_quick(os.path.join(root, dest), made)
+            else:
+                copy(os.path.join(KIT, source), os.path.join(root, dest), made)
 
         state_file = os.path.join(root, "STATE.md")
         state = Path(state_file).read_text(encoding="utf-8")
@@ -496,7 +613,7 @@ def main():
             copy(os.path.join(fmt, "source", "engine/looks.mjs"), os.path.join(root, "engine/looks.mjs"), made)
     if a.quick:
         copy(os.path.join(KIT, "templates", "quick", "STATE.md"), os.path.join(root, "STATE.md"), made)
-        copy(os.path.join(KIT, "templates", "quick", "film.html"), os.path.join(root, "film.html"), made)
+        copy_quick(os.path.join(root, "film.html"), made)
         copy(os.path.join(KIT, "templates", "LICENSES.csv"), os.path.join(root, "LICENSES.csv"), made)
     else:
         for t in TEMPLATES:

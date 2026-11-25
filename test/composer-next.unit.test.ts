@@ -35,16 +35,19 @@ describe("source-based Composer replacement", () => {
   it("matches user-supplied initial and expanded geometry / surfaces", () => {
     for (const value of [
       "max-width: 768px;", "height: 52px;", "height: calc(116px + var(--composer-next-extra-height, 0px));",
-      "padding: 8px;", "padding: 12px;",
-      "border-radius: 32px;", "border: .5px solid var(--composer-next-border);",
-      "backdrop-filter: blur(40px);", "background: var(--composer-next-expanded-bg);",
+      "padding: var(--space-2);", "padding: var(--space-3);",
+      "border-radius: var(--r-composer);", "border: .5px solid var(--composer-next-border);",
+      "backdrop-filter: var(--site-card-blur);", "background: var(--composer-next-expanded-bg);",
       "box-shadow: var(--composer-next-expanded-shadow);",
-      "cubic-bezier(.22, 1, .36, 1)", "420ms",
-      "left: 52px;", "right: 52px;", "top: 8px;",
-      "left: 12px;", "right: 12px;", "top: calc(68px + var(--composer-next-extra-height, 0px));",
-      "bottom: 15px;", "width: 36px;", "width: 30px;",
-      "font-size: 16px;", "line-height: 24px;",
+      "--composer-next-ease: var(--ease-out);", "--composer-next-motion: 200ms var(--composer-next-ease);",
+      "left: var(--space-exact-52);", "right: var(--space-exact-52);", "top: var(--space-2);",
+      "left: var(--space-3);", "right: var(--space-3);", "top: calc(var(--space-exact-68) + var(--composer-next-extra-height, 0px));",
+      "bottom: var(--space-exact-15);", "width: 36px;", "width: 30px;",
+      "font-size: var(--fs-fixed-16px);", "line-height: 24px;",
     ]) expect(css).toContain(value);
+    const primitives = read("design/tokens/primitives.css");
+    for (const token of ["--space-2: 8px;", "--space-3: 12px;"]) expect(primitives).toContain(token);
+    for (const token of ["--space-exact-52: 52px;", "--space-exact-68: 68px;", "--space-exact-15: 15px;", "--fs-fixed-16px: 16px;"]) expect(midjourneyTokens).toContain(token);
     expect(composer).toContain('"Create a visual identity"');
     expect(composer).toContain('"Create anything..."');
     expect(composer).toContain('Create\\u00a0');
@@ -52,7 +55,9 @@ describe("source-based Composer replacement", () => {
   });
 
   it("keeps the exact 32px pill in both states and one shared Composer", () => {
-    expect(css).toContain("border-radius: 32px;");
+    expect(css).toContain("border-radius: var(--r-composer);");
+    expect(midjourneyTokens).toContain("--r-composer: 32px;");
+    expect(midjourneyTokens).toContain("--site-card-blur: blur(40px);");
     expect(css).toContain("font-family: var(--font-system);");
     expect(css).not.toContain('font-family: "Suisse Intl"');
     expect(css).toContain('.composer.composer-next[data-composer-state="expanded"],');
@@ -61,17 +66,17 @@ describe("source-based Composer replacement", () => {
 
   it("keeps the same transparent glass surface in initial and expanded Composer", () => {
     expect(css).toContain('[data-theme="dark"] .composer.composer-next');
-    expect(css).toContain("--composer-next-ink: oklch(.97 0 0);");
-    expect(css).toContain("--composer-next-border: oklch(.371 0 0);");
+    expect(css).toContain("--composer-next-ink: var(--fg);");
+    expect(css).toContain("--composer-next-border: var(--line-strong);");
     expect(css).toContain("--composer-next-initial-bg: var(--composer-next-surface-bg);");
     expect(midjourneyTokens).toContain("--composer-next-surface-bg: rgba(33, 33, 33, .28);");
     expect(midjourneyTokens).toContain("--composer-next-surface-bg: rgba(255, 255, 255, .36);");
     expect(css).toContain("--composer-next-expanded-bg: var(--composer-next-initial-bg);");
     expect(css).toContain("--composer-next-expanded-shadow: none;");
-    expect(css).toContain("--composer-next-initial-placeholder: oklch(.87 0 0);");
-    expect(css).toContain("--composer-next-expanded-placeholder: rgb(145, 145, 145);");
-    expect(css).toContain("--composer-next-disabled-bg: oklch(.371 0 0);");
-    expect(css).toContain("--composer-next-disabled-fg: oklch(.556 0 0);");
+    expect(css).toContain("--composer-next-initial-placeholder: var(--placeholder);");
+    expect(css).toContain("--composer-next-expanded-placeholder: var(--placeholder);");
+    expect(css).toContain("--composer-next-disabled-bg: var(--pill-hover);");
+    expect(css).toContain("--composer-next-disabled-fg: var(--faint);");
     expect(css).toContain("color: var(--composer-next-initial-placeholder);");
     expect(css).toContain("color: var(--composer-next-expanded-placeholder);");
     expect(css).toContain("background: var(--composer-next-initial-bg);");
@@ -80,8 +85,8 @@ describe("source-based Composer replacement", () => {
       ?.split("  /* Reference images")[0];
     expect(expandedSurface).toBeDefined();
     expect(expandedSurface).toContain("border: .5px solid var(--composer-next-border);");
-    expect(expandedSurface).toContain("-webkit-backdrop-filter: blur(40px);");
-    expect(expandedSurface).toContain("backdrop-filter: blur(40px);");
+    expect(expandedSurface).toContain("-webkit-backdrop-filter: var(--site-card-blur);");
+    expect(expandedSurface).toContain("backdrop-filter: var(--site-card-blur);");
     expect(expandedSurface).toContain("box-shadow: var(--composer-next-expanded-shadow);");
     expect(expandedSurface).not.toContain("backdrop-filter: none;");
     expect(css).not.toContain("--composer-next-expanded-bg: rgb(33, 33, 33);");

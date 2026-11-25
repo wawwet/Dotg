@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 // @ts-expect-error 界面代码是不经构建的 JS
-import { candidates, paretoFrontier, pickStops, levelOf, defaultStop, anchorOf, tiers } from "../ui/lib/frontier.js";
+import { candidates, paretoFrontier, pickStops, levelOf, defaultStop, anchorOf, tiers } from "../web/ui/lib/frontier.js";
 // @ts-expect-error 脚本是不经构建的 JS
 import * as upd from "../scripts/update-model-quality.mjs";
 import { loadModelInfo, strategyFactors, type PricingCatalog, type PricingEntry } from "../src/account/model-info.js";
@@ -263,11 +263,11 @@ describe("界面：选择器的两个滑块", () => {
     // 界面模块在浏览器里跑：只补上它们加载时要的那一点
     (globalThis as any).window ??= { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    mp = await import("../ui/components/model-picker.js");
+    mp = await import("../web/ui/components/model-picker.js");
     // @ts-expect-error 同上
-    ui = await import("../ui/components/ui.js");
+    ui = await import("../web/ui/components/ui.js");
     // @ts-expect-error 同上
-    lib = await import("../ui/lib/i18n.js");
+    lib = await import("../web/ui/lib/i18n.js");
   });
   const stops = [pt("gpt-6-luna", 18, 0.002), pt("gpt-6.1-terra", 38, 0.02), pt("gpt-6.1-sol", 46, 0.04), pt("gpt-6-astra", 51, 0.3), pt("claude-opus-5-5", 58, 3)];
   const panel = (o: Record<string, unknown> = {}) =>

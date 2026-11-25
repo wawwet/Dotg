@@ -281,7 +281,7 @@ Para los bots del catálogo (bots prediseñados con su propia UI), consulta [doc
 
 ## Licencia
 
-MIT, ver `LICENSE`. Los componentes de terceros (magpie MIT, incluidos los estilos de UI adaptados, Tencent openclaw-weixin MIT y otros) se enumeran en [THIRD_PARTY_NOTICES_es.md](../THIRD_PARTY_NOTICES_es.md) y en Ajustes → Acerca de.
+MIT, ver `LICENSE`. Los componentes de terceros (magpie MIT, incluidos los estilos de UI adaptados, Tencent openclaw-weixin MIT y otros) se enumeran en Ajustes → Acerca de.
 
 ## Habilidades de usuario y búsqueda en el historial de chats
 

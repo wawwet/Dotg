@@ -39,7 +39,7 @@ function makeBot(dest: string, id = "fixture-bot", version = "1.0.0"): string {
   fs.cpSync(TEMPLATE, dest, { recursive: true });
   for (const f of ["bot.json", "persona.md", "sample.zh-CN.json", "sample.en.json", "ui/locales/zh-CN.json", "ui/locales/en.json", "evals/tasks.json"]) {
     const p = path.join(dest, f);
-    fs.writeFileSync(p, fs.readFileSync(p, "utf8").replaceAll("TODO", "filled").replaceAll("__ID__", id).replaceAll("__APP_VERSION__", "0.1.0").replaceAll("__AVATAR__", "blue").replace('"version": "1.0.0"', `"version": "${version}"`));
+    fs.writeFileSync(p, fs.readFileSync(p, "utf8").replaceAll("TODO", "filled").replaceAll("__ID__", id).replaceAll("__APP_VERSION__", "0.1.0").replaceAll("__AVATAR__", "soft-mochi").replace('"version": "1.0.0"', `"version": "${version}"`));
   }
   return dest;
 }
@@ -51,7 +51,7 @@ const write = (dir: string, rel: string, text: string) => {
 const rules = (dir: string) => checkStatic(dir).issues.map((i) => i.rule);
 
 describe("bot.json", () => {
-  const good = { id: "abc", version: "1.0.0", minAppVersion: "0.1.0", name: { "zh-CN": "名", en: "n" }, summary: { "zh-CN": "一句", en: "s" }, about: { "zh-CN": ["a"], en: ["a"] }, avatar: "blue", permissions: ["workspace-write"], starters: { "zh-CN": ["a", "b"], en: ["a", "b"] }, skills: [] };
+  const good = { id: "abc", version: "1.0.0", minAppVersion: "0.1.0", name: { "zh-CN": "名", en: "n" }, summary: { "zh-CN": "一句", en: "s" }, about: { "zh-CN": ["a"], en: ["a"] }, avatar: "soft-mochi", permissions: ["workspace-write"], starters: { "zh-CN": ["a", "b"], en: ["a", "b"] }, skills: [] };
   it("合法的能通过", () => {
     expect(parseManifest(good).issues).toEqual([]);
   });
@@ -60,8 +60,8 @@ describe("bot.json", () => {
     expect(bad({ id: "Bad_ID" })).toContain("format.id");
     expect(bad({ name: { "zh-CN": "名" } })).toContain("format.name");
     expect(bad({ avatar: "pink" })).toContain("format.avatar");
-    expect(bad({ avatar: "film" })).toContain("format.avatar"); // 别人的专属形象
-    expect(parseManifest({ ...good, id: "printfilm", avatar: "film" }).issues).toEqual([]);
+    expect(bad({ avatar: "soft-nova" })).toContain("format.avatar"); // 别人的专属形象
+    expect(parseManifest({ ...good, id: "printfilm", avatar: "soft-nova" }).issues).toEqual([]);
     expect(bad({ permissions: ["root"] })).toContain("format.permissions");
     expect(bad({ starters: { "zh-CN": ["一句"], en: ["a", "b"] } })).toContain("format.starters");
     expect(bad({ skills: [{ name: "media", source: "x", sha256: "0".repeat(64), author: "a", license: "MIT", url: "https://a" }] })).toContain("format.skills");
@@ -580,32 +580,32 @@ describe("目录", () => {
     });
     it("目录换了头像：没换过头像的实例跟着换（不用等升级），用户自己选过的不动", async () => {
       const bot = await inst.install("fixture-bot", "zh-CN");
-      expect(bot.settings.avatar).toBe("blue");
-      expect(bot.app!.avatar).toBe("blue");
+      expect(bot.settings.avatar).toBe("soft-mochi");
+      expect(bot.app!.avatar).toBe("soft-mochi");
       const dir = path.join(repo, "bots", "fixture-bot");
       const swap = (avatar: string) => {
         const f = path.join(dir, "bot.json");
-        fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/"avatar": "\w+"/, `"avatar": "${avatar}"`));
+        fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/"avatar": "[^"]+"/, `"avatar": "${avatar}"`));
         const bundledDir = path.join(tmp, `builtin-${avatar}`);
         expect(packBuiltinCatalog({ root: repo, outDir: bundledDir }).failures).toEqual([]);
         return new BotInstaller({ ...inst.o, catalog: new BotCatalog({ dataDir: data, appVersion: "9.9.9", bundledDir }) });
       };
-      swap("law").followAvatars();
-      expect(store.getBot(id)!.settings.avatar).toBe("law");
-      expect(store.getBot(id)!.app!.avatar).toBe("law");
-      store.updateBot(id, { settings: { ...store.getBot(id)!.settings, avatar: "red" } });
-      swap("code").followAvatars();
-      expect(store.getBot(id)!.settings.avatar).toBe("red");
-      expect(store.getBot(id)!.app!.avatar).toBe("code");
+      swap("soft-jelly").followAvatars();
+      expect(store.getBot(id)!.settings.avatar).toBe("soft-jelly");
+      expect(store.getBot(id)!.app!.avatar).toBe("soft-jelly");
+      store.updateBot(id, { settings: { ...store.getBot(id)!.settings, avatar: "soft-bean" } });
+      swap("soft-cloud").followAvatars();
+      expect(store.getBot(id)!.settings.avatar).toBe("soft-bean");
+      expect(store.getBot(id)!.app!.avatar).toBe("soft-cloud");
     });
     it("0.1.30 以前装的目录 Bot 没记目录给的头像：还是当年借的专家头像就换成专属形象", () => {
-      expect(followedAvatar("design", { catalogId: "printfilm" }, "film")).toBe("film");
-      expect(followedAvatar("design", { catalogId: "ppt-master" }, "slides")).toBe("slides");
-      expect(followedAvatar("data", { catalogId: "company-research" }, "dossier")).toBe("dossier");
-      expect(followedAvatar("finance", { catalogId: "us-stock-research" }, "ticker")).toBe("ticker");
-      expect(followedAvatar("red", { catalogId: "printfilm" }, "film")).toBe("red");
-      expect(followedAvatar("", { catalogId: "printfilm" }, "film")).toBe("film");
-      expect(followedAvatar("design", { catalogId: "printfilm", avatar: "film" }, "film")).toBe("design");
+      expect(followedAvatar("design", { catalogId: "printfilm" }, "soft-nova")).toBe("soft-nova");
+      expect(followedAvatar("design", { catalogId: "ppt-master" }, "soft-petal")).toBe("soft-petal");
+      expect(followedAvatar("data", { catalogId: "company-research" }, "soft-mallow")).toBe("soft-mallow");
+      expect(followedAvatar("finance", { catalogId: "us-stock-research" }, "soft-bubble")).toBe("soft-bubble");
+      expect(followedAvatar("red", { catalogId: "printfilm" }, "soft-nova")).toBe("soft-bean");
+      expect(followedAvatar("", { catalogId: "printfilm" }, "soft-nova")).toBe("soft-nova");
+      expect(followedAvatar("design", { catalogId: "printfilm", avatar: "soft-nova" }, "soft-nova")).toBe("soft-bloop");
     });
     it("目录里两个 Bot 不能用同一个头像", () => {
       makeBot(path.join(repo, "bots", "twin-bot"), "twin-bot");

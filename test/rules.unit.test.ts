@@ -136,9 +136,9 @@ describe("界面：规则的一行（健康时只有状态和下次）", () => {
   it("第二行是一句话：观察中，明天 08:00 再运行；正在运行；连续失败 3 次，已暂停；关了、跑完了只有状态；运行记录的时间", async () => {
     (globalThis as any).window ??= { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    const { ruleSub, fmtRunAt, fmtNext } = await import("../ui/components/rules.js");
+    const { ruleSub, fmtRunAt, fmtNext } = await import("../web/ui/components/rules.js");
     // @ts-expect-error 同上
-    const ui = await import("../ui/lib/i18n.js");
+    const ui = await import("../web/ui/lib/i18n.js");
     ui.setLangPref("zh-CN");
     const now = new Date(2026, 10, 2, 7, 30).getTime();
     const t = (d: number, h: number, m = 0) => new Date(2026, 10, 2 + d, h, m).getTime();

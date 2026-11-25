@@ -1,4 +1,5 @@
 export default {
+  mobileNav: { workspace: "マイワークスペース", developer: "開発者" },
   "tabs": {
     "general": "一般",
     "aboutMe": "わたしについて",

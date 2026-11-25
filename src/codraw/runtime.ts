@@ -6,6 +6,7 @@ import { execFile, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import type { JsonValue } from "../meta/Contract.js";
 import { codrawKit } from "../skills/codraw.js";
+import { effectiveParameterValues, sourceDigest, sourceMemberPath, type CreativeData, type sourceStore } from "./source.js";
 
 const exec = promisify(execFile);
 
@@ -56,17 +57,19 @@ async function searchAudio(kind: "sound" | "music", q: string, limit: number, sc
 }
 
 export class CodrawRuntime {
-  private python: string | undefined | null = null;
-  private mediaTools: boolean | undefined;
-
   constructor(private readonly kit: () => string = codrawKit,
     private readonly search: SearchFn = searchAudio) {}
 
+  /** Load the exact revision through the owner-scoped Source store, never eval. */
+  static loadSource(store: ReturnType<typeof sourceStore>, data: CreativeData, revision: string) {
+    return new LoadedSource(store.open(data, revision));
+  }
+
   interpreter() {
-    if (this.python === null) this.python = (process.platform === "win32" ? ["python", "py"] : ["python3", "python"])
+    // Probe the current host rather than permanently caching a missing tool.
+    return (process.platform === "win32" ? ["python", "py"] : ["python3", "python"])
       .find(exe => spawnSync(exe, ["-c", "import sys; assert sys.version_info >= (3, 9)"],
         { timeout: 1500, stdio: "ignore", windowsHide: true }).status === 0);
-    return this.python;
   }
   sourceExists(relative: string): boolean {
     try { this.sourcePath(relative); return true; } catch { return false; }
@@ -80,7 +83,8 @@ export class CodrawRuntime {
     return file;
   }
   ffmpegAvailable() {
-    return this.mediaTools ??= ["ffmpeg", "ffprobe"].every(exe =>
+    // Native processing is optional for browser rendering; recheck on discovery/use.
+    return ["ffmpeg", "ffprobe"].every(exe =>
       spawnSync(exe, ["-version"], { timeout: 1500, stdio: "ignore", windowsHide: true }).status === 0);
   }
   read(relative: string, max = 256 * 1024): string {
@@ -112,4 +116,138 @@ export class CodrawRuntime {
     if (!python) throw new Error("Framer: Python unavailable");
     return this.search(kind, query, limit, this.sourcePath("scripts/asset_search.py"), python);
   }
+}
+
+/** A preparation plan only; execution must be admitted by the authorized shell. */
+type OpenedSource = ReturnType<ReturnType<typeof sourceStore>["open"]>;
+export type RuntimeOperation = "load" | "initialize" | "render" | "update" | "resize" |
+  "play" | "pause" | "seek" | "inspect" | "dispose" | "capture" | "audio";
+const temporalOperations = new Set<string>(["play","pause","seek"]);
+const baseOperations = ["load","render","inspect","dispose"] as const;
+
+/**
+ * One ephemeral, verified Source revision, in the trusted host. This is NOT
+ * a browser session. It prepares verified data for the client only.
+ * No author code, filesystem lookup, network request or subprocess is performed
+ * by this handle. Disposal only releases the host's snapshot, not stored files.
+ */
+export class LoadedSource {
+  private snapshot: OpenedSource | undefined;
+  private readonly revision: string;
+  constructor(source: OpenedSource) {
+    this.snapshot = structuredClone(source);
+    this.revision = source.sourceRevision;
+  }
+
+  private current(): OpenedSource {
+    if (!this.snapshot) throw new Error("Codraw Runtime: disposed");
+    return this.snapshot;
+  }
+
+  /** Trusted host only; callers cannot mutate the loaded snapshot. */
+  readSource(): OpenedSource { return structuredClone(this.current()); }
+
+  /** Resolve exact revision membership, not an arbitrary workspace path. */
+  member(relative: string): string {
+    const source = this.current();
+    if (!sourceMemberPath(relative)) throw new Error("Codraw Runtime: invalid member path");
+    const declared = source.definition.files.find(f => f.path === relative);
+    const content = source.source
+      ? source.source.files.find(f => f.path === relative)?.content
+      : relative === source.definition.entry ? source.sourceHtml : undefined;
+    if (!declared || content === undefined) throw new Error("Codraw Runtime: undeclared member");
+    if (Buffer.byteLength(content,"utf8") !== declared.bytes || sourceDigest(content) !== declared.digest)
+      throw new Error("Codraw Runtime: member integrity failure");
+    return content;
+  }
+
+  /** Transfer data only, no workspace paths, credentials or execution grant. */
+  browserSource(patch?: unknown) {
+    const source = this.current(), definition = source.definition;
+    const parameterState=this.parameterState(patch);
+    return {version:1 as const,sourceRevision:source.sourceRevision,entry:definition.entry,
+      width:definition.width,height:definition.height,
+      ...(definition.timeline ? {timeline:{...definition.timeline},
+        temporalCapabilities:(definition.capabilities ?? []).filter(op=>temporalOperations.has(op))} : {}),
+      ...(Object.keys(parameterState.values).length ? {parameterState} : {}),
+      dependencies:definition.dependencies ?? [],assets:definition.assets ?? [],
+      files:definition.files.map(f=>({path:f.path,digest:f.digest,bytes:f.bytes,content:this.member(f.path)}))};
+  }
+
+  /** Initial inputs only; no live renderer or revision mutation. */
+  parameterState(patch?: unknown) {
+    const values=effectiveParameterValues(this.current().definition,patch);
+    return {mode:patch===undefined ? "committed" as const : "transient" as const,
+      values,digest:sourceDigest(JSON.stringify(values))};
+  }
+
+  inspect() {
+    if (!this.snapshot) return { sourceRevision:this.revision, state:"disposed" as const,
+      declared:[] as string[], verified:[] as string[], available:[] as string[],
+      execution:"browser-only" as const, diagnostics:[] as string[] };
+    const source = this.snapshot;
+    const declared = [...new Set([...baseOperations, ...(source.definition.capabilities ?? [])])]
+      .filter(op => source.definition.timeline !== undefined || !temporalOperations.has(op));
+    return { sourceRevision:this.revision, state:"loaded" as const, declared,
+      // 'verified' means verified in an executing renderer, not an author declaration.
+      verified:[] as string[], available:["load","inspect","dispose"],
+      execution:"browser-only" as const,
+      diagnostics:["Source is data only on the server. Browser document delivery does not attest execution or rendered pixels."] };
+  }
+
+  frameCount(): number {
+    const timeline = this.current().composition.timeline;
+    return timeline ? Math.round(timeline.durationSeconds * timeline.fps) : 1;
+  }
+
+  assertFrame(frame: number): void {
+    if (!Number.isSafeInteger(frame) || frame < 0 || frame >= this.frameCount())
+      throw new Error("Framer: frame outside timeline");
+  }
+
+  /** Idempotent: never deletes committed Source files or Library assets. */
+  dispose(): void { this.snapshot = undefined; }
+}
+
+/** Existing production scaffold; never runs author-provided source. */
+export async function scaffoldProduction(kit: string, target: string, ownedRoot: string,
+  title: string, mode: "quick" | "film"): Promise<{ mode: string; source: string; state: string; created: string[] }> {
+  type Scaffold = { mode: string; source: string; state: string; created: string[] };
+  const script = path.join(kit, "scripts", "init_film.py");
+  if (!fs.statSync(script).isFile()) throw new Error("Codraw: missing project initializer");
+  const args = [script, target, "--dotg", "--workspace", ownedRoot, "--title", title,
+    ...(mode === "quick" ? ["--quick"] : [])];
+
+  // Python only scaffolds the original film templates. It does NOT persist
+  // identity, manage a session, authorize access, or run an agent.
+  let result: Scaffold;
+  try {
+    let output: string | undefined;
+    for (const interpreter of (process.platform === "win32" ? ["py", "python"] : ["python3", "python"])) {
+      try {
+        const run = await exec(interpreter, args, {
+          cwd: ownedRoot, timeout: 30_000, maxBuffer: 1024 * 1024,
+          encoding: "utf8", windowsHide: true,
+        });
+        output = String(run.stdout);
+        break;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+    }
+    if (!output) throw new Error("Codraw: Python 3 is required for project initialization");
+    result = JSON.parse(output) as Scaffold;
+    if (result.mode !== mode ||
+      result.source !== (mode === "quick" ? "film.html" : "engine/scene.html") ||
+      result.state !== "STATE.md" || !Array.isArray(result.created)) {
+      throw new Error("Codraw: invalid initializer output");
+    }
+  } catch (error) {
+    // This path is a freshly generated UUID inside the verified bot workspace;
+    // never remove the parent, the workspace, or any previously existing film.
+    if (fs.existsSync(target)) fs.rmSync(target, { recursive: true, force: true });
+    throw error;
+  }
+
+  return result;
 }

@@ -3,7 +3,6 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
 import { Store } from "../src/meta/Store.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
@@ -12,7 +11,8 @@ import { Library, libraryFormationOwner } from "../src/library/Library.js";
 import { Formation } from "../src/formation/formation.js";
 import { Session } from "../src/session/session.js";
 import { UserSkills } from "../src/skills/service.js";
-import { CodrawProjects } from "../src/codraw/project.js";
+import { CodrawProjects } from "../src/codraw/index.js";
+import { browserAssetFile } from "../src/codraw/output.js";
 import { Framer, FramerCapabilities, FRAMER_SERVICE_CAPABILITIES, validateFramerRequest } from "../src/tools/framer/index.js";
 
 const kit = path.resolve("src/codraw");
@@ -50,6 +50,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
   it("declares authoring targets without claiming an installed runtime", () => {
     expect(FRAMER_SERVICE_CAPABILITIES.authoring).toEqual(["draw", "paint", "compose", "model", "animate", "effects"]);
     expect(FRAMER_SERVICE_CAPABILITIES.production.interactive).toBe("unavailable");
+    expect(FRAMER_SERVICE_CAPABILITIES.production.video).toBe("client-reported-library-webm");
     expect(() => validateFramerRequest(request)).not.toThrow();
     expect(() => validateFramerRequest({ ...request, runtime: "p5", composition: { ...composition,
       timeline: { durationSeconds: 8, fps: 24 } } })).not.toThrow();
@@ -62,12 +63,129 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
       { operation: "edit", frameUnitId: "r:123", expectedRevision: 2 },
     ]) expect(() => validateFramerRequest(invalid)).toThrow();
   });
+  it("serves only declared, currently linked browser media without copying its file",async()=>{
+    const f=fixture();
+    const dir=path.join(f.workspace("one"),"inbox","uploads");
+    fs.mkdirSync(dir,{recursive:true});
+    const file=path.join(dir,"reference.png");
+    const image=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9uoAAAAASUVORK5CYII=","base64");
+    fs.writeFileSync(file,image);
+    const item=f.library.index("one","inbox/uploads/reference.png")!;
+    const owner={library:f.library,session:f.session};
+    expect(browserAssetFile(owner,"one",f.conversation.id,item.unitId)).toBeUndefined();
+    f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Reference"});
+    expect(browserAssetFile(owner,"one",f.conversation.id,item.unitId)).toMatchObject({size:image.length,mime:"image/png"});
+    expect(browserAssetFile(owner,"one",f.other.id,item.unitId)).toBeUndefined();
+    const {sourceHtml,...base}=request;
+    const first=await f.invoke({...base,source:{entry:"index.html",files:[{path:"index.html",content:sourceHtml}],assets:[item.unitId]}}) as any;
+    const input={operation:"preview",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
+    const preview=await f.invoke(input) as any;
+    expect(preview).toMatchObject({assets:[item.unitId],documentAvailable:true,rendered:false});
+    expect(JSON.stringify(preview)).not.toContain(f.workspace("one"));
+    fs.unlinkSync(file);
+    expect(browserAssetFile(owner,"one",f.conversation.id,item.unitId)).toBeUndefined();
+    await expect(f.invoke(input)).rejects.toThrow(/unauthorized asset/);
+  });
+  it("evolves a legacy HTML scene into a verified nested Source without changing identity", async () => {
+    const f = fixture();
+    const first = await f.invoke(request) as any;
+    const source = {entry:"index.html",files:[{path:"index.html",content:'<script type="module" src="./characters/actor.js"></script>'},
+      {path:"characters/actor.js",content:"export const color = 'blue';"}],
+      parameters:{light:{type:"number",default:0.8,min:0,max:2}}};
+    const next = await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,source}) as any;
+    expect(next.frameUnitId).toBe(first.frameUnitId);
+    expect(next.definition.values).toEqual({light:0.8});
+    expect(next.definition.files).toHaveLength(2);
+    expect(next.executionState).toMatchObject({state:"loaded",execution:"browser-only",verified:[]});
+    expect(next.sourcePath).toMatch(/\/index\.html$/);
+    const sibling = path.join(f.workspace("one"),path.dirname(next.sourcePath),"characters/actor.js");
+    expect(fs.readFileSync(sibling,"utf8")).toBe(source.files[1].content);
+    expect((await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any).sourceHtml).toBe(request.sourceHtml);
+    const edited = await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:next.revision,sourceHtml:html("green")}) as any;
+    expect(edited.definition.files).toHaveLength(2);
+    expect(edited.source.files.find((x:any)=>x.path==="characters/actor.js").content).toBe(source.files[1].content);
+    await expect(f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:next.revision,source})).rejects.toThrow(/stale/);
+    expect(await f.invoke({operation:"preview",frameUnitId:first.frameUnitId,sourceRevision:next.sourceRevision})).toMatchObject({execution:"browser-only",rendered:false});
+    fs.writeFileSync(sibling,"tampered");
+    await expect(f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:next.sourceRevision})).rejects.toThrow(/revision has changed/);
+  });
+  it("returns browser inputs without executing or mutating the scene",async()=>{
+    const f=fixture(), first=await f.invoke(request) as any;
+    const target={frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
+    const input={operation:"preview",...target};
+    const preview=await f.invoke(input) as any;
+    expect(preview).toMatchObject({execution:"browser-only",rendered:false,frame:0,documentAvailable:true});
+    expect(preview.files[0].content).toBe(request.sourceHtml);
+    expect(preview.sourcePath).toBeUndefined();
+    await expect(f.framer.invoke("one",f.other.id,input)).rejects.toThrow(/unauthorized/);
+    await expect(f.invoke({...input,frame:1})).rejects.toThrow(/outside timeline/);
+    await expect(f.invoke({...input,operation:"render"})).rejects.toThrow(/operation/);
+    const after=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
+    expect(after.revision).toBe(first.revision);
+    expect(after.outputs).toEqual([]);
+  });
+  it("previews a selected timeline frame without committing or executing scene code",async()=>{
+    const f=fixture(),timeline={durationSeconds:2,fps:24};
+    const first=await f.invoke({...request,composition:{...composition,timeline}}) as any;
+    const input={operation:"preview",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
+    const preview=await f.invoke({...input,frame:47}) as any;
+    expect(preview).toMatchObject({documentAvailable:true,frame:47,timeline,rendered:false});
+    await expect(f.invoke({...input,frame:48})).rejects.toThrow(/outside timeline/);
+    const after=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
+    expect(after.sourceRevision).toBe(first.sourceRevision);
+    expect(after.outputs).toEqual([]);
+  });
+  it("commits only declared parameter values through Formation",async()=>{
+    const f=fixture();
+    const source={entry:"index.html",files:[{path:"index.html",content:html("red")}],
+      parameters:{light:{type:"number",default:1,min:0,max:2},visible:{type:"boolean",default:true}}};
+    const first=await f.invoke({operation:"create",title:"Parameters",composition,runtime:"canvas2d",source}) as any;
+    const preview={operation:"preview",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
+    const committed=await f.invoke(preview) as any;
+    expect(committed).toMatchObject({documentAvailable:true,parameterState:{mode:"committed",values:{light:1,visible:true}}});
+    const transient=await f.invoke({...preview,parameterValues:{light:0,visible:false}}) as any;
+    expect(transient).toMatchObject({documentAvailable:true,rendered:false,parameterState:{mode:"transient",values:{light:0,visible:false}}});
+    expect(transient.sourceRevision).toBe(first.sourceRevision);
+    expect(transient.parameterState.digest).not.toBe(committed.parameterState.digest);
+    expect(await f.invoke(preview)).toEqual(committed);
+    await expect(f.invoke({...preview,parameterValues:{light:3}})).rejects.toThrow(/parameter value/);
+    const edit={operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision};
+    await expect(f.invoke({...edit,parameterValues:{light:3}})).rejects.toThrow(/parameter value/);
+    await expect(f.invoke({...edit,parameterValues:{unknown:1}})).rejects.toThrow(/unknown parameter/);
+    await expect(f.invoke({...edit,parameterValues:{light:0},sourceHtml:html("blue")})).rejects.toThrow(/structural/);
+    const changed=await f.invoke({...edit,parameterValues:{light:0,visible:false}}) as any;
+    expect(changed.frameUnitId).toBe(first.frameUnitId);
+    expect(changed.sourceRevision).not.toBe(first.sourceRevision);
+    expect(changed.definition.files).toEqual(first.definition.files);
+    expect(changed.definition.values).toEqual({light:0,visible:false});
+    const old=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any;
+    expect(old.definition.values).toEqual({light:1,visible:true});
+    await expect(f.invoke({...edit,parameterValues:{light:2}})).rejects.toThrow(/stale/);
+    const same=await f.invoke({...edit,expectedRevision:changed.revision,parameterValues:{light:0}}) as any;
+    expect(same.sourceRevision).toBe(changed.sourceRevision);
+    expect(same.revision).toBe(changed.revision);
+    await expect(f.framer.invoke("one",f.other.id,{...edit,parameterValues:{light:1}})).rejects.toThrow(/unauthorized/);
+  });
+  it("validates structured create and rejects unowned references or unsafe membership", async () => {
+    const f = fixture();
+    const source = {entry:"index.html",files:[{path:"index.html",content:html("red")}]};
+    const input = {operation:"create",title:"Bundle",composition,runtime:"canvas2d",source};
+    const first = await f.invoke(input) as any;
+    expect(first.source.entry).toBe("index.html");
+    await expect(f.invoke({...input,source:{...source,assets:["r:"+"a".repeat(40)]}})).rejects.toThrow(/unauthorized asset/);
+    await expect(f.invoke({...input,source:{...source,files:[...source.files,{path:"../escape.js",content:"x"}]}})).rejects.toThrow();
+    await expect(f.invoke({...input,sourceHtml:html("red")})).rejects.toThrow(/choose source/);
+    await expect(f.framer.invoke("one",f.other.id,{operation:"inspect",frameUnitId:first.frameUnitId})).rejects.toThrow(/unauthorized/);
+  });
   it("creates one scene, saves immutable source versions, preserves identity and rejects stale edits", async () => {
     const f = fixture();
     const first = await f.invoke(request) as any;
     expect(first.sourceHtml).toBe(request.sourceHtml);
+    expect(first.executionState).toMatchObject({state:"loaded",execution:"browser-only",verified:[],available:["load","inspect","dispose"]});
     expect(first.sourceRevision).toMatch(/^[a-f0-9]{64}$/);
     expect(first.composition).toEqual(composition);
+    expect(first.definition).toMatchObject({ version: 1, entry: "index.html", ...composition,
+      files: [{ path: "index.html", assetId: first.artifact.assetId, digest: first.artifact.digest }] });
     expect(f.library.assetForUnit("one", first.frameUnitId)).toMatchObject({ kind: "scene", storage: "meta" });
     expect(f.session.hasResource("one", f.conversation.id, first.frameUnitId)).toBe(true);
     const changed = await f.invoke({ operation: "edit", frameUnitId: first.frameUnitId,
@@ -87,59 +205,51 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     await expect(f.invoke({ operation: "inspect", frameUnitId: first.frameUnitId,
       sourceRevision: first.sourceRevision })).rejects.toThrow("revision has changed");
   });
-  it("prepares an explicit capture without executing source or fabricating a result", async () => {
-    const f = fixture();
-    const first = await f.invoke(request) as any;
-    const target = { frameUnitId: first.frameUnitId, sourceRevision: first.sourceRevision };
-    const plan = await f.invoke({ operation: "prepare", ...target }) as any;
-    expect(plan.execution).toBe("authorized-shell-required");
-    expect(plan.script).toBe("scripts/capture.mjs");
-    expect(plan.args).toContain(first.sourcePath);
-    expect(fs.existsSync(path.join(f.workspace("one"), plan.outputPath))).toBe(false);
-    await expect(f.invoke({ operation: "publish", ...target })).rejects.toThrow("unavailable");
-    await expect(f.invoke({ operation: "prepare", ...target, frame: 1 })).rejects.toThrow("outside timeline");
-    fs.writeFileSync(path.join(f.workspace("one"), plan.outputPath), "not a PNG");
-    await expect(f.invoke({ operation: "publish", ...target })).rejects.toThrow("PNG");
+  it("associates attached WebM with the committed timeline through publish",async()=>{
+    const f=fixture(),first=await f.invoke({...request,composition:{...composition,timeline:{durationSeconds:1,fps:24}}}) as any;
+    const target={operation:"publish",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision,format:"webm"};
+    const elem=(id:string,payload:Buffer)=>Buffer.concat([Buffer.from(id,"hex"),Buffer.from([128+payload.length]),payload]);
+    const concat=(...parts:Buffer[])=>Buffer.concat(parts);
+    const bytes=concat(elem("1a45dfa3",elem("4282",Buffer.from("webm"))),
+      elem("18538067",concat(elem("1654ae6b",elem("ae",concat(elem("83",Buffer.from([1])),
+        elem("86",Buffer.from("V_VP8")),elem("e0",concat(elem("b0",Buffer.from([80])),elem("ba",Buffer.from([60]))))))),
+        elem("1f43b675",Buffer.from([0xe7,0x81,0])))));
+    const folder=path.join(f.workspace("one"),"inbox","uploads");fs.mkdirSync(folder,{recursive:true});
+    fs.writeFileSync(path.join(folder,"result.webm"),bytes);
+    const item=f.library.index("one","inbox/uploads/result.webm")!;
+    await expect(f.invoke({...target,outputUnitId:item.unitId})).rejects.toThrow(/active session/);
+    f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Video"});
+    await expect(f.invoke({...target,frame:1,outputUnitId:item.unitId})).rejects.toThrow(/frame zero/);
+    expect(await f.invoke({...target,outputUnitId:item.unitId})).toMatchObject({unitId:item.unitId,settings:{format:"webm"},provenance:"client-reported"});
+    expect(await f.invoke({...target,outputUnitId:item.unitId})).toMatchObject({reused:true});
+    expect(await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId})).toMatchObject({lastValidOutput:{unitId:item.unitId,settings:{format:"webm"}}});
   });
-});
-
-const chrome = process.env.CHROME_PATH || ["google-chrome", "chromium", "chromium-browser"].find(
-  name => spawnSync(name, ["--version"], { encoding: "utf8" }).status === 0);
-const p5File = process.env.FRAMER_P5_JS;
-describe("Framer with the original Codraw capture process (trusted test scene only)", () => {
-  it.skipIf(!chrome && process.env.FRAMER_REQUIRE_CHROME !== "1")("renders real PNG pixels, publishes once and reuses the output", async () => {
-    expect(chrome).toBeTruthy();
-    const f = fixture();
-    const first = await f.invoke(request) as any;
-    const target = { frameUnitId: first.frameUnitId, sourceRevision: first.sourceRevision };
-    const plan = await f.invoke({ operation: "prepare", ...target }) as any;
-    const run = spawnSync(process.execPath, [path.join(kit, plan.script), ...plan.args],
-      { cwd: f.workspace("one"), env: { ...process.env, CHROME_PATH: chrome! }, encoding: "utf8", timeout: 45_000 });
-    expect(run.status, run.stderr + run.stdout).toBe(0);
-    const output = await f.invoke({ operation: "publish", ...target }) as any;
-    expect(output.provenance).toBe("agent-reported");
-    expect(output.reused).toBe(false);
-    expect(f.library.getAsset(output.assetId, "one")?.kind).toBe("image");
-    const again = await f.invoke({ operation: "prepare", ...target }) as any;
-    expect(again).toMatchObject({ reused: true, digest: output.digest });
-    expect(again.args).toBeUndefined();
-    const saved = await f.invoke({ operation: "inspect", frameUnitId: first.frameUnitId }) as any;
-    expect(saved.outputs).toHaveLength(1);
-  }, 60_000);
-  it.skipIf(!p5File && process.env.FRAMER_REQUIRE_CHROME !== "1")("p5 starter renders deterministic frames with explicit time", () => {
-    expect(chrome).toBeTruthy();
-    expect(p5File).toBeTruthy();
-    const folder = fs.mkdtempSync(path.join(os.tmpdir(), "dotg-framer-p5-"));
-    cleanup.push(() => fs.rmSync(folder, { recursive: true, force: true }));
-    const page = path.join(folder, "sketch.html");
-    const text = fs.readFileSync(path.join(kit, "starter/p5.html"), "utf8");
-    fs.writeFileSync(page, text.replace("https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.js", pathToFileURL(p5File!).href));
-    const run = spawnSync(process.execPath, [path.join(kit, "scripts/capture.mjs"),
-      "--url", page, "--params", "w=80&h=60&frames=8&fps=4", "--verify"],
-      { env: { ...process.env, CHROME_PATH: chrome! }, encoding: "utf8", timeout: 45_000 });
-    expect(run.status, run.stderr + run.stdout).toBe(0);
-    expect(run.stdout + run.stderr).toContain("IDENTICAL");
-  }, 60_000);
+  it("publishes only an attached Library image, without launching a renderer",async()=>{
+    const f=fixture(),first=await f.invoke(request) as any;
+    const target={operation:"publish",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
+    const folder=path.join(f.workspace("one"),"inbox","uploads");
+    fs.mkdirSync(folder,{recursive:true});
+    const file=path.join(folder,"result.png");
+    // Minimal structural PNG fixture: container validation, not decoded pixels.
+    const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(80,0);ihdr.writeUInt32BE(60,4);
+    ihdr[8]=8;ihdr[9]=2;
+    const chunk=(tag:string,bytes:Buffer)=>{
+      const out=Buffer.alloc(bytes.length+12);out.writeUInt32BE(bytes.length,0);
+      out.write(tag,4);bytes.copy(out,8);return out;
+    };
+    fs.writeFileSync(file,Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk("IHDR",ihdr),
+      chunk("IDAT",Buffer.from([1])),chunk("IEND",Buffer.alloc(0))]));
+    const item=f.library.index("one","inbox/uploads/result.png")!;
+    await expect(f.invoke({...target,outputUnitId:item.unitId})).rejects.toThrow(/active session/);
+    f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Result"});
+    const result=await f.invoke({...target,outputUnitId:item.unitId}) as any;
+    expect(result).toMatchObject({unitId:item.unitId,provenance:"client-reported",reused:false});
+    expect(await f.invoke({...target,outputUnitId:item.unitId})).toMatchObject({reused:true});
+    const saved=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
+    expect(saved.lastValidOutput).toMatchObject({unitId:item.unitId,current:true});
+    fs.writeFileSync(file,"changed");
+    expect((await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any).lastValidOutput).toBeNull();
+  });
 });
 
 const mediaInstalled = ["python3", "ffmpeg", "ffprobe"].every(exe =>
@@ -160,7 +270,7 @@ function wav(seconds: number): Buffer {
 }
 
 describe("Framer actual Codraw audio operations", () => {
-  it.skipIf(!mediaInstalled && process.env.FRAMER_REQUIRE_CHROME !== "1")("mixes PCM WAV, analyzes beats and publishes an owned audio Unit", async () => {
+  it.skipIf(!mediaInstalled)("mixes PCM WAV, analyzes beats and publishes an owned audio Unit", async () => {
     expect(mediaInstalled).toBe(true);
     const f = fixture();
     const folder = path.join(f.workspace("one"), "inbox", "uploads");

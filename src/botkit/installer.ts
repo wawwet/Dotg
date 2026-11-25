@@ -16,7 +16,7 @@ import type { BotCatalog, CatalogEntry } from "./catalog.js";
 import { LIMITS, localized, samplePath, type BotAppRef } from "./format.js";
 import { RESERVED_SKILLS } from "../skills/archive.js";
 import { prune, validate, type JsonSchema } from "./schema.js";
-import type { ResolvedFile } from "../web/files.js";
+import type { ResolvedFile } from "../../web/src/files.js";
 
 const log = logger("botkit");
 

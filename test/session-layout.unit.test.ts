@@ -33,7 +33,7 @@ describe("one Session package and canonical work identity", () => {
   it("routes application, runtime, codraw and tests to the canonical modules", () => {
     const paths = [
       "src/app.ts", "src/core/runtime.ts", "src/agent/host.ts",
-      "src/agent/manager.ts", "src/codraw/project.ts", "src/workspace/frames.ts",
+      "src/agent/manager.ts", "src/codraw/index.ts", "src/codraw/source.ts", "src/codraw/runtime.ts", "src/codraw/output.ts", "src/workspace/frames.ts",
       "web/src/server.ts", "web/src/routes/session-history.ts",
       "test/session.unit.test.ts", "test/session-history.unit.test.ts",
       "test/session-execution.unit.test.ts", "test/work-continuation.unit.test.ts",

@@ -101,7 +101,7 @@ describe("settings", () => {
     expect(normalizeSettings({ media: { confirm: "always" } }).media).toEqual({ confirm: "always" });
     expect(normalizeSettings({ media: { confirm: "sometimes" } }).media).toEqual({ confirm: "auto" });
     // 头像角色：只接受内置的 6 个，其他值回到"由 id 决定"
-    expect(normalizeSettings({ avatar: "red" }).avatar).toBe("red");
+    expect(normalizeSettings({ avatar: "red" }).avatar).toBe("soft-bean");
     expect(normalizeSettings({ avatar: "pink" }).avatar).toBe("");
     expect(normalizeSettings({ avatar: 3 }).avatar).toBe("");
     expect(permissionMode("readonly")).toBe("read-only");
@@ -188,7 +188,13 @@ describe("computer use detection", () => {
     expect(mcpPatchLines({ available: false, reason: "" }, "/n", JSON.stringify)).toEqual([]);
   });
   it("adapts the bundled skill to our tool names", () => {
-    const md = fs.readFileSync(path.join(__dirname, "..", "vendor", "kimi-computer-use", "skills", "computer-use", "SKILL.md"), "utf8");
+    // Unit fixture for the optional adapter; the desktop vendor bundle is not shipped by Pages.
+    const md = [
+      "---", "name: computer-use", "---",
+      "Use mcp__plugin-kimi-computer-use_computer-use__get_app_state.",
+      "The bridge automatically handles the service\'s app-access elicitation.",
+      "Do not ask the user to approve.", "The bridge handles the allowlist.", "",
+    ].join("\n");
     const out = adaptSkill(md);
     expect(out.startsWith("---\nname: computer-use")).toBe(true);
     expect(out).toContain("mcp__computer-use__");

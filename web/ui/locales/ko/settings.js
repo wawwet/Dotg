@@ -1,4 +1,5 @@
 export default {
+  mobileNav: { workspace: "내 작업 공간", developer: "개발자" },
   "tabs": {
     "general": "일반",
     "aboutMe": "내 정보",

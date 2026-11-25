@@ -47,6 +47,8 @@ async function forward(request, env) {
   headers.delete("host");
   headers.delete("x-forwarded-host");
   headers.delete("x-forwarded-proto");
+  // The public origin is needed for exact path-scoped preview CSP behind Pages.
+  headers.set("x-dotg-preview-origin", incoming.origin);
 
   const options = {
     method: request.method,

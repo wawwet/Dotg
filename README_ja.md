@@ -60,7 +60,7 @@ AnyModelBot は、Windows、macOS、Linux のパソコンで動く AI ボット�
 
 インストールすればすぐに使えます。バックグラウンドタスク、定期ルール、あなたの確認を待つ項目は標準で備えています。
 
-**0.1.42:** 問題や提案をアプリから直接送れます。Modelflare にログインしていればお問い合わせとして登録され、返信はメールで届きます。エラーから開くとそのエラーも添付されます。 [変更履歴](./CHANGELOG_ja.md#0142---2026-11-18)
+**0.1.42:** 問題や提案をアプリから直接送れます。Modelflare にログインしていればお問い合わせとして登録され、返信はメールで届きます。エラーから開くとそのエラーも添付されます。 [変更履歴](./CHANGELOG.md#0142---2026-11-18)
 
 📥 [ダウンロード](#-ダウンロードと実行) · 🌠 [画面紹介](#-画面紹介) · 🌟 [主な機能](#-主な機能) · 🆚 [比較](#-anymodelbot-と-grok-botopenai-dotsclaude-duet-の比較) · 🔐 [プライバシー](#-仕組みとプライバシー)
 
@@ -354,7 +354,7 @@ Modelflare はリクエストログを保持します。項目と期間は [ト�
 
 # 📝 ロードマップ
 
-検討中の方向性です。実装の約束やスケジュールではありません。各版の変更は [変更履歴](./CHANGELOG_ja.md) をご覧ください。
+検討中の方向性です。実装の約束やスケジュールではありません。各版の変更は [変更履歴](./CHANGELOG.md) をご覧ください。
 
 - [x] **定期タスク**：タイマーに従って実行（上記のルールとして提供済み）。
 - [x] **アプリ内グループチャット**：複数のボットと一つのグループで会話。
@@ -387,7 +387,7 @@ Modelflare はリクエストログを保持します。項目と期間は [ト�
 
 4. `master` 向けのプルリクエストで変更内容と理由を説明します。小さな修正を超えるものは、先に Issue で方針を相談してください。
 
-詳しくは [貢献ガイド](./CONTRIBUTING_ja.md) をお読みください。セキュリティ上の問題は公開 Issue ではなく [セキュリティポリシー](./SECURITY_ja.md) に従って報告してください。
+
 
 # 🔗 関連プロジェクト
 
@@ -399,7 +399,7 @@ Modelflare はリクエストログを保持します。項目と期間は [ト�
 - [openclaw-weixin](https://github.com/Tencent/openclaw-weixin)：WeChat チャネルの移植元（MIT）。
 - [DS Bot](https://github.com/Fei2411/DS-Bot)：記憶とコンテキスト管理の設計元（Apache-2.0）。
 
-ライセンスと告知の全文：[第三者に関する告知](./THIRD_PARTY_NOTICES_ja.md)。
+
 
 # 💬 コミュニティ
 
@@ -428,7 +428,7 @@ Modelflare はリクエストログを保持します。項目と期間は [ト�
 
 # 📜 ライセンス
 
-AnyModelBot は [MIT ライセンス](./LICENSE) で公開しています。同梱の第三者ソフトウェアはそれぞれのライセンスに従います。[第三者に関する告知](./THIRD_PARTY_NOTICES_ja.md) と [`LICENSES/`](./LICENSES) をご確認ください。
+AnyModelBot は [MIT ライセンス](./LICENSE) で公開しています。同梱の第三者ソフトウェアはそれぞれのライセンスに従います。
 
 <!-- link & badge references -->
 [release-shield]: https://img.shields.io/github/v/release/modelflare-ai/AnyModelBot?include_prereleases&label=release&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB4PSIzIiB5PSI5IiB3aWR0aD0iOTQiIGhlaWdodD0iODIiIHJ4PSIzNiIgZmlsbD0iI2Q3ZmYwMCIvPjxyZWN0IHg9IjI5IiB5PSIzNiIgd2lkdGg9IjEzIiBoZWlnaHQ9IjI4IiByeD0iNi41IiBmaWxsPSIjMTYxYTAwIi8+PHJlY3QgeD0iNTgiIHk9IjM2IiB3aWR0aD0iMTMiIGhlaWdodD0iMjgiIHJ4PSI2LjUiIGZpbGw9IiMxNjFhMDAiLz48L3N2Zz4=&style=flat-square&labelColor=161a00&color=d7ff00

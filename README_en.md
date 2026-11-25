@@ -60,7 +60,7 @@ Conversations, memory, files, and API keys stay on your device. Models can come 
 
 Ready to use after install: background tasks, scheduled rules, and items waiting for your OK are built in.
 
-**0.1.42:** send problems and suggestions from inside the app: when you're signed in to Modelflare they become a support ticket and replies reach your inbox; opening it from an error includes that error. [Changelog](./CHANGELOG_en.md#0142---2026-11-18)
+**0.1.42:** send problems and suggestions from inside the app: when you're signed in to Modelflare they become a support ticket and replies reach your inbox; opening it from an error includes that error. [Changelog](./CHANGELOG.md#0142---2026-11-18)
 
 📥 [Download](#-download-and-run) · 🌠 [Screenshots](#-screenshots) · 🌟 [Features](#-key-features) · 🆚 [Compare](#-anymodelbot-vs-grok-bot-openai-dots-and-claude-duet) · 🔐 [Privacy](#-how-it-works--privacy)
 
@@ -354,7 +354,7 @@ Modelflare keeps request logs; its [Trust Center](https://modelflare.dev/trust?u
 
 # 📝 Roadmap
 
-Directions we are exploring. They are not promises, and the order is not a schedule. For what changed in each version, see the [changelog](./CHANGELOG_en.md).
+Directions we are exploring. They are not promises, and the order is not a schedule. For what changed in each version, see the [changelog](./CHANGELOG.md).
 
 - [x] **Scheduled tasks**: let a bot run work on a timer (shipped as rules, above).
 - [x] **In-app group chats**: create a group in the app and chat with several bots at once.
@@ -387,7 +387,7 @@ Bug reports, fixes, docs and ideas are all welcome.
 
 4. Open a pull request against `master` and describe what changed and why. For anything larger than a small fix, open an issue first so we can agree on the approach.
 
-Read the full [contributing guide](./CONTRIBUTING_en.md). To report a security problem, follow [SECURITY.md](./SECURITY.md) instead of opening a public issue.
+
 
 # 🔗 Related Projects
 
@@ -399,7 +399,7 @@ Read the full [contributing guide](./CONTRIBUTING_en.md). To report a security p
 - [openclaw-weixin](https://github.com/Tencent/openclaw-weixin): the WeChat channel we ported from (MIT).
 - [DS Bot](https://github.com/Fei2411/DS-Bot): the design source for our memory and context steward (Apache-2.0).
 
-Full licenses and notices: [THIRD_PARTY_NOTICES_en.md](./THIRD_PARTY_NOTICES_en.md).
+
 
 # 💬 Community
 
@@ -428,7 +428,7 @@ Full licenses and notices: [THIRD_PARTY_NOTICES_en.md](./THIRD_PARTY_NOTICES_en.
 
 # 📜 License
 
-AnyModelBot is released under the [MIT License](./LICENSE). Bundled third-party software keeps its own licenses; see [THIRD_PARTY_NOTICES_en.md](./THIRD_PARTY_NOTICES_en.md) and the [`LICENSES/`](./LICENSES) folder.
+AnyModelBot is released under the [MIT License](./LICENSE). Bundled third-party software keeps its own licenses.
 
 <!-- link & badge references -->
 [release-shield]: https://img.shields.io/github/v/release/modelflare-ai/AnyModelBot?include_prereleases&label=release&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB4PSIzIiB5PSI5IiB3aWR0aD0iOTQiIGhlaWdodD0iODIiIHJ4PSIzNiIgZmlsbD0iI2Q3ZmYwMCIvPjxyZWN0IHg9IjI5IiB5PSIzNiIgd2lkdGg9IjEzIiBoZWlnaHQ9IjI4IiByeD0iNi41IiBmaWxsPSIjMTYxYTAwIi8+PHJlY3QgeD0iNTgiIHk9IjM2IiB3aWR0aD0iMTMiIGhlaWdodD0iMjgiIHJ4PSI2LjUiIGZpbGw9IiMxNjFhMDAiLz48L3N2Zz4=&style=flat-square&labelColor=161a00&color=d7ff00

@@ -1,8 +1,8 @@
 /**
  * 目录之间的依赖方向（src/ 下每个目录算一个模块，根目录的文件各算一个）。
  * - domain/：纯数据形状和规则（存进数据库的设置、时间表、目录 Bot 记录…），不做 I/O，只依赖 i18n。
- * - store/：只依赖 domain、i18n 和日志，不认识代理、任务、目录框架。
- * - tools/：代理用的能力（搜索、生图、电脑操作、PowerShell、授权账号），不认识代理进程、任务和渠道。
+ * - store/ is a compatibility re-export layer over Meta; no new store implementation.
+ * - tools/ uses its original dependencies plus explicit canonical owner boundaries below; no agent/task/channel dependency.
  * - providers/、updates/：只依赖 i18n 和日志。
  * - 模块之间不能绕成环（只看运行时 import，import type 不算）：上层用下层，下层不回头用上层。
  */
@@ -14,10 +14,24 @@ const SRC = path.resolve(__dirname, "../src");
 
 const ALLOWED: Record<string, string[]> = {
   domain: ["i18n"],
-  store: ["domain", "i18n", "log.ts"],
+  store: [],
   tools: ["domain", "i18n", "log.ts", "store", "providers"],
   providers: ["i18n", "log.ts"],
   updates: ["i18n", "log.ts"],
+};
+
+// Specific adapters admitted by the Meta / Library / Synapse / Formation / Codraw
+// architecture. Do not grant these modules to every other tool.
+const OWNER_EDGES: Readonly<Record<string, readonly string[]>> = {
+  "store/db.ts": ["meta"],
+  "store/chat-search.ts": ["meta"],
+  "store/collab.ts": ["meta"],
+  "store/lock.ts": ["meta"],
+  "tools/drawing/brush.ts": ["workspace"],
+  "tools/drawing/index.ts": ["library", "meta", "synapse", "workspace"],
+  "tools/framer/caps.ts": ["meta", "codraw"],
+  "tools/framer/index.ts": ["codraw", "formation", "meta", "skills"],
+  "tools/library/index.ts": ["library"],
 };
 
 interface Edge {
@@ -93,12 +107,13 @@ describe("目录之间的依赖方向", () => {
 
   it("能读到 import（解析没坏）", () => {
     expect(all.length).toBeGreaterThan(100);
-    expect(all.some((e) => e.from === "store" && e.to === "domain")).toBe(true);
+    expect(all.some((e) => e.from === "meta" && e.to === "domain")).toBe(true);
+    expect(all.some((e) => e.from === "store" && e.to === "meta")).toBe(true);
   });
 
   for (const [mod, allowed] of Object.entries(ALLOWED)) {
     it(`${mod}/ 只依赖 ${allowed.join("、")}`, () => {
-      const bad = all.filter((e) => e.from === mod && !allowed.includes(e.to)).map((e) => `${e.file} → ${e.to}`);
+      const bad = all.filter((e) => e.from === mod && !allowed.includes(e.to) && !OWNER_EDGES[e.file.replaceAll(path.sep, "/")]?.includes(e.to)).map((e) => `${e.file} → ${e.to}`);
       expect(bad).toEqual([]);
     });
   }

@@ -13,6 +13,15 @@ const src = join(root, "ui");
 const output = join(root, "dist");
 const require = createRequire(import.meta.url);
 
+// Cloudflare Pages is Dotg's automatic CI. Run the existing repository
+// validation before publishing; required suite failures block deployment.
+// Nested builds invoked by tests must not recursively run the suite.
+if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
+  execFileSync(process.execPath, [join(root, "..", "scripts", "test-pages.mjs"), "--install"], {
+    cwd: join(root, ".."), stdio: "inherit",
+  });
+}
+
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });

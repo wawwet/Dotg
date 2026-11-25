@@ -14,7 +14,7 @@ const style = read("web/ui/design/components/avatar.css");
 describe("Dotg SVG avatars", () => {
   it("offers 25 SVG characters, including 4 exclusive catalog identities", () => {
     expect(SOFT_KEYS).toHaveLength(25);
-    expect(new Set(SOFT_KEYS).size).toBe(24);
+    expect(new Set(SOFT_KEYS).size).toBe(SOFT_KEYS.length);
     expect(Object.keys(SOFT_CHARS)).toEqual(SOFT_KEYS);
     expect([...PICKABLE_AVATARS]).toHaveLength(21);
     expect(Object.keys(CATALOG_AVATARS)).toHaveLength(4);

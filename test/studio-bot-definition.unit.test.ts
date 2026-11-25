@@ -46,7 +46,7 @@ describe("Studio What is a bot — source structure", () => {
     expect(definition).toContain("setShowFace((visible) => !visible)");
     expect(definition).not.toContain("spriteUrl(");
     expect(definition).toContain('showFace ? " showing-bot" : ""');
-    expect(css).toContain("transition: opacity 300ms ease;");
+    expect(css).toContain("transition: opacity var(--dur-exact-300) var(--ease-native-ease);");
     expect(definition).not.toContain("https://s.krea.ai/bots-landing/other");
   });
 
@@ -97,21 +97,21 @@ describe("Studio What is a bot — source structure", () => {
     expect(hero).toContain('data-slot": "discover-examples"');
   });
 
-  it("matches the actual Krea mobile screenshot instead of the earlier inverted design", () => {
-    expect(css).toContain("--bot-def-bg: #121212;");
-    expect(css).toContain("--bot-def-ink: #f7f7f7;");
-    expect(css).toContain("--bot-def-blue: #528eee;");
+  it("keeps reference geometry with the shared app theme", () => {
+    expect(css).toContain("--bot-def-bg: var(--bg);");
+    expect(css).toContain("--bot-def-ink: var(--fg);");
+    expect(css).toContain("--bot-def-blue: var(--accent);");
     expect(css).toContain("text-transform: none;");
     expect(css).toContain(".swap.face .word {");
     expect(css).toContain("text-decoration: underline dotted var(--bot-def-dots) 2px;");
     expect(css).toContain(".swap.face.showing-bot .bot");
     expect(css).toContain(".task .phrase.current");
-    expect(css).toContain("--bot-def-done-bg: #143b23;");
-    expect(css).toContain("--bot-def-done-ink: #23aa56;");
-    expect(css).toContain("--bot-def-check-bg: #23c66d;");
+    expect(css).toContain("--bot-def-done-bg: var(--green-soft);");
+    expect(css).toContain("--bot-def-done-ink: var(--green);");
+    expect(css).toContain("--bot-def-check-bg: var(--green);");
     expect(css).toContain(".rest .done {");
-    expect(css).toContain("border-radius: 999px;");
-    expect(css).toContain("stroke: #fff;");
+    expect(css).toContain("border-radius: var(--r-pill);");
+    expect(css).toContain("stroke: var(--paint-fff);");
     expect(css).toContain("@media (max-width: 760px)");
     expect(definition).toContain('<span class="word">face</span>');
     expect(definition).toContain("const [showFace, setShowFace] = useState(false)");
@@ -120,15 +120,17 @@ describe("Studio What is a bot — source structure", () => {
   it("animates the full DONE pill in three reveal stages, not just the SVG stroke", () => {
     expect(definition).toContain('entered ? " ticked" : ""');
     expect(css).toContain(".rest.ticked .done {");
-    expect(css).toContain("animation: studio-bot-done-pill 640ms");
+    expect(css).toContain("animation: studio-bot-done-pill var(--dur-exact-640)");
     expect(css).toContain("@keyframes studio-bot-done-pill {");
     expect(css).toContain("translateY(.20em) scale(.72)");
     expect(css).toContain(".rest.ticked .ring {");
-    expect(css).toContain("animation: studio-bot-done-check 420ms");
+    expect(css).toContain("animation: studio-bot-done-check var(--dur-exact-420)");
     expect(css).toContain("@keyframes studio-bot-done-check {");
     expect(css).toContain(".rest.ticked .ring svg path {");
-    expect(css).toContain("animation: studio-bot-definition-tick 430ms");
-    expect(css).toContain("660ms both");
+    expect(css).toContain("animation: studio-bot-definition-tick var(--dur-exact-430)");
+    expect(css).toContain("var(--dur-exact-660) both");
+    const tokens = read("web/ui/design/tokens/site-visual.css");
+    for (const token of ["--dur-exact-300: 300ms;", "--ease-native-ease: ease;", "--r-pill: 999px;", "--paint-fff: #fff;", "--dur-exact-640: 640ms;", "--dur-exact-420: 420ms;", "--dur-exact-430: 430ms;", "--dur-exact-660: 660ms;"]) expect(tokens).toContain(token);
     expect(css).toContain(".rest .done { opacity: 1; transform: none; filter: none; }");
     expect(css).toContain(".rest .ring svg path { stroke-dashoffset: 0; }");
   });

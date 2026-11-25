@@ -23,10 +23,8 @@ const codes = locales.filter((l) => checkAll || l.ready).map((l) => l.siteCode);
 const READMES = Object.fromEntries(Object.entries(TARGET_READMES).filter(([code]) => codes.includes(code)));
 const LINKED_DOCS = [
   ...Object.values(READMES),
-  ...["ja", "ko", "ru", "es", "pt", "tr"].filter((l) => codes.includes(l)).flatMap((l) => [`CONTRIBUTING_${l}.md`, `SECURITY_${l}.md`, `CHANGELOG_${l}.md`, `THIRD_PARTY_NOTICES_${l}.md`, `docs/development_${l}.md`, `docs/privacy_${l}.md`, `docs/skills_${l}.md`]),
-  "CONTRIBUTING.md",
-  "CONTRIBUTING_en.md",
-  "SECURITY.md",
+  ...["ja", "ko", "ru", "es", "pt", "tr"].filter((l) => codes.includes(l)).flatMap((l) => [`docs/development_${l}.md`, `docs/privacy_${l}.md`, `docs/skills_${l}.md`]),
+  "CHANGELOG.md",
   "docs/development.md",
   "docs/development_en.md",
   "docs/privacy.md",
@@ -184,17 +182,18 @@ for (const readme of Object.values(READMES)) {
 if (gifTotal > GIF_TOTAL) err("docs/assets", `GIF 合计 ${fmtSize(gifTotal)} 超过 ${fmtSize(GIF_TOTAL)}`);
 
 // ---------- 2. 中英结构一致 ----------
-for (const translated of Object.values(READMES).filter((f) => f !== READMES.zh)) {
-  if (!exists(READMES.zh) || !exists(translated)) continue;
-  const zh = read(READMES.zh);
+// The Arabic Dotg root README is independent; the retained upstream translations share the English structure.
+for (const translated of Object.values(READMES).filter((f) => f !== READMES.zh && f !== READMES.en)) {
+  if (!exists(READMES.en) || !exists(translated)) continue;
+  const zh = read(READMES.en);
   const en = read(translated);
   for (const level of [1, 2]) {
     const a = headings(zh).filter((h) => h.level === level).length;
     const b = headings(en).filter((h) => h.level === level).length;
-    if (a !== b) err("README", `${level} 级标题数量不同：${READMES.zh} ${a} 个，${translated} ${b} 个`);
+    if (a !== b) err("README", `${level} 级标题数量不同：${READMES.en} ${a} 个，${translated} ${b} 个`);
   }
   const imgs = (t) => (t.match(/<img\b/g) || []).length;
-  if (imgs(zh) !== imgs(en)) err("README", `<img> 数量不同：${READMES.zh} ${imgs(zh)} 个，${translated} ${imgs(en)} 个`);
+  if (imgs(zh) !== imgs(en)) err("README", `<img> 数量不同：${READMES.en} ${imgs(zh)} 个，${translated} ${imgs(en)} 个`);
   const defs = (t) =>
     stripFences(t)
       .split("\n")

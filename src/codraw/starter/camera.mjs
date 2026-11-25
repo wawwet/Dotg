@@ -1,4 +1,4 @@
-// Named camera moves for a three.js PerspectiveCamera. No imports, no state: every function maps an eased
+// Named camera moves for a three.js PerspectiveCamera. No mutable state: every function maps an eased
 // progress e (0..1) or the film time t to numbers, so a frame stays a pure function of time.
 // Vocabulary, durations and how to write a camera line: references/camera-moves.md.
 //
@@ -9,13 +9,9 @@
 //
 // Points are [x, y, z] arrays in metres; angles in degrees; fov is three.js vertical FOV in degrees.
 
-export const EASE = {
-  linear: (k) => k, in: (k) => k * k * k, out: (k) => 1 - (1 - k) ** 3,
-  inOut: (k) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2),
-  inertia: (k) => 0.35 * k + 0.65 * k * k * (3 - 2 * k),     // keeps speed at both ends (moving at frame 0 and at the cut)
-};
+import { EASE, lerp, noise, retime, progress } from './motion.mjs';
+export { EASE, retime, progress };
 
-const lerp = (a, b, e) => a + (b - a) * e;
 const lerp3 = (a, b, e) => [lerp(a[0], b[0], e), lerp(a[1], b[1], e), lerp(a[2], b[2], e)];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -103,26 +99,6 @@ export function handheld(t, amount = 1, seed = 7) {
     roll: amount * 0.4 * n(0.8, 80),
   };
 }
-function hash(i, seed) { const s = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return s - Math.floor(s); }
-function noise(x, seed) { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i, seed) * (1 - u) + hash(i + 1, seed) * u; }
-
 // Rack focus / focus pull: focus distance a -> b metres. With pmndrs/postprocessing DepthOfFieldEffect:
 //   dof.cocMaterial.worldFocusDistance = rackFocus(e, 2.5, 9);
 export const rackFocus = (e, a, b) => lerp(a, b, e);
-
-// Speed ramp, slow motion, time-lapse, freeze frame: remap film time. keys = [[t, speed], ...]; speed is linear
-// between keys (1 real time, 0.25 slow motion, 8 time-lapse, 0 freeze). Feed the result to the scene's animation.
-export function retime(t, keys) {
-  let acc = 0, pt = 0, ps = keys[0][1];
-  for (const [kt, ks] of keys) {
-    if (kt > pt) {
-      if (t <= kt) { const s = ps + ((ks - ps) * (t - pt)) / (kt - pt); return acc + ((t - pt) * (ps + s)) / 2; }
-      acc += ((kt - pt) * (ps + ks)) / 2;
-    }
-    pt = kt; ps = ks;
-  }
-  return acc + (t - pt) * ps;
-}
-
-// Shot progress helpers: k = local progress of a shot, e = eased. A camera line names the easing.
-export const progress = (t, from, to) => Math.min(1, Math.max(0, (t - from) / (to - from)));

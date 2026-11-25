@@ -44,7 +44,8 @@ describe("Discover hero reference fidelity", () => {
     for (const label of ["Examples", "Choose random", "Previous examples", "Next examples", "Scroll to learn more"])
       expect(hero).toContain(label);
     expect(hero).toContain("references, onAddReferences: uploadReferences");
-    expect(composer).toContain("discover-composer-refs");
+    expect(composer).toContain("composer-next-refs");
+    expect(composer).toContain("onRemoveReference?.(reference.id)");
     expect(hero).toContain("discover-hero-example");
     expect(hero).toContain("discover-hero-learn");
     expect(hero).toContain('variant: "discover-hero"');
@@ -55,10 +56,10 @@ describe("Discover hero reference fidelity", () => {
     expect(hero).toContain('import { Composer } from "./composer.js"');
     expect(composer).toContain('const hero = variant === "discover-hero"');
     expect(composer).toContain("onAddReferences");
-    expect(composer).toContain("!hero && plusItems");
-    expect(composer).toContain("!hero && plusItems");
-    expect(composer).toContain("!hero && permChip");
-    expect(composer).toContain("!hero && html");
+    expect(composer).toContain("if (hero) onAddReferences?.(e)");
+    expect(composer).toContain("else if (plusItems)");
+    expect(composer).toContain('menu === "plus" && plusItems');
+    expect(composer).toContain('menu === "perm" && permChip');
     expect(main).toContain("generateFromDiscover");
     expect(main).toContain("setDiscoverRun({ botId: target, text: prompt");
     expect(main).toContain("openChat(target)");

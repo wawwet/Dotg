@@ -5,6 +5,7 @@
  */
 import type { Library } from "../../library/Library.js";
 import type { Asset } from "../../library/Asset.js";
+import { jsonValue } from "../../meta/Contract.js";
 import type { Synapse } from "../../synapse/Synapse.js";
 import { synapseActor } from "../../synapse/Integration.js";
 import { resourceOf } from "../../meta/Resource.js";
@@ -67,7 +68,7 @@ export function drawingTools(library: Library, synapse: Synapse): FrameToolSourc
           const { asset, parsed } = checked(target, input);
           const drawing = appendStroke(asset.properties, strokeFrom(parsed));
           const updated = library.updateAsset(asset.id, asset.botId, {
-            properties: { ...asset.properties, drawing },
+            properties: { ...asset.properties, drawing: jsonValue(drawing) },
           }, parsed.expectedRevision);
           return Object.freeze({
             assetUnitId: updated.unitId,

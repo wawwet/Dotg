@@ -50,7 +50,7 @@
   transform: translate(calc(var(--look-x) * var(--s) * .03), calc(var(--look-y) * var(--s) * .018)) rotate(calc(var(--look-x) * 3deg));
   transition: transform var(--dur-moderate) var(--ease-out);
 }
-.bf-img, .bf-glow { background: var(--bf-sprite) 0 0 / 800% 100% no-repeat; }
+.bf-img, .bf-glow { background: var(--bf-sprite, none) 0 0 / 800% 100% no-repeat; }
 .bf-ear-l .bf-img { background-position-x: calc(100% / 7); }
 .bf-ear-r .bf-img { background-position-x: calc(200% / 7); }
 .bf-top .bf-img { background-position-x: calc(300% / 7); }
@@ -60,9 +60,9 @@
 .bf-top .bf-glow { background-position-x: 100%; }
 .bf-glow { opacity: 0; mix-blend-mode: plus-lighter; filter: drop-shadow(0 0 calc(var(--s) * .03) var(--bf-glow)); }
 .bot-face:not([data-char="red"], [data-char="purple"], [data-char="code"]) .bf-glow { display: none; }   /* 只有哒哒、晶晶、码码有发光层 */
-.bf-ear-l, .bf-ear-l .bf-pin { transform-origin: var(--o-el); }
-.bf-ear-r, .bf-ear-r .bf-pin { transform-origin: var(--o-er); }
-.bf-top, .bf-top .bf-pin, .bf-top .bf-img { transform-origin: var(--o-top); }
+.bf-ear-l, .bf-ear-l .bf-pin { transform-origin: var(--o-el, 50% 50%); }
+.bf-ear-r, .bf-ear-r .bf-pin { transform-origin: var(--o-er, 50% 50%); }
+.bf-top, .bf-top .bf-pin, .bf-top .bf-img { transform-origin: var(--o-top, 50% 50%); }
 .bf-part { transition: rotate var(--dur-slow) var(--ease-back), filter var(--dur-moderate) var(--ease-out); }
 
 .bf-aura {

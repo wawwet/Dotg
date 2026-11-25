@@ -1,6 +1,8 @@
 # Codraw Rebuild Plan — Inside Dotg
 
-**Status:** All four architectural decisions adopted (Baseline, Source & Parameters, Execution & Isolation, Legacy Scripts). Implementation and runtime validation have not started; Phase 1 is the next implementation gate.
+**Status (2026-11-25):** The four architectural decisions and ten-phase creative rebuild remain the plan. Decision 3 and the affected baseline/acceptance requirements are revised to browser-first execution. Eight browser delivery/control/export increments are implemented in code as of [f3026a9](https://github.com/wawwet/Dotg/commit/f3026a9d577d8c59296e93b8a44895899a6fa9cf); actual browser rendering, export and the full Cloudflare Pages gate remain unverified. This is not completion of the ten phases.
+
+**Plan history:** [Original detailed plan](https://github.com/wawwet/Dotg/blob/2da43b6735a18c235dea30bcc7dab1ff635db1b9/src/codraw/REBUILD_PLAN.md) · [Last detailed revision before browser-first](https://github.com/wawwet/Dotg/blob/285cc2033c9348b091de7cd3492fb466b33de067/src/codraw/REBUILD_PLAN.md) · [Browser-first implementation checkpoint](https://github.com/wawwet/Dotg/blob/f3026a9d577d8c59296e93b8a44895899a6fa9cf/src/codraw/REBUILD_PLAN.md). Historical server-runner requirements are superseded, not the creative scope.
 
 **Baseline:** `main` at [`021ff351ab27a6878311fe02c2131a01bece701d`](https://github.com/wawwet/Dotg/commit/021ff351ab27a6878311fe02c2131a01bece701d) (wawwet/Dotg).
 
@@ -69,8 +71,8 @@ These corrections supersede earlier drafts of this plan:
    - Any additional library is used by the agent as the work requires.
    - Codraw imposes no specific libraries and does not need to load them all at startup.
    - **Pin the version of the library used in the source, not the library inside the project.** Each executed source records the actual dependency versions it used, to improve reproducibility. Pinning a version alone does not guarantee identical results: browser version, GPU, fonts, timing, seed/randomness, and network can also change the output. No absolute reproducibility guarantee is given.
-   - **Open risk:** a CDN outage can break re-running a Source. Use the adopted bounded retry and fail-closed policy in Decision 3. Never silently replace the requested version, bypass isolation, or require mandatory local vendoring.
-3. **Minimum isolation comes before Phase 1 runtime tests, not in Phase 4.** Isolation is not deferred entirely to Phase 4. Before any runtime test in Phase 1, agent-authored code must run isolated in Chromium/CDP: no unrestricted host file access or direct outbound network access, a time limit, and forced termination of hung execution. Only explicitly authorised Source files and Library assets are exposed by the trusted host; the trusted host may retrieve explicitly authorised versioned CDN dependencies on demand. This does not give the Source arbitrary network access. Phase 4 hardens isolation; it does not introduce it.
+   - **Open risk:** a CDN outage can break re-running a Source. Use the fail-closed policy in Decision 3; bounded retries remain subject to verification. Never silently replace the requested version, bypass isolation, or require mandatory local vendoring.
+3. **Browser-first execution with a least-privilege boundary.** The agent writes and edits Source code; the user's browser runs it. The Dotg backend validates and delivers authorised revision data and accepts explicit exports, but never evaluates scene code, launches a browser or proxies dependencies for Codraw. The standalone document uses an opaque origin and scoped resource grants. Never execute untrusted Source in the authenticated app origin. Browser safety must be demonstrated before enabling automatic execution; the document CSP is not a general network or resource sandbox. Native media processing is an optional host capability through Framer's existing authorized operations; standalone rendering scripts remain separate from Framer and the required Pages pipeline.
 4. **No single mandatory running contract.** `window.READY`, `window.renderFrame`, `window.captureFrame`, and `window.renderAudio` are optional capabilities, discovered per Source type — not a fixed interface with mandatory functions. A static drawing needs only Render and Inspect, not Play, Seek, or Audio. The contract is declarative capability discovery before execution, followed by verification during authorised execution, not a uniform mandatory interface.
 5. **One Source, one entry, any number of linked files within operational limits.** Single-file and multi-file works are equally valid. A Source grows naturally with the work. There is no mandatory project directory tree or separate project engine. Decision 2 is adopted in Section 4 and detailed in Phase 3.
 
@@ -78,16 +80,16 @@ These corrections supersede earlier drafts of this plan:
 
 ## 4. Architectural Decisions
 
-All four architectural decisions are adopted. Implementation proceeds in the established phase order, subject to the mandatory baseline and isolation gates. Adopted architectural rules are binding for the rebuild; illustrative filenames, examples and implementation signatures are not final API schemas.
+All four architectural decisions are adopted, with Decision 3 revised by the browser-first decision on 2026-11-25. The ten phases remain the scope; implementation progress and acceptance are recorded separately. Earlier server-specific baseline gates do not block the browser-first migration; the revised browser acceptance and preservation requirements remain binding. Illustrative filenames, examples and signatures are not final API schemas.
 
 ### Decision 1 — Baseline: what counts as "working"? (Adopted)
 
 - Preserve a traceable operational reference to the existing implementation at baseline `021ff351`. The purpose is to establish what actually works and what must be preserved or repaired during the rebuild, not to repair every legacy film-production feature before beginning.
-- The minimum successful execution set is **Canvas2D, native WebGL2 and frame capture through the existing capture implementation**, all under demonstrated minimum isolation (Decision 3). These three must pass. Failure, blockage or absence of testing in any of them prevents Phase 1 completion.
-- Three.js, p5.js, Web Audio and `mix.py` must each be investigated and attempted under the authorised environment. They are required coverage, but not additional mandatory pass gates for Phase 1. A documented failure or genuine environmental/safety blockage may be carried forward explicitly; it never counts as a passed or supported capability.
+- The minimum successful browser execution set is **Canvas2D, native WebGL2 and browser PNG frame capture**, under the verified least-privilege boundary (Decision 3). Failure, blockage or absence of testing prevents baseline acceptance.
+- Three.js, p5.js and Web Audio require documented browser assessments; optional standalone audio mixing via `mix.py` remains in the inventory and must be assessed before claiming it works or retiring it. Standalone native tools are not mandatory browser/Pages prerequisites. Documented failures or blockages never count as supported capabilities.
 - Record each result as Passed, Failed, Blocked or Not tested, with evidence and the reason. File presence, a successful process exit, a declaration, or an unverified output is not sufficient evidence of working execution. Not tested is an incomplete result, not an exemption from required coverage.
 - Diagnose the existing CI failure(s) from the relevant run evidence, distinguish test defects, implementation defects and environmental failures, and record their disposition. Do not bypass guards or weaken assertions to obtain a passing baseline.
-- Record the source revision, fixture, environment, resolved dependencies, effective resource budgets, timing, available memory measurements, actual output and diagnostics. Evaluate Decision 3's provisional targets without treating them as already enforced or measured.
+- Record the source revision, fixture, browser environment, resolved dependencies, applicable limits, timing, measurable memory, actual output and diagnostics. Distinguish browser measurements and application limits from unenforced operating-system resource limits.
 - Do not refactor an existing capability without a verified behavioural reference or an evidenced diagnosis of why it cannot currently run. Do not remove useful implementation until its replacement has passed the relevant acceptance checks. A blocked or failed capability remains explicitly unavailable or unverified until repaired and retested.
 
 The concrete test matrix, result definitions, evidence requirements and completion gates are specified in Phase 1. This decision defines the baseline acceptance policy, not the results of running it.
@@ -97,23 +99,22 @@ The concrete test matrix, result definitions, evidence requirements and completi
 - A Source is one coherent creative work's code definition and linked file set, with exactly one entry per revision. One HTML file is a valid minimal case; linked multi-file sources are equally first-class, not an exception or a separate mode.
 - The author (agent or user) chooses how to split files and folders. A Source may grow from one HTML file to a large modular work without changing its identity, API or execution contract. No forced folders, file naming scheme, framework or build system.
 - A single declarative definition describes the entry, file membership, dimensions, optional timeline, exposed parameters, declared capabilities, dependencies and asset references. Framer can read it without evaluating HTML or JavaScript. Extend the existing Source definition rather than creating a competing metadata authority.
-- Parameters are typed, validated data. Capabilities are declarations of intended support, not proof of implementation or permission. Runtime verifies actual support only during authorised execution. Static and temporal sources expose only relevant operations.
+- Parameters are typed, validated data. Capabilities are declarations of intended support, not proof of implementation or permission. Actual browser support is verified only during authorised execution. Static and temporal sources expose only relevant operations.
 - Library owns files and assets, Meta owns identity, Synapse owns relationships, Formation coordinates edits, and Session supplies authorised context. Codraw executes; Framer remains the sole creative access point. No new store, graph, project manager or workflow engine.
 - Each committed Source revision identifies the complete file set, definition and parameter values; outputs identify the exact revision and actual resolved inputs. Changing one file must not mutate earlier revisions or change the work's identity.
 
 The detailed contract, storage boundary, illustrative organisation and acceptance criteria are in Phase 3. The precise serialized field names and API signatures are implementation details, not a second open architectural decision.
 
-### Decision 3 — Execution and Isolation (Adopted)
+### Decision 3 — Execution and Isolation (Revised: browser-first, 2026-11-25)
 
-- Reuse the existing Chromium/CDP execution and capture implementation in `scripts/capture.mjs`. Adapt its cinematic assumptions to the general Source contract; do not create a second execution engine, one runner per drawing library, or a separate process-management subsystem.
-- Framer is the sole creative request surface. Codraw runs only in response to an authorised execution request; creation, saving, inspection of declarations, and opening saved work do not implicitly execute author code. An authorised combined create-and-render request or live preview may execute without a separate approval for every frame, but only after isolation is demonstrated.
-- Minimum enforced isolation precedes the first Phase 1 runtime test. Phase 1 uses manually initiated, reviewed fixtures inside the isolated environment; no automatic agent-authored execution until the relevant isolation tests pass. Phase 4 strengthens and generalises this boundary.
-- No unrestricted host filesystem or direct outbound network access from the Source. The trusted host supplies only explicitly authorised revision members, Library assets and versioned dependencies. No mandatory local installation or vendor bundle.
-- Establish configurable initial resource targets: 30 seconds for initialisation, 10 seconds for an individual frame, 64 MiB total Source size, and 512 MiB execution memory. These are provisional test targets, not proven limits or claims of current enforcement. Export has a separately bounded overall deadline. Enforce memory at the execution-environment level, not through CDP alone.
-- Dependency resolution fails closed. For a transient delivery failure, allow at most two retries after the first attempt, within the existing deadline, using the same authorised dependency and exact requested version. No retry for policy violations or permanently invalid requests. On failure, report diagnostics to Framer, preserve the Source and last valid output, and never substitute a different version or relax isolation.
-- Browser execution and native scripts require their own appropriate isolation controls. Terminate hung execution and all associated resources, including subprocesses; cleanup and bounded resource enforcement must be proven before enabling automatic execution.
+- The agent writes code; the user's browser renders it. Retire experimental server rendering, headless Chromium/CDP orchestration, resource download/proxy, fixture transfers, Bubblewrap, cgroup and isolated process output handling from the required Codraw path. No new renderer or process manager. Existing standalone rendering scripts remain optional, outside Framer; native media processing remains supported through the existing Framer capability catalog when the host provides its prerequisites.
+- Framer remains the sole creative request surface. Creation, saving and declaration inspection do not execute code. Opening a saved work for inspection does not implicitly execute it; explicitly opening an authorised browser preview is an execution request. No automatic execution until the relevant browser boundary is verified.
+- Runtime on the backend verifies revisions, parameters and authorised resources without evaluating code. The existing standalone browser document and expiring FilePreviews grants expose only scoped members and eligible Library media. Never grant application credentials, unrelated Library data or authenticated API access to scene scripts.
+- Native Canvas2D, WebGL2 and Web Audio need no server rendering. Version-pinned declared CDN scripts load directly in the browser when the author imports them. No server proxy, mandatory installation or vendoring. Fail closed on invalid or denied dependencies; preserve the source and last valid output. Bounded transient retries may be evaluated, not presumed implemented; never silently substitute a version.
+- Enforce applicable input, export, grant and lifecycle bounds. The old 512 MiB process memory target and host-process termination policy are not browser guarantees or deployment requirements. Document browser scheduling, navigation, memory and codec limits honestly; CSP is not complete network or resource containment.
+- Optional standalone native scripts require appropriate authorised execution and containment when separately used; they are not part of the browser path. No requirement for headless Chromium, Python or FFmpeg on Cloudflare Pages.
 
-Phase 4 contains the detailed execution contract, trigger matrix, initial budget policy, baseline evidence and acceptance gates. The architecture and behaviour are adopted; specific platform enforcement mechanisms and calibrated limits remain implementation and validation work, not a claim that the existing runner is already safe.
+Phase 4 records the browser delivery/control/export implementation and the remaining browser-specific verification. Phase 10 remains the final acceptance gate.
 
 ### Decision 4 — Creative Rules in Legacy Scripts (Adopted)
 
@@ -131,13 +132,13 @@ Phase 5 records the source-backed inventory, preservation map, migration sequenc
 
 ## 5. Phase 1 — Pin Down and Protect the Current Implementation
 
-Before rewriting anything, pin the current version as a comparison reference. Decision 1 defines the minimum successful execution set and the complete required coverage. This phase measures the existing implementation; it is not a claim that all inherited capabilities already work.
+Preserve the original baseline and historical evidence, including [Phase 1 evidence](docs/baseline.md). Reassess the creative behaviour through the browser-first path. The earlier server-runner experiment is historical evidence, not a required deployment path. This phase does not claim all inherited capabilities work.
 
 ### Required work
 
 - Preserve the original baseline commit and identify the exact source revision, fixture versions and runner changes used for each actual test. If minimum isolation or a legitimate test repair requires changes before measuring execution, record them separately from the original reference so results are not attributed to unmodified legacy code.
 - Inspect the existing CI failure logs, failed checks and relevant source/tests. Record the cause and disposition of each diagnosed failure. Correct legitimate test defects or required baseline blockers without disabling independent architectural checks, hiding failures or mixing in unrelated refactors.
-- Assess all four existing graphical templates and both core scripts. Use manually initiated reviewed fixtures in the environment required by Decision 3.
+- Assess all four existing graphical templates with reviewed browser fixtures; inventory the optional standalone capture and audio scripts separately. Preserve evidence and diagnose any unavailable legacy capability before claiming support or deleting it.
 - Record internal and external dependencies, actual resolution failures, runtime prerequisites and available evidence.
 - Identify duplicated functions and compare their behaviour before extraction or consolidation.
 - Preserve the original licences and applicable third-party attribution.
@@ -145,17 +146,17 @@ Before rewriting anything, pin the current version as a comparison reference. De
 
 ### Primary test sources and acceptance matrix
 
-The six existing files cover seven independently reported capability checks. All seven require a recorded assessment; only the three marked **minimum pass gate** must succeed for Phase 1 to complete. Minimum isolation is a separate mandatory precondition, not an optional capability.
+The matrix retains the seven creative capability checks. The three browser minimum gates must pass for browser baseline acceptance; the other browser capabilities require documented assessment. Standalone native mixing is optional for the browser path; its status must remain explicit.
 
 | Source | Capability and acceptance evidence | Gate |
 | --- | --- | --- |
 | `templates/quick/film.html` | Canvas2D: load the reviewed visual fixture and render a real, decodable image at the expected intrinsic dimensions; verify the expected visible content, not merely a blank or constant error frame. | Minimum pass gate |
 | `starter/index.html` | Native WebGL2: initialise the context, compile/link the existing shader, execute drawing and produce a decodable image with expected dimensions and visible content; report shader/context errors. | Minimum pass gate |
-| `scripts/capture.mjs` | Frame capture: exercise the existing Chromium/CDP capture path on an authorised source, save the requested frame, verify its decoded format, dimensions and expected content, and record capture/cleanup diagnostics. A successful command or file existence alone is insufficient. | Minimum pass gate |
+| Browser PNG export; historical reference: `scripts/capture.mjs` | Frame capture: run an authorised Source in the browser, export a real PNG, decode it, verify dimensions and visible content, and check Library/revision association. Container validation alone is insufficient. | Minimum pass gate |
 | `starter/scene.html` | Three.js: load the authorised versioned dependencies, render the existing 3D fixture and validate its output; distinguish dependency delivery failures from rendering defects. | Required coverage |
 | `starter/p5.html` | p5.js: initialise the existing procedural fixture and render valid expected content; exercise explicit frame rendering where the fixture supports it. | Required coverage |
-| `templates/quick/film.html` | Web Audio: separately exercise the audio hook and capture/export path, validate the WAV and expected duration/sample properties and audible/non-silent fixture content where expected. A passing image is not evidence of passing audio. | Required coverage |
-| `scripts/mix.py` | Audio mixing: use reviewed, authorised input files and a known mix plan under native process containment; decode the resulting WAV, verify the expected duration and audio properties and verify the intended inputs are represented. | Required coverage |
+| `templates/quick/film.html` | Web Audio: exercise the audio hook in the browser and verify expected duration/sample properties and audible or non-silent output where expected. WAV/audio export remains a separate capability, not implied by WebM. | Required browser coverage |
+| `scripts/mix.py` | Standalone audio mixing: preserve and assess the optional script using authorised fixtures and an appropriate environment before claiming support; verify decoded audio if executed. | Optional standalone coverage |
 
 For time-based fixtures, sample representative frames or time positions as appropriate and record the expected change or stability. Preserve useful output evidence for future comparisons, but do not impose a general pixel-identical or sample-identical result across different browser/GPU/font environments. Existing deterministic behaviour should be tested under recorded conditions, not assumed.
 
@@ -170,7 +171,7 @@ Additional existing export, analysis and creative-helper capabilities may be inv
 | Blocked | A specific prerequisite, safe execution boundary or external dependency is unavailable, preventing a meaningful or authorised run. | Blocks a minimum pass gate; for other required coverage, document the attempted prerequisite checks and why execution could not proceed. |
 | Not tested | No adequate assessment or test attempt has yet taken place. | Incomplete required coverage; cannot satisfy the completion gate. |
 
-An unavailable CDN or denied dependency is not automatically a drawing-engine defect. Use the bounded retry and fail-closed policy in Decision 3, record the actual failure, and classify it according to evidence. Do not force an unsafe execution merely to replace a Blocked status with a test result.
+An unavailable CDN or denied dependency is not automatically a drawing-engine defect. Follow Decision 3's fail-closed policy, record the actual failure, and classify it according to evidence. Do not force unsafe execution to replace a Blocked status.
 
 ### Evidence recorded for each check
 
@@ -178,36 +179,33 @@ Keep a traceable baseline record using the existing project documentation/test e
 
 - Capability, source path, test/fixture identity, baseline commit and actual tested revision (including any required runner or fixture changes).
 - Expected behaviour, input parameters, dimensions, timeline and seed where applicable, plus authorised asset identities and actual dependency versions/resolution evidence when available.
-- Execution environment: OS/host, browser version and renderer/GPU where applicable, Node/Python/FFmpeg versions for the relevant execution path, and relevant font/resource availability.
-- Isolation mode, permission scope, effective resource limits and whether their enforcement was demonstrated. Record unavailable measurements explicitly rather than guessing.
-- Initialisation and execution timing, representative frame/audio/export timing as relevant, and observed memory usage when measurable. Distinguish observations from enforced limits; compare observations with the provisional targets in Decision 3.
+- Execution environment: browser/OS, renderer/GPU where applicable, fonts, resource availability and, only for optional standalone tests, the relevant tool versions.
+- Browser isolation mode, permission scope, grant/input/export limits and whether enforcement was demonstrated. Record unavailable measurements explicitly.
+- Initialisation, representative frame/audio/export timing and observed memory where measurable. Distinguish observations from enforced application limits; do not infer host-level resource containment.
 - Resulting file or test evidence reference, decoded format and output dimensions/duration/sample properties where relevant, and the actual assertion results.
 - Result classification, diagnostic details, the evidenced reason for any failure/blockage, its effect on later phases and the required follow-up. Keep evidence scoped to the authorised context and avoid recording secrets.
 
 Use these records to decide which implementations can be extracted safely, which require repair first, and which must remain unavailable pending evidence. Do not declare all dependencies installed or all functions supported merely because a template or script is present.
 
-### Minimum isolation (required before any runtime test)
+### Minimum browser isolation (required for browser acceptance)
 
-No template or script runs unisolated in Phase 1. Before the first runtime test, agent-authored browser code runs in isolated Chromium/CDP with no unrestricted host file access or direct outbound network access, a time limit, and forced termination of hung execution. Only authorised Source files, assets and explicitly authorised dependency responses may be delivered by the trusted host. Native scripts (including Python and FFmpeg) require separate bounded process isolation; Chromium/CDP does not isolate them. This minimum is a precondition for the tests above, not a later phase. Phase 1 runtime tests are manually initiated with reviewed fixtures. Demonstrate containment and enforced deadlines using controlled test fixtures before any automatic execution of agent-authored work. If the host cannot enforce the minimum boundary or a dependency cannot be delivered under this policy, record the test as blocked with a diagnostic; do not bypass isolation. Phase 1 must record the existing runner's measured behaviour and evaluate the provisional resource targets in Decision 3. Before running the reviewed graphical fixtures, demonstrate the minimum boundary with controlled checks for denied unrestricted host file access and direct outbound networking, bounded execution, forced termination and resource cleanup. Before native helper tests, demonstrate the corresponding bounded native process isolation. Do not confuse a demonstrated minimum boundary with complete Phase 4 hardening or permission for automatic agent execution.
+Use manually initiated reviewed fixtures through the standalone opaque-origin preview. Verify that scene code cannot access the authenticated app origin, credentials, privileged API, unrelated revision members or Library resources; test grant expiry, path and digest validation, disallowed imports, write scope and explicit execution/export triggers. Verify supported navigation, cancellation and recording cleanup behaviour without claiming full network, memory or CPU isolation. Do not run untrusted fixtures in the authenticated application origin. Optional native helpers have independent security requirements only when separately executed. Record failures and blockers; do not bypass the boundary.
 
 ### CI diagnosis and preservation
 
 Inspect the actual failing checks at the reference revision and the current relevant CI state when implementation begins. Preserve run/job identifiers, relevant error evidence and the diagnosis. The previous source inventory identified a concrete mismatch: the existing `test/codraw-layout.test.ts` expects `README.en.md`, which was absent from the pinned baseline tree. Treat this as a candidate issue to confirm against actual CI logs, not as a proven sole cause of the CI failure.
 
-Correct required baseline blockers and legitimate test defects; preserve independent guard execution and meaningful assertions. A CI failure that undermines minimum isolation, the three minimum execution gates or core architectural integrity must be resolved before proceeding. Other diagnosed non-blocking legacy/environment failures may be carried forward explicitly with evidence, impact and follow-up; no unexplained failure or falsely reported green CI is acceptable.
+Correct required browser/Pages blockers and legitimate test defects. Preserve independent guard execution and meaningful assertions. Required suite failures block deployment. Optional standalone environmental failures are tracked separately; no falsely reported green CI is acceptable.
 
-### Phase 1 completion gate (adopted)
+### Phase 1 completion gate (revised)
 
-All of the following must hold before progressing to Phase 2:
+1. Demonstrate the browser least-privilege boundary and applicable resource/grant/lifecycle controls.
+2. Canvas2D, native WebGL2 and browser PNG capture each have an evidenced Passed result.
+3. Three.js, p5.js and Web Audio have explicit assessment results; optional standalone scripts are inventoried and their status remains distinct from browser support.
+4. Required Cloudflare Pages checks pass; independent guards are not bypassed.
+5. Record behavioural evidence, inputs, dependencies, output and measurable resource observations. Preserve useful existing implementations and licences until replacements are verified.
 
-1. Minimum isolation and bounded termination/cleanup are demonstrated for the mandatory browser test path; any native script run uses demonstrated native process containment. No unisolated test or automatic agent-authored execution is used to satisfy the gate.
-2. Canvas2D, native WebGL2 and existing frame capture each have an evidenced Passed result under that minimum boundary.
-3. All four graphical templates and both core scripts have been assessed, covering all seven checks in the matrix. Three.js, p5.js, Web Audio and audio mixing have either Passed, evidenced Failed, or genuinely Blocked results; none is silently skipped or left Not tested.
-4. Current relevant CI failures are diagnosed, required blockers are corrected, and any permitted non-blocking failure has an explicit recorded disposition. Architectural guards are not bypassed.
-5. Traceable behavioural references, input/dependency information, output evidence and relevant resource measurements are available for the capabilities that passed. Failures and blockers are visible and not counted as support.
-6. Before extracting, replacing or removing an existing function, establish its reference behaviour or document its evidenced inability to run. Preserve existing useful implementation and licences until a replacement is verified; a Phase 1 exception does not authorise deleting or advertising an unverified capability.
-
-Phase 1 is an operational baseline, not the final release gate. It may complete with the explicitly permitted failed or blocked non-minimum capabilities; these remain unresolved until repaired and tested. The Phase 10 acceptance requirements and Phase 4 automatic-execution safety gate remain independent. No baseline tests have been run or passed merely by adopting this policy.
+The browser-first implementation may be developed while this revised baseline remains open; no production acceptance or unverified capability claim follows from implementation alone. Phase 10 remains independent.
 
 ---
 
@@ -277,6 +275,10 @@ Extract the existing audio implementation inside Quick from the film context. Ke
 - **Samples:** loadSamples · sample · loadAudio
 
 **Completion condition:** templates can use the extracted functions without keeping duplicated implementations, and results match the operational reference.
+
+**Experimental implementation (Phase 2 branch):** `starter/motion.mjs`, `drawing.mjs`, `sound.mjs` and `type.mjs` supply the shared functions. New Quick films embed their code via the existing scaffold and preserve their standalone classic-script interface; the checked-in Quick template is an unchanged comparison reference. Three.js shares the existing motion math and keeps its own rendering/look path. Native WebGL shaders and p5 use their own drawing APIs; no new renderer is introduced. Film scaffolding includes p5 and the shared modules. The source-level equivalence tests live under `tests/test-{motion,type,drawing,sound}.mjs`.
+
+**Acceptance remains open:** browser Canvas2D/WebGL and audio output equivalence, font loading and Arabic shaping/RTL, and the revised baseline gates have not been established by the evidence available here. The generated Quick source contains inlined code by design; preserve the comparison reference until replacement behaviour is verified. The browser-first core has progressed; this is not acceptance of Phase 2 or permission to delete useful legacy functions.
 
 ---
 
@@ -414,17 +416,21 @@ Library stores/registers file and asset content and resolves access. Meta retain
 
 - Freeze one coherent logical revision from the definition and the full linked file set before execution. Record file paths and content digests or immutable content references. Reuse unchanged content through existing storage where possible; do not require copying every file or adding a parallel history system.
 - Editing, adding, removing or renaming a file updates the complete revision membership. Validate entry and references, use the existing expected-revision/concurrency checks, and commit through Formation. Conflicts must not silently overwrite a newer revision.
-- The trusted host resolves relative paths inside the authorised revision, rejects absolute paths, traversal and symlink escapes, and delivers only authorised files/assets/dependencies to the isolated execution. Missing or denied imports are diagnostic failures, not invitations to read another project's files.
+- The existing backend resolves relative paths inside the authorised revision, rejects absolute paths, traversal and symlink escapes, and delivers only authorised files/assets through scoped grants. Declared supported CDN dependencies load directly in the browser. Missing or denied imports are diagnostic failures, not invitations to read another project's files.
 - Running and exporting use a selected immutable revision rather than mutable working files. Keep the same work identity across revisions. Outputs record the revision, effective parameters, execution settings, resolved dependencies and asset identities/digests as available. Recording this evidence improves reproducibility but does not guarantee identical pixels or samples.
 - Existing single-HTML works retain their identity and remain valid; migrate their existing definition and revision history without requiring a directory expansion or breaking Quick/Film compatibility.
 
-#### Phase 3 acceptance
+#### Phase 3 implementation status
+
+**Implementation checkpoint:** The initial core migration extracted the existing revision store into `source.ts`, execution planning into `runtime.ts` and output publication into `output.ts`; the previous project/scene files were removed after responsibility transfer. Structured Source create/edit stores a canonical manifest and verified UTF-8 members under the same identity; legacy HTML hashes/paths and Formation expected-revision checks are preserved. Inspect exposes a derived validated definition, not a second metadata authority. The Codraw-specific Frames adapter and preview bridge were removed by owner decision; the system-wide Frames service is unchanged. As of f3026a9, the browser delivery, multi-file resources, parameters, timeline, PNG and bounded WebM paths are implemented as described in Phase 4. Server Runtime is data-only; container validation and client-reported provenance are not decoded-pixel or execution attestation. Actual browser, typecheck and full integration acceptance remain open.
+
+### Phase 3 acceptance
 
 Before declaring this phase complete, demonstrate definition validation without executing author code; acceptance of minimal and nested multi-file definitions by the same interface; rejection of invalid entries, unsafe paths, invalid parameter values and unauthorised asset references; stable identity across single-to-multi-file evolution; coherent revision creation and conflict handling; and preservation of existing single-file sources. Runtime tests requiring the hardened execution contract are completed in Phases 4 and 10. No new repository folders are required merely to implement this contract.
 
 ### `runtime.ts` — Runtime
 
-Changes from a script runner and file reader into the actual owner of running the creative Source and controlling it.
+The backend Runtime verifies and returns authorised revision data and effective parameters; the browser executes the creative Source. The conceptual operations below describe the shared execution contract, not an obligation for the backend to render.
 
 | Operation | Responsibility |
 | --- | --- |
@@ -444,7 +450,7 @@ These are proposed conceptual operations, not final code signatures. Do not impo
 
 ### `output.ts` — Output
 
-Produces results from the executed Source. It supports previews, frame capture, images, video, and audio, according to the Source's capabilities and the runtime environment. Output must be linked to its Source version, execution settings, and the assets that produced it, and recorded through Library.
+The browser produces previews, frames and supported exports. Output validates and associates already attached Library PNG/WebM with the exact committed revision and recorded settings; client-reported provenance is not execution attestation. Audio and advanced video export remain unverified or unavailable in the browser path.
 
 ### Fate of current files
 
@@ -454,123 +460,91 @@ Produces results from the executed Source. It supports previews, frame capture, 
 | `scene.ts` | Reuse version saving, verification, and output linking |
 | `media.ts` | Keep safe processing and link it to the new implementation |
 | `runtime.ts` | Rebuild its responsibility |
-| `frames.ts` | Unchanged in this phase |
+| `frames.ts` | Removed by owner decision; no replacement adapter |
 
 New and old files may coexist only during migration. In the end, do not keep two parallel paths for the same responsibility.
 
 ---
 
-## 8. Phase 4 — Unify Running Graphic Libraries
+## 8. Phase 4 — Unify Running Graphic Libraries (Browser-first)
 
-Codraw does not draw instead of the libraries; it provides a running contract for a Source that uses them, discovered per Source type. Build on the existing contract — `window.READY`, `window.renderFrame`, `window.captureFrame`, `window.renderAudio` — and develop what is missing gradually instead of discarding it entirely. None of these functions is mandatory for every Source: a Source exposes only the operations its kind needs (see Section 3.4).
+Use the original creative technologies directly. Codraw requires no headless Chromium, FFmpeg, native process sandbox, dependency proxy or new renderer on the server. The backend remains necessary for retrieving authorised saved work and publishing to Library; Pages alone does not currently provide those operations.
+
+### Native media environment (retained support)
+
+FFmpeg and FFprobe are supported optional host tools, not removed from Codraw. The existing Framer catalog exposes reference measurement, beat analysis, WAV mixing and audio mastering when the required Python, FFmpeg and FFprobe executables are present. Discovery and invocation recheck the host environment; missing prerequisites are reported without disabling browser authoring. Existing authorized Library inputs, fixed script arguments, output validation and Session association remain in force. Unintegrated production video and other legacy capabilities remain explicitly unintegrated; provisioning the tools alone does not enable them. Provisioning a suitable native execution environment is separate deployment work. Do not install these tools as a Pages build prerequisite or launch a second renderer.
 
 ### Dependencies
 
-Study how to record library versions and improve their availability instead of unconditional reliance on CDN — by recording the version used in the Source (see Section 3.2), not by mandatory local vendoring. Link every execution to the actual dependency versions it used. Recording a version improves reproducibility; it does not guarantee identical results, because browser version, GPU, fonts, timing, seed/randomness, and network can also affect the output.
+Canvas2D, WebGL2 and Web Audio are browser-native. Three.js, p5.js and other libraries are selected as needed by the author, with explicit version-pinned dependencies; load only declared imports supported by the current browser policy. No mandatory local installation or vendoring. Record declarations and available resolution evidence without claiming that declared versions or mutable asset references guarantee exact reproduction.
 
 ### Multi-file execution
 
-Load the exact selected Source revision and resolve relative imports from its explicit file membership. Support the same runtime contract for a single HTML entry and linked modules, styles and shader files. Do not require authors to concatenate them into one document. The trusted host resolves authorised Library assets and explicitly authorised versioned CDN dependencies; the isolated Source receives only approved resources and cannot issue arbitrary outbound requests. Record resolution failures (including CDN outage or missing import), the affected file or dependency and execution stage. No mandatory local library installation, independent dependency catalog or unrestricted filesystem/network bridge.
+Use one entry and exact revision membership, ordinary relative paths and scoped existing resource grants. Reject unsafe paths, unauthorised assets and unsupported member types. Keep one Source identity and existing Formation/Library ownership.
 
 ### Isolation and safety
 
-Phase 4 hardens the minimum isolation already required before Phase 1 runtime tests (see Section 3.3 and Decision 3). Agent-authored code must never run in the trusted application context. The trusted host remains responsible for authorisation, input delivery, resource enforcement and lifecycle supervision. Chromium/CDP is the execution/control mechanism, not a complete security boundary by itself.
+No scene evaluation in the authenticated app origin or on the backend. Deliver the standalone document with opaque-origin CSP and exact scoped resources; distinguish application protection from full network or CPU/memory containment. Saving and inspection are data-only; explicit preview/playback/export triggers execution. Read grants cannot write; export grants are bounded and single-use. Validate scope, revision, dimensions and format before association; preserve prior valid results on failure. The existing optional standalone production scripts are separate, not a fallback renderer in Framer. Verify actual browser behaviour, denied access, grant expiry, dependency failures, cancellation and cleanup; do not claim these are proven from static inspection.
 
-#### Existing implementation and required adaptation
+### Implementation progress — eight browser increments (f3026a9)
 
-The current `scripts/capture.mjs` (reviewed on main before this documentation update) already provides headless Chromium, CDP over WebSocket, temporary browser profiles, frame capture, optional audio export, timeouts, error reporting and browser cleanup. It uses no additional npm runtime dependency. Retain and adapt the useful execution code; no second browser runner or separate isolation subsystem is required.
+All eight increments below are implemented at source level; browser execution and the full Pages gate remain unverified. Earlier increment notes describe their respective checkpoints, not the current absence of later features.
 
-| Current behaviour | Required generalisation |
-| --- | --- |
-| Requires `window.READY` and `window.captureFrame` before proceeding | Resolve declared Source capabilities and verify only those required for the requested operation during authorised execution. |
-| READY metadata requires frames and fps | Require time metadata only for temporal work. Static Source dimensions do not imply a timeline. |
-| Optional `window.renderAudio` | Keep audio optional, only for Sources that support it. |
-| `CINECODE_FRAME_TIMEOUT` defaults to 180 seconds for an evaluation (frame, READY or audio chunk) | Separate initialisation, frame, audio/processing and overall export budgets; evaluate the new provisional targets rather than silently imposing them on all existing works. |
-| Starts Chrome with `--allow-file-access-from-files` | Remove unrestricted file access from the untrusted Source execution path; deliver only authorised revision resources. |
-| Kills tracked browsers on exit and attempts temporary profile cleanup | Preserve useful cleanup; ensure cancellation, deadlines and failures terminate all associated child processes and release resources, not merely reject a CDP promise. |
-| Existing runner has no proven per-Source file/network allowlist or enforced total memory cap | Establish and test these boundaries before permitting automatic execution. |
+### Browser rendering — first increment
 
-The existing capture tool is not proof of live preview, general static rendering, isolation or hard resource enforcement. Existing cinematic Sources may continue to use their supported hooks; they are not the mandatory contract for every Source.
+The existing Framer web route now provides a standalone document for committed, self-contained stills. Its preview response provides `browserUrl` when supported, and opening that URL repeats the exact authorized session/revision lookup. HTTP CSP sandbox creates an opaque document origin with no app bridge, external resource loads, forms, popups, worker creation or embedding. A scene may still navigate its own document; this is not a general network or resource sandbox. The browser runs the source and optional existing READY/renderFrame(0) hooks, not the server. No iframe, new route service, store or renderer. The source is unchanged, and preview remains `rendered:false` until actual output exists. The ordinary Pages-only interface still needs a connected Dotg backend to fetch a saved scene.
 
-#### Runtime lifecycle and optional operations
+At that checkpoint, the initial increment did not deliver multi-file sources, declared external dependencies, Library assets, parameters, temporal playback, inline Board rendering or export. Browser behavior and actual output are not yet verified. Later increments extend this same boundary.
 
-`runtime.ts` owns the general lifecycle: Load → Initialise as needed → Execute/Render → Inspect → Dispose. Reuse `capture.mjs` implementation where applicable; avoid duplicate control paths. Load selects a specific authorised revision and resolves its inputs. Inspect of the declarative definition requires no execution; inspection of a running instance is an authorised runtime operation.
+### Browser rendering — multi-file sources
 
-Static work needs only the basic lifecycle (Load, Render, Inspect and Dispose; initialisation is internal as needed). Temporal playback, pause, seek, frame capture, audio and live parameter updates apply only when declared, relevant and verified. No mandatory `READY`, `captureFrame`, timeline or audio hook for static work. A static export still requires a supported output/capture path. Unsupported operations return an explicit diagnostic rather than creating a synthetic timeline or claiming success. Do not discover declarations by evaluating arbitrary author code.
+Committed stills can now contain HTML entry, JavaScript modules, CSS, JSON and text, using ordinary relative paths (including nested directories). Framer reuses the existing expiring FilePreviews capability map, with exact revision membership and digest checks instead of a directory grant. Each request revalidates the original bot, conversation and source revision; neither additional storage nor an execution process is introduced. The opaque document CSP permits resource loads only under its own capability path, with Pages supplying its public origin. Unsupported members and extra HTML entries remain unavailable; external dependencies were initially unavailable; parameters, Library assets, animation and export were added in later increments. Browser rendering and Cloudflare validation remain unverified.
 
-#### Execution triggers (adopted)
+### Browser rendering — dependencies
 
-| Request or event | Behaviour |
-| --- | --- |
-| Create Source or save an edit | Persist the authorised revision only; no implicit execution. |
-| Read definition, declared parameters or capabilities | Data-only inspection; no execution. |
-| Open saved work | Return the last valid saved output and its revision; no automatic Source execution. If no output exists, indicate that explicitly. |
-| Framer Render request | Execute the selected revision after permission, capability and isolation checks. |
-| Framer Preview request | Start an authorised, isolated preview of the selected Source. |
-| Parameter change during an authorised preview | Update automatically only if the verified Source supports it; otherwise report that reinitialisation or a new execution is required. Transient preview changes do not commit a revision. |
-| Framer Export request | Execute the selected revision using the relevant export budget and capability; publish only validated output. |
-| Combined create-and-render or other explicitly authorised execution request from an agent | Allowed once the required isolation has been proven; no extra human approval per frame when existing Dotg authority already covers the operation. |
-| Cancel, timeout, failure or end of preview | Stop the run and release its resources; do not leave an unsupervised background execution. |
+The existing Source dependency declarations now admit explicit version-pinned JS/MJS files from jsDelivr npm and unpkg for standalone browser previews. Each declared script must match the exact package and version; transitive files must be declared individually. The scene author writes the actual script tags or imports, so unused declarations trigger no downloads. The existing opaque-origin document CSP extends only script-src with these URLs; application APIs, external fetch, styles, images and other external resource categories remain blocked by the existing policy. No server fetch, dependency proxy, package installation, vendoring or new registry. CDN script requests expose ordinary connection metadata to the CDN. Version pinning is not cryptographic integrity; CSP path restrictions do not guarantee redirect confinement, and this is not a network sandbox. Actual CDN loading and browser rendering still need verification. Library assets, parameters, temporal playback and export were added in later increments.
 
-All execution requests, including updates within a preview, remain bound to the initiating actor, bot/session scope, selected revision and approved resources. Opening, saving, a graph link or a Source declaration never grants execution authority. Phase 1 remains restricted to manual reviewed test fixtures; automatic agent execution is gated on demonstrated containment and relevant resource controls, not merely on implementing an API or on the passage of a phase.
+### Browser rendering — Library resources
 
-#### Files, dependencies and network
+Source.assets now supplies the already-linked Library Unit IDs to the same standalone preview. The existing FilePreviews grant injects a read-only URL map as window.CODRAW_ASSETS, scoped to the exact source revision. Every request checks revision membership and revalidates the existing Session/Synapse and Library owner; no authenticated app API, workspace path, extra graph or file store is exposed. Common raster images, audio and video are streamed using the same byte-range transport as Library. Active formats (HTML, SVG and scripts) are not admitted as media. A resource is a live reference and can change or disappear; this does not freeze its bytes in the source revision. Supported media formats still depend on browser codecs. No new dependency or background process. Actual browser playback and Cloudflare validation remain unverified; parameter and timeline control followed.
 
-- Default deny. Resolve the selected revision's normalised relative paths and approved Library references through existing authority checks. Reject traversal, absolute host paths, symlink escapes and cross-work or cross-bot access without explicit authorisation. Do not expose credentials, environment variables, application cookies, privileged APIs or arbitrary file bridges.
-- Supply only the authorised files/assets through an isolated resource-delivery boundary. The Source may use relative imports and declared resources without inheriting access to the rest of the host filesystem.
-- Block direct outbound networking from author code, including attempts through browser resource loads, redirects, workers or alternate request mechanisms. The trusted host may retrieve explicitly authorised versioned dependencies on demand; enforce the same policy across redirects and transitive requests. The author cannot turn this into a general network proxy. The exact mechanism must be verified against the target host and fail closed when unavailable.
-- Use native browser facilities and on-demand CDN libraries; no mandatory npm installation, mandatory local vendoring or single imposed library. Record requested and resolved dependency identities and available content evidence for the selected execution.
-- For a transient dependency delivery failure, allow an initial attempt plus **at most two retries**, using the same authorised dependency/version and bounded by the run deadline. Never retry indefinitely, retry an access denial, silently substitute a library/version, bypass policy or extend the resource budget to conceal failure. Record the requested dependency, failure stage, attempts and actionable reason without exposing secrets.
-- If delivery fails, return a structured failure to Framer. The Source revision and the last valid published output remain intact and identifiable. Partial, timed-out or invalid output must not replace a valid output.
+### Browser rendering — parameters
 
-#### Initial execution budgets (provisional)
+The existing validated Source parameter definitions and effective values now reach the document as the immutable initial input map window.CODRAW_PARAMETERS, before scene scripts run. Number, boolean, string, color and enum validation remain in Source. Transfer values are checked against their digest and JSON-escaped before embedding. The committed document route uses saved values; an authenticated preview POST with parameterValues instead returns an expiring FilePreviews URL for that patch, with scope, revision and input digest rechecked on each request. No patch in URL query strings, new persistent state, new schema, engine or process. Existing Formation edits still create new revisions without rewriting scene member content. This increment provides fresh-preview input control, not a live control panel or an in-place scene update protocol. Actual browser execution and CI verification remain pending. Timeline and export followed.
 
-| Resource | Initial target | Enforcement and meaning |
-| --- | ---: | --- |
-| Initialisation | 30 seconds | Bounded loading/initialisation of an execution; dependency retries do not reset the deadline. |
-| Individual frame | 10 seconds | Per requested frame/render operation, not the entire animation or film. |
-| Total Source size | 64 MiB | Aggregate declared revision file contents, checked before execution; not a per-file allowance. Assets and fetched resources require separate bounded limits. |
-| Execution memory | 512 MiB | Initial target for the execution's resource envelope; validate using the relevant host-level enforcement across its process group, not merely a JavaScript heap setting or CDP metric. |
-| Dependency retries | 2 | Maximum retries after the initial attempt for transient failures only. |
+### Browser rendering — timeline
 
-30 seconds and 10 seconds are stricter than the existing 180-second evaluation default. These are **initial configurable targets to benchmark**, not established performance guarantees or evidence of present enforcement. Do not apply them retroactively to the legacy capture CLI without testing. No caller may bypass host-authorised resource maxima by supplying its own configuration. Record effective limits and observed failures. Calibration and exact host mechanisms are implementation work; do not treat an unsupported limit as successfully enforced.
+The existing timeline duration, FPS and frame bounds are carried into the standalone browser document. The browser calls the scene's existing READY/renderFrame(index) hooks, serializes asynchronous rendering, and exposes window.CODRAW_TIMELINE with play, pause and seek. It starts paused at the requested frame, advances from elapsed browser time (skipping intermediate frames if rendering is slow), stops at the last frame and cancels playback on pagehide. The stable committed preview URL accepts the selected frame; transient grants preserve both parameter digest and frame. No server rendering, playback database, animation engine, Board UI or extra library. This is a frame clock/control API, not an audio synchronization system, keyframe editor or video encoder. Host tests exercise the injected controller with a simulated browser clock; actual browser execution and Cloudflare validation remain unverified. Export followed.
 
-Bound whole-export time separately based on the work and authorised environment; do not use the 10-second frame target as the total export deadline. Audio processing, download sizes, output dimensions/bytes, number of files, concurrency and native subprocesses also require explicit bounded policies before the relevant capability is enabled. Do not invent final numeric values for those not yet agreed. Measure representative 2D, 3D, shader, temporal and audio works to establish practical defaults.
+### Browser rendering — PNG export
 
-#### Process isolation and cleanup
+An explicit authenticated POST to /amb/api/framer/export with a committed Framer preview request returns a standalone export URL. The existing FilePreviews capability now optionally admits a single PNG submission for five minutes, consumed before asynchronous work. Normal read grants never write. Only the exact capability endpoint handles opaque-origin OPTIONS/POST, without cookies or broad API access. Browser code awaits the scene's readiness and requested frame, uses its captureFrame hook or single canvas.toBlob, and submits up to 32 MiB. Server validates PNG container and composition dimensions, reuses the existing Library upload path, attaches the resulting Unit in Session and invokes existing Framer publish/Formation. No renderer, new database, dependency, video encoder or automatic export on ordinary preview. If a subsequent association fails, a saved Library file may remain; the caller must check Library before requesting another export. Output is client-reported, not a pixel decode or rendering attestation. Transient parameters must be committed before export because publish does not store their digest. The export entry point is an API; no new app UI button was introduced. Browser and full CI validation remain pending, and WebM export followed.
 
-Reuse existing process and temporary-profile cleanup where useful. Browser execution requires an appropriately isolated and supervised environment, with the browser sandbox enabled where supported, no trusted application origin, no shared privileged browser profile, and independently enforced file/network/resource boundaries. CDP controls execution and reports diagnostics; a CDP timeout is not termination and CDP cannot by itself enforce a total process memory budget.
+### Browser rendering — WebM export
 
-Native Python, FFmpeg and other authorised helpers are not isolated by Chromium. Run them under their own bounded host process containment with only approved inputs/outputs, a deadline, controlled environment and network policy, and termination of their subprocesses. Do not expose an arbitrary shell bridge to the Source. Reuse current Dotg authority and supervision facilities where available; do not create a second process-management subsystem.
+The same explicit authenticated export endpoint accepts an optional outer format:"webm", defaulting to PNG. It captures one canvas in the browser with native MediaRecorder/captureStream(0)/requestFrame and existing timeline.seek. No server encoder or dependency. Whole committed scene from frame zero; nominal duration <=60s, FPS <=60, <=3840x2160 pixels (each dimension <=4096), 64 MiB, a 120s recording watchdog and the five-minute one-use grant. Hidden tabs and page departure stop recording. Output is silent and real-time best-effort; slow rendering or scheduling may change duration and cadence. Server checks bounded WebM header, supported single video track, dimensions and cluster presence, not decoded frames or exact duration. Library/Session/Framer publish records format and digest; old PNG records are unchanged. No audio mixing, MP4, exact offline encoding or UI added. Actual browser recording and Cloudflare CI remain unverified.
 
-On success, error, cancellation, timeout or abnormal exit, close execution handles, stop associated browser/native descendants, release temporary profiles and staging resources, and preserve durable Library-managed Source/output records. If the environment cannot enforce the required controls, the relevant execution capability is unavailable; do not claim safe operation or fall back to an unisolated runner.
+### Remaining acceptance
 
-#### Diagnostics and Phase 4 acceptance
+- Verify source contracts and the full Cloudflare Pages test/build pipeline; resolve failures without weakening guards.
+- Verify real browser rendering, authorised dependencies/resources, parameters, timeline, decoded PNG content and real WebM playback/duration/content; confirm Library/Session/Formation integration and failure handling. A header-only test is not actual output evidence.
+- Verify the least-privilege boundary, including navigation and grant expiry limitations. Browser safety, UI integration, audio synchronisation/export and advanced video export remain open; do not infer them from the implemented WebM path.
+- Reuse the creative implementations in Phase 2; no additional engine, process manager, dependency proxy or store.
 
-Return through Framer the selected revision, requested operation, execution stage, effective budgets and relevant safe error information (such as source-relative file/line, missing dependency/version, unsupported capability, timeout, resource exhaustion, cancellation or policy denial). Keep detailed diagnostics scoped to the authorised caller; never expose other works' paths, secrets or forbidden resource existence.
+### Cloudflare Pages validation
 
-Before enabling automatic execution or completing Phase 4, demonstrate:
-
-- The same runtime path supports authorised static single-file and modular Sources, and temporal/audio work where supported; no mandatory cinematic hooks for static work.
-- Declaration discovery does not execute source; declared support that cannot be verified returns an explicit failure.
-- Create/save/open/definition inspection do not execute code; explicit authorised requests and supported live preview updates do, and unauthorised requests do not.
-- Allowed revision imports, Library assets and approved dependency delivery work, while unsafe paths, unapproved imports, direct network access and privilege escapes are denied.
-- Temporary dependency failure performs at most two bounded retries after the first attempt; permanent/policy failures do not retry. No version substitution. Failed execution leaves the last valid output and Source unchanged.
-- Actual deadline and memory enforcement, cancellation and hung-execution termination are tested at the host level, including browser descendants and native helpers. Resources are released and repeated runs do not leave orphan processes or profiles.
-- The provisional budgets are measured and calibrated for the real target environment; record which capabilities remain blocked rather than treating untested controls as passing.
-- Output is validated and linked to the exact authorised revision and effective execution inputs. No partial output is published as a successful replacement.
-
-These are acceptance requirements, not completed tests. Implementation must remain inside the existing Codraw/Framer responsibilities and reuse current runner code where appropriate. No new folders, alternate rendering engines, independent scheduler, Board or Workspace execution path are introduced by this decision.
+Cloudflare Pages is the automatic repository validation gate, including root TypeScript and Vitest (TS/JS), Board, Codraw creative regressions and site tests. No additional environment variable is required. Required suite failures block deployment; nested test builds avoid recursion. The previous lightweight-only deployment mode is superseded. The full build of `3f186d8` exposed unresolved suite failures; subsequent import and compiler fixes must be verified by the next full run. No new dependency or test suite is introduced by re-enabling the gate. Standalone headless capture, Docker, cgroup and privileged sandbox acceptance remain outside the required deployment checks. The existing optional native-helper cases retain their availability gates. Local verification remains available through `npm run test:pages` with dependencies installed.
 
 ---
 
+
 ## 9. Phase 5 — Reorganise the Scripts
 
-Keep the `scripts/` folder at first, and keep the current implementation languages. There is no need to convert Python to TypeScript merely to unify the language.
+Keep useful existing scripts and their current languages. Python, FFmpeg and FFprobe are supported host prerequisites for integrated native media operations, not mandatory dependencies of browser rendering or Pages. Standalone Chromium rendering is not a Framer requirement. Optional production tools remain available only where separately authorised and supported. Preserve creative knowledge and assess actual callers before removing or migrating a helper.
 
 | Group | Files | Decision |
 | --- | --- | --- |
-| Capture | `capture.mjs` | Adapt running, export, and isolation |
+| Capture | `capture.mjs` | Preserve as optional standalone production tool/reference; not the browser renderer or Pages prerequisite |
 | Audio processing | `mix.py`, `master_audio.py`, `voice_treat.py` | Keep; adapt inputs and outputs |
 | Sound resources | `sounds.py`, `samples.py` | Link assets and cache to the system |
 | Voice | `tts.py` | Link voice providers and manage keys |
@@ -615,7 +589,7 @@ The current script orchestrates stills, draft, final and cut checking. It invoke
 | Existing functions / operation | Responsibility to retain | Existing owner or destination |
 | --- | --- | --- |
 | `frame_size`, `even`, `probe`, `variant_of` | Intrinsic output size, optional aspect variants, encoder-compatible dimensions and source probing | Source definition / Runtime / Output; do not impose film aspect presets on all works |
-| `render`, `stills`, `check`, `Step.run` | Capture selected frames, render picture, capture audio, mix/master, mux, inspect and report | Existing `capture.mjs`, `mix.py`, `master_audio.py`, `qc.py`; Runtime coordinates and Output publishes. Retain required sequencing as optional operations, not mandatory stills→draft→final |
+| `render`, `stills`, `check`, `Step.run` | Capture selected frames, render picture, capture audio, mix/master, mux, inspect and report | Existing optional standalone `capture.mjs`, `mix.py`, `master_audio.py`, `qc.py`; browser exports use the existing Framer/Library association instead. Retain useful optional operations without imposing stills→draft→final |
 | `delivers`, temporary delivery copy and atomic `os.replace` | Valid output is published only after checks; failed/partial output must not replace the last valid result | Output / Library, with exact Source revision and Formation commit where appropriate; do not transplant film-specific gate predicates as a universal validity test |
 | `disk_short`, `missing_tools`, `unplugged_line`, `read_json` | Resource/prerequisite diagnostics, safe input validation and explicit failures | Runtime and existing authorised environment checks; validate estimates/limits against Decision 3, rather than inheriting film-specific budgets |
 | `too_dark_line`, `blank_line`, `report_lines`, `small_sheet` | Measured darkness/blank/freeze/repetition diagnostics, contact sheets and useful QC reports | Compare with `qc.py` black/bright/freeze/dup/hook/sheet and `scene_check.py` action/repeats. Preserve missing measurements once; intentional black/static content must not be universally rejected |
@@ -641,7 +615,7 @@ Verified current consumers:
 | --- | --- | --- |
 | `asset_search.py` | imports `keys`, calls `keys.get("PIXABAY_API_KEY")` | Supply authorised asset-search provider credentials through the existing host; preserve usable search and clear missing-credential diagnostics |
 | `tts.py` | imports `keys`, calls `keys.get` for Gemini/ElevenLabs | Preserve TTS and provider selection; pass only authorised provider credentials to the trusted helper, never to the Source |
-| `runtime.ts` | explicitly sets `CINECODE_KEYS` to a controlled path for script execution | Review the actual host invocation and migrate its compatibility path together with the consumers; do not assume the current path is the final credential architecture |
+| Historical `runtime.ts` | Previously set `CINECODE_KEYS` for script execution | Recheck remaining standalone callers and credential consumers; browser Runtime does not execute native scripts or expose credentials |
 | `init_film.py`, `SKILL.md`, inherited documentation and tests | tool inventory, key setup instructions and standalone compatibility | Update references/installation inventories only after verifying the new authorised provider path |
 
 Preserve provider resolution and clear non-secret missing-key diagnostics; do not transfer a second key database, automatic local `.env` lookup or global home-directory access into general Codraw execution. Use the existing Dotg provider/credential mechanism where verified suitable. If an authorised provider credential mechanism is absent, record the affected capability as blocked rather than inventing an unscoped store or leaking keys. A compatibility adapter, if necessary, must be minimal, scoped, and temporary or explicitly justified within the existing architecture. Verify all direct, indirect, dynamic and installed-skill consumers before removing `keys.py` or any of its compatibility functions. Never read, print, migrate or delete actual user secrets as part of a source refactor without appropriate separate authorisation.
@@ -664,7 +638,7 @@ The native section of `SKILL.md` already disallows using Claude hooks/handoff/us
 
 1. Phase 1: inventory actual functions, call sites, shell/subprocess invocations, documentation, staging/installer manifests, templates and tests; record behavioural references or evidenced failures/blockers. Preserve licences and known legacy projects.
 2. Phase 2: compare overlap before extracting shared drawing, motion, typography and sound helpers. One implementation per genuinely shared responsibility; preserve necessary technique-specific differences.
-3. Phases 3–4: establish Source/Runtime/Output ownership, authorised input/credential boundaries, verified process lifecycle, diagnostics and coherent revision/publication rules. No dependency on Claude hooks for safety.
+3. Phases 3–4: establish Source/Runtime/Output ownership, authorised resource boundaries, browser lifecycle, diagnostics and coherent revision/publication rules. Integrated native media helpers use Framer's existing authorized operations; standalone rendering remains separate; no Claude hooks for safety.
 4. Phase 5: adapt one responsibility group at a time in the existing files; reuse specialised algorithms and existing references. Keep old/new paths only during necessary migration, not as parallel permanent engines. Test optional film and general Source operations separately.
 5. Migrate every credential consumer and verify authorised success, missing/denied credential failure and non-disclosure before retiring legacy credential lookup. Do not expose any secret to untrusted Source execution.
 6. Remove a legacy file or responsibility only when actual remaining callers are migrated or a documented compatibility boundary is retained, the useful behaviour is preserved and tested, and relevant guards pass. Update SKILL.md, initialisation/staging lists, references and tests consistently. No wholesale deletion or forced file-count reduction.
@@ -753,9 +727,9 @@ Framer Composer design and its link to Board come after the execution contract i
 
 We need real runtime tests, not tests that only verify that files exist.
 
-### Codraw acceptance criteria — 0 / 12
+### Codraw acceptance criteria — 12 criteria; final pass count not established
 
-> Proposed list for future implementation, not results of tests that have been run.
+> The original twelve criteria remain. Source-level implementations and preliminary tests do not constitute final acceptance. Record actual passes, failures and blockers with evidence.
 
 1. **Static drawing** — a static drawing using Canvas2D.
 2. **Procedural drawing** — procedural work using p5.js.
@@ -765,9 +739,9 @@ We need real runtime tests, not tests that only verify that files exist.
 6. **Audio** — composing, mixing, and synchronising sound.
 7. **Source editing** — create a single-file Source, grow it into a nested multi-file Source and edit, add, rename and remove individual members while retaining work identity. Test declarative parameter discovery without evaluation, validation and supported preview/update behaviour.
 8. **Revision integrity** — bind output to the complete immutable Source revision (definition, file membership/content, effective parameters), actual resolved dependencies, assets and execution settings; verify older revisions are unaffected by later edits and stale updates conflict. These records improve reproducibility, not guarantee identical output on re-run (see Section 3.2).
-9. **Diagnostics** — report code, loading, dependency/version, policy, unsupported-operation, timeout and resource errors with the affected execution stage; test bounded retries and fail-closed behaviour without losing the last valid output.
-10. **Isolation** — reject unsafe entry/member paths, traversal, unauthorised assets and undeclared imports; prevent unrestricted host file/network access, enforce host-level resource limits and terminate hung execution and descendants. Verify approved resource delivery separately from outbound Source networking; test native helper containment, cleanup and explicit execution triggers as specified in Phase 4.
-11. **Export** — producing images, video, and audio.
+9. **Diagnostics** — report code, loading, dependency/version, policy, unsupported-operation and applicable limit errors with the affected execution stage; verify fail-closed behaviour without losing the last valid output.
+10. **Isolation** — reject unsafe paths, unauthorised assets and undeclared imports; verify opaque-origin app isolation, exact scoped grants, credential non-disclosure, explicit execution triggers, grant/input/export bounds and cleanup. No server process containment requirement for browser execution; optional native helpers require separate controls if used.
+11. **Export** — produce and validate real images, video and audio. PNG and bounded silent WebM are implemented; browser verification and audio export remain open. Exact offline encoding and MP4 are not currently supported.
 12. **Integration** — working in harmony with Formation, Library, Session, and Synapse.
 
 Add architectural guards that prevent repeating drawing engines, creating independent stores, duplicating Framer capabilities, returning old administrative responsibilities, and imposing the film production cycle on all work.
@@ -785,7 +759,7 @@ src/
 │   ├── source.ts
 │   ├── runtime.ts
 │   ├── output.ts
-│   ├── frames.ts
+│   │   # Former Codraw frames.ts adapter removed; no replacement adapter
 │   │
 │   ├── starter/
 │   │   ├── index.html
@@ -816,16 +790,16 @@ src/
         └── caps.ts
 ```
 
-The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the success of moving their responsibilities, not on deleting them merely to match the tree. Likewise, where the extracted functions live inside `starter/` remains an organisational proposal, revisable after their independence is proven.
+The former `project.ts` and `scene.ts` responsibilities were transferred as recorded in Phase 3; preserve useful `media.ts` responsibilities and do not delete files merely to match the tree. Likewise, where the extracted functions live inside `starter/` remains an organisational proposal, revisable after their independence is proven.
 
 ---
 
 ## Execution Order (Approved for Discussion)
 
-1. **Baseline** — pin down and test what exists under minimum isolation; pass Canvas2D, native WebGL2 and existing frame capture, assess all required coverage, diagnose CI and preserve behavioural evidence before refactoring (Decisions 1 and 3).
+1. **Baseline** — preserve historical evidence and verify Canvas2D, native WebGL2 and browser PNG capture under the revised browser boundary; assess other required browser coverage, diagnose Pages failures and preserve behavioural evidence.
 2. **Unification** — unify duplicated executable functions and extract the useful ones from the templates.
 3. **Core** — rebuild Source, Runtime, and Output with the adopted single-entry, multi-file-capable Source definition.
-4. **Execution** — adapt the existing Chromium/CDP runner, harden isolation, enforce the adopted trigger and dependency-failure policy, benchmark provisional limits, and unify the per-Source running contract.
+4. **Execution** — run authored code in the user's browser through the existing standalone document and scoped resources; verify the browser boundary, dependencies, timeline and export. No server rendering or process manager.
 5. **Scripts** — preserve verified creative algorithms, technical checks and optional film guidance; migrate credential and other legacy consumers to existing Dotg owners before retiring independent administrative responsibilities (Decision 4).
 6. **Templates** — separate the runtime environment from the content.
 7. **Knowledge** — develop knowledge and link assets.
@@ -845,9 +819,9 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 - No mandatory local library pinning.
 - No mandatory single HTML file, mandatory source directory layout, parallel project manager, source metadata authority or history engine.
 - No execution of arbitrary author code for parameter or capability discovery.
-- No implicit execution on create/save/open; no automatic agent execution before proven isolation; no unrestricted host file or direct outbound network access from Source code.
-- No silent dependency substitution, unbounded retries, unisolated fallback or claim that CDP alone enforces memory/process containment.
-- No second browser runner, separate execution engine per graphics library or parallel process-management subsystem.
+- No implicit execution on create/save/inspection; no untrusted Source execution in the authenticated application origin; no unrestricted access to credentials, privileged APIs or unrelated Library assets.
+- No silent dependency substitution, unbounded retries or claim that browser CSP guarantees complete network/CPU/memory isolation.
+- No server renderer, dependency proxy, second browser runner, per-library execution engine or parallel process manager.
 - Floorplan is deferred as a separate later initiative; no integration, extraction or dependency on it in this rebuild.
 - No Workspace; Board is display only, not part of Codraw.
 - No film production cycle imposed on all work.
@@ -857,13 +831,19 @@ The final fate of `project.ts`, `scene.ts`, and `media.ts` depends on the succes
 
 ---
 
-## Status
+## Status — 2026-11-25
 
-- This plan is built on an inventory of the actual source at baseline `021ff351`.
-- Running all tools, isolation, and removing duplication have not yet been proven.
-- Implementation has not started; updates so far are to the planning document only.
-- Decision 1 (Baseline) is adopted: mandatory minimum isolation, Canvas2D, native WebGL2 and frame capture pass gates, complete required coverage, evidence-based result classification, CI diagnosis and preservation criteria. No baseline results have been established yet.
-- Decision 2 (Source and Parameters) is adopted, including first-class multi-file Sources, declarative discovery and revision ownership. Exact API signatures and serialization are implementation details.
-- Decision 3 (Execution and Isolation) is adopted, including reuse of the existing Chromium/CDP runner, explicit execution triggers, bounded dependency retries, fail-closed behaviour and minimum/hardened isolation gates. Initial resource targets remain provisional and untested.
-- Decision 4 (Legacy Scripts) is adopted: source-backed preservation map, optional creative guidance, technical quality checks, live credential dependencies and evidence-gated migration/retirement. No script has been removed or changed.
-- All four architectural decisions are closed. Next implementation step: Phase 1 — establish the operational Baseline under demonstrated minimum isolation. No automatic agent execution, later-phase refactor or legacy deletion may bypass its applicable gates.
+| Original phase | Current recorded status |
+| --- | --- |
+| 1. Baseline | Historical evidence preserved; revised browser baseline and full Pages validation open |
+| 2. Creative unification | Shared motion/drawing/sound/type extraction and source-level regression tests recorded; browser/audio/font equivalence remains open |
+| 3. Core | Source/Runtime/Output migration and immutable revision contracts implemented; integration acceptance open |
+| 4. Execution | Eight browser increments implemented: document runtime, multi-file, dependencies, Library resources, parameters, timeline, PNG, WebM. Actual browser and Pages validation open |
+| 5. Scripts | Original inventory/preservation policy retained; current caller audit and compatibility acceptance not established |
+| 6. Templates | Original scope retained; shared-module/scaffold work recorded in Phase 2; full acceptance not established |
+| 7. Knowledge and assets | Original scope retained; scoped Library resources implemented; broader creative knowledge migration not established |
+| 8. Continuous editing | Source revisions, parameters and Formation edits implemented as recorded; complete continuity acceptance open |
+| 9. Framer integration | Existing creative request surface and browser preview/export API integration implemented; final integration/UI acceptance open |
+| 10. Validation | Twelve original acceptance criteria retained; final pass count not established |
+
+The immediate next step is verify Cloudflare Pages and actual browser execution, then fix evidenced integration issues. Do not add architectural layers. No claim that the ten-phase plan is complete; no new requirement for server rendering, headless Chromium, FFmpeg or Python in the browser path. Existing optional scripts and original creative scope remain preserved. No code changes are made by this documentation reconciliation.

@@ -3,22 +3,21 @@
  * Codraw owns production files and capture; the existing Library, Session and
  * Formation own identity, authorization and commits. No Board dependency.
  */
-import type { CodrawProjects } from "../../codraw/project.js";
+import { CodrawRuntime, validateSourceInput, validateParameterPatch, type ParameterValues, type CodrawProjects, type SourceInput, type SearchFn } from "../../codraw/index.js";
 import type { Formation } from "../../formation/formation.js";
 import { assertToken, type JsonValue } from "../../meta/Contract.js";
-import { CodrawRuntime, type SearchFn } from "../../codraw/runtime.js";
 import { codrawKit } from "../../skills/codraw.js";
 import { CAPS, UNINTEGRATED, type Capability, type Field, type Parameters } from "./caps.js";
 
 export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   kind: "framer" as const,
-  operations: Object.freeze(["create", "inspect", "edit", "prepare", "publish"] as const),
+  operations: Object.freeze(["create", "inspect", "edit", "preview", "publish"] as const),
   authoring: Object.freeze(["draw", "paint", "compose", "model", "animate", "effects"] as const),
   content: Object.freeze(["2d", "3d", "shader"] as const),
   // Source authoring targets, NOT installed/available renderers.
   runtimes: Object.freeze(["canvas2d", "p5", "three", "shader"] as const),
-  production: Object.freeze({ still: "codraw-capture-via-authorized-shell", format: "png",
-    interactive: "unavailable", video: "not-integrated" } as const),
+  production: Object.freeze({ still: "client-reported-library-image", format: "png",
+    interactive: "unavailable", preview: "browser-source", video: "client-reported-library-webm" } as const),
   storage: "existing-library-and-synapse" as const,
 });
 
@@ -33,11 +32,11 @@ export interface FramerComposition {
 interface Target { readonly frameUnitId: string }
 interface Version extends Target { readonly sourceRevision: string }
 export type FramerRequest =
-  | { readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime; readonly sourceHtml: string }
+  | ({ readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime } & ({ readonly sourceHtml: string; readonly source?: never } | { readonly source: SourceInput; readonly sourceHtml?: never }))
   | (Target & { readonly operation: "inspect"; readonly sourceRevision?: string })
-  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string })
-  | (Version & { readonly operation: "prepare"; readonly frame?: number })
-  | (Version & { readonly operation: "publish"; readonly frame?: number });
+  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput; readonly parameterValues?: ParameterValues })
+  | (Version & { readonly operation: "publish"; readonly frame?: number; readonly outputUnitId:string; readonly format?:"png"|"webm" })
+  | (Version & { readonly operation: "preview"; readonly frame?: number; readonly parameterValues?: ParameterValues });
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
@@ -80,27 +79,46 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
   const r = record(input);
   member(r.operation, FRAMER_SERVICE_CAPABILITIES.operations, "operation");
   if (r.operation === "create") {
-    only(r, ["operation", "title", "composition", "runtime", "sourceHtml"]);
+    only(r, ["operation", "title", "composition", "runtime", "sourceHtml", "source"]);
     if (typeof r.title !== "string" || !r.title.trim() || r.title.length > 160 ||
         [...r.title].some(c => c.charCodeAt(0) < 32)) throw new Error("Framer: invalid title");
     validateFramerComposition(r.composition);
     member(r.runtime, FRAMER_SERVICE_CAPABILITIES.runtimes, "runtime");
-    html(r.sourceHtml);
+    if (r.source !== undefined) {
+      if (r.sourceHtml !== undefined) throw new Error("Framer: choose source or sourceHtml");
+      validateSourceInput(r.source,r.composition);
+    } else html(r.sourceHtml);
     return;
   }
   assertToken(r.frameUnitId, "frame Unit ID");
   if (r.operation === "edit") {
-    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml"]);
+    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml", "source", "parameterValues"]);
     integer(r.expectedRevision, "revision", 0, Number.MAX_SAFE_INTEGER);
-    if (r.composition === undefined && r.runtime === undefined && r.sourceHtml === undefined)
+    if (r.parameterValues !== undefined) {
+      if (r.composition !== undefined || r.runtime !== undefined || r.sourceHtml !== undefined || r.source !== undefined)
+        throw new Error("Framer: parameter edit cannot include structural changes");
+      validateParameterPatch(r.parameterValues);
+      return;
+    }
+    if (r.composition === undefined && r.runtime === undefined && r.sourceHtml === undefined && r.source === undefined)
       throw new Error("Framer: empty edit");
     if (r.composition !== undefined) validateFramerComposition(r.composition);
     if (r.runtime !== undefined) member(r.runtime, FRAMER_SERVICE_CAPABILITIES.runtimes, "runtime");
+    if (r.source !== undefined) {
+      if (r.sourceHtml !== undefined) throw new Error("Framer: choose source or sourceHtml");
+      validateSourceInput(r.source,r.composition);
+    }
     if (r.sourceHtml !== undefined) html(r.sourceHtml);
     return;
   }
   only(r, r.operation === "inspect" ? ["operation", "frameUnitId", "sourceRevision"] :
-    ["operation", "frameUnitId", "sourceRevision", "frame"]);
+    ["operation", "frameUnitId", "sourceRevision", "frame", ...(r.operation==="preview"?["parameterValues"]:r.operation==="publish"?["outputUnitId","format"]:[])]);
+  if(r.operation==="publish") {
+    assertToken(r.outputUnitId,"output Unit ID");
+    if(r.format!==undefined)member(r.format,["png","webm"],"output format");
+    if(r.format==="webm"&&(r.frame??0)!==0)throw Error("Framer: video starts at frame zero");
+  }
+  if (r.operation==="preview" && r.parameterValues!==undefined) validateParameterPatch(r.parameterValues);
   if ((r.operation !== "inspect" || r.sourceRevision !== undefined) &&
       (typeof r.sourceRevision !== "string" || !/^[a-f0-9]{64}$/.test(r.sourceRevision)))
     throw new Error("Framer: invalid source revision");
@@ -166,10 +184,14 @@ export class FramerCapabilities {
     this.runtime = new CodrawRuntime(kit, search);
   }
 
-  private view(cap: Capability) {
+  private view(cap: Capability, probes = {
+    python: () => this.runtime.interpreter(),
+    media: () => this.runtime.ffmpegAvailable(),
+  }) {
     const installed = cap.source.every(file => this.runtime.sourceExists(file));
-    const missing = cap.requires?.includes("python3") && cap.mode === "direct" && !this.runtime.interpreter();
-    const missingMedia = cap.mode === "direct" && cap.requires?.includes("ffmpeg") && !this.runtime.ffmpegAvailable();
+    const missing = installed && cap.requires?.includes("python3") && cap.mode === "direct" && !probes.python();
+    const missingMedia = installed && !missing && cap.mode === "direct" &&
+      (cap.requires?.includes("ffmpeg") || cap.requires?.includes("ffprobe")) && !probes.media();
     const availability = !installed ? "missing-source" : cap.mode === "pending" ? "not-integrated" :
       missing ? "missing-python" : missingMedia ? "missing-ffmpeg" :
       cap.mode === "authoring" ? "authoring" : cap.run ? "available" : "not-integrated";
@@ -179,8 +201,18 @@ export class FramerCapabilities {
   }
   discover(group?: string) {
     const matches = (c: Capability) => !group || c.group === group;
-    return { capabilities: CAPS.filter(matches).map(c => this.view(c)),
-      unintegrated: UNINTEGRATED.filter(matches).map(c => this.view(c)) };
+    // Share probes only within this discovery call, never across requests.
+    let python: string | undefined | null = null;
+    let media: boolean | undefined;
+    const probes = {
+      python: () => {
+        if (python === null) python = this.runtime.interpreter();
+        return python;
+      },
+      media: () => media ??= this.runtime.ffmpegAvailable(),
+    };
+    return { capabilities: CAPS.filter(matches).map(c => this.view(c, probes)),
+      unintegrated: UNINTEGRATED.filter(matches).map(c => this.view(c, probes)) };
   }
   async invoke(request: FramerCapabilityRequest, scope?: Scope) {
     if (request.operation === "discover") return this.discover(request.group);

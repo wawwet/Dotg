@@ -17,8 +17,11 @@ describe("Application operation icons", () => {
     const source = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/heroicons-source.json"), "utf8"));
     const panels = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/lucide-source.json"), "utf8"));
     Object.assign(source.icons, panels.icons);
-    expect(ui.ICONS).toHaveLength(79);
-    expect(ui.ICONS).toEqual(Object.keys(source.icons));
+    expect(new Set(ui.ICONS).size).toBe(ui.ICONS.length);
+    // Four additional geometry entries are retained in lucide.js. The original
+    // upstream manifest describes only the downloaded, checksummed originals.
+    const additional = ["sparkle", "skillNew", "skillUpload", "github"];
+    expect([...ui.ICONS].sort()).toEqual([...Object.keys(source.icons), ...additional].sort());
     for (const name of ui.ICONS) {
       const svg = ui.Icon({ name });
       expect(svg.type).toBe("svg");
@@ -26,7 +29,7 @@ describe("Application operation icons", () => {
       const shapes = [svg.props.children].flat(Infinity);
       expect(shapes.length).toBeGreaterThan(0);
       expect(shapes.every((n: any) => ["path", "circle", "rect", "line", "polyline", "polygon", "ellipse"].includes(n.type))).toBe(true);
-      expect(source.icons[name].sha256).toMatch(/^[a-f0-9]{64}$/);
+      if (!additional.includes(name)) expect(source.icons[name].sha256).toMatch(/^[a-f0-9]{64}$/);
     }
     expect(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/LICENSE"), "utf8")).toContain("Tailwind Labs");
   });

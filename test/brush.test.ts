@@ -108,16 +108,13 @@ describe("real Brush tool on the canonical 2D Frame", () => {
     });
     session.attach("one", scope.conversationId, { unitId: noSize.unitId, label: noSize.name });
     const missingSize = { ...scope, assetUnitId: noSize.unitId };
-    expect(frames.describe(missingSize).tools).toMatchObject([
-      { id: "draw.brush", status: "unavailable" },
-    ]);
+    expect(frames.describe(missingSize).tools).toEqual([]);
     expect(() => frames.resolve({ ...missingSize, capability: "draw.stroke" })).toThrow("unavailable");
     library.updateAsset(noSize.id, "one", {
       properties: { contentKind: "2d", width: 640, height: 480, drawing: { version: 77 } },
     }, noSize.revision!);
-    expect(frames.describe(missingSize).tools).toMatchObject([
-      { id: "draw.brush", status: "unavailable" },
-    ]);
+    expect(frames.describe(missingSize).tools).toEqual([]);
+    expect(() => frames.resolve({ ...missingSize, capability: "draw.stroke" })).toThrow("unavailable");
   });
 
   it("rejects a frame that changes away from 2D after the tool was activated", async () => {

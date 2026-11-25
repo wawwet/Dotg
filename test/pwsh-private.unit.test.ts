@@ -513,7 +513,11 @@ describe("代理进程：PowerShell 换了就在空闲时重启；pwsh 工具结
   const mkHost = () => {
     const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "amb-pwsh-host-"));
     roots.push(dataDir);
-    return new AgentHost({ botId: "b", dataDir, runtimeDir: "/rt", bridge: { url: "http://127.0.0.1:1" } as any, store: new Store(":memory:") });
+    const store = new Store(":memory:");
+    store.createBot({ id: "b", name: "B" });
+    const conversation = store.ensureConversation("b", "web", "console", "Test");
+    store.setAgentSession(conversation.id, "b", "s1");
+    return new AgentHost({ botId: "b", dataDir, runtimeDir: "/rt", bridge: { url: "http://127.0.0.1:1" } as any, store });
   };
 
   it("空闲时设置签名变了（PowerShell 换了）：后台重启；有回合在跑（或正要开始）时不动", async () => {
@@ -564,7 +568,7 @@ describe("代理进程：PowerShell 换了就在空闲时重启；pwsh 工具结
     host.ensure = async () => ({});
     host.sessionFor = async () => session;
     host.useRoute = async () => true;
-    const r = await host.runTurn({ conversationId: "c", text: "hi", model: "m" });
+    const r = await host.runTurn({ conversationId: "b:web:console", text: "hi", model: "m" });
     expect(r.text).toBe("done");
     expect(seen).toHaveBeenCalledTimes(1);
     expect(seen).toHaveBeenCalledWith("C:\\pw\\pwsh.exe", "windows-acl-run: boom");
