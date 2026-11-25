@@ -60,7 +60,7 @@ AnyModelBot — команда ИИ-ботов для Windows, macOS и Linux, �
 
 Готов к работе сразу после установки: фоновые задачи, правила по расписанию и список того, что ждёт вашего решения, уже встроены.
 
-**0.1.42:** проблемы и предложения можно отправить прямо из приложения: при входе в Modelflare они становятся обращением в поддержку, ответы приходят на почту; если открыть окно из ошибки, она прикладывается. [История изменений](./CHANGELOG_ru.md#0142---2026-11-18)
+**0.1.42:** проблемы и предложения можно отправить прямо из приложения: при входе в Modelflare они становятся обращением в поддержку, ответы приходят на почту; если открыть окно из ошибки, она прикладывается. [История изменений](./CHANGELOG.md#0142---2026-11-18)
 
 📥 [Скачать](#-скачать-и-запустить) · 🌠 [Снимки экрана](#-снимки-экрана) · 🌟 [Возможности](#-основные-возможности) · 🆚 [Сравнение](#-anymodelbot-и-grok-bot-openai-dots-и-claude-duet) · 🔐 [Приватность](#-как-это-работает-и-приватность)
 
@@ -354,7 +354,7 @@ Modelflare хранит журналы запросов; состав и сро�
 
 # 📝 Планы
 
-Направления, которые мы изучаем. Это не обещания, а порядок не является расписанием. Изменения выпущенных версий — в [истории изменений](./CHANGELOG_ru.md).
+Направления, которые мы изучаем. Это не обещания, а порядок не является расписанием. Изменения выпущенных версий — в [истории изменений](./CHANGELOG.md).
 
 - [x] **Задачи по расписанию:** выполнение по таймеру, реализовано как правила выше.
 - [x] **Групповые чаты в приложении:** создавайте группы и общайтесь с несколькими ботами сразу.
@@ -387,7 +387,7 @@ Modelflare хранит журналы запросов; состав и сро�
 
 4. Откройте pull request в `master`, объяснив, что изменилось и зачем. Для изменений крупнее небольшого исправления сначала создайте issue и согласуйте подход.
 
-Полное [руководство по участию](./CONTRIBUTING_ru.md). Об уязвимостях сообщайте по [правилам безопасности](./SECURITY_ru.md), не создавая публичный issue.
+
 
 # 🔗 Связанные проекты
 
@@ -399,7 +399,7 @@ Modelflare хранит журналы запросов; состав и сро�
 - [openclaw-weixin](https://github.com/Tencent/openclaw-weixin): исходная реализация канала WeChat, которую мы портировали (MIT).
 - [DS Bot](https://github.com/Fei2411/DS-Bot): источник идей памяти и управления контекстом (Apache-2.0).
 
-Все лицензии и уведомления: [THIRD_PARTY_NOTICES_ru.md](./THIRD_PARTY_NOTICES_ru.md).
+
 
 # 💬 Сообщество
 
@@ -428,7 +428,7 @@ Modelflare хранит журналы запросов; состав и сро�
 
 # 📜 Лицензия
 
-AnyModelBot распространяется под [лицензией MIT](./LICENSE). Встроенное стороннее ПО сохраняет собственные лицензии; см. [THIRD_PARTY_NOTICES_ru.md](./THIRD_PARTY_NOTICES_ru.md) и папку [`LICENSES/`](./LICENSES).
+AnyModelBot распространяется под [лицензией MIT](./LICENSE). Встроенное стороннее ПО сохраняет собственные лицензии.
 
 <!-- link & badge references -->
 [release-shield]: https://img.shields.io/github/v/release/modelflare-ai/AnyModelBot?include_prereleases&label=release&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB4PSIzIiB5PSI5IiB3aWR0aD0iOTQiIGhlaWdodD0iODIiIHJ4PSIzNiIgZmlsbD0iI2Q3ZmYwMCIvPjxyZWN0IHg9IjI5IiB5PSIzNiIgd2lkdGg9IjEzIiBoZWlnaHQ9IjI4IiByeD0iNi41IiBmaWxsPSIjMTYxYTAwIi8+PHJlY3QgeD0iNTgiIHk9IjM2IiB3aWR0aD0iMTMiIGhlaWdodD0iMjgiIHJ4PSI2LjUiIGZpbGw9IiMxNjFhMDAiLz48L3N2Zz4=&style=flat-square&labelColor=161a00&color=d7ff00
