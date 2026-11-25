@@ -1,6 +1,6 @@
 # Workflow rebuild
 
-Reference: [Floorplan upstream, pinned revision](https://github.com/haydenschmitty/floorplan/tree/94f81b463b7617e06d873ac71323ce71644c8399).
+Reference revision: `94f81b463b7617e06d873ac71323ce71644c8399`. Original copyright and permission notice retained in `license`.
 
 Rebuild Workflow from the original implementation, not from the existing Board port. Preserve the original visual design, behavior, algorithms and useful capabilities before adapting the integration to Dotg.
 
@@ -11,6 +11,10 @@ Rebuild Workflow from the original implementation, not from the existing Board p
 - Preserve applicable original tests and fixtures; validate with Cloudflare's existing build/test pipeline. Retain upstream and third-party license notices when importing code.
 - Keep the current Board unchanged until the replacement is validated.
 - After parity, integrate with existing Dotg agent, Meta, Synapse, Library, Formation and Codraw authorities. Avoid parallel persistent identity, storage and execution systems. Preserve authorized graph access.
-- Codraw's generated source-associated workflow document is distinct from Floorplan's upstream skill orchestration workflow.json.
+- Codraw's generated source-associated workflow document is distinct from the reference implementation's upstream skill orchestration workflow.json.
 
-This initial commit records the scope and location only. No port, dependencies, routes or runtime changes have been made.
+## Migration status
+
+- Typed graph query projection, naming and page-safety utilities imported.
+- Remaining scanner, builder, viewer, layout, orchestration, assets and full original test migration are pending. No production route or runtime wiring yet.
+- Strict checking and full behavioral parity must be demonstrated before release.

@@ -30,7 +30,8 @@ describe("workspace Board relocation keeps the retired engine removed", () => {
     expect(read("web/ui/board/main.js").toLowerCase()).not.toContain("workflow");
     expect(fs.existsSync(path.join(root, "src/workspace/board/cards.ts"))).toBe(true);
     expect(fs.existsSync(path.join(root, "src/workspace/board/cards.css"))).toBe(true);
-    expect(fs.existsSync(path.join(root, "src/workspace/workflow"))).toBe(false);
+    // The new, isolated Workflow rebuild is permitted; retired Board routes and owners remain forbidden.
+    expect(fs.existsSync(path.join(root, "src/workspace/workflow/readme.md"))).toBe(true);
     expect(read("src/app.ts")).not.toContain("workflowFormationOwner");
     expect(read("src/workspace/board/board.ts")).toContain("setPresentation(next): void");
     // Board projects supplied data; semantic graph traversal remains in Synapse/Meta.
