@@ -37,7 +37,7 @@ describe("source-based Composer replacement", () => {
       "max-width: 768px;", "height: 52px;", "height: calc(116px + var(--composer-next-extra-height, 0px));",
       "padding: 8px;", "padding: 12px;",
       "border-radius: var(--r-composer);", "border: .5px solid var(--composer-next-border);",
-      "backdrop-filter: blur(40px);", "background: var(--composer-next-expanded-bg);",
+      "backdrop-filter: var(--site-card-blur);", "background: var(--composer-next-expanded-bg);",
       "box-shadow: var(--composer-next-expanded-shadow);",
       "--composer-next-ease: var(--ease-out);", "--composer-next-motion: 200ms var(--composer-next-ease);",
       "left: 52px;", "right: 52px;", "top: 8px;",
@@ -54,6 +54,7 @@ describe("source-based Composer replacement", () => {
   it("keeps the exact 32px pill in both states and one shared Composer", () => {
     expect(css).toContain("border-radius: var(--r-composer);");
     expect(midjourneyTokens).toContain("--r-composer: 32px;");
+    expect(midjourneyTokens).toContain("--site-card-blur: blur(40px);");
     expect(css).toContain("font-family: var(--font-system);");
     expect(css).not.toContain('font-family: "Suisse Intl"');
     expect(css).toContain('.composer.composer-next[data-composer-state="expanded"],');
@@ -81,8 +82,8 @@ describe("source-based Composer replacement", () => {
       ?.split("  /* Reference images")[0];
     expect(expandedSurface).toBeDefined();
     expect(expandedSurface).toContain("border: .5px solid var(--composer-next-border);");
-    expect(expandedSurface).toContain("-webkit-backdrop-filter: blur(40px);");
-    expect(expandedSurface).toContain("backdrop-filter: blur(40px);");
+    expect(expandedSurface).toContain("-webkit-backdrop-filter: var(--site-card-blur);");
+    expect(expandedSurface).toContain("backdrop-filter: var(--site-card-blur);");
     expect(expandedSurface).toContain("box-shadow: var(--composer-next-expanded-shadow);");
     expect(expandedSurface).not.toContain("backdrop-filter: none;");
     expect(css).not.toContain("--composer-next-expanded-bg: rgb(33, 33, 33);");
