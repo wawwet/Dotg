@@ -13,6 +13,9 @@ import { Session } from "../src/session/session.js";
 import { UserSkills } from "../src/skills/service.js";
 import { CodrawProjects } from "../src/codraw/core/index.js";
 import { browserAssetFile } from "../src/codraw/core/output.js";
+import {MediaWork,mediaEntity} from "../src/tools/media/work.js";
+import {MediaJournal,type MediaReceipt} from "../src/tools/media/journal.js";
+import {resourceNodeId} from "../src/synapse/Integration.js";
 import { Framer, FramerCapabilities, FRAMER_SERVICE_CAPABILITIES, validateFramerRequest } from "../src/tools/framer/index.js";
 
 const kit = path.resolve("src/codraw");
@@ -175,6 +178,35 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const after=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
     expect(after.sourceRevision).toBe(first.sourceRevision);
     expect(after.outputs).toEqual([]);
+  });
+  it("projects actual media receipt nodes and Library lineage without a new workflow owner",async()=>{
+    const f=fixture(),owner=new MediaWork(f.session,f.library,f.workspace);
+    const first=await f.invoke(request) as any;
+    const work={conversationId:f.conversation.id,workId:f.session.current("one",f.conversation.id).id};
+    const root=f.workspace("one");fs.mkdirSync(path.join(root,"media"),{recursive:true});
+    const input="media/input.png",output="media/output.png";
+    fs.writeFileSync(path.join(root,input),"input");
+    fs.writeFileSync(path.join(root,output),"output");
+    const asset=f.library.index("one",input)!;
+    f.session.attach("one",f.conversation.id,{unitId:asset.unitId,label:"Input"});
+    const journal=new MediaJournal(root,"actual-job");
+    const receipt:MediaReceipt={kind:"image",model:"actual-model",fingerprint:"fingerprint",baseUrl:"https://private.invalid",status:"submitting",updatedAt:new Date().toISOString(),work};
+    journal.write(receipt);owner.observe("one","actual-job",receipt,[input]);
+    const unitId=resourceNodeId("media",mediaEntity("one","actual-job"));
+    const inspect=()=>f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as Promise<any>;
+    const pending=await inspect();
+    expect(pending.workflow.graph.nodes).toContainEqual(expect.objectContaining({id:"ref:"+unitId,resource:expect.objectContaining({operation:expect.objectContaining({status:"submitting",model:"actual-model"})})}));
+    const done:MediaReceipt={...receipt,status:"done",result:"Saved: "+output};
+    journal.write(done);owner.observe("one","actual-job",done,[input]);owner.observe("one","actual-job",done,[input]);
+    const saved=f.library.index("one",output)!;
+    const current=await inspect();
+    expect(current.workflow.semanticLinks.filter((l:any)=>l.from===unitId&&l.relation==="produces")).toEqual([expect.objectContaining({to:saved.unitId})]);
+    expect(current.workflow.semanticLinks).toContainEqual(expect.objectContaining({from:unitId,to:asset.unitId,relation:"uses"}));
+    expect(f.session.hasResource("one",f.conversation.id,saved.unitId)).toBe(true);
+    expect(JSON.stringify(current.workflow)).not.toContain("private.invalid");
+    const other=await f.framer.invoke("one",f.other.id,{...request,title:"Other scene"}) as any;
+    expect(other.workflow.graph.nodes.some((n:any)=>n.id==="ref:"+unitId)).toBe(false);
+    expect(f.session.hasResource("one",f.other.id,saved.unitId)).toBe(false);
   });
   it("commits only declared parameter values through Formation",async()=>{
     const f=fixture();

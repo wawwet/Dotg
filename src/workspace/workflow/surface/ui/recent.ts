@@ -14,6 +14,7 @@ export function observedChanges(before:Snapshot,after:Snapshot):ObservedChanges|
   for(const n of after.graph.nodes){const r=n.resource;if(!r)continue;const previous=oldResources.get(n.id);
     if(!previous&&!before.truncated)items.push({id:'n:'+n.id,task:0,note:'Newly visible resource',change:'new'});
     else if(previous&&previous.revision!==r.revision)items.push({id:'n:'+n.id,task:0,note:'Resource revision '+previous.revision+' → '+r.revision,change:'changed'});
+    else if(previous?.operation&&r.operation&&previous.operation.status!==r.operation.status)items.push({id:'n:'+n.id,task:0,note:'Media Journal: '+previous.operation.status+' → '+r.operation.status,change:'changed'});
   }
   if(before.sourceRevision===after.sourceRevision&&!items.length&&!removed.length)return;
   return {from:before.sourceRevision,to:after.sourceRevision,items,removed,scopeIncomplete:!!before.truncated||!!after.truncated};

@@ -46,16 +46,19 @@ export class MediaWork {
     const work=receipt.work;if(!work)return;
     if(this.session.current(botId,work.conversationId).id!==work.workId)return;
     const entityId=mediaEntity(botId,requestId),unitId=resourceNodeId('media',entityId),actor=synapseActor(botId),graph=this.session.store.graph;
-    this.session.store.transaction(()=>{
-      if(!graph.unit(unitId,actor))this.session.synapse.registerResource(unitId,actor.scopes[0],{owner:'media',entityId,kind:receipt.kind+'-operation'},actor);
+    // Session.attach and Library.index already own transactions. Never nest
+    // Store.transaction; partial graph observation is idempotent on recovery.
+    if(!graph.unit(unitId,actor))this.session.synapse.registerResource(unitId,actor.scopes[0],{owner:'media',entityId,kind:receipt.kind+'-operation'},actor);
       this.session.attach(botId,work.conversationId,{unitId,label:'Media operation'});
       const link=(target:string,relation:string)=>{
         const id='l:'+createHash('sha256').update(JSON.stringify([unitId,target,relation])).digest('hex').slice(0,40);
         if(!graph.link(id,actor))this.session.synapse.link(id,unitId,target,relation,actor);
       };
       for(const relative of inputs){
-        const item=this.library.index(botId,relative);
-        // Only already admitted inputs become graph references, not arbitrary workspace files.
+        // Look up the existing catalog ID without indexing a new input or
+        // treating a path string as a grant to a different work's asset.
+        const id='a:'+createHash('sha256').update(botId).update('\0').update(relative).digest('hex').slice(0,40);
+        const item=this.library.get(id);
         if(item&&this.session.hasResource(botId,work.conversationId,item.unitId))link(item.unitId,'uses');
       }
       if(receipt.status==='done'&&typeof receipt.result==='string'){
@@ -65,6 +68,5 @@ export class MediaWork {
           this.session.attach(botId,work.conversationId,{unitId:item.unitId,label:item.name});link(item.unitId,'produces');
         }
       }
-    });
   }
 }

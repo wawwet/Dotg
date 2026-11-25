@@ -38,7 +38,8 @@ export function workflowIdentity(session:Session, library:Library, botId:string,
   if (!session.hasResource(botId,conversationId,frameUnitId)) throw Error('Workflow: unavailable scene');
   const work=session.current(botId,conversationId);
   const actor=synapseActor(botId);
-  const attached=session.resources(botId,conversationId,100);
+  const listed=session.resources(botId,conversationId,100);
+  const attached=listed.filter(r=>r.owner!=='media'||!!workspace&&!!mediaOperation(workspace,r.entityId,botId,{conversationId,workId:work.id}));
   const required=[frameUnitId,source.sourceUnitId,...(source.definition.assets??[])];
   if ((source.definition.assets??[]).some(id=>!session.hasResource(botId,conversationId,id)))
     throw Error('Workflow: unavailable source asset');
@@ -56,6 +57,6 @@ export function workflowIdentity(session:Session, library:Library, botId:string,
     return {unitId:ref.unitId,revision:unit.revision,owner:ref.resource.owner,kind:ref.resource.kind,
       ...(ports?{ports}:{}),...(preview?{preview}:{}),...(operation?{operation}:{})};
   });
-  return {frameUnitId,title,workId:work.id,scopeLimited:attached.length===100,
+  return {frameUnitId,title,workId:work.id,scopeLimited:listed.length===100,
     references,resources,links:session.synapse.linksAmong(ids,actor,2048)};
 }
