@@ -5,6 +5,7 @@
  */
 import { CodrawRuntime, validateSourceInput, validateParameterPatch, type ParameterValues, type CodrawProjects, type SourceInput, type SearchFn } from "../../codraw/core/index.js";
 import {validateOperations,type SourceOperation} from "../../codraw/core/operations.js";
+import {validateSourcePatch,type SourcePatch} from "../../codraw/core/source.js";
 import type { Formation } from "../../formation/formation.js";
 import { assertToken, type JsonValue } from "../../meta/Contract.js";
 import { codrawKit } from "../../skills/codraw.js";
@@ -37,7 +38,7 @@ interface Version extends Target { readonly sourceRevision: string }
 export type FramerRequest =
   | ({ readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime } & ({ readonly sourceHtml: string; readonly source?: never } | { readonly source: SourceInput; readonly sourceHtml?: never }))
   | (Target & { readonly operation: "inspect"; readonly sourceRevision?: string })
-  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly restoreRevision?: string; readonly assetReferences?: readonly string[]; readonly operations?: readonly SourceOperation[]; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput; readonly parameterValues?: ParameterValues })
+  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly restoreRevision?: string; readonly sourcePatch?:SourcePatch; readonly assetReferences?: readonly string[]; readonly operations?: readonly SourceOperation[]; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput; readonly parameterValues?: ParameterValues })
   | (Version & { readonly operation: "publish"; readonly frame?: number; readonly outputUnitId:string; readonly format?:"png"|"webm" })
   | (Version & { readonly operation: "preview"; readonly frame?: number; readonly parameterValues?: ParameterValues });
 
@@ -95,11 +96,15 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
   }
   assertToken(r.frameUnitId, "frame Unit ID");
   if (r.operation === "edit") {
-    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml", "source", "parameterValues", "restoreRevision", "assetReferences", "operations"]);
+    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml", "source", "parameterValues", "restoreRevision", "assetReferences", "operations", "sourcePatch"]);
     integer(r.expectedRevision, "revision", 0, Number.MAX_SAFE_INTEGER);
     if(r.restoreRevision!==undefined){
       if(typeof r.restoreRevision!=="string"||!/^[a-f0-9]{64}$/.test(r.restoreRevision)||Object.keys(r).some(k=>!["operation","frameUnitId","expectedRevision","restoreRevision"].includes(k)))throw Error("Framer: restore requires an exact committed revision without other edits");
       return;
+    }
+    if(r.sourcePatch!==undefined){
+      only(r,["operation","frameUnitId","expectedRevision","sourcePatch"]);
+      validateSourcePatch(r.sourcePatch);return;
     }
     if (r.parameterValues !== undefined || r.assetReferences !== undefined || r.operations!==undefined) {
       if (r.composition !== undefined || r.runtime !== undefined || r.sourceHtml !== undefined || r.source !== undefined)

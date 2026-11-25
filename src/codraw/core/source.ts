@@ -218,6 +218,72 @@ export type SourceInput = Omit<SourceDefinition, "version" | "files" | "width" |
 };
 type BundleSnapshot = SourceSnapshot & { source: SourceInput; definition: SourceDefinition };
 
+/** A transient edit contract, not another persisted source format. Offsets are
+ * UTF-16, exactly as returned by Workflow read; all ranges refer to the OLD member. */
+export interface SourceSpanEdit {
+  readonly file:string;readonly memberDigest:string;readonly start:number;readonly end:number;
+  readonly expected:string;readonly replacement:string;
+}
+export interface SourceMediaOutput {
+  readonly operationUnitId:string;readonly inputUnitId:string;readonly outputUnitId:string;
+}
+export interface SourcePatch {
+  readonly workId:string;readonly sourceRevision:string;readonly edits:readonly SourceSpanEdit[];
+  readonly mediaOutputs?:readonly SourceMediaOutput[];
+}
+export function validateSourcePatch(value:unknown):asserts value is SourcePatch{
+  const p=record(value,["workId","sourceRevision","edits","mediaOutputs"]);
+  if(typeof p.workId!=="string"||!p.workId||p.workId.length>200||/[\x00-\x1f]/.test(p.workId)||
+    typeof p.sourceRevision!=="string"||!/^[a-f0-9]{64}$/.test(p.sourceRevision))invalid("source patch identity");
+  const edits=list(p.edits,32);if(!edits.length)invalid("empty source patch");
+  let budget=0;
+  for(const raw of edits){
+    const e=record(raw,["file","memberDigest","start","end","expected","replacement"]);
+    if(!sourceMemberPath(e.file)||typeof e.memberDigest!=="string"||!/^[a-f0-9]{64}$/.test(e.memberDigest)||
+      !integer(e.start,0,256*1024)||!integer(e.end,e.start,256*1024)||
+      !stringValue(e.expected,256*1024)||!stringValue(e.replacement,256*1024)||
+      e.expected.length!==e.end-e.start||e.expected===e.replacement)invalid("source span edit");
+    budget+=Buffer.byteLength(e.expected)+Buffer.byteLength(e.replacement);
+  }
+  if(budget>512*1024)invalid("source patch budget");
+  const seen=new Set<string>();
+  for(const raw of list(p.mediaOutputs??[],16)){
+    const m=record(raw,["operationUnitId","inputUnitId","outputUnitId"]);
+    const ids=[m.operationUnitId,m.inputUnitId,m.outputUnitId];
+    if(ids.some(id=>typeof id!=="string"||!/^r:[a-f0-9]{40}$/.test(id))||new Set(ids).size!==3||
+      seen.has(String(m.outputUnitId)))invalid("media output reference");
+    seen.add(String(m.outputUnitId));
+  }
+}
+/** Validate every edit before applying any change. Never resolve arbitrary disk
+ * paths or change source membership, metadata, parameters or old assets. */
+export function applySourcePatch(source:SourceInput,patch:SourcePatch):SourceInput{
+  validateSourcePatch(patch);
+  const groups=new Map<string,SourceSpanEdit[]>();
+  for(const e of patch.edits){const rows=groups.get(e.file)??[];rows.push(e);groups.set(e.file,rows);}
+  for(const [file,rows] of groups){
+    const member=source.files.find(f=>f.path===file);
+    if(!member)invalid("source patch member");
+    const sorted=[...rows].sort((a,b)=>a.start-b.start||a.end-b.end);
+    const digest=sourceDigest(member.content);
+    for(let i=0;i<sorted.length;i++){
+      const e=sorted[i],prior=sorted[i-1];
+      if(e.memberDigest!==digest||e.end>member.content.length||member.content.slice(e.start,e.end)!==e.expected)invalid("stale source span");
+      if(prior&&(e.start<prior.end||e.start===prior.start))invalid("overlapping source spans");
+    }
+  }
+  const files=source.files.map(member=>{
+    const edits=groups.get(member.path);
+    if(!edits)return member;
+    let content=member.content;
+    for(const e of [...edits].sort((a,b)=>b.start-a.start))content=content.slice(0,e.start)+e.replacement+content.slice(e.end);
+    if(!stringValue(content,256*1024)||Buffer.byteLength(content)>256*1024)invalid("patched member");
+    return {...member,content};
+  });
+  const outputs=(patch.mediaOutputs??[]).map(m=>m.outputUnitId);
+  return {...source,files,...(outputs.length?{assets:[...new Set([...(source.assets??[]),...outputs])]}:{})};
+}
+
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
   if (value !== null && typeof value === "object") {

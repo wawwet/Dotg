@@ -523,3 +523,43 @@ describe("Framer shared Workflow query",()=>{
     await expect(query({action:"overview",mutation:true})).rejects.toThrow(/unexpected/);
   });
 });
+
+describe("Hybrid source edits through existing owners",()=>{
+  it("commits exact source spans and a completed model output without dropping the original source or identity",async()=>{
+    const f=fixture(),owner=new MediaWork(f.session,f.library,f.workspace);
+    const root=f.workspace("one");fs.mkdirSync(path.join(root,"media"),{recursive:true});
+    for(const file of ["input.png","output.png","unrelated.png"])fs.writeFileSync(path.join(root,"media",file),file);
+    const input=f.library.index("one","media/input.png")!,unrelated=f.library.index("one","media/unrelated.png")!;
+    const work={conversationId:f.conversation.id,workId:f.session.current("one",f.conversation.id).id};
+    f.session.attach("one",f.conversation.id,{unitId:input.unitId,label:"Input"});
+    f.session.attach("one",f.conversation.id,{unitId:unrelated.unitId,label:"Unrelated"});
+    const code='const img=new Image(); img.src=window.CODRAW_ASSETS["'+input.unitId+'"];';
+    const files=[{path:"index.html",content:'<script type="module" src="./scene.js"></script>'},{path:"scene.js",content:code},{path:"style.css",content:"body{margin:0}"}];
+    const first=await f.invoke({...request,sourceHtml:undefined,source:{entry:"index.html",files,assets:[input.unitId],parameters:{light:{type:"number",default:1,min:0,max:2}}}}) as any;
+    const receipt:MediaReceipt={kind:"image",model:"actual-model",fingerprint:"fingerprint",baseUrl:"https://private.invalid",status:"done",result:"Saved: media/output.png",updatedAt:new Date().toISOString(),work};
+    const journal=new MediaJournal(root,"hybrid-edit");journal.write(receipt);owner.observe("one","hybrid-edit",receipt,["media/input.png"]);
+    const operationUnitId=resourceNodeId("media",mediaEntity("one","hybrid-edit")),output=f.library.index("one","media/output.png")!;
+    const start=code.indexOf(input.unitId),end=start+input.unitId.length,memberDigest=first.definition.files.find((x:any)=>x.path==="scene.js").digest;
+    const span={file:"scene.js",memberDigest,start,end,expected:input.unitId,replacement:output.unitId};
+    const patch={workId:work.workId,sourceRevision:first.sourceRevision,edits:[span],mediaOutputs:[{operationUnitId,inputUnitId:input.unitId,outputUnitId:output.unitId}]};
+    const edit={operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,sourcePatch:patch};
+    await expect(f.invoke({...edit,sourcePatch:{...patch,edits:[{...span,expected:"x".repeat(end-start)}]}})).rejects.toThrow(/stale source span/);
+    await expect(f.invoke({...edit,sourcePatch:{...patch,edits:[span,span]}})).rejects.toThrow(/overlapping/);
+    await expect(f.invoke({...edit,sourcePatch:{...patch,mediaOutputs:[{...patch.mediaOutputs[0],outputUnitId:unrelated.unitId}]}})).rejects.toThrow(/lineage/);
+    await expect(f.invoke({...edit,sourcePatch:{...patch,workId:"other"}})).rejects.toThrow(/stale/);
+    expect((await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any).sourceRevision).toBe(first.sourceRevision);
+    const changed=await f.invoke(edit) as any;
+    expect(changed.frameUnitId).toBe(first.frameUnitId);
+    expect(changed.sourceRevision).not.toBe(first.sourceRevision);
+    expect(changed.definition.assets).toEqual(expect.arrayContaining([input.unitId,output.unitId]));
+    expect(changed.definition.parameters).toEqual(first.definition.parameters);
+    expect(changed.source.files.find((x:any)=>x.path==="scene.js").content).toBe(code.replace(input.unitId,output.unitId));
+    expect(changed.source.files.find((x:any)=>x.path==="style.css")).toEqual(files[2]);
+    expect(changed.workflow.graph.links.some((l:any)=>l.k==="asset-binding"&&l.b==="n:ref:"+output.unitId)).toBe(true);
+    expect(changed.workflow.semanticLinks).toContainEqual(expect.objectContaining({from:operationUnitId,to:output.unitId,relation:"produces"}));
+    const old=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any;
+    expect(old.source.files.find((x:any)=>x.path==="scene.js").content).toBe(code);
+    expect(old.definition.assets).toEqual([input.unitId]);
+    await expect(f.invoke(edit)).rejects.toThrow(/stale/);
+  });
+});
