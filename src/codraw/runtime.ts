@@ -306,13 +306,13 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
   let cg:string|undefined,child:ReturnType<typeof spawn>|undefined;
   let timer:ReturnType<typeof setTimeout>|undefined,onAbort:(()=>void)|undefined;
   let outcome:Promise<{code:number|null;signal:NodeJS.Signals|null}>|undefined;
-  let released=false, failure:string|undefined;
+  let ownedGroup=false, enrolled=false, released=false, failure:string|undefined;
   const stop=(reason:string)=>{
     failure??=reason;
     // Before release, only the trusted bootstrap can exist. After release
     // every descendant inherits the cgroup; kill the whole group, not a PID.
     if(!released) child?.kill("SIGKILL");
-    if(cg){try{fs.writeFileSync(path.join(cg,"cgroup.kill"),"1");}catch{child?.kill("SIGKILL");}}
+    if(cg&&enrolled){try{fs.writeFileSync(path.join(cg,"cgroup.kill"),"1");}catch{child?.kill("SIGKILL");}}
   };
   const drain=async()=>{
     if(!cg)return;
@@ -330,6 +330,7 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
     // mkdtemp supplies a fresh name; cgroupfs does not support mkdtemp itself.
     cg=path.join(group,path.basename(stage));
     fs.mkdirSync(cg);
+    ownedGroup=true;
     const writeLimit=(name:string,value:string)=>{
       const file=path.join(cg!,name);
       fs.writeFileSync(file,value);
@@ -365,6 +366,7 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
     child.stdin?.on("error",()=>stop("bootstrap pipe failed"));
     if(!child.pid) isolationError("bootstrap could not start");
     fs.writeFileSync(path.join(cg,"cgroup.procs"),String(child.pid));
+    enrolled=true;
     if(!fs.readFileSync(path.join(cg,"cgroup.procs"),"utf8").split(/\s+/).includes(String(child.pid)))
       isolationError("bootstrap enrollment failed");
     onAbort=()=>stop("cancelled");
@@ -396,13 +398,22 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
   }finally{
     if(timer)clearTimeout(timer);
     if(onAbort)signal?.removeEventListener("abort",onAbort);
-    if(!released)child?.kill("SIGKILL");
-    // Always drain before touching staging, including after a failed bootstrap.
+    if(!released){
+      child?.kill("SIGKILL");
+      // No untrusted process can have started before the release byte.
+      await outcome?.catch(()=>undefined);
+    }
+    // Only touch a group created by this invocation. A failed mkdir must not
+    // kill another group's processes. Before enrollment there is nothing to drain.
     try{
-      if(cg&&fs.existsSync(cg)){await drain();fs.rmdirSync(cg);}
+      if(cg&&ownedGroup){
+        if(enrolled)await drain();
+        fs.rmdirSync(cg);
+        ownedGroup=false;
+      }
     }finally{
-      // Never delete staging while a possibly live sandbox can still access it.
-      if(!cg||!fs.existsSync(cg))fs.rmSync(stage,{recursive:true,force:true});
+      // Preserve staging if group cleanup could not be confirmed.
+      if(!ownedGroup)fs.rmSync(stage,{recursive:true,force:true});
     }
   }
 }
