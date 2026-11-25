@@ -72,7 +72,7 @@ describe("source-based Composer replacement", () => {
     expect(css).toContain("--composer-next-expanded-shadow: none;");
     expect(css).toContain("--composer-next-initial-placeholder: var(--placeholder);");
     expect(css).toContain("--composer-next-expanded-placeholder: var(--placeholder);");
-    expect(css).toContain("--composer-next-disabled-bg: oklch(.371 0 0);");
+    expect(css).toContain("--composer-next-disabled-bg: var(--pill-hover);");
     expect(css).toContain("--composer-next-disabled-fg: var(--faint);");
     expect(css).toContain("color: var(--composer-next-initial-placeholder);");
     expect(css).toContain("color: var(--composer-next-expanded-placeholder);");
