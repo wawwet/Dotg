@@ -1,13 +1,15 @@
 /** Static creative evidence only: no source execution or persistent identities. */
 import {scriptBlocks} from './page-safety.js';
 import {extractMarkup} from './markup.js';
+import {extractStyles} from './styles.js';
 import type {CreativeKind,GraphSourceLocation} from './graph-query.js';
 
 interface Token {text:string;start:number;end:number;kind:'word'|'string'|'punct'|'literal';depth:number}
-export interface Component {key:string;name:string;kind:CreativeKind;api:string;location:GraphSourceLocation}
+export interface Component {key:string;name:string;kind:CreativeKind;api:string;location:GraphSourceLocation;markupId?:string;animationName?:string}
 export interface Relation {from:string;to:string;kind:'creative-dependency'|'scene-member'|'render-input'|'canvas-context'|'draw-target'|'creative-property'|'svg-reference'|'animation-registration';location:GraphSourceLocation}
 export interface SourceReference {from:string;kind:'asset'|'parameter'|'member';value:string;location:GraphSourceLocation}
-export interface CreativeExtraction {components:Component[];relations:Relation[];exports:Component[];references:SourceReference[];partial:boolean}
+export interface StyleBinding {id:string;name:string;location:GraphSourceLocation}
+export interface CreativeExtraction {components:Component[];relations:Relation[];exports:Component[];references:SourceReference[];styleBindings:StyleBinding[];partial:boolean}
 type ImportedComponent=(spec:string,name:string)=>Component|undefined;
 type DeclaredDependency=(spec:string,name:'react'|'p5')=>boolean;
 const LIMIT=128;
@@ -227,13 +229,14 @@ function scan(src:string,base:number,file:string,loc:(a:number,b:number)=>GraphS
    const draw=add(method,'draw','p5.'+method,i,end);rel(draw,owner,'draw-target',i,end);if(callback)rel(callback,draw,'creative-dependency',i,end);refArgs(draw,args(i+3,end));
   }else if(['set','setSize','setClearColor','setPixelRatio'].includes(method))refArgs(owner,args(i+3,end));
  }
- return {components,relations,exports,references,partial:partial||components.length>=LIMIT||relations.length>=LIMIT*4||references.length>=512};
+ return {components,relations,exports,references,styleBindings:[],partial:partial||components.length>=LIMIT||relations.length>=LIMIT*4||references.length>=512};
 }
 export function extractCreative(src:string,file:string,digest:string,isThree:(spec:string)=>boolean,resolveImported:ImportedComponent=()=>undefined,declared:DeclaredDependency=()=>false):CreativeExtraction{
  const lines=[0];for(let i=0;i<src.length;i++)if(src.charCodeAt(i)===10)lines.push(i+1);
  const line=(offset:number)=>{let lo=0,hi=lines.length;while(lo+1<hi){const mid=(lo+hi)>>1;if(lines[mid]<=offset)lo=mid;else hi=mid;}return lo+1;};
  const loc=(start:number,end:number):GraphSourceLocation=>({file,memberDigest:digest,start,end,line:line(start),endLine:line(Math.max(start,end-1))});
- const out:CreativeExtraction={components:[],relations:[],exports:[],references:[],partial:false};
+ const out:CreativeExtraction={components:[],relations:[],exports:[],references:[],styleBindings:[],partial:false};
+ if(/\.css$/i.test(file))return extractStyles(src,file,loc);
  const run=(body:string,base:number,exportable:boolean)=>{const r=scan(body,base,file,loc,isThree,resolveImported,declared);out.components.push(...r.components);out.relations.push(...r.relations);out.references.push(...r.references);if(exportable)out.exports.push(...r.exports);out.partial||=r.partial;};
  if(/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(file))run(src,0,true);
  else if(/\.html?$/i.test(file))for(const block of scriptBlocks(src)){
@@ -243,12 +246,12 @@ export function extractCreative(src:string,file:string,digest:string,isThree:(sp
   if(out.components.length>=LIMIT){out.partial=true;break;}run(block.body,block.open,false);
  }
  if(/\.(?:html?|svg)$/i.test(file)){
-  const markup=extractMarkup(src,file,loc);out.components.push(...markup.components);out.relations.push(...markup.relations);out.references.push(...markup.references);out.partial||=markup.partial;
+  const markup=extractMarkup(src,file,loc);out.components.push(...markup.components);out.relations.push(...markup.relations);out.references.push(...markup.references);out.styleBindings.push(...markup.styleBindings);out.partial||=markup.partial;
  }
- if(out.components.length>LIMIT||out.relations.length>LIMIT*4||out.references.length>512)out.partial=true;
+ if(out.components.length>LIMIT||out.relations.length>LIMIT*4||out.references.length>512||out.styleBindings.length>128)out.partial=true;
  out.components=out.components.slice(0,LIMIT);
  const keys=new Set(out.components.map(c=>c.key));out.exports=out.exports.filter(c=>keys.has(c.key));
  // The work projection validates both local and imported endpoints against its admitted members.
- out.relations=out.relations.slice(0,LIMIT*4);out.references=out.references.filter(r=>keys.has(r.from)).slice(0,512);
+ out.relations=out.relations.slice(0,LIMIT*4);out.references=out.references.filter(r=>keys.has(r.from)).slice(0,512);out.styleBindings=out.styleBindings.slice(0,128);
  return out;
 }

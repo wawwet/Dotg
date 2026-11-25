@@ -95,7 +95,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     const pass=extractCreative(bytes,member.path,member.digest,spec=>admittedThree(member.path,spec),()=>undefined,(spec,name)=>admittedDependency(member.path,spec,name));
     exported.set(member.path,new Map(pass.exports.map(item=>[item.name,item])));
   }
-  const allCreative=new Set<string>(),pendingRelations:ReturnType<typeof extractCreative>['relations']=[],pendingReferences:ReturnType<typeof extractCreative>['references']=[];
+  const allCreative=new Set<string>(),creativeItems:Component[]=[],pendingRelations:ReturnType<typeof extractCreative>['relations']=[],pendingReferences:ReturnType<typeof extractCreative>['references']=[],styleBindings:ReturnType<typeof extractCreative>['styleBindings']=[];
   for(const member of d.files){
     const text=content.get(member.path);
     if(text===undefined)throw Error('Workflow: unavailable source member');
@@ -112,11 +112,11 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
       },(spec,name)=>admittedDependency(member.path,spec,name));
       creativePartial||=extracted.partial;
       if(extracted.partial)note(member.path,1,'Creative static analysis is partial for this member');
-      for(const item of extracted.components){if(creativeCount>=256){creativePartial=true;break;}creativeCount++;allCreative.add(item.key);
+      for(const item of extracted.components){if(creativeCount>=256){creativePartial=true;break;}creativeCount++;allCreative.add(item.key);creativeItems.push(item);
         const id=addCreative(item.key,item.name,{kind:item.kind,api:item.api,evidence:'static-source',location:item.location});
         edge('n:'+id,'f:'+member.path,'source-location',[],item.location);
       }
-      pendingRelations.push(...extracted.relations);pendingReferences.push(...extracted.references);
+      pendingRelations.push(...extracted.relations);pendingReferences.push(...extracted.references);styleBindings.push(...extracted.styleBindings);
     }else creativePartial=true;
     if(parsed.truncated){truncated=true;note(member.path,1,'Static extraction limit reached');}
     const symbols:GraphSymbol[]=parsed.symbols.map(s=>[s.name,s.kind,s.line,!!s.default]);
@@ -129,6 +129,27 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     }
   }
   for(const link of pendingRelations)if(allCreative.has(link.from)&&allCreative.has(link.to))edge('n:'+creativeId(link.from),'n:'+creativeId(link.to),link.kind,[],link.location);
+  // CSS bindings are possible syntactic matches, scoped to the actual document
+  // and its explicitly linked/imported stylesheet members. Never simulate cascade.
+  const stylesheetEdges=new Map<string,string[]>();
+  for(const link of links.values())if(link.k==='style'&&link.a.startsWith('f:')&&link.b.startsWith('f:')&&/\.css$/i.test(link.b)){
+    const list=stylesheetEdges.get(link.a)??[];list.push(link.b);stylesheetEdges.set(link.a,list);
+  }
+  const scopes=new Map<string,Set<string>>();
+  const styleScope=(file:string)=>{
+    const cached=scopes.get(file);if(cached)return cached;
+    const visited=new Set([file]),queue=[file];
+    for(let i=0;i<queue.length;i++)for(const next of stylesheetEdges.get('f:'+queue[i])??[]){const member=next.slice(2);if(!visited.has(member)){visited.add(member);queue.push(member);}}
+    scopes.set(file,visited);return visited;
+  };
+  for(const item of creativeItems)if(item.markupId){
+    const scope=styleScope(item.location.file);
+    for(const binding of styleBindings)if(binding.id===item.markupId&&scope.has(binding.location.file)){
+      const matches=creativeItems.filter(candidate=>candidate.animationName===binding.name&&scope.has(candidate.location.file));
+      if(matches.length===1)edge('n:'+creativeId(item.key),'n:'+creativeId(matches[0].key),'css-animation',[],binding.location);
+      else {creativePartial=true;note(binding.location.file,binding.location.line,'Unresolved or ambiguous CSS animation declaration');}
+    }
+  }
   for(const dependency of new Map((d.dependencies??[]).map(v=>[v.name,v])).values())
     nodes.push({id:'dep:'+dependency.name,label:dependency.name,kind:'external',summary:dependency.version,stats:{files:0,loc:0}});
   if(d.timeline)addCreative('definition:timeline','Timeline',{kind:'timeline',api:d.timeline.durationSeconds+'s · '+d.timeline.fps+' fps',evidence:'source-definition',field:'timeline'});

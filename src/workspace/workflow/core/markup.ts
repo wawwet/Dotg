@@ -1,5 +1,6 @@
 /** Bounded static markup evidence. Never constructs a DOM or fetches a URL. */
 import {scriptBlocks} from './page-safety.js';
+import {extractStyles} from './styles.js';
 import type {Component,Relation,CreativeExtraction} from './creative.js';
 import type {CreativeKind,GraphSourceLocation} from './graph-query.js';
 const kinds:Readonly<Record<string,CreativeKind>>={
@@ -12,7 +13,7 @@ const rawTags=new Set(['script','style','textarea','title','xmp','iframe','noemb
 const inert=new Set(['template','noscript','plaintext','foreignobject']);
 const idPattern=/^[A-Za-z_][A-Za-z0-9_.:-]{0,127}$/;
 export function extractMarkup(src:string,file:string,loc:(start:number,end:number)=>GraphSourceLocation):CreativeExtraction{
- const out:CreativeExtraction={components:[],relations:[],exports:[],references:[],partial:false};
+ const out:CreativeExtraction={components:[],relations:[],exports:[],references:[],styleBindings:[],partial:false};
  const lower=src.replace(/[A-Z]/g,c=>c.toLowerCase());
  const scripts=new Map(scriptBlocks(src).map(b=>[b.start,b.end]));
  const stack:{tag:string;item?:Component}[]=[];
@@ -52,7 +53,15 @@ export function extractMarkup(src:string,file:string,loc:(start:number,end:numbe
   if(rawTags.has(tag)){
    if(tag==='script'){const end=scripts.get(start);const after=end===undefined?-1:src.indexOf('>',end);if(after<0){out.partial=true;break;}cursor=after+1;continue;}
    const re=new RegExp('</'+tag+'\\s*>','g');re.lastIndex=cursor;const end=re.exec(lower);
-   if(!end){out.partial=true;break;}cursor=re.lastIndex;continue;
+   if(!end){out.partial=true;break;}
+   if(tag==='style'){
+    const type=/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[0]);
+    if(!type||(type[1]??type[2]??type[3]).toLowerCase()==='text/css'){
+     const result=extractStyles(src.slice(cursor,end.index),file,loc,cursor);
+     out.components.push(...result.components);out.relations.push(...result.relations);out.styleBindings.push(...result.styleBindings);out.partial||=result.partial;
+    }
+   }
+   cursor=re.lastIndex;continue;
   }
   const attrs=new Map<string,string>();let invalid=false;
   const body=m[0].slice(1+m[2].length,m[0].length-(self?2:1));
@@ -72,7 +81,7 @@ export function extractMarkup(src:string,file:string,loc:(start:number,end:numbe
   let item:Component|undefined;
   if(kind){
    const id=attrs.get('id'),location=loc(start,cursor);
-   item={key:file+':'+start,name:id&&idPattern.test(id)?id:tag,kind,api:(svg?'svg.':'html.')+tag,location};
+   item={key:file+':'+start,name:id&&idPattern.test(id)?id:tag,kind,api:(svg?'svg.':'html.')+tag,location,...(id&&idPattern.test(id)?{markupId:id}:{})};
    out.components.push(item);
    const parent=[...stack].reverse().find(x=>x.item)?.item;
    if(parent)relation(parent,item,'scene-member');

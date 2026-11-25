@@ -96,3 +96,20 @@ test('creative bridge bindings resolve only declared and admitted assets and par
  assert.ok(createGraphQuery(w.graph).trace(id('tint'),'impact').items.some(x=>x.id===id('material')));
  assert.deepEqual(w.semanticLinks,[identity.links[0]]);
 });
+
+test('CSS animation dependencies use only document-linked stylesheets and unique names',()=>{
+ const list=[
+  {path:'index.html',content:'<link rel="stylesheet" href="./style.css"><svg><rect id="hero"/></svg>'},
+  {path:'style.css',content:'@import "./motion.css"; #hero {animation-name: rise;}'},
+  {path:'motion.css',content:'@keyframes rise {from{opacity:0}to{opacity:1}}'},
+  {path:'unlinked.css',content:'@keyframes rise {to{opacity:0}} #hero {animation-name: rise;}'}
+ ];
+ const make=(files:typeof list)=>projectWorkflow({...source,source:{entry:'index.html',files},definition:{...source.definition,files:files.map(f=>({path:f.path,digest:'b'.repeat(64),bytes:Buffer.byteLength(f.content)}))}},identity);
+ const w=make(list),hero=w.graph.nodes.find(n=>n.label==='hero')!,motion=w.graph.nodes.find(n=>n.creative?.location?.file==='motion.css'&&n.creative.api==='css.keyframes')!;
+ const e=w.graph.links.filter(l=>l.k==='css-animation');
+ assert.equal(e.length,1);assert.equal(e[0].a,'n:'+hero.id);assert.equal(e[0].b,'n:'+motion.id);assert.equal(e[0].evidence?.[0].file,'style.css');
+ assert.ok(createGraphQuery(w.graph).trace('n:'+motion.id,'impact').items.some(x=>x.id==='n:'+hero.id));
+ const ambiguous=make(list.map(f=>f.path==='style.css'?{...f,content:f.content+' @keyframes rise {to{opacity:0}}'}:f));
+ assert.equal(ambiguous.graph.links.filter(l=>l.k==='css-animation').length,0);
+ assert.deepEqual(w.semanticLinks,[identity.links[0]]);
+});

@@ -65,3 +65,21 @@ test('a registered function with local shadow bindings is not analyzed as motion
  const r=run('import * as T from "three"; const renderer=new T.WebGLRenderer(); function tick(){const renderer=other;renderer.render(scene,camera);} renderer.setAnimationLoop(tick);');
  expect(r.components.map(x=>x.name)).toEqual(['renderer']);
 });
+
+test('CSS keyframes preserve source spans and only explicit animation-name rules',()=>{
+ const css='/* @keyframes fake {to{}} */\n@keyframes rise { from {opacity:0;} 50%, to { opacity:1; } } #hero {animation-name: rise;} #other {content:"animation-name: ghost;";}';
+ const r=run(css,'motion.css');
+ expect(r.components.map(x=>x.name)).toEqual(['rise','from','50%, to']);
+ expect(r.relations).toHaveLength(2);expect(r.styleBindings).toHaveLength(1);
+ expect(r.styleBindings[0]).toMatchObject({id:'hero',name:'rise'});
+ const l=r.styleBindings[0].location;expect(css.slice(l.start,l.end)).toBe('animation-name: rise');
+ expect(run('@media(x){@keyframes ghost{to{}}}','motion.css').components).toEqual([]);
+ expect(run('@keyframes x {to{opacity:1;}','motion.css').components).toEqual([]);
+ expect(run('#hero {animation-name: var(--name);}','motion.css').styleBindings).toEqual([]);
+});
+test('inline stylesheet offsets refer to original HTML',()=>{
+ const html='<html><style>@keyframes fade {to{opacity:0}} #hero{animation-name:fade}</style><svg><rect id="hero"/></svg></html>';
+ const r=run(html,'index.html'),k=r.components.find(x=>x.api==='css.keyframes')!;
+ expect(html.slice(k.location.start,k.location.end)).toBe('@keyframes fade {to{opacity:0}}');
+ expect(r.components.find(x=>x.name==='hero')?.markupId).toBe('hero');
+});
