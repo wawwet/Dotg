@@ -203,12 +203,23 @@ export function sendFileRange(req:http.IncomingMessage,res:http.ServerResponse,
   headers["content-length"] = String(end - start + 1);
   const status = range ? 206 : 200;
   if (req.method === "HEAD" || size === 0) { res.writeHead(status, headers).end(); return; }
-  const stream = fs.createReadStream(file, { start, end, flags: fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) });
-  stream.once("open", () => { res.writeHead(status, headers); stream.pipe(res); });
-  stream.once("error", () => {
-    if (!res.headersSent) res.writeHead(404).end("File unavailable");
-    else res.destroy();
+  fs.open(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0), (err, fd) => {
+    if (err) {
+      if (!res.destroyed) res.writeHead(404).end("File unavailable");
+      return;
+    }
+    if (res.destroyed || res.writableEnded) {
+      fs.close(fd, () => {});
+      return;
+    }
+    const stream = fs.createReadStream(file, { fd, start, end, autoClose: true });
+    stream.once("error", () => {
+      if (!res.headersSent) res.writeHead(404).end("File unavailable");
+      else res.destroy();
+    });
+    res.once("close", () => stream.destroy());
+    res.writeHead(status, headers);
+    stream.pipe(res);
   });
-  res.once("close", () => stream.destroy());
 }
 
