@@ -24,3 +24,25 @@ test('unknown arguments and incomplete constructors are not inferred',()=>{
  expect(r.components.map(x=>x.name)).toEqual(['scene','renderer']);
  expect(r.relations.map(x=>x.kind)).toEqual(['render-input']);expect(r.partial).toBe(true);
 });
+
+test('SVG and HTML retain actual source positions and local fragment dependencies',()=>{
+ const html='<html><script>const text="<svg><path/></svg>";</script><!-- <svg><path/></svg> --><svg id="stage"><defs><linearGradient id="paint"/></defs><g id="hero"><rect id="body" fill="url(#paint)"/><animate attributeName="x"/></g><image href="./portrait.png"/></svg><video src="clip.mp4"></video></html>';
+ const r=run(html,'index.html');
+ const body=r.components.find(x=>x.name==='body')!,paint=r.components.find(x=>x.name==='paint')!;
+ expect(html.slice(body.location.start,body.location.end)).toBe('<rect id="body" fill="url(#paint)"/>');
+ expect(r.relations.some(x=>x.from===body.key&&x.to===paint.key&&x.kind==='svg-reference')).toBe(true);
+ expect(r.components.filter(x=>x.api==='svg.svg')).toHaveLength(1);
+ expect(r.components.some(x=>x.kind==='motion')).toBe(true);
+ expect(r.references.map(x=>x.value)).toEqual(['./portrait.png','clip.mp4']);
+});
+test('direct declared React and p5 patterns are distinguished from unrelated names',()=>{
+ const code='import React from "react"; import P from "p5"; const icon=React.createElement("svg",{}); const sketch=new P(()=>{}); sketch.rect(0,0,10,10); const fake=Other.createElement("svg");';
+ const r=extractCreative(code,'scene.js','digest',three,()=>undefined,(s,n)=>s===n);
+ expect(r.components.map(x=>x.api)).toEqual(['react.createElement(svg)','p5.instance','p5.rect']);
+ expect(r.relations.map(x=>x.kind)).toEqual(['draw-target']);
+ expect(run(code).components).toEqual([]);
+});
+test('direct Codraw bridge lookups retain only literal binding evidence',()=>{
+ const r=run('import {MeshStandardMaterial} from "three"; const color=window.CODRAW_PARAMETERS.color; const mat=new MeshStandardMaterial({color:color}); const img=new Image(); img.src=window.CODRAW_ASSETS["r:asset"];');
+ expect(r.references.map(x=>[x.kind,x.value])).toEqual([['parameter','color'],['asset','r:asset']]);
+});

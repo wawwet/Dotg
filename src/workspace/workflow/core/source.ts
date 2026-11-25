@@ -86,15 +86,16 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
   };
   // First pass collects only explicit local export const bindings. Second pass resolves
   // named imports against committed membership, never the filesystem or a registry.
-  const admittedThree=(file:string,spec:string)=>{const target=resolve(file,spec);return 'dependency' in target&&target.dependency==='three'&&(spec==='three'||d.dependencies?.some(dep=>dep.name==='three'&&dep.url===spec)===true);};
+  const admittedDependency=(file:string,spec:string,name:string)=>{const target=resolve(file,spec);return 'dependency' in target&&target.dependency===name&&(spec===name||d.dependencies?.some(dep=>dep.name===name&&dep.url===spec)===true);};
+  const admittedThree=(file:string,spec:string)=>admittedDependency(file,spec,'three');
   const exported=new Map<string,Map<string,Component>>();
   for(const member of d.files){
     const bytes=content.get(member.path);if(bytes===undefined)throw Error('Workflow: unavailable source member');
     if(!/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(member.path))continue;
-    const pass=extractCreative(bytes,member.path,member.digest,spec=>admittedThree(member.path,spec));
+    const pass=extractCreative(bytes,member.path,member.digest,spec=>admittedThree(member.path,spec),()=>undefined,(spec,name)=>admittedDependency(member.path,spec,name));
     exported.set(member.path,new Map(pass.exports.map(item=>[item.name,item])));
   }
-  const allCreative=new Set<string>(),pendingRelations:ReturnType<typeof extractCreative>['relations']=[];
+  const allCreative=new Set<string>(),pendingRelations:ReturnType<typeof extractCreative>['relations']=[],pendingReferences:ReturnType<typeof extractCreative>['references']=[];
   for(const member of d.files){
     const text=content.get(member.path);
     if(text===undefined)throw Error('Workflow: unavailable source member');
@@ -108,14 +109,14 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     if(creativeCount<256){
       const extracted=extractCreative(text,member.path,member.digest,spec=>admittedThree(member.path,spec),(spec,name)=>{
         const target=resolve(member.path,spec);return 'file' in target&&target.file!==member.path?exported.get(target.file)?.get(name):undefined;
-      });
+      },(spec,name)=>admittedDependency(member.path,spec,name));
       creativePartial||=extracted.partial;
       if(extracted.partial)note(member.path,1,'Creative static analysis is partial for this member');
       for(const item of extracted.components){if(creativeCount>=256){creativePartial=true;break;}creativeCount++;allCreative.add(item.key);
         const id=addCreative(item.key,item.name,{kind:item.kind,api:item.api,evidence:'static-source',location:item.location});
         edge('n:'+id,'f:'+member.path,'source-location',[],item.location);
       }
-      pendingRelations.push(...extracted.relations);
+      pendingRelations.push(...extracted.relations);pendingReferences.push(...extracted.references);
     }else creativePartial=true;
     if(parsed.truncated){truncated=true;note(member.path,1,'Static extraction limit reached');}
     const symbols:GraphSymbol[]=parsed.symbols.map(s=>[s.name,s.kind,s.line,!!s.default]);
@@ -132,6 +133,20 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     nodes.push({id:'dep:'+dependency.name,label:dependency.name,kind:'external',summary:dependency.version,stats:{files:0,loc:0}});
   if(d.timeline)addCreative('definition:timeline','Timeline',{kind:'timeline',api:d.timeline.durationSeconds+'s · '+d.timeline.fps+' fps',evidence:'source-definition',field:'timeline'});
   for(const [name,parameter] of Object.entries(d.parameters??{}))addCreative('definition:parameter:'+name,name,{kind:'parameter',api:parameter.type,evidence:'source-definition',field:'parameters.'+name});
+  for(const ref of pendingReferences){
+    if(!allCreative.has(ref.from))continue;
+    const a='n:'+creativeId(ref.from);
+    if(ref.kind==='asset'&&(d.assets??[]).includes(ref.value)&&allowed.has(ref.value)){
+      edge(a,'n:ref:'+ref.value,'asset-binding',[],ref.location);
+    }else if(ref.kind==='parameter'&&Object.hasOwn(d.parameters??{},ref.value)){
+      edge(a,'n:'+creativeId('definition:parameter:'+ref.value),'parameter-binding',[],ref.location);
+    }else if(ref.kind==='member'){
+      const spec=ref.value.startsWith('.')?ref.value:'./'+ref.value;
+      const target=resolve(ref.location.file,spec);
+      if('file' in target)edge(a,'f:'+target.file,'member-binding',[],ref.location);
+      else note(ref.location.file,ref.location.line,'Unresolved creative member reference');
+    }else note(ref.location.file,ref.location.line,'Unresolved declared creative binding');
+  }
   nodes.push(...resources.nodes);
   // Source membership is derived from the selected revision, not a new Meta Link.
   edge('n:ref:'+identity.frameUnitId,'n:ref:'+source.sourceUnitId,'source-revision');

@@ -84,3 +84,15 @@ test('impact respects canonical direction and does not confuse membership with c
  assert.ok(t.items.some(i=>i.id==='n:ref:frame'&&i.metaLinkId==='depends'));
  assert.ok(!t.items.some(i=>i.metaLinkId==='references'));
 });
+
+test('creative bridge bindings resolve only declared and admitted assets and parameters',()=>{
+ const code='import {MeshStandardMaterial} from "three"; const material=new MeshStandardMaterial({color:window.CODRAW_PARAMETERS.tint}); const image=new Image(); image.src=window.CODRAW_ASSETS["media"]; const other=new Image(); other.src=window.CODRAW_ASSETS["outside"];';
+ const list=[{path:'index.html',content:'<script type="module" src="./scene.js"></script>'},{path:'scene.js',content:code}];
+ const w=projectWorkflow({...source,source:{entry:'index.html',files:list},definition:{...source.definition,files:list.map(f=>({path:f.path,digest:'b'.repeat(64),bytes:Buffer.byteLength(f.content)})),parameters:{tint:{type:'color',default:'#ffffff'}}}},identity);
+ const id=(label:string)=>'n:'+w.graph.nodes.find(n=>n.creative&&n.label===label)!.id;
+ assert.ok(w.graph.links.some(l=>l.a===id('image')&&l.b==='n:ref:media'&&l.k==='asset-binding'&&!l.metaLinkId));
+ assert.ok(w.graph.links.some(l=>l.a===id('material')&&l.b===id('tint')&&l.k==='parameter-binding'));
+ assert.ok(!w.graph.links.some(l=>l.a===id('other')&&l.k==='asset-binding'));
+ assert.ok(createGraphQuery(w.graph).trace(id('tint'),'impact').items.some(x=>x.id===id('material')));
+ assert.deepEqual(w.semanticLinks,[identity.links[0]]);
+});
