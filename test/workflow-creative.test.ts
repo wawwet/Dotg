@@ -1,5 +1,6 @@
 import {test,expect} from 'vitest';
 import {extractCreative} from '../src/workspace/workflow/core/creative.js';
+import {astAvailable} from '../src/workspace/workflow/core/ast.js';
 const three=(s:string)=>s==='three';
 const run=(s:string,file='scene.js')=>extractCreative(s,file,'digest',three);
 test('recognizes only admitted Three imports and direct constructor arguments',()=>{
@@ -82,4 +83,29 @@ test('inline stylesheet offsets refer to original HTML',()=>{
  const r=run(html,'index.html'),k=r.components.find(x=>x.api==='css.keyframes')!;
  expect(html.slice(k.location.start,k.location.end)).toBe('@keyframes fade {to{opacity:0}}');
  expect(r.components.find(x=>x.name==='hero')?.markupId).toBe('hero');
+});
+
+test('AST identifies JSX components, nested elements and direct bridge bindings',()=>{
+ expect(astAvailable()).toBe(true);
+ const code='function Hero(){return <svg><rect id="body" fill={window.CODRAW_PARAMETERS.tint}/></svg>;} const view=<div><Hero/><img src={window.CODRAW_ASSETS["r:asset"]}/></div>; const fake="<svg><path/></svg>";';
+ const r=run(code,'scene.jsx');
+ const hero=r.components.find(x=>x.api==='jsx.component')!,use=r.components.find(x=>x.api==='jsx.Hero')!,body=r.components.find(x=>x.name==='body')!;
+ expect(hero.name).toBe('Hero');expect(body.kind).toBe('geometry');
+ expect(r.relations.some(x=>x.from===use.key&&x.to===hero.key&&x.kind==='jsx-component')).toBe(true);
+ expect(r.references.map(x=>[x.kind,x.value])).toEqual([['parameter','tint'],['asset','r:asset']]);
+ expect(r.components.some(x=>x.api==='jsx.path')).toBe(false);
+ expect(code.slice(body.location.start,body.location.end)).toBe('<rect id="body" fill={window.CODRAW_PARAMETERS.tint}/>');
+});
+test('AST binds direct p5 instance lifecycle calls to actual receiver',()=>{
+ const code='import P from "p5"; const sketch=new P(s=>{s.setup=()=>{s.createCanvas(100,100);};s.draw=()=>{s.rect(0,0,10,10);other.rect(1,2,3,4);};});';
+ const r=extractCreative(code,'scene.js','digest',three,()=>undefined,(s,n)=>s===n);
+ expect(r.components.filter(x=>x.api==='p5.instance')).toHaveLength(1);
+ const draw=r.components.find(x=>x.api==='p5.draw')!,rect=r.components.find(x=>x.api==='p5.rect')!;
+ expect(r.components.filter(x=>x.api==='p5.rect')).toHaveLength(1);
+ expect(r.relations.some(x=>x.from===draw.key&&x.to===rect.key&&x.kind==='scene-member')).toBe(true);
+});
+test('JSX shadowed global and invalid syntax do not grant bridge access',()=>{
+ const r=run('function Hero(window){return <img src={window.CODRAW_ASSETS["r:asset"]}/>;}','scene.jsx');
+ expect(r.references).toEqual([]);
+ expect(run('const broken=<svg><rect/></div>','scene.jsx').components).toEqual([]);
 });

@@ -2,11 +2,12 @@
 import {scriptBlocks} from './page-safety.js';
 import {extractMarkup} from './markup.js';
 import {extractStyles} from './styles.js';
+import {extractAst} from './ast.js';
 import type {CreativeKind,GraphSourceLocation} from './graph-query.js';
 
 interface Token {text:string;start:number;end:number;kind:'word'|'string'|'punct'|'literal';depth:number}
 export interface Component {key:string;name:string;kind:CreativeKind;api:string;location:GraphSourceLocation;markupId?:string;animationName?:string}
-export interface Relation {from:string;to:string;kind:'creative-dependency'|'scene-member'|'render-input'|'canvas-context'|'draw-target'|'creative-property'|'svg-reference'|'animation-registration';location:GraphSourceLocation}
+export interface Relation {from:string;to:string;kind:'creative-dependency'|'scene-member'|'render-input'|'canvas-context'|'draw-target'|'creative-property'|'svg-reference'|'animation-registration'|'jsx-component';location:GraphSourceLocation}
 export interface SourceReference {from:string;kind:'asset'|'parameter'|'member';value:string;location:GraphSourceLocation}
 export interface StyleBinding {id:string;name:string;location:GraphSourceLocation}
 export interface CreativeExtraction {components:Component[];relations:Relation[];exports:Component[];references:SourceReference[];styleBindings:StyleBinding[];partial:boolean}
@@ -237,13 +238,23 @@ export function extractCreative(src:string,file:string,digest:string,isThree:(sp
  const loc=(start:number,end:number):GraphSourceLocation=>({file,memberDigest:digest,start,end,line:line(start),endLine:line(Math.max(start,end-1))});
  const out:CreativeExtraction={components:[],relations:[],exports:[],references:[],styleBindings:[],partial:false};
  if(/\.css$/i.test(file))return extractStyles(src,file,loc);
- const run=(body:string,base:number,exportable:boolean)=>{const r=scan(body,base,file,loc,isThree,resolveImported,declared);out.components.push(...r.components);out.relations.push(...r.relations);out.references.push(...r.references);if(exportable)out.exports.push(...r.exports);out.partial||=r.partial;};
- if(/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(file))run(src,0,true);
+ const run=(body:string,base:number,exportable:boolean,jsx=false)=>{
+  const r=scan(body,base,file,loc,isThree,resolveImported,declared);
+  out.components.push(...r.components);out.relations.push(...r.relations);out.references.push(...r.references);if(exportable)out.exports.push(...r.exports);out.partial||=r.partial;
+  // AST enrichment is restricted to JSX and p5 instance code. Existing
+  // Three/Canvas results remain the single shared revision projection.
+  if(jsx||/\bp5\b/.test(body)){
+   const a=extractAst(body,file,loc,base,jsx,declared),known=new Set(out.components.map(n=>n.key));
+   for(const item of a.components)if(!known.has(item.key)){known.add(item.key);out.components.push(item);}
+   out.relations.push(...a.relations);out.references.push(...a.references);out.partial||=a.partial;
+  }
+ };
+ if(/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(file))run(src,0,true,/\.[jt]sx$/i.test(file));
  else if(/\.html?$/i.test(file))for(const block of scriptBlocks(src)){
   const type=/(?:^|\s)type\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(block.attrs);
   const mime=(type?.[1]??type?.[2]??type?.[3]??'').toLowerCase();
   if(/(?:^|\s)src\s*=/i.test(block.attrs)||!['','module','text/javascript','application/javascript','text/typescript','text/jsx','text/babel'].includes(mime))continue;
-  if(out.components.length>=LIMIT){out.partial=true;break;}run(block.body,block.open,false);
+  if(out.components.length>=LIMIT){out.partial=true;break;}run(block.body,block.open,false,['text/jsx','text/babel'].includes(mime));
  }
  if(/\.(?:html?|svg)$/i.test(file)){
   const markup=extractMarkup(src,file,loc);out.components.push(...markup.components);out.relations.push(...markup.relations);out.references.push(...markup.references);out.styleBindings.push(...markup.styleBindings);out.partial||=markup.partial;

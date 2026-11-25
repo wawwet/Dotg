@@ -225,7 +225,7 @@ export function createGraphQuery(G: GraphProjection) {
     if(!exists(id)||!['impact','lineage'].includes(mode)||!Number.isSafeInteger(maxDepth)||maxDepth<0||maxDepth>8||
       !Number.isSafeInteger(maxResults)||maxResults<1||maxResults>128)throw Error('Invalid Workflow trace');
     const reverse=new Set(['creative-dependency','creative-property','scene-member','render-input','canvas-context','draw-target',
-      'source-revision','source-asset','entry','import','script','style','asset','dependency','svg-reference','asset-binding','parameter-binding','member-binding','animation-registration','css-animation']);
+      'source-revision','source-asset','entry','import','script','style','asset','dependency','svg-reference','asset-binding','parameter-binding','member-binding','animation-registration','css-animation','jsx-component']);
     const forward=new Set(['planned-input']);
     const adj=new Map<string,{id:string;link:GraphLink}[]>();
     for(const l of G.links){
