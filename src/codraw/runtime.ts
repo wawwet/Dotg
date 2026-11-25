@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { execFile, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { promisify } from "node:util";
 import type { JsonValue } from "../meta/Contract.js";
 import { codrawKit } from "../skills/codraw.js";
@@ -212,6 +212,201 @@ async function downloadFixtureDependency(url:string,maxBytes:number,deadline:num
   }
   throw new Error("Codraw Runtime: dependency deadline exceeded");
 }
+
+/** Host configuration, never accepted from Source or Framer request data.
+ * runtimeRoot is an administrator-provisioned, dedicated Linux runtime image
+ * (Node, Chromium, shared libraries/fonts; no application data or credentials).
+ */
+export interface FixtureIsolationPolicy {
+  readonly runtimeRoot: string;
+  readonly cgroupRoot: string;
+  readonly nodePath: string;
+  readonly chromePath: string;
+  readonly deadlineMs: number;
+  readonly pidsMax: number;
+  readonly outputMaxBytes: number;
+}
+const FIXTURE_MEMORY = 512*1024*1024;
+const FIXTURE_PACKAGE_MAX = 16*1024*1024;
+const BWRAP_PATHS = ["/usr/bin/bwrap","/usr/local/bin/bwrap","/bin/bwrap"] as const;
+function isolationError(reason:string): never {
+  throw new Error("Codraw Runtime: isolation unavailable: "+reason);
+}
+
+/** No environment flag or self-reported CDP limit is an execution grant. */
+export function fixtureIsolationPreflight(policy:FixtureIsolationPolicy) {
+  if (process.platform!=="linux") isolationError("Linux host containment required");
+  if (!policy || !Number.isSafeInteger(policy.deadlineMs)||policy.deadlineMs<1||policy.deadlineMs>120000||
+      !Number.isSafeInteger(policy.pidsMax)||policy.pidsMax<1||
+      !Number.isSafeInteger(policy.outputMaxBytes)||policy.outputMaxBytes<1||policy.outputMaxBytes>128*1024*1024)
+    isolationError("invalid host limits");
+  const bwrap=BWRAP_PATHS.find(file=>{try{fs.accessSync(file,fs.constants.X_OK);return fs.statSync(file).isFile();}catch{return false;}});
+  if (!bwrap) isolationError("Bubblewrap missing");
+  let root:string,group:string;
+  try{
+    root=fs.realpathSync(policy.runtimeRoot);
+    group=fs.realpathSync(policy.cgroupRoot);
+    if(root==="/"||!fs.statSync(root).isDirectory()||!group.startsWith("/sys/fs/cgroup/")||
+        !fs.statSync(group).isDirectory()) isolationError("dedicated runtime and delegated cgroup required");
+    for(const dir of ["tmp","run","proc","dev","input","output"]){
+      const file=path.join(root,dir);
+      if(!fs.lstatSync(file).isDirectory()||fs.realpathSync(file)!==file) isolationError("invalid runtime mountpoint");
+    }
+    for(const executable of [policy.nodePath,policy.chromePath]){
+      if(typeof executable!=="string"||!/^\/[A-Za-z0-9._/-]+$/.test(executable)||
+          executable.split("/").some(x=>x===".."||x===".")||executable.includes("//"))
+        isolationError("invalid runtime executable path");
+      const actual=fs.realpathSync(path.join(root,executable));
+      if(!actual.startsWith(root+path.sep)||!fs.statSync(actual).isFile()) isolationError("runtime executable unavailable");
+      fs.accessSync(actual,fs.constants.X_OK);
+    }
+    const controllers=fs.readFileSync(path.join(group,"cgroup.subtree_control"),"utf8").trim().split(/\s+/);
+    if(!controllers.includes("memory")||!controllers.includes("pids")) isolationError("memory and pids controllers not delegated");
+    fs.accessSync(group,fs.constants.W_OK|fs.constants.X_OK);
+  }catch(error){
+    if(error instanceof Error && error.message.startsWith("Codraw Runtime: isolation unavailable:")) throw error;
+    isolationError("runtime image or cgroup delegation unavailable");
+  }
+  return {bwrap,root,group};
+}
+type FixturePackage = ReturnType<LoadedSource["fixtureResources"]> |
+  Awaited<ReturnType<LoadedSource["resolveFixtureResources"]>>;
+
+function readFixtureResult(file:string,maxBytes:number):Buffer {
+  const fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0));
+  try{
+    const st=fs.fstatSync(fd);
+    if(!st.isFile()||st.nlink!==1||st.size<1||st.size>maxBytes) throw Error("Codraw Runtime: invalid fixture result");
+    const data=Buffer.alloc(st.size);
+    for(let offset=0;offset<data.length;){
+      const n=fs.readSync(fd,data,offset,data.length-offset,offset);
+      if(!n) throw Error("Codraw Runtime: fixture result changed");
+      offset+=n;
+    }
+    return data;
+  }finally{fs.closeSync(fd);}
+}
+
+/**
+ * Reviewed fixtures ONLY. Reuses the existing capture script and Bubblewrap,
+ * with a per-run delegated cgroup. Nothing in this path publishes to Library.
+ * The trusted bootstrap waits for one byte; it cannot launch the sandbox until
+ * the parent has enrolled it in the resource-limited cgroup.
+ */
+export async function runIsolatedFixture(kit:string,fixture:FixturePackage,policy:FixtureIsolationPolicy,
+  signal?:AbortSignal) {
+  if(signal?.aborted) throw Error("Codraw Runtime: cancelled");
+  const {bwrap,root,group}=fixtureIsolationPreflight(policy);
+  const encoded=JSON.stringify(fixture);
+  if(Buffer.byteLength(encoded,"utf8")>FIXTURE_PACKAGE_MAX) throw Error("Codraw Runtime: fixture package budget exceeded");
+  const script=fs.realpathSync(path.join(kit,"scripts","capture.mjs"));
+  if(!script.startsWith(fs.realpathSync(kit)+path.sep)) isolationError("invalid capture script");
+  const stage=fs.mkdtempSync(path.join(os.tmpdir(),"dotg-codraw-isolated-"));
+  const input=path.join(stage,"input"),output=path.join(stage,"output");
+  let cg:string|undefined,child:ReturnType<typeof spawn>|undefined;
+  let timer:ReturnType<typeof setTimeout>|undefined,onAbort:(()=>void)|undefined;
+  let outcome:Promise<{code:number|null;signal:NodeJS.Signals|null}>|undefined;
+  let released=false, failure:string|undefined;
+  const stop=(reason:string)=>{
+    failure??=reason;
+    // Before release, only the trusted bootstrap can exist. After release
+    // every descendant inherits the cgroup; kill the whole group, not a PID.
+    if(!released) child?.kill("SIGKILL");
+    if(cg){try{fs.writeFileSync(path.join(cg,"cgroup.kill"),"1");}catch{child?.kill("SIGKILL");}}
+  };
+  const drain=async()=>{
+    if(!cg)return;
+    fs.writeFileSync(path.join(cg,"cgroup.kill"),"1");
+    for(let n=0;n<100;n++){
+      if(/^populated 0$/m.test(fs.readFileSync(path.join(cg,"cgroup.events"),"utf8"))) return;
+      await new Promise<void>(resolve=>setTimeout(resolve,50));
+    }
+    throw Error("Codraw Runtime: cgroup cleanup did not complete");
+  };
+  try{
+    fs.mkdirSync(input,{mode:0o700});fs.mkdirSync(output,{mode:0o700});
+    fs.copyFileSync(script,path.join(input,"capture.mjs"),fs.constants.COPYFILE_EXCL);
+    fs.writeFileSync(path.join(input,"fixture.json"),encoded,{flag:"wx",mode:0o600});
+    // mkdtemp supplies a fresh name; cgroupfs does not support mkdtemp itself.
+    cg=path.join(group,path.basename(stage));
+    fs.mkdirSync(cg);
+    const writeLimit=(name:string,value:string)=>{
+      const file=path.join(cg!,name);
+      fs.writeFileSync(file,value);
+      if(fs.readFileSync(file,"utf8").trim()!==value) isolationError("cgroup limit not enforced: "+name);
+    };
+    writeLimit("memory.max",String(FIXTURE_MEMORY));
+    writeLimit("memory.swap.max","0");
+    writeLimit("memory.oom.group","1");
+    writeLimit("pids.max",String(policy.pidsMax));
+    fs.accessSync(path.join(cg,"cgroup.kill"),fs.constants.W_OK);
+    const argv=[bwrap,"--unshare-all","--die-with-parent","--new-session","--cap-drop","ALL","--clearenv",
+      "--ro-bind",root,"/","--proc","/proc","--dev","/dev","--tmpfs","/tmp","--tmpfs","/run",
+      "--ro-bind",input,"/input","--bind",output,"/output",
+      "--setenv","HOME","/tmp","--setenv","TMPDIR","/tmp","--setenv","PATH","/usr/bin:/bin",
+      "--setenv","LANG","C.UTF-8","--setenv","CHROME_PATH",policy.chromePath,"--chdir","/output",
+      "--",policy.nodePath,"/input/capture.mjs","--revision-fixture","/input/fixture.json",
+      "--out","/output","--status","/output/status.json"];
+    const bootstrap='const fs=require("node:fs");const cp=require("node:child_process");'+
+      'const b=Buffer.alloc(1);if(fs.readSync(0,b,0,1,null)!==1||b[0]!==1)process.exit(125);'+
+      'const r=cp.spawnSync(process.argv[1],process.argv.slice(2),{stdio:"inherit",env:{}});'+
+      'process.exit(r.status===null?125:r.status);';
+    child=spawn(process.execPath,["-e",bootstrap,...argv],{env:{},stdio:["pipe","pipe","pipe"],windowsHide:true});
+    outcome=new Promise((resolve,reject)=>{
+      child!.once("error",reject);
+      child!.once("close",(code,signal)=>resolve({code,signal}));
+    });
+    // Prevent an unhandled rejection if admission fails before awaiting close.
+    void outcome.catch(()=>{});
+    let logs=0;
+    for(const stream of [child.stdout,child.stderr])stream?.on("data",(chunk:Buffer)=>{
+      logs+=chunk.length;if(logs>1024*1024)stop("fixture diagnostic budget exceeded");
+    });
+    child.stdin?.on("error",()=>stop("bootstrap pipe failed"));
+    if(!child.pid) isolationError("bootstrap could not start");
+    fs.writeFileSync(path.join(cg,"cgroup.procs"),String(child.pid));
+    if(!fs.readFileSync(path.join(cg,"cgroup.procs"),"utf8").split(/\s+/).includes(String(child.pid)))
+      isolationError("bootstrap enrollment failed");
+    onAbort=()=>stop("cancelled");
+    signal?.addEventListener("abort",onAbort,{once:true});
+    timer=setTimeout(()=>stop("fixture deadline exceeded"),policy.deadlineMs);
+    if(signal?.aborted)stop("cancelled");
+    if(failure) throw Error("Codraw Runtime: "+failure);
+    released=true;
+    child.stdin!.end(Buffer.from([1]));
+    const exit=await outcome;
+    await drain();
+    const memoryEvents=fs.readFileSync(path.join(cg,"memory.events"),"utf8");
+    if(/^oom_kill [1-9]\d*$/m.test(memoryEvents)) throw Error("Codraw Runtime: fixture memory limit exceeded");
+    if(failure)throw Error("Codraw Runtime: "+failure);
+    if(exit.code!==0)throw Error("Codraw Runtime: isolated fixture failed");
+    const report=JSON.parse(readFixtureResult(path.join(output,"status.json"),1024*1024).toString("utf8"));
+    if(report?.state!=="done"||report.sourceRevision!==fixture.sourceRevision) throw Error("Codraw Runtime: fixture report mismatch");
+    // No path from the runner report is trusted, and no file is published.
+    const frame=fixture.timeline?report.playback?.frame:0;
+    if(!Number.isSafeInteger(frame)||frame<0||frame>=(fixture.timeline?Math.round(fixture.timeline.durationSeconds*fixture.timeline.fps):1))
+      throw Error("Codraw Runtime: fixture frame mismatch");
+    const png=readFixtureResult(path.join(output,String(frame).padStart(6,"0")+".png"),policy.outputMaxBytes);
+    if(png.length<24||!png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||
+        png.readUInt32BE(16)!==fixture.width||png.readUInt32BE(20)!==fixture.height)
+      throw Error("Codraw Runtime: invalid fixture PNG dimensions");
+    return {sourceRevision:fixture.sourceRevision,frame,png,digest:sourceDigest(png),
+      isolation:{backend:"bubblewrap-cgroup-v2" as const,memoryMax:FIXTURE_MEMORY,deadlineMs:policy.deadlineMs,
+        pidsMax:policy.pidsMax},provenance:"reviewed-fixture" as const};
+  }finally{
+    if(timer)clearTimeout(timer);
+    if(onAbort)signal?.removeEventListener("abort",onAbort);
+    if(!released)child?.kill("SIGKILL");
+    // Always drain before touching staging, including after a failed bootstrap.
+    try{
+      if(cg&&fs.existsSync(cg)){await drain();fs.rmdirSync(cg);}
+    }finally{
+      // Never delete staging while a possibly live sandbox can still access it.
+      if(!cg||!fs.existsSync(cg))fs.rmSync(stage,{recursive:true,force:true});
+    }
+  }
+}
+
 
 type OpenedSource = ReturnType<ReturnType<typeof sourceStore>["open"]>;
 export type RuntimeOperation = "load" | "initialize" | "render" | "update" | "resize" |

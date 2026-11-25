@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LoadedSource, pinnedDependencyUrl } from "../src/codraw/runtime.js";
+import { LoadedSource, pinnedDependencyUrl, fixtureIsolationPreflight, runIsolatedFixture } from "../src/codraw/runtime.js";
 import { normalizeBundle, sourceDigest, type CreativeData, type sourceStore } from "../src/codraw/source.js";
 import { CodrawRuntime } from "../src/codraw/runtime.js";
 
@@ -149,5 +149,21 @@ describe("Codraw parameter execution inputs",()=>{
       JSON.parse('{"__proto__":1}'),{get light(){throw Error("getter executed")}}])
       expect(()=>loaded.fixtureResources(patch)).toThrow(/invalid/);
     expect(loaded.parameterState().values.light).toBe(1);
+  });
+});
+
+describe("Codraw fail-closed host isolation",()=>{
+  const policy={runtimeRoot:"/",cgroupRoot:"/sys/fs/cgroup",nodePath:"/usr/bin/node",chromePath:"/usr/bin/chromium",
+    deadlineMs:60000,pidsMax:128,outputMaxBytes:1024*1024};
+  it("does not admit host root, absent delegation or invalid limits",()=>{
+    expect(()=>fixtureIsolationPreflight(policy)).toThrow(/isolation unavailable/);
+    for(const deadlineMs of [0,-1,NaN,120001])
+      expect(()=>fixtureIsolationPreflight({...policy,deadlineMs})).toThrow(/isolation unavailable/);
+  });
+  it("never launches a cancelled fixture or falls back without containment",async()=>{
+    const fixture=new LoadedSource(snapshot()).fixtureResources();
+    const abort=new AbortController();abort.abort();
+    await expect(runIsolatedFixture("unused",fixture,policy,abort.signal)).rejects.toThrow(/cancelled/);
+    await expect(runIsolatedFixture("unused",fixture,policy)).rejects.toThrow(/isolation unavailable/);
   });
 });

@@ -434,7 +434,11 @@ async function openPage(chromePath, url) {
   ];
   if (process.platform === 'darwin') flags.push('--use-angle=metal');
   flags.push(...extraFlags);
-  const proc = spawn(chromePath, [...flags, staticSize ? 'about:blank' : url], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const proc = spawn(chromePath, [...flags, staticSize ? 'about:blank' : url], {
+    stdio: ['ignore', 'ignore', 'pipe'],
+    ...(revisionFixture ? {env:{PATH:process.env.PATH,HOME:profile,TMPDIR:profile,TEMP:profile,TMP:profile,
+      LANG:process.env.LANG||'C.UTF-8',SystemRoot:process.env.SystemRoot}} : {}),
+  });
   browsers.push(proc);
   let stderr = '';
   proc.stderr.on('data', (d) => { stderr += d; if (stderr.length > 20000) stderr = stderr.slice(-20000); });
