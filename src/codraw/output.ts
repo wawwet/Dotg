@@ -152,6 +152,20 @@ export function browserParameterValues(state:unknown):ParameterValues|undefined 
   } catch { return; }
 }
 
+/** Same duration, FPS and frame bounds as LoadedSource.assertFrame. */
+export function browserTimeline(timeline:unknown,frame:unknown=0):
+  {frame:number;timeline?:{durationSeconds:number;fps:number;frameCount:number}}|undefined {
+  if(typeof frame!=="number"||!Number.isSafeInteger(frame)||frame<0) return;
+  if(timeline===undefined) return frame===0?{frame}:undefined;
+  if(!timeline||typeof timeline!=="object"||Array.isArray(timeline)) return;
+  const {durationSeconds,fps}=timeline as {durationSeconds?:unknown;fps?:unknown};
+  if(typeof durationSeconds!=="number"||!Number.isFinite(durationSeconds)||durationSeconds<=0||durationSeconds>600||
+    typeof fps!=="number"||!Number.isInteger(fps)||fps<1||fps>120) return;
+  const frameCount=Math.round(durationSeconds*fps);
+  if(frameCount<1||frame>=frameCount) return;
+  return {frame,timeline:{durationSeconds,fps,frameCount}};
+}
+
 /** Exact revision members only; these are data, not a workspace directory grant. */
 export function browserDocumentMember(input: unknown, requested?: string):
   {path:string; content:string; mime:string; entry:boolean} | undefined {
@@ -162,7 +176,7 @@ export function browserDocumentMember(input: unknown, requested?: string):
     dependencies?:unknown; assets?:unknown;
   };
   if(value.version!==1 || value.execution!=="browser-only" || value.rendered!==false ||
-    value.frame!==0 || value.timeline!==undefined || browserParameterValues(value.parameterState)===undefined ||
+    !browserTimeline(value.timeline,value.frame) || browserParameterValues(value.parameterState)===undefined ||
     browserDependencyUrls(value.dependencies)===undefined ||
     browserAssetIds(value.assets)===undefined ||
     !sourceMemberPath(value.entry) || !/\.html?$/i.test(value.entry) ||

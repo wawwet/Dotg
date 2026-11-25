@@ -32,6 +32,10 @@ Source.assets now supplies the already-linked Library Unit IDs to the same stand
 
 The existing validated Source parameter definitions and effective values now reach the document as the immutable initial input map window.CODRAW_PARAMETERS, before scene scripts run. Number, boolean, string, color and enum validation remain in Source. Transfer values are checked against their digest and JSON-escaped before embedding. The committed document route uses saved values; an authenticated preview POST with parameterValues instead returns an expiring FilePreviews URL for that patch, with scope, revision and input digest rechecked on each request. No patch in URL query strings, new persistent state, new schema, engine or process. Existing Formation edits still create new revisions without rewriting scene member content. This increment provides fresh-preview input control, not a live control panel or an in-place scene update protocol. Actual browser execution and CI verification remain pending. Timeline and export remain open.
 
+## Browser rendering — timeline
+
+The existing timeline duration, FPS and frame bounds are carried into the standalone browser document. The browser calls the scene's existing READY/renderFrame(index) hooks, serializes asynchronous rendering, and exposes window.CODRAW_TIMELINE with play, pause and seek. It starts paused at the requested frame, advances from elapsed browser time (skipping intermediate frames if rendering is slow), stops at the last frame and cancels playback on pagehide. The stable committed preview URL accepts the selected frame; transient grants preserve both parameter digest and frame. No server rendering, playback database, animation engine, Board UI or extra library. This is a frame clock/control API, not an audio synchronization system, keyframe editor or video encoder. Host tests exercise the injected controller with a simulated browser clock; actual browser execution and Cloudflare validation remain unverified. Export is the next increment.
+
 ## Next acceptance
 
 1. Verify native source contracts, typecheck and Cloudflare Pages test/build pipeline.

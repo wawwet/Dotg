@@ -4,7 +4,7 @@
  * assets without receiving the console's credentials; a small script reports link
  * clicks to the panel instead of navigating inside the frame. */
 import crypto from "node:crypto";
-import { browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, type browserAssetFile } from "../../src/codraw/output.js";
+import { browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, browserTimeline, type browserAssetFile } from "../../src/codraw/output.js";
 import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
@@ -78,14 +78,89 @@ export const FRAMER_DOCUMENT_HEADERS = Object.freeze({
 /** Reuse the existing optional READY/renderFrame hook. No app bridge, no status
  * attestation and no changes to the stored scene. Ordinary HTML draws normally.
  */
-export function framerDocumentHtml(source:string,assetUrls:Readonly<Record<string,string>>={},parameterState?:unknown) {
+// Browser playback orchestration only: the scene retains its drawing code.
+const timelineBoot=String.raw`(function(config){
+  const {durationSeconds,fps,frameCount}=config.timeline;
+  let frame=config.frame,playing=false,raf=null,epoch=0,anchor=0,started=0;
+  let pending=Promise.resolve();
+  const render=async index=>{
+    if(typeof window.renderFrame!=="function") throw new Error("Codraw: timeline requires renderFrame(index)");
+    await window.renderFrame(index);
+    frame=index;
+    return frame;
+  };
+  // Serialize renderFrame, including async scenes. Skip stale playback work.
+  const enqueue=(index,token)=>{
+    const task=pending.then(()=>token===epoch?render(index):frame);
+    pending=task.catch(()=>{});
+    return task;
+  };
+  function pause(){
+    ++epoch; playing=false;
+    if(raf!==null){window.cancelAnimationFrame(raf);raf=null;}
+  }
+  const ready=new Promise((resolve,reject)=>{
+    window.addEventListener("load",async()=>{
+      try{
+        if(window.READY!==undefined) await window.READY;
+        await render(config.frame);
+        resolve(frame);
+      }catch(error){reject(error);}
+    },{once:true});
+  });
+  ready.catch(error=>window.console.error("Codraw timeline:",error));
+  function schedule(token){
+    if(!playing||token!==epoch)return;
+    raf=window.requestAnimationFrame(async now=>{
+      raf=null;
+      if(!playing||token!==epoch)return;
+      const index=Math.min(frameCount-1,anchor+Math.max(0,Math.floor((now-started)*fps/1000)));
+      try{
+        if(index!==frame)await enqueue(index,token);
+        if(token!==epoch||!playing)return;
+        if(frame===frameCount-1){pause();return;}
+        schedule(token);
+      }catch(error){
+        if(token===epoch)pause();
+        window.console.error("Codraw timeline:",error);
+      }
+    });
+  }
+  async function seek(index){
+    if(!Number.isSafeInteger(index)||index<0||index>=frameCount)throw new RangeError("Codraw: frame outside timeline");
+    pause();const token=epoch;
+    await ready;
+    return enqueue(index,token);
+  }
+  async function play(){
+    if(playing)return;
+    pause();const token=epoch;
+    await ready;await pending;
+    if(token!==epoch)return;
+    if(frame===frameCount-1)return;
+    anchor=frame;started=window.performance.now();playing=true;
+    schedule(token);
+  }
+  window.CODRAW_TIMELINE=Object.freeze({
+    durationSeconds,fps,frameCount,initialFrame:config.frame,ready,play,pause,seek,
+    get frame(){return frame;},get playing(){return playing;}
+  });
+  window.addEventListener("pagehide",pause);
+})`;
+
+export function framerDocumentHtml(source:string,assetUrls:Readonly<Record<string,string>>={},parameterState?:unknown,timeline?:unknown,frame:unknown=0) {
   const values=browserParameterValues(parameterState);
   if(values===undefined) throw Error("Invalid browser parameter state");
   // Embed data as a JSON expression; no value can terminate the script element.
   const safeJson=(value:unknown)=>JSON.stringify(value).replace(/</g,"\\u003c")
     .replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
   const assets=safeJson(assetUrls), parameters=safeJson(values);
-  const boot="<script>window.CODRAW_ASSETS=Object.freeze("+assets+");window.CODRAW_PARAMETERS=Object.freeze("+parameters+");window.addEventListener('load',async()=>{if(window.READY!==undefined)await window.READY;if(typeof window.renderFrame==='function')await window.renderFrame(0);},{once:true});</script>";
+  const temporal=browserTimeline(timeline,frame);
+  if(!temporal)throw Error("Invalid browser timeline");
+  const playback=temporal.timeline
+    ? timelineBoot+"("+safeJson(temporal)+");"
+    : "window.addEventListener('load',async()=>{if(window.READY!==undefined)await window.READY;if(typeof window.renderFrame==='function')await window.renderFrame(0);},{once:true});";
+  const boot="<script>window.CODRAW_ASSETS=Object.freeze("+assets+");window.CODRAW_PARAMETERS=Object.freeze("+parameters+");"+playback+"</script>";
   const doctype=/^\uFEFF?\s*<!doctype html\s*>/i.exec(source);
   return doctype ? source.slice(0,doctype[0].length)+boot+source.slice(doctype[0].length) : "<!doctype html>"+boot+source;
 }
@@ -317,7 +392,8 @@ export class FilePreviews {
         if(!member) return fail();
         const headers=sceneDocumentHeaders(sceneOrigin(req),key,member.mime,(input as {dependencies:unknown}).dependencies);
         const urls=Object.fromEntries(ids.map(id=>[id,PREFIX+key+"/__codraw_assets/"+encodeURIComponent(id)]));
-        const body=member.entry?framerDocumentHtml(member.content,urls,(input as {parameterState?:unknown}).parameterState):member.content;
+        const scene=input as {parameterState?:unknown;timeline?:unknown;frame:number};
+        const body=member.entry?framerDocumentHtml(member.content,urls,scene.parameterState,scene.timeline,scene.frame):member.content;
         res.writeHead(200,headers);
         res.end(req.method==="HEAD"?undefined:body);
       }).catch(fail);

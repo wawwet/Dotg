@@ -194,7 +194,7 @@ export class LoadedSource {
       // 'verified' means verified in an executing renderer, not an author declaration.
       verified:[] as string[], available:["load","inspect","dispose"],
       execution:"browser-only" as const,
-      diagnostics:["Source is data only. Browser rendering is not yet connected; the server never executes it."] };
+      diagnostics:["Source is data only on the server. Browser document delivery does not attest execution or rendered pixels."] };
   }
 
   frameCount(): number {

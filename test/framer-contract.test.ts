@@ -123,6 +123,17 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(after.revision).toBe(first.revision);
     expect(after.outputs).toEqual([]);
   });
+  it("previews a selected timeline frame without committing or executing scene code",async()=>{
+    const f=fixture(),timeline={durationSeconds:2,fps:24};
+    const first=await f.invoke({...request,composition:{...composition,timeline}}) as any;
+    const input={operation:"preview",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
+    const preview=await f.invoke({...input,frame:47}) as any;
+    expect(preview).toMatchObject({documentAvailable:true,frame:47,timeline,rendered:false});
+    await expect(f.invoke({...input,frame:48})).rejects.toThrow(/outside timeline/);
+    const after=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
+    expect(after.sourceRevision).toBe(first.sourceRevision);
+    expect(after.outputs).toEqual([]);
+  });
   it("commits only declared parameter values through Formation",async()=>{
     const f=fixture();
     const source={entry:"index.html",files:[{path:"index.html",content:html("red")}],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues } from "../src/codraw/output.js";
+import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds, browserParameterValues, browserTimeline } from "../src/codraw/output.js";
 import { sceneDocumentHeaders, FilePreviews } from "../web/src/file-previews.js";
 import { sourceDigest } from "../src/codraw/source.js";
 import { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml, framerDocumentUrl } from "../web/src/routes/framer.js";
@@ -30,7 +30,7 @@ describe("Codraw standalone browser document",()=>{
     expect(framerDocumentHtml("<canvas/>")).toMatch(/^<!doctype html>/);
   });
   it("does not advertise unsupported source delivery or mismatched bytes",()=>{
-    for(const change of [{frame:1},{timeline:{durationSeconds:1,fps:24}},
+    for(const change of [{frame:1},{timeline:{durationSeconds:0,fps:24}},
       {parameterState:{mode:"transient",values:{a:1}}},{dependencies:[{}]},{assets:["r:1"]},
       {files:[...preview.files,preview.files[0]]},{files:[{...preview.files[0],digest:"bad"}]},
       {entry:"other.html"},{rendered:true}])
@@ -178,5 +178,65 @@ describe("Codraw browser parameter inputs",()=>{
       expect(browserDocumentSource({...preview,parameterState:state})).toBeUndefined();
       expect(()=>framerDocumentHtml(source,{},state)).toThrow(/parameter state/);
     }
+  });
+});
+
+describe("Codraw browser timeline",()=>{
+  const timeline={durationSeconds:2,fps:4};
+  function harness(initial=2){
+    const page=framerDocumentHtml("<canvas/>",{},undefined,timeline,initial);
+    const boot=page.slice(page.indexOf("<script>")+8,page.indexOf("</script>"));
+    const listeners=new Map<string,()=>unknown>();
+    const raf=new Map<number,(now:number)=>Promise<void>>();
+    const frames:number[]=[];
+    let now=0,seq=0;
+    const target={READY:Promise.resolve(),renderFrame:async(index:number)=>{frames.push(index);},
+      addEventListener:(event:string,fn:()=>unknown)=>listeners.set(event,fn),
+      requestAnimationFrame:(fn:(now:number)=>Promise<void>)=>{raf.set(++seq,fn);return seq;},
+      cancelAnimationFrame:(id:number)=>raf.delete(id),performance:{now:()=>now},console};
+    new Function("window",boot)(target);
+    const api=(target as any).CODRAW_TIMELINE;
+    return {api,frames,raf,listeners,load:async()=>{await listeners.get("load")!();await api.ready;},
+      tick:async(time:number)=>{now=time;const job=raf.entries().next().value;if(job){raf.delete(job[0]);await job[1](time);}}};
+  }
+  it("keeps the requested frame, duration and fps inside existing bounds",()=>{
+    expect(browserTimeline(timeline,7)).toEqual({frame:7,timeline:{...timeline,frameCount:8}});
+    expect(browserTimeline(undefined,0)).toEqual({frame:0});
+    for(const frame of [-1,8,1.5,NaN])expect(browserTimeline(timeline,frame)).toBeUndefined();
+    for(const value of [{durationSeconds:0,fps:4},{durationSeconds:601,fps:4},{durationSeconds:1,fps:121},{durationSeconds:0.01,fps:1}])
+      expect(browserTimeline(value,0)).toBeUndefined();
+    const url=new URL(framerDocumentUrl("one","conv","r:1","a".repeat(64),7),"https://example.test");
+    expect(url.searchParams.get("frame")).toBe("7");
+  });
+  it("renders the initial frame, plays by elapsed time, pauses, seeks and ends without looping",async()=>{
+    const h=harness();
+    await h.load();
+    expect(h.frames).toEqual([2]);
+    expect(h.api.playing).toBe(false);
+    await h.api.play();
+    await h.tick(100);
+    expect(h.frames).toEqual([2]);
+    await h.tick(500);
+    expect(h.frames).toEqual([2,4]);
+    h.api.pause();
+    await h.tick(1000);
+    expect(h.frames).toEqual([2,4]);
+    expect(h.raf.size).toBe(0);
+    await h.api.seek(1);
+    expect(h.api.frame).toBe(1);
+    await expect(h.api.seek(8)).rejects.toThrow(/outside timeline/);
+    await h.api.play();
+    await h.tick(2500);
+    expect(h.api.frame).toBe(7);
+    expect(h.api.playing).toBe(false);
+    expect(h.raf.size).toBe(0);
+    expect(h.frames).toEqual([2,4,1,7]);
+  });
+  it("cancels queued playback when the document is left",async()=>{
+    const h=harness(0);
+    await h.load();await h.api.play();
+    h.listeners.get("pagehide")!();
+    expect(h.api.playing).toBe(false);
+    expect(h.raf.size).toBe(0);
   });
 });
