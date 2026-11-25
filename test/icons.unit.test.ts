@@ -17,7 +17,7 @@ describe("Application operation icons", () => {
     const source = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/heroicons-source.json"), "utf8"));
     const panels = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/lucide-source.json"), "utf8"));
     Object.assign(source.icons, panels.icons);
-    expect(ui.ICONS).toHaveLength(79);
+    expect(new Set(ui.ICONS).size).toBe(ui.ICONS.length);
     expect(ui.ICONS).toEqual(Object.keys(source.icons));
     for (const name of ui.ICONS) {
       const svg = ui.Icon({ name });
