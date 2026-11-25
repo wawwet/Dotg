@@ -526,3 +526,45 @@ html.wk svg.dim .node:not(.hl) foreignObject { opacity: .28; }
   #panel, body.no-panel #panel, #viewport.anim, #ask, #flowbar, #zoom button { transition: none; }
   #panel > *, #ask-warn { animation: none; }
 }
+
+/* Original extension styles. */
+
+    /* a 44 px target; the round hover shape stays 36 px like the buttons beside it */
+    #theme-toggle { position: relative; flex: none; width: 44px; height: 44px; padding: 0; background: none; }
+    #theme-toggle::before { content: ""; position: absolute; inset: 4px; border-radius: 999px; transition: background .2s var(--ease); }
+    #theme-toggle:hover { background: none; }
+    #theme-toggle:hover::before { background: rgba(var(--ink), .07); }
+    #theme-toggle svg { position: relative; width: 18px; height: 18px; }
+    #theme-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: -3px; }
+    .theme-status { position: fixed; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    @media (prefers-reduced-motion: reduce) { #theme-toggle, #theme-toggle::before { transition: none; } #theme-toggle:active { transform: none; } }
+
+.sc-term { pointer-events: auto; cursor: help; border-radius: 4px; text-decoration-line: underline; text-decoration-style: dotted; text-decoration-thickness: 1px; text-underline-offset: 3px;
+  text-decoration-color: rgba(var(--ink), .32); text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); transition: text-decoration-color .2s var(--ease), color .2s var(--ease); }
+.sc-term:hover, .sc-term.on { text-decoration-color: currentColor; color: var(--text); }
+.callout .sc-term:hover, .callout .sc-term.on { color: inherit; }
+.sc-term:focus { outline: none; }
+.sc-term:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+#sc-gloss { position: fixed; left: 0; top: 0; z-index: 55; max-width: 280px; padding: 11px 13px; border-radius: 14px; font-size: 12.5px; line-height: 1.5; color: var(--text-2);
+  pointer-events: none; opacity: 0; transform: translateY(3px); transition: opacity .15s var(--ease), transform .25s var(--ease); }
+#sc-gloss.on { opacity: 1; transform: none; }
+#sc-gloss b { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
+
+#tour { position: fixed; left: 16px; bottom: 76px; width: min(360px, calc(100vw - 32px)); padding: 16px 16px 12px 20px; border-radius: var(--r-panel); z-index: 6; animation: tourIn .4s var(--ease); }
+#tour[hidden] { display: none; }
+#tour .tk { font-size: 12px; color: var(--text-3); margin-bottom: 4px; display: flex; gap: 6px; align-items: center; }
+#tour .tk i { width: 3px; height: 3px; border-radius: 50%; background: var(--text-4); }
+#tour .tt { font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.35; padding-right: 22px; }
+#tour .tn { color: var(--text-2); line-height: 1.55; margin-top: 6px; font-size: 13.5px; }
+#tour .tip { color: var(--text-3); font-size: 12px; line-height: 1.5; margin-top: 10px; }
+#tour .tf { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+#tour .dots { display: flex; gap: 4px; flex: 1; }
+#tour .dots i { width: 14px; height: 3px; border-radius: 2px; background: rgba(var(--ink), .12); transition: background .3s var(--ease); }
+#tour .dots i.on { background: var(--on); }
+#tour .tf .btn { height: 32px; }
+#tour .tf .btn.icon { width: 32px; }
+#tour .tx { position: absolute; top: 10px; right: 10px; width: 28px; height: 28px; }
+@keyframes tourIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+/* Library preview extends the existing card, not its identity. */
+.workflow-media-preview{height:150px;flex:0 0 150px;display:grid;place-items:center;overflow:hidden;border-radius:var(--r-ctl);background:var(--well);margin:5px 0}.workflow-media-preview img,.workflow-media-preview video{display:block;width:100%;height:100%;object-fit:contain}.workflow-media-preview audio{width:100%}

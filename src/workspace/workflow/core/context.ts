@@ -50,7 +50,7 @@ export function workflowIdentity(session:Session, library:Library, botId:string,
     const {unit}=observeFormation(session.synapse,ref.unitId,actor);
     const ports=resourcePorts(unit),asset=library.assetForUnit(botId,ref.unitId);
     const kind=asset?.kind;
-    const preview=asset?.storage==="file"&&(kind==="image"||kind==="video"||kind==="audio")?{assetId:asset.id,kind}:undefined;
+    const preview:GraphResource['preview']=asset?.storage==="file"&&(kind==="image"||kind==="video"||kind==="audio")?{assetId:asset.id,kind}:undefined;
     return {unitId:ref.unitId,revision:unit.revision,owner:ref.resource.owner,kind:ref.resource.kind,
       ...(ports?{ports}:{}),...(preview?{preview}:{})};
   });

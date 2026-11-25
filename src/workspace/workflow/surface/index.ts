@@ -1,6 +1,9 @@
 /** Direct browser surface, not a separate owner, iframe or execution host. */
 import {mountBoard,projectBoardGraph,type BoardGraph,type BoardHandle,type BoardEdge} from '../../board/board.js';
-import {sourcePresentation} from '../../board/cards.js';
+import {mediaPresentation} from './cards.js';
+import {mountTheme} from './ui/theme.js';
+import {mountGlossary} from './ui/glossary.js';
+import {mountTour} from './ui/tour.js';
 import {createGraphQuery,type GraphProjection,type GraphResource} from '../core/graph-query.js';
 import {arrangeWorkflow,type ElkEngine} from './layout.js';
 import {renderDetails,h} from './details.js';
@@ -14,10 +17,11 @@ let graph:GraphProjection={project:{name:'Workflow'},nodes:[],files:[],links:[]}
 let handle:BoardHandle|undefined,current='root',selected:string|null=null,sourceView:SourceView|undefined,selectionContext:string|null=null;
 let refreshGeneration=0;
 const askHost=(id:string)=>{selectionContext=id; $('ask-chips').textContent=id==='root'?'Current view':id;ask.focus();};
-const details=(id:string|null,edge?:BoardEdge)=>renderDetails(panel,board,graph,id??(current==='root'?null:current),{
+const glossary=mountGlossary(root,panel,$('context'));
+const details=(id:string|null,edge?:BoardEdge)=>{renderDetails(panel,board,graph,id??(current==='root'?null:current),{
   reveal:id=>handle?.reveal(id),open:id=>handle?.go(id),ask:askHost,
   preview:(resource:GraphResource)=>resource.preview?'/amb/api/library/'+encodeURIComponent(resource.preview.assetId)+'/file':undefined,
-},edge);
+},edge);queueMicrotask(()=>glossary.refresh());};
 function setPanel(open:boolean){document.body.classList.toggle('no-panel',!open);$('btn-panel').setAttribute('aria-expanded',String(open));}
 $('btn-panel').onclick=()=>setPanel(document.body.classList.contains('no-panel'));
 if(matchMedia('(max-width: 700px)').matches)setPanel(false);
@@ -43,7 +47,7 @@ document.addEventListener('pointerdown',e=>{if(e.target instanceof Element&&!e.t
 const connectionVisibility=new Map<string,boolean>();let technical=false;
 function buildMenus(){
   legend.innerHTML='<label class="mi"><input id="technical" type="checkbox" '+(technical?'checked':'')+'> Show technical detail</label>'+[...new Set(graph.links.map(l=>l.k))].map(k=>'<label class="mi"><input type="checkbox" data-kind="'+h(k)+'" '+(connectionVisibility.get(k)===false?'':'checked')+'> '+h(k)+'</label>').join('');
-  $<HTMLInputElement>('technical').onchange=e=>{technical=(e.target as HTMLInputElement).checked;handle?.setTechnical(technical);};
+  $<HTMLInputElement>('technical').onchange=e=>{technical=(e.target as HTMLInputElement).checked;glossary.setTechnical(technical);handle?.setTechnical(technical);};
   legend.querySelectorAll<HTMLInputElement>('[data-kind]').forEach(el=>el.onchange=()=>{connectionVisibility.set(el.dataset.kind!,el.checked);handle?.setConnectionVisible(el.dataset.kind!,el.checked);});
   flowmenu.innerHTML=(graph.flows??[]).map((f,i)=>'<div class="r" role="button" tabindex="0" data-flow="'+i+'"><b>'+h(f.title)+'</b><span>'+f.steps.length+' steps</span></div>').join('')||'<div class="r">No declared flows yet</div>';
   flowmenu.querySelectorAll<HTMLElement>('[data-flow]').forEach(el=>{const run=()=>{flowmenu.classList.remove('open');startFlow(Number(el.dataset.flow));};el.onclick=run;el.onkeydown=e=>{if(e.key==='Enter')run();};});
@@ -56,11 +60,8 @@ const ext=$('hdr-ext');
 function tool(label:string,run:()=>void){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=run;ext.append(b);}
 tool('Health',()=>{setPanel(true);panel.innerHTML='<div class="sec"><h2 class="pt">Source diagnostics</h2><p class="pd">'+(sourceView?.truncated?'Projection is incomplete.':'Static checks only; not an execution or security audit.')+'</p></div>'+((sourceView?.diagnostics??[]).map(d=>'<div class="sec"><h3>'+h(d.file)+':'+d.line+'</h3><p class="pd">'+h(d.message)+'</p></div>').join('')||'<div class="sec">No recorded diagnostics.</div>');});
 tool('Refresh',()=>void refresh());
-const mq=matchMedia('(prefers-color-scheme: light)');
-function applyTheme(theme:string){document.documentElement.dataset.theme=theme==='auto'?(mq.matches?'light':'dark'):theme;root.dataset.theme=document.documentElement.dataset.theme;}
-let theme='auto';try{const v=localStorage.getItem('workflow-theme');if(v==='light'||v==='dark'||v==='auto')theme=v;}catch{}
-applyTheme(theme);mq.addEventListener('change',()=>applyTheme(theme));
-tool('Theme',()=>{theme=theme==='auto'?'light':theme==='light'?'dark':'auto';try{localStorage.setItem('workflow-theme',theme);}catch{}applyTheme(theme);});
+const disposeTheme=mountTheme(ext,root);
+const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:id=>handle?.reveal(id),flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
 tool('Export JSON',()=>{if(!sourceView)return;const url=URL.createObjectURL(new Blob([JSON.stringify(graph,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='workflow.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 // No fake answer or second agent. Context capture is available until the existing
 // Dotg agent submission is connected to this surface.
@@ -69,7 +70,7 @@ $('ask-engine').textContent='Context only';$<HTMLButtonElement>('ask-send').disa
 const engineConstructor=(globalThis as unknown as {ELK?:new()=>ElkEngine}).ELK;
 if(engineConstructor){
   const elk=new engineConstructor();
-  handle=mountBoard(root,board,{presentation:sourcePresentation,arrange:(ns,es,m)=>arrangeWorkflow(elk,ns,es,m),toolbar:false,readOnlyGeometry:true,onSelect:n=>{selected=n?.id??null;details(selected);if(n)setPanel(true);},onEdgeSelect:e=>{details(null,e);setPanel(true);},onNavigate:id=>{current=id;selected=null;details(null);},onAsk:askHost,onSearch:openSearch});
+  handle=mountBoard(root,board,{presentation:mediaPresentation(()=>graph),arrange:(ns,es,m)=>arrangeWorkflow(elk,ns,es,m),toolbar:false,readOnlyGeometry:true,onSelect:n=>{selected=n?.id??null;details(selected);if(n)setPanel(true);},onEdgeSelect:e=>{details(null,e);setPanel(true);},onNavigate:id=>{current=id;selected=null;details(null);},onAsk:askHost,onSearch:openSearch});
 }
 async function refresh(){
   const empty=$('empty'),generation=++refreshGeneration;
@@ -85,4 +86,4 @@ async function refresh(){
   }catch(e){if(generation!==refreshGeneration)return;empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);}
 }
 details(null);buildMenus();void refresh();
-window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();},{once:true});
