@@ -13,3 +13,11 @@ test('exported graph labels cannot close the JSON script element',()=>{
  expect(html.match(/<\/script>/g)).toHaveLength(1);
  expect(html).toContain('\\u003c/script>');
 });
+
+test('export replaces only the inert data slot even when the renderer contains the marker',()=>{
+ const data={graph:{project:{name:'Scene'},nodes:[],files:[],links:[]}};
+ const template='<script id="workflow-export-data" type="application/json">__DOTG_EXPORT_SNAPSHOT__</script><script>const marker="__DOTG_EXPORT_SNAPSHOT__";</script>';
+ const result=embedSnapshot(template,data);
+ expect(result).toContain('const marker="__DOTG_EXPORT_SNAPSHOT__"');
+ expect(result).toContain('"name":"Scene"');
+});

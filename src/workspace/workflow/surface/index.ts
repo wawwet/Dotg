@@ -80,6 +80,7 @@ const disposeTheme=mountTheme(ext,root);
 const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:id=>handle?.reveal(id),flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
 let exportView:ExportSnapshot|undefined;
 const exporter=exported?undefined:mountExport(ext,$('modal'),()=>exportView);
+exporter?.sync();
 function restoreBoard(){if(answerView){answerView=false;handle?.setGraph(board);}handle?.go('root');}
 function revealWork(id:string){if(answerView)restoreBoard();handle?.reveal(id);}
 function showAnswerBoard(answer:WorkflowAnswer){

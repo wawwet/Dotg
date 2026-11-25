@@ -26,9 +26,12 @@ export function exportSnapshot(view:ExportSnapshot,options:ExportOptions):Export
 }
 const MARKER='__DOTG_EXPORT_SNAPSHOT__';
 export function embedSnapshot(template:string,snapshot:ExportSnapshot){
-  if(template.split(MARKER).length!==2||!template.includes('id="workflow-export-data"'))throw Error('Invalid export template');
+  // The bundled renderer also contains the marker constant; replace only the
+  // dedicated inert JSON element, never an occurrence in executable code.
+  const slot='<script id="workflow-export-data" type="application/json">'+MARKER+'</script>';
+  if(template.split(slot).length!==2)throw Error('Invalid export template');
   const json=JSON.stringify(snapshot).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
-  return template.replace(MARKER,()=>json);
+  return template.replace(slot,()=>'<script id="workflow-export-data" type="application/json">'+json+'</script>');
 }
 function download(content:string,name:string,type:string){
   const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -48,7 +51,7 @@ export function mountExport(header:HTMLElement,modal:HTMLElement,view:()=>Export
       const opts={flows:false,notes:false,recent:false,health:false};
       box.querySelectorAll<HTMLInputElement>('[data-xp]').forEach(el=>{const k=el.dataset.xp as keyof ExportOptions;opts[k]=el.checked;});
       const data=exportSnapshot(snapshot,opts),buttons=[...box.querySelectorAll<HTMLButtonElement>('button')];buttons.forEach(b=>b.disabled=true);
-      try{if(format==='json')download(JSON.stringify(data,null,2),'workflow.json','application/json');else{const response=await fetch('/amb/static/workflow/offline-template.txt',{signal:ctl.signal});if(!response.ok)throw Error('Offline template unavailable');download(embedSnapshot(await response.text(),data),'workflow.html','text/html');}close();}
+      try{if(format==='json')download(JSON.stringify(data,null,2),'workflow.json','application/json');else{const response=await fetch('/amb/static/workflow/offline-template.txt',{signal:ctl.signal});if(!response.ok)throw Error('Offline template unavailable');const template=await response.text();if(view()!==snapshot)throw Error('Work changed. Reopen Export.');download(embedSnapshot(template,data),'workflow.html','text/html');}close();}
       catch(e){const error=box.querySelector<HTMLElement>('.xp-err')!;error.hidden=false;error.textContent=e instanceof Error?e.message:String(e);}
       finally{buttons.forEach(b=>b.disabled=false);}
     };

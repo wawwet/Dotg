@@ -21,6 +21,11 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(js).toContain('../../board/engine/board.js');
     expect(js).toContain('/amb/api/framer');
     expect(js).not.toContain('new Worker(');
+    const offline=readFileSync(join(output,'offline-template.txt'),'utf8');
+    expect(offline).toContain('id="workflow-export-data" type="application/json">__DOTG_EXPORT_SNAPSHOT__');
+    expect(offline).toContain("connect-src 'none'");
+    expect(offline).not.toContain('<script src="/amb/static/');
+    expect(offline).not.toContain('<script type="module" src=');
     const vendor=readFileSync(join(output,'vendor/elk.bundled.js'));
     const hash=createHash('sha1').update('blob '+vendor.length+'\0').update(vendor).digest('hex');
     expect(hash).toBe('5e77ca50087cf50f52eeb732490fbe33d9eaf8c8');
