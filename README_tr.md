@@ -60,7 +60,7 @@ Sohbetler, bellek, dosyalar ve API anahtarları cihazında kalır. Modeller [Mod
 
 Kurulumdan sonra kullanıma hazır: arka plan görevleri, zamanlanmış kurallar ve onayını bekleyen öğeler yerleşiktir.
 
-**0.1.42:** sorunları ve önerileri doğrudan uygulamadan gönder: Modelflare'e giriş yaptıysan destek talebi olur, yanıtlar e-postana gelir; bir hatadan açarsan o hata da eklenir. [Değişiklik günlüğü](./CHANGELOG_tr.md#0142---2026-11-18)
+**0.1.42:** sorunları ve önerileri doğrudan uygulamadan gönder: Modelflare'e giriş yaptıysan destek talebi olur, yanıtlar e-postana gelir; bir hatadan açarsan o hata da eklenir. [Değişiklik günlüğü](./CHANGELOG.md#0142---2026-11-18)
 
 📥 [İndir](#-paketi-indir-ve-çalıştır) · 🌠 [Ekran görüntüleri](#-ekran-görüntüleri) · 🌟 [Özellikler](#-temel-özellikler) · 🆚 [Karşılaştır](#-anymodelbot-vs-grok-bot-openai-dots-ve-claude-duet) · 🔐 [Gizlilik](#-nasıl-çalışır-ve-gizlilik)
 
@@ -354,7 +354,7 @@ Modelflare istek günlüklerini tutar; [Güven Merkezi](https://modelflare.dev/t
 
 # 📝 Yol haritası
 
-Üzerinde düşündüğümüz yönler. Söz değildir ve sıra bir takvim değildir. Her sürümde neyin değiştiği için [değişiklik günlüğüne](./CHANGELOG_tr.md) bak.
+Üzerinde düşündüğümüz yönler. Söz değildir ve sıra bir takvim değildir. Her sürümde neyin değiştiği için [değişiklik günlüğüne](./CHANGELOG.md) bak.
 
 - [x] **Zamanlanmış görevler**: bir botun işi bir zamanlayıcıyla çalıştırmasını sağla (yukarıda kurallar olarak yayınlandı).
 - [x] **Uygulama içi grup sohbetleri**: uygulamada bir grup oluştur ve birkaç botla birden sohbet et.
@@ -387,7 +387,7 @@ Hata bildirimleri, düzeltmeler, belgeler ve fikirler hoş gelir.
 
 4. `master` hedefine bir pull request aç ve neyin neden değiştiğini anlat. Küçük bir düzeltmeden büyük her şey için, yaklaşımda anlaşmak üzere önce bir issue aç.
 
-Tam [katkı kılavuzunu](./CONTRIBUTING_tr.md) oku. Bir güvenlik sorununu bildirmek için açık bir issue açmak yerine [güvenlik politikasını](./SECURITY_tr.md) izle.
+
 
 # 🔗 İlgili projeler
 
@@ -399,7 +399,7 @@ Tam [katkı kılavuzunu](./CONTRIBUTING_tr.md) oku. Bir güvenlik sorununu bildi
 - [openclaw-weixin](https://github.com/Tencent/openclaw-weixin): WeChat kanalını taşıdığımız yer (MIT).
 - [DS Bot](https://github.com/Fei2411/DS-Bot): bellek ve bağlam kâhyamızın tasarım kaynağı (Apache-2.0).
 
-Tam lisanslar ve bildirimler: [THIRD_PARTY_NOTICES_tr.md](./THIRD_PARTY_NOTICES_tr.md).
+
 
 # 💬 Topluluk
 
@@ -428,7 +428,7 @@ Tam lisanslar ve bildirimler: [THIRD_PARTY_NOTICES_tr.md](./THIRD_PARTY_NOTICES_
 
 # 📜 Lisans
 
-AnyModelBot [MIT Lisansı](./LICENSE) altında yayınlanır. Paketlenmiş üçüncü taraf yazılım kendi lisanslarını korur; [THIRD_PARTY_NOTICES_tr.md](./THIRD_PARTY_NOTICES_tr.md) ve [`LICENSES/`](./LICENSES) klasörüne bak.
+AnyModelBot [MIT Lisansı](./LICENSE) altında yayınlanır. Paketlenmiş üçüncü taraf yazılım kendi lisanslarını korur.
 
 <!-- link & badge references -->
 [release-shield]: https://img.shields.io/github/v/release/modelflare-ai/AnyModelBot?include_prereleases&label=release&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB4PSIzIiB5PSI5IiB3aWR0aD0iOTQiIGhlaWdodD0iODIiIHJ4PSIzNiIgZmlsbD0iI2Q3ZmYwMCIvPjxyZWN0IHg9IjI5IiB5PSIzNiIgd2lkdGg9IjEzIiBoZWlnaHQ9IjI4IiByeD0iNi41IiBmaWxsPSIjMTYxYTAwIi8+PHJlY3QgeD0iNTgiIHk9IjM2IiB3aWR0aD0iMTMiIGhlaWdodD0iMjgiIHJ4PSI2LjUiIGZpbGw9IiMxNjFhMDAiLz48L3N2Zz4=&style=flat-square&labelColor=161a00&color=d7ff00
