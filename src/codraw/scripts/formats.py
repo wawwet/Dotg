@@ -60,7 +60,7 @@ def cmd_save(a):
         shutil.rmtree(dst)                           # a replaced format keeps nothing of the old one
     os.makedirs(os.path.join(dst, "source"), exist_ok=True)
     copied = []
-    files = FILES if os.path.exists(os.path.join(src, "engine/index.html")) else ["engine/scene.html" if f == "engine/index.html" else f for f in FILES]
+    files = ["engine/scene.html" if f == "engine/index.html" else f for f in FILES] if os.path.exists(os.path.join(src, "engine/scene.html")) else FILES
     for f in files:
         p = os.path.join(src, f)
         if os.path.exists(p):

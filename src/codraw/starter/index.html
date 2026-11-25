@@ -427,12 +427,10 @@ async function rasterize(svg, canvas) {
   svg.setAttribute("width", String(W)); svg.setAttribute("height", String(H));
   const xml = new XMLSerializer().serializeToString(svg);
   const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(xml);
-  try {
-    const image = new Image();
-    await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error("SVG rasterization failed")); image.src = url; });
-    const g = canvas.getContext("2d");
-    g.clearRect(0, 0, W, H); g.drawImage(image, 0, 0, W, H);
-  } finally { /* no object URL or external resource to release */ }
+  const image = new Image();
+  await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error("SVG rasterization failed")); image.src = url; });
+  const g = canvas.getContext("2d");
+  g.clearRect(0, 0, W, H); g.drawImage(image, 0, 0, W, H);
 }
 function svgScene() {
   const canvas = surface(), FPS = fps(24), FRAMES = count(FPS, 1);

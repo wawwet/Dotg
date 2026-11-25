@@ -764,7 +764,7 @@ src/
 
 │   ├── starter/
 │   │   ├── index.html
-│   │   │   │   │   │   ├── camera.mjs
+│   │   ├── camera.mjs
 │   │   ├── looks.mjs
 │   │   ├── type.mjs
 │   │   ├── drawing.mjs

@@ -605,7 +605,7 @@ def main():
         # The language comes as FORMAT.md; the source film's code only as a reference to look techniques up in. The new
         # film starts from the fresh template (a copied film.html carried its score and scenes into the next film).
         refs = [("film.html", "research/format-reference.html")] if a.quick else \
-            [("engine/index.html" if os.path.exists(os.path.join(fmt, "source", "engine/index.html")) else "engine/scene.html", "research/format-reference-scene.html")]
+            [("engine/scene.html" if os.path.exists(os.path.join(fmt, "source", "engine/scene.html")) else "engine/index.html", "research/format-reference-scene.html")]
         for f, to in refs:
             if os.path.exists(os.path.join(fmt, "source", f)):
                 copy(os.path.join(fmt, "source", f), os.path.join(root, to), made)
