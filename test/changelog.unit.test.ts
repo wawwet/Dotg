@@ -16,10 +16,11 @@ describe("更新日志", () => {
     expect(changelogSection(SAMPLE, "9.9.9")).toBeUndefined();
   });
 
-  it("当前版本中英文都写了；发布说明中文在前", () => {
+  it("uses the canonical changelog for the current version", () => {
     const notes = execFileSync(process.execPath, ["scripts/release-notes.mjs", version], { encoding: "utf8" });
-    expect(notes).toContain("### 新增");
-    expect(notes.indexOf("### 新增")).toBeLessThan(notes.indexOf("### New"));
+    const expected = changelogSection(fs.readFileSync("CHANGELOG.md", "utf8"), version);
+    expect(expected).toBeTruthy();
+    expect(notes.trim()).toBe(expected);
   });
 
   it("这个版本没写更新日志：脚本失败，发布流程开始就停下", () => {
@@ -28,10 +29,10 @@ describe("更新日志", () => {
     expect(r.stderr).toContain("no entry for 9.9.9");
   });
 
-  it("发布流程用更新日志做说明，不再用自动生成的 PR 列表", () => {
-    const yml = fs.readFileSync(".github/workflows/release.yml", "utf8");
-    expect(yml).not.toContain("--generate-notes");
-    expect(yml).toContain("--notes-file");
-    expect(yml).toContain("This version has a changelog entry");
+  it("does not require a retired release workflow or duplicate changelogs", () => {
+    expect(fs.existsSync(".github/workflows/release.yml")).toBe(false);
+    const script = fs.readFileSync("scripts/release-notes.mjs", "utf8");
+    expect(script).not.toContain("CHANGELOG_${");
+    expect(script).not.toContain("ui/locales/manifest.json");
   });
 });
