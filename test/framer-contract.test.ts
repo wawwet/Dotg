@@ -89,7 +89,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const target={frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
     const input={operation:"preview",...target};
     const preview=await f.invoke(input) as any;
-    expect(preview).toMatchObject({execution:"browser-only",rendered:false,frame:0});
+    expect(preview).toMatchObject({execution:"browser-only",rendered:false,frame:0,documentAvailable:true});
     expect(preview.files[0].content).toBe(request.sourceHtml);
     expect(preview.sourcePath).toBeUndefined();
     await expect(f.framer.invoke("one",f.other.id,input)).rejects.toThrow(/unauthorized/);

@@ -10,12 +10,18 @@
 - Codraw Output: validate already attached Library PNG and associate it with the selected revision; client-reported provenance, not execution attestation.
 - Formation: edits and output association; Meta/Synapse/Session/Library: existing identity, authorization and resources. Board is display only.
 
+## Browser rendering — first increment
+
+The existing Framer web route now provides a standalone document for committed, self-contained stills. Its preview response provides `browserUrl` when supported, and opening that URL repeats the exact authorized session/revision lookup. HTTP CSP sandbox creates an opaque document origin with no app bridge, external resource loads, forms, popups, worker creation or embedding. A scene may still navigate its own document; this is not a general network or resource sandbox. The browser runs the source and optional existing READY/renderFrame(0) hooks, not the server. No iframe, new route service, store or renderer. The source is unchanged, and preview remains `rendered:false` until actual output exists. The ordinary Pages-only interface still needs a connected Dotg backend to fetch a saved scene.
+
+This increment does not deliver multi-file sources, declared external dependencies, Library assets, parameters, temporal playback, inline Board rendering or export. Browser behavior and actual output are not yet verified. The next increment should extend this same boundary for resources instead of adding another execution system.
+
 ## Next acceptance
 
 1. Verify native source contracts, typecheck and Cloudflare Pages test/build pipeline.
 2. Connect browser rendering through a least-privilege boundary that does not expose application credentials, privileged APIs or unrelated Library assets. Never eval untrusted scene code in the authenticated Dotg origin. No server process sandbox is required for this design.
 3. Reuse the existing drawing, motion, camera, looks, typography and sound implementations. Client loads only needed libraries using pinned versions; no mandatory vendoring. Preview changes stay transient, edits create revisions.
-4. Validate actual browser rendering and client export separately. Preview data is not proof of rendered pixels. Browser integration and export are not yet implemented.
+4. Validate actual browser rendering and client export separately. Preview data is not proof of rendered pixels. Standalone browser document delivery is implemented for supported stills; browser verification, broader delivery and export remain open.
 
 No additional engine, process manager, dependency proxy or persistent store. Existing standalone film scripts, audio utilities and historical source/output records are preserved. Earlier server execution requirements are superseded; prior detailed plan remains in Git history.
 

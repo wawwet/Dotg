@@ -77,13 +77,37 @@ export function sourceResponse(owner: CodrawOwner, botId: string, store: Store, 
   } finally { loaded.dispose(); }
 }
 
-/** Data-only preview. The client decides how to display an authorized scene. */
+/** Initial browser document support is intentionally limited to self-contained stills.
+ * The preview data must have been produced by an authorized revision lookup.
+ * No external network, multi-file delivery, transient inputs or asset bridge yet.
+ */
+export function browserDocumentSource(input: unknown): string | undefined {
+  if(!input || typeof input!=="object") return;
+  const value=input as {
+    version?:unknown; execution?:unknown; rendered?:unknown; frame?:unknown;
+    entry?:unknown; files?:unknown; timeline?:unknown; parameterState?:unknown;
+    dependencies?:unknown; assets?:unknown;
+  };
+  if(value.version!==1 || value.execution!=="browser-only" || value.rendered!==false ||
+    value.frame!==0 || value.timeline!==undefined || value.parameterState!==undefined ||
+    !Array.isArray(value.dependencies) || value.dependencies.length!==0 ||
+    !Array.isArray(value.assets) || value.assets.length!==0 ||
+    !Array.isArray(value.files) || value.files.length!==1) return;
+  const file=value.files[0];
+  if(!file || file.path!==value.entry || typeof file.path!=="string" ||
+    !/\.html?$/i.test(file.path) || typeof file.content!=="string" ||
+    Buffer.byteLength(file.content,"utf8")!==file.bytes || sourceDigest(file.content)!==file.digest) return;
+  return file.content;
+}
+
+/** Data-only preview. The client decides whether to open the isolated document. */
 export function browserPreview(store:Store,data:CreativeData,request:Extract<FramerRequest,{operation:"preview"}>) {
   const loaded=CodrawRuntime.loadSource(store,data,request.sourceRevision);
   try {
     loaded.assertFrame(request.frame ?? 0);
-    return {frameUnitId:request.frameUnitId,frame:request.frame ?? 0,
+    const result={frameUnitId:request.frameUnitId,frame:request.frame ?? 0,
       execution:"browser-only" as const,rendered:false as const,...loaded.browserSource(request.parameterValues)};
+    return {...result,documentAvailable:browserDocumentSource(result)!==undefined};
   } finally {loaded.dispose();}
 }
 

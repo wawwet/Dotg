@@ -36,8 +36,8 @@ before editing and send the returned expectedRevision with the changed source.
 Do not overwrite a committed source file with the shell: Framer snapshots the
 submitted HTML and composition. External dependencies are not frozen by that
 snapshot. Request preview for verified source data only, not a render.
-Never launch a server Chromium process for Framer. A browser can render the
-source after an appropriate client execution boundary is implemented. Publish
+Never launch a server Chromium process for Framer. The web preview can open a committed self-contained still in a standalone
+sandboxed browser document; modular sources and resources are not yet supported. Publish
 only an existing session-linked Library PNG by outputUnitId; do not claim that
 a saved source has rendered.
 
@@ -49,7 +49,7 @@ installation, render, QC or helper launch instructions inside Dotg.
 
 **Session and Library:** `codraw_project` returns `projectUnitId`, not a placement ID. The trusted host creates the canonical Library scene and attaches the project, source and state to the active Session through Meta and Synapse. Author the source only. Browser rendering and existing Library outputs are separate from project creation; do not invoke capture/make scripts from Dotg.
 
-**Do not execute generated HTML/JavaScript in Dotg's privileged UI origin** or create a parallel renderer or store. Until the browser execution boundary is implemented, preview returns source data only.
+**Do not execute generated HTML/JavaScript in Dotg's privileged UI origin** or create a parallel renderer or store. Preview returns source data and availability; the existing web transport can open supported stills in a standalone browser document.
 
 - To create a Quick or Film production project from this chat, call the
   **`codraw_project`** tool with `{title, mode:"quick"|"film"}`. Do **not**
