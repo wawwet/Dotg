@@ -221,7 +221,7 @@
     position: absolute;
     bottom: var(--space-1);
     left: var(--space-1);
-    border-radius: var(--r-xs);
+    border-radius: var(--r-mark);
     padding: 0 var(--space-1);
     color: var(--discover-hero-ink);
     background: var(--discover-edit-index-bg);
