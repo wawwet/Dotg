@@ -247,12 +247,10 @@ export function installPageBrush(brushFns) {
   });
   const controls = document.createElement("div");
   controls.setAttribute("data-dotg-brush-controls", "");
-  controls.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483646;display:flex;gap:6px;align-items:center;";
   const toggle = document.createElement("button");
   const clear = document.createElement("button");
   for (const button of [toggle, clear]) {
     button.type = "button";
-    button.style.cssText = "min-height:36px;padding:6px 12px;border-radius:18px;border:1px solid #666;background:#242424;color:white;font:12px system-ui;cursor:pointer;";
   }
   toggle.title = "Draw anywhere on this page (Alt+Shift+B). Escape exits.";
   clear.title = "Clear page brush strokes";
