@@ -24,6 +24,13 @@ Codraw scripts over session-linked Library Unit IDs. Mix and master return new
 Library audio Units; reuse those Units as assets. No caller file path or FFmpeg
 filter string is accepted. Audio inputs are bounded PCM WAV; visual references
 are PNG/JPEG. These operations do not modify a scene automatically.
+FFmpeg and FFprobe remain supported optional native media tools. Discover or
+describe the capability before use: the host rechecks Python and media tools
+on each request. If prerequisites are missing, report that limitation; do not
+install them, bypass the authorized operation, or block browser authoring.
+Native production operations without a Framer handler remain unintegrated
+even if the host provides FFmpeg. No FFmpeg dependency is required for Pages
+or browser rendering.
 
 For general editable drawings, illustrations, procedural art, 3D or motion
 sketches, use the native `framer` tool instead of creating a film project.
