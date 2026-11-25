@@ -77,6 +77,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     nodes.push({id:'ref:'+r.unitId,label,kind:'resource',stats:{files:0,loc:0}});
   }
   // Source membership is derived from the selected revision, not a new Meta Link.
+  edge('n:ref:'+identity.frameUnitId,'n:ref:'+source.sourceUnitId,'source-revision');
   edge('n:ref:'+source.sourceUnitId,'f:'+d.entry,'entry');
   for(const l of semanticLinks)edge('n:ref:'+l.from,'n:ref:'+l.to,l.relation);
   const graph:GraphProjection={project:{name:identity.title},nodes,files,links:[...links.values()]};

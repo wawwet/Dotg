@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { Store } from "../src/meta/Store.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
-import { DotgSynapse } from "../src/synapse/Integration.js";
+import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
 import { Library, libraryFormationOwner } from "../src/library/Library.js";
 import { Formation } from "../src/formation/formation.js";
 import { Session } from "../src/session/session.js";
@@ -85,6 +85,35 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     fs.unlinkSync(file);
     expect(browserAssetFile(owner,"one",f.conversation.id,item.unitId)).toBeUndefined();
     await expect(f.invoke(input)).rejects.toThrow(/unauthorized asset/);
+  });
+  it("projects committed Codraw revisions through real Meta/Synapse identities without storing another graph",async()=>{
+    const f=fixture();
+    const dir=path.join(f.workspace("one"),"inbox","uploads");
+    fs.mkdirSync(dir,{recursive:true});
+    fs.writeFileSync(path.join(dir,"reference.png"),Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9uoAAAAASUVORK5CYII=","base64"));
+    const item=f.library.index("one","inbox/uploads/reference.png")!;
+    f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Reference"});
+    const source={entry:"index.html",files:[
+      {path:"index.html",content:'<script type="module" src="./scene.js"></script>'},
+      {path:"scene.js",content:"export function draw() {}"}],assets:[item.unitId]};
+    const first=await f.invoke({operation:"create",title:"Workflow",composition,runtime:"canvas2d",source}) as any;
+    expect(first.workflow).toMatchObject({frameUnitId:first.frameUnitId,sourceUnitId:first.sourceUnitId,sourceRevision:first.sourceRevision,assets:[item.unitId]});
+    expect(first.workflow.graph.links).toContainEqual(expect.objectContaining({a:"f:index.html",b:"f:scene.js"}));
+    const actor=synapseActor("one");
+    const synapse=f.session.synapse;
+    synapse.link("l:workflow-test",first.frameUnitId,item.unitId,"references",actor);
+    const counts=()=>["meta_units","meta_links"].map(table=>f.store.db.prepare("SELECT COUNT(*) AS n FROM "+table).get());
+    const before=counts();
+    const inspect=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
+    expect(inspect.workflow.semanticLinks).toContainEqual(expect.objectContaining({id:"l:workflow-test",from:first.frameUnitId,to:item.unitId}));
+    expect(counts()).toEqual(before);
+    const edited=await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,source:{...source,files:[{path:"index.html",content:html("blue")} ]}}) as any;
+    expect(edited.workflow.sourceRevision).not.toBe(first.workflow.sourceRevision);
+    expect(edited.workflow.frameUnitId).toBe(first.frameUnitId);
+    expect(edited.workflow.graph.files).toHaveLength(1);
+    const prior=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any;
+    expect(prior.workflow.graph.files).toHaveLength(2);
+    await expect(f.framer.invoke("one",f.other.id,{operation:"inspect",frameUnitId:first.frameUnitId})).rejects.toThrow(/unauthorized/);
   });
   it("evolves a legacy HTML scene into a verified nested Source without changing identity", async () => {
     const f = fixture();
