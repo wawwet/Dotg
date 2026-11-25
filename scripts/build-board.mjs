@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import {stageWorkflow} from "./build-workflow.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The Board compiler uses the same JS compiler API as the actual Pages build.
@@ -137,6 +138,7 @@ export function stageBrowserBoard() {
   // Keep the single optional Board card stylesheet.
   rmSync(join(engine, "cards.js"), { force: true });
   rmSync(join(staticBoard, "elk.bundled.js"), { force: true });
+  stageWorkflow(root,retiredWorkflow,ts);
 }
 
 export function assembleViewer() {

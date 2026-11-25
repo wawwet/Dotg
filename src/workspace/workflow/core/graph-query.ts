@@ -6,6 +6,7 @@ export interface GraphPort { readonly id:string; readonly type:string; readonly 
 export interface GraphResource {
   readonly unitId:string; readonly revision:number; readonly owner:string; readonly kind:string;
   readonly ports?: { readonly inputs:readonly GraphPort[]; readonly outputs:readonly GraphPort[] };
+  readonly preview?: {readonly assetId:string;readonly kind:"image"|"video"|"audio"};
 }
 export interface GraphNode {
   id: string; parent?: string | null; label: string; kind: string; summary?: string; details?: string;

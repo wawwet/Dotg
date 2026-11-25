@@ -1,0 +1,88 @@
+/** Direct browser surface, not a separate owner, iframe or execution host. */
+import {mountBoard,projectBoardGraph,type BoardGraph,type BoardHandle,type BoardEdge} from '../../board/board.js';
+import {sourcePresentation} from '../../board/cards.js';
+import {createGraphQuery,type GraphProjection,type GraphResource} from '../core/graph-query.js';
+import {arrangeWorkflow,type ElkEngine} from './layout.js';
+import {renderDetails,h} from './details.js';
+type SourceView={graph:GraphProjection;frameUnitId:string;sourceRevision:string;diagnostics?:readonly {file:string;line:number;message:string}[];truncated?:boolean};
+interface InspectResult {result?:{workflow?:SourceView;revision?:number}}
+const $=<T extends HTMLElement=HTMLElement>(id:string)=>{const e=document.getElementById(id);if(!e)throw Error('Missing surface element: '+id);return e as T;};
+const params=new URLSearchParams(location.search);
+const botId=params.get('botId'),conversationId=params.get('conversationId'),frameUnitId=params.get('frameUnitId');
+const root=$('workflow-app'),panel=$('panel'),ask=$<HTMLInputElement>('ask-input'),askForm=$<HTMLFormElement>('ask-form');
+let graph:GraphProjection={project:{name:'Workflow'},nodes:[],files:[],links:[]},board:BoardGraph={nodes:[],edges:[],title:'Workflow'};
+let handle:BoardHandle|undefined,current='root',selected:string|null=null,sourceView:SourceView|undefined,selectionContext:string|null=null;
+let refreshGeneration=0;
+const askHost=(id:string)=>{selectionContext=id; $('ask-chips').textContent=id==='root'?'Current view':id;ask.focus();};
+const details=(id:string|null,edge?:BoardEdge)=>renderDetails(panel,board,graph,id??(current==='root'?null:current),{
+  reveal:id=>handle?.reveal(id),open:id=>handle?.go(id),ask:askHost,
+  preview:(resource:GraphResource)=>resource.preview?'/amb/api/library/'+encodeURIComponent(resource.preview.assetId)+'/file':undefined,
+},edge);
+function setPanel(open:boolean){document.body.classList.toggle('no-panel',!open);$('btn-panel').setAttribute('aria-expanded',String(open));}
+$('btn-panel').onclick=()=>setPanel(document.body.classList.contains('no-panel'));
+if(matchMedia('(max-width: 700px)').matches)setPanel(false);
+const grip=$('panel-resize');
+grip.onpointerdown=e=>{if(e.button!==0)return;grip.setPointerCapture(e.pointerId);document.body.classList.add('resizing');};
+grip.onpointermove=e=>{if(!grip.hasPointerCapture(e.pointerId))return;document.documentElement.style.setProperty('--panel-w',Math.max(280,Math.min(600,innerWidth-e.clientX-16))+'px');};
+grip.onlostpointercapture=()=>document.body.classList.remove('resizing');
+const palette=$('palette'),search=$<HTMLInputElement>('search'),results=$('results');
+let matches:ReturnType<ReturnType<typeof createGraphQuery>['find']>=[],active=0;
+const searchRun=()=>{matches=createGraphQuery(graph).find(search.value);active=0;drawSearch();};
+function drawSearch(){results.innerHTML=matches.map((r,i)=>r?'<div class="r'+(i===active?' active':'')+'" data-i="'+i+'"><div class="rn">'+h(r.name)+'</div><div class="rd">'+h(r.description||r.path||r.type)+'</div></div>':'').join('');results.querySelector('.active')?.scrollIntoView({block:'nearest'});}
+function pick(i:number){const r=matches[i];if(!r)return;palette.classList.remove('open');handle?.reveal(r.id);setPanel(true);}
+const openSearch=()=>{palette.classList.add('open');search.value='';searchRun();search.focus();};
+$('search-btn').onclick=openSearch;search.oninput=searchRun;
+results.onclick=e=>{const el=(e.target as Element).closest<HTMLElement>('[data-i]');if(el)pick(Number(el.dataset.i));};
+search.onkeydown=e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();active=Math.max(0,Math.min(matches.length-1,active+(e.key==='ArrowDown'?1:-1)));drawSearch();}else if(e.key==='Enter'){e.preventDefault();pick(active);}else if(e.key==='Escape')palette.classList.remove('open');};
+palette.onclick=e=>{if(e.target===palette)palette.classList.remove('open');};
+document.addEventListener('keydown',e=>{if((e.key==='k'&&(e.ctrlKey||e.metaKey))||e.key==='/'&&!(e.target instanceof HTMLInputElement)){e.preventDefault();openSearch();}else if(e.key.toLowerCase()==='p'&&!(e.target instanceof HTMLInputElement))setPanel(document.body.classList.contains('no-panel'));});
+const legend=$('legend'),flowmenu=$('flowmenu'),flowbar=$('flowbar');
+$('filters-btn').onclick=()=>legend.classList.toggle('open');
+$('flows-btn').onclick=()=>flowmenu.classList.toggle('open');
+document.addEventListener('pointerdown',e=>{if(e.target instanceof Element&&!e.target.closest('#legend,#filters-btn'))legend.classList.remove('open');if(e.target instanceof Element&&!e.target.closest('#flowmenu,#flows-btn'))flowmenu.classList.remove('open');});
+const connectionVisibility=new Map<string,boolean>();let technical=false;
+function buildMenus(){
+  legend.innerHTML='<label class="mi"><input id="technical" type="checkbox" '+(technical?'checked':'')+'> Show technical detail</label>'+[...new Set(graph.links.map(l=>l.k))].map(k=>'<label class="mi"><input type="checkbox" data-kind="'+h(k)+'" '+(connectionVisibility.get(k)===false?'':'checked')+'> '+h(k)+'</label>').join('');
+  $<HTMLInputElement>('technical').onchange=e=>{technical=(e.target as HTMLInputElement).checked;handle?.setTechnical(technical);};
+  legend.querySelectorAll<HTMLInputElement>('[data-kind]').forEach(el=>el.onchange=()=>{connectionVisibility.set(el.dataset.kind!,el.checked);handle?.setConnectionVisible(el.dataset.kind!,el.checked);});
+  flowmenu.innerHTML=(graph.flows??[]).map((f,i)=>'<div class="r" role="button" tabindex="0" data-flow="'+i+'"><b>'+h(f.title)+'</b><span>'+f.steps.length+' steps</span></div>').join('')||'<div class="r">No declared flows yet</div>';
+  flowmenu.querySelectorAll<HTMLElement>('[data-flow]').forEach(el=>{const run=()=>{flowmenu.classList.remove('open');startFlow(Number(el.dataset.flow));};el.onclick=run;el.onkeydown=e=>{if(e.key==='Enter')run();};});
+}
+function startFlow(i:number){
+  const flow=graph.flows?.[i];if(!flow?.steps.length)return;let step=0;
+  const draw=()=>{const s=flow.steps[step];flowbar.hidden=false;flowbar.innerHTML='<button class="btn" data-prev>‹</button> '+h(flow.title)+' · '+(step+1)+' / '+flow.steps.length+' · '+h(s.note)+' <button class="btn" data-next>›</button><button class="btn" data-stop>×</button>';handle?.reveal(s.ref);flowbar.querySelector<HTMLElement>('[data-prev]')!.onclick=()=>{step=Math.max(0,step-1);draw();};flowbar.querySelector<HTMLElement>('[data-next]')!.onclick=()=>{step=Math.min(flow.steps.length-1,step+1);draw();};flowbar.querySelector<HTMLElement>('[data-stop]')!.onclick=()=>flowbar.hidden=true;};draw();
+}
+const ext=$('hdr-ext');
+function tool(label:string,run:()=>void){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=run;ext.append(b);}
+tool('Health',()=>{setPanel(true);panel.innerHTML='<div class="sec"><h2 class="pt">Source diagnostics</h2><p class="pd">'+(sourceView?.truncated?'Projection is incomplete.':'Static checks only; not an execution or security audit.')+'</p></div>'+((sourceView?.diagnostics??[]).map(d=>'<div class="sec"><h3>'+h(d.file)+':'+d.line+'</h3><p class="pd">'+h(d.message)+'</p></div>').join('')||'<div class="sec">No recorded diagnostics.</div>');});
+tool('Refresh',()=>void refresh());
+const mq=matchMedia('(prefers-color-scheme: light)');
+function applyTheme(theme:string){document.documentElement.dataset.theme=theme==='auto'?(mq.matches?'light':'dark'):theme;root.dataset.theme=document.documentElement.dataset.theme;}
+let theme='auto';try{const v=localStorage.getItem('workflow-theme');if(v==='light'||v==='dark'||v==='auto')theme=v;}catch{}
+applyTheme(theme);mq.addEventListener('change',()=>applyTheme(theme));
+tool('Theme',()=>{theme=theme==='auto'?'light':theme==='light'?'dark':'auto';try{localStorage.setItem('workflow-theme',theme);}catch{}applyTheme(theme);});
+tool('Export JSON',()=>{if(!sourceView)return;const url=URL.createObjectURL(new Blob([JSON.stringify(graph,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='workflow.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+// No fake answer or second agent. Context capture is available until the existing
+// Dotg agent submission is connected to this surface.
+askForm.onsubmit=e=>{e.preventDefault();const question=ask.value.trim();if(!question)return;const text=(selectionContext?'Workflow item '+selectionContext+' — ':'')+question;const sheet=$('ask-sheet');sheet.hidden=false;sheet.textContent='Agent submission is not connected. Copy this request into the current Dotg chat: '+text;};
+$('ask-engine').textContent='Context only';$<HTMLButtonElement>('ask-send').disabled=false;
+const engineConstructor=(globalThis as unknown as {ELK?:new()=>ElkEngine}).ELK;
+if(engineConstructor){
+  const elk=new engineConstructor();
+  handle=mountBoard(root,board,{presentation:sourcePresentation,arrange:(ns,es,m)=>arrangeWorkflow(elk,ns,es,m),toolbar:false,readOnlyGeometry:true,onSelect:n=>{selected=n?.id??null;details(selected);if(n)setPanel(true);},onEdgeSelect:e=>{details(null,e);setPanel(true);},onNavigate:id=>{current=id;selected=null;details(null);},onAsk:askHost,onSearch:openSearch});
+}
+async function refresh(){
+  const empty=$('empty'),generation=++refreshGeneration;
+  if(!engineConstructor){empty.hidden=false;empty.textContent='Layout engine unavailable';return;}
+  if(!botId||!conversationId||!frameUnitId){empty.hidden=false;empty.textContent='Open Workflow from a committed scene (botId, conversationId, frameUnitId).';return;}
+  try{
+    const response=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId,conversationId,request:{operation:'inspect',frameUnitId}})});
+    const result=await response.json() as InspectResult;
+    if(generation!==refreshGeneration)return;
+    if(!response.ok||!result.result?.workflow)throw Error('Committed workflow unavailable');
+    sourceView=result.result.workflow;graph=sourceView.graph;board=projectBoardGraph(graph);
+    $('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(selected);
+  }catch(e){if(generation!==refreshGeneration)return;empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);}
+}
+details(null);buildMenus();void refresh();
+window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();},{once:true});

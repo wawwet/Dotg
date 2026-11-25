@@ -105,6 +105,10 @@ await cp(join(workspaceBoardRoot, "board.css"), join(boardDir, "board.css"));
 await cp(join(workspaceBoardRoot, "cards.css"), join(boardDir, "cards.css"));
 // The old /workflow/ static bundle is retired, including prior generated files.
 await rm(join(output, "amb", "static", "workflow"), { recursive: true, force: true });
+const {stageWorkflow}=await import("../../scripts/build-workflow.mjs");
+stageWorkflow(resolve(root,".."),join(output,"amb","static","workflow"),boardTypeScript);
+await mkdir(join(output,"workflow"),{recursive:true});
+await cp(join(output,"amb","static","workflow","index.html"),join(output,"workflow","index.html"));
 // ELK is retired. Even stale copied assets must not ship in Pages output.
 await rm(join(boardDir, "elk.bundled.js"), { force: true });
 await mkdir(join(output, "board"), { recursive: true });
