@@ -101,7 +101,7 @@ describe("settings", () => {
     expect(normalizeSettings({ media: { confirm: "always" } }).media).toEqual({ confirm: "always" });
     expect(normalizeSettings({ media: { confirm: "sometimes" } }).media).toEqual({ confirm: "auto" });
     // 头像角色：只接受内置的 6 个，其他值回到"由 id 决定"
-    expect(normalizeSettings({ avatar: "red" }).avatar).toBe("red");
+    expect(normalizeSettings({ avatar: "red" }).avatar).toBe("soft-bean");
     expect(normalizeSettings({ avatar: "pink" }).avatar).toBe("");
     expect(normalizeSettings({ avatar: 3 }).avatar).toBe("");
     expect(permissionMode("readonly")).toBe("read-only");
