@@ -154,3 +154,29 @@ test('reviewed temporal fixture renders exact seek/play/pause sequence',
     assert.equal(png.readUInt32BE(16),80);assert.equal(png.readUInt32BE(20),60);
   }finally{rmSync(dir,{recursive:true,force:true})}
 });
+
+test('fixture stdout rejects output paths, probe, and non-PNG mode before Chromium',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'codraw-fixture-pipe-'));
+  try{
+    const file=join(dir,'package.json');
+    writeFileSync(file,JSON.stringify(resourcePackage({'index.html':'<h1>Fixture</h1>'})));
+    for(const extra of [['--out',dir],['--status',join(dir,'status.json')],['--probe'],['--format','jpeg']]){
+      const r=run(['--revision-fixture',file,'--fixture-stdout',...extra]);
+      assert.equal(r.status,2,r.stderr);assert.match(r.stderr,/fixture-stdout/);
+    }
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});
+test('reviewed fixture pipe returns only a single PNG envelope',
+  {skip:!chrome||process.env.CODRAW_TEST_STATIC_BROWSER!=='1'},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'codraw-fixture-pipe-'));
+  try{
+    const file=join(dir,'package.json');
+    writeFileSync(file,JSON.stringify(resourcePackage({'index.html':'<!doctype html><link rel="icon" href="data:,"><h1>Fixture</h1>'})));
+    const r=run(['--revision-fixture',file,'--fixture-stdout'],{...process.env,CHROME_PATH:chrome});
+    assert.equal(r.status,0,r.stderr);
+    const result=JSON.parse(r.stdout);
+    assert.equal(result.report.state,'done');
+    assert.equal(result.report.output,undefined);
+    const png=Buffer.from(result.png,'base64');assert.equal(png.readUInt32BE(16),80);assert.equal(png.readUInt32BE(20),60);
+  }finally{rmSync(dir,{recursive:true,force:true})}
+});

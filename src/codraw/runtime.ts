@@ -272,19 +272,21 @@ export function fixtureIsolationPreflight(policy:FixtureIsolationPolicy) {
 type FixturePackage = ReturnType<LoadedSource["fixtureResources"]> |
   Awaited<ReturnType<LoadedSource["resolveFixtureResources"]>>;
 
-function readFixtureResult(file:string,maxBytes:number):Buffer {
-  const fd=fs.openSync(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0));
-  try{
-    const st=fs.fstatSync(fd);
-    if(!st.isFile()||st.nlink!==1||st.size<1||st.size>maxBytes) throw Error("Codraw Runtime: invalid fixture result");
-    const data=Buffer.alloc(st.size);
-    for(let offset=0;offset<data.length;){
-      const n=fs.readSync(fd,data,offset,data.length-offset,offset);
-      if(!n) throw Error("Codraw Runtime: fixture result changed");
-      offset+=n;
-    }
-    return data;
-  }finally{fs.closeSync(fd);}
+/** Decode the single pipe envelope only after process-group cleanup. */
+export function decodeFixtureEnvelope(bytes:Buffer,maxBytes:number) {
+  if(!Number.isSafeInteger(maxBytes)||maxBytes<1||maxBytes>128*1024*1024||
+      bytes.length>Math.ceil(maxBytes/3)*4+1024*1024) throw Error("Codraw Runtime: fixture output budget exceeded");
+  const envelope=JSON.parse(bytes.toString("utf8"));
+  if(!envelope||typeof envelope!=="object"||Object.keys(envelope).length!==2||
+      !Object.hasOwn(envelope,"report")||!envelope.report||typeof envelope.report!=="object"||
+      typeof envelope.png!=="string"||envelope.png.length>Math.ceil(maxBytes/3)*4)
+    throw Error("Codraw Runtime: invalid fixture envelope");
+  if(Buffer.byteLength(JSON.stringify(envelope.report),"utf8")>1024*1024)
+    throw Error("Codraw Runtime: fixture report budget exceeded");
+  const png=Buffer.from(envelope.png,"base64");
+  if(!png.length||png.length>maxBytes||png.toString("base64")!==envelope.png)
+    throw Error("Codraw Runtime: invalid fixture output encoding");
+  return {report:envelope.report,png};
 }
 
 /**
@@ -304,7 +306,7 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
   const script=fs.realpathSync(path.join(kit,"scripts","capture.mjs"));
   if(!script.startsWith(fs.realpathSync(kit)+path.sep)) isolationError("invalid capture script");
   const stage=fs.mkdtempSync(path.join(os.tmpdir(),"dotg-codraw-isolated-"));
-  const input=path.join(stage,"input"),output=path.join(stage,"output");
+  const input=path.join(stage,"input");
   let cg:string|undefined,child:ReturnType<typeof spawn>|undefined;
   let timer:ReturnType<typeof setTimeout>|undefined,onAbort:(()=>void)|undefined;
   let outcome:Promise<{code:number|null;signal:NodeJS.Signals|null}>|undefined;
@@ -326,7 +328,7 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
     throw Error("Codraw Runtime: cgroup cleanup did not complete");
   };
   try{
-    fs.mkdirSync(input,{mode:0o700});fs.mkdirSync(output,{mode:0o700});
+    fs.mkdirSync(input,{mode:0o700});
     fs.copyFileSync(script,path.join(input,"capture.mjs"),fs.constants.COPYFILE_EXCL);
     fs.writeFileSync(path.join(input,"fixture.json"),encoded,{flag:"wx",mode:0o600});
     // mkdtemp supplies a fresh name; cgroupfs does not support mkdtemp itself.
@@ -345,11 +347,11 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
     fs.accessSync(path.join(cg,"cgroup.kill"),fs.constants.W_OK);
     const argv=[bwrap,"--unshare-all","--die-with-parent","--new-session","--cap-drop","ALL","--clearenv",
       "--ro-bind",root,"/","--proc","/proc","--dev","/dev","--tmpfs","/tmp","--tmpfs","/run",
-      "--ro-bind",input,"/input","--bind",output,"/output",
+      "--ro-bind",input,"/input","--tmpfs","/output",
       "--setenv","HOME","/tmp","--setenv","TMPDIR","/tmp","--setenv","PATH","/usr/bin:/bin",
       "--setenv","LANG","C.UTF-8","--setenv","CHROME_PATH",policy.chromePath,"--chdir","/output",
       "--",policy.nodePath,"/input/capture.mjs","--revision-fixture","/input/fixture.json",
-      "--out","/output","--status","/output/status.json","--fixture-frame",String(frame)];
+      "--fixture-stdout","--fixture-frame",String(frame)];
     const bootstrap='const fs=require("node:fs");const cp=require("node:child_process");'+
       'const b=Buffer.alloc(1);if(fs.readSync(0,b,0,1,null)!==1||b[0]!==1)process.exit(125);'+
       'const r=cp.spawnSync(process.argv[1],process.argv.slice(2),{stdio:"inherit",env:{}});'+
@@ -361,8 +363,16 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
     });
     // Prevent an unhandled rejection if admission fails before awaiting close.
     void outcome.catch(()=>{});
-    let logs=0;
-    for(const stream of [child.stdout,child.stderr])stream?.on("data",(chunk:Buffer)=>{
+    let logs=0,outputBytes=0;
+    const chunks:Buffer[]=[];
+    const maxEnvelope=Math.ceil(policy.outputMaxBytes/3)*4+1024*1024;
+    child.stdout?.on("data",(chunk:Buffer)=>{
+      if(failure)return;
+      outputBytes+=chunk.length;
+      if(outputBytes>maxEnvelope){chunks.length=0;stop("fixture output budget exceeded");}
+      else chunks.push(chunk);
+    });
+    child.stderr?.on("data",(chunk:Buffer)=>{
       logs+=chunk.length;if(logs>1024*1024)stop("fixture diagnostic budget exceeded");
     });
     child.stdin?.on("error",()=>stop("bootstrap pipe failed"));
@@ -384,12 +394,11 @@ export async function runIsolatedFixture(kit:string,fixture:FixturePackage,polic
     if(/^oom_kill [1-9]\d*$/m.test(memoryEvents)) throw Error("Codraw Runtime: fixture memory limit exceeded");
     if(failure)throw Error("Codraw Runtime: "+failure);
     if(exit.code!==0)throw Error("Codraw Runtime: isolated fixture failed");
-    const report=JSON.parse(readFixtureResult(path.join(output,"status.json"),1024*1024).toString("utf8"));
+    const {report,png}=decodeFixtureEnvelope(Buffer.concat(chunks,outputBytes),policy.outputMaxBytes);
     if(report?.state!=="done"||report.sourceRevision!==fixture.sourceRevision) throw Error("Codraw Runtime: fixture report mismatch");
     // No path from the runner report is trusted, and no file is published.
     const reportedFrame=fixture.timeline?report.playback?.frame:0;
     if(reportedFrame!==frame) throw Error("Codraw Runtime: fixture frame mismatch");
-    const png=readFixtureResult(path.join(output,String(frame).padStart(6,"0")+".png"),policy.outputMaxBytes);
     if(png.length<24||!png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||
         png.readUInt32BE(16)!==fixture.width||png.readUInt32BE(20)!==fixture.height)
       throw Error("Codraw Runtime: invalid fixture PNG dimensions");

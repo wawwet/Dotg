@@ -53,6 +53,9 @@ if (revisionFixture) {
 for (const key of ['out', 'video', 'audio', 'status', 'params']) {
   if (args[key] !== undefined && (typeof args[key] !== 'string' || !args[key].trim())) usage(`--${key} needs a value`);
 }
+const fixtureStdout=args['fixture-stdout']===true;
+if(args['fixture-stdout']!==undefined && (!fixtureStdout||!revisionFixture||args.out!==undefined||args.status!==undefined||args.probe!==undefined))
+  usage('--fixture-stdout requires a revision fixture without --out, --status or --probe');
 const fixtureTimeline = revisionFixture?.timeline;
 const staticSize = revisionFixture ? {width:revisionFixture.width,height:revisionFixture.height} :
   args.static === undefined ? null : parseStaticSize(args.static);
@@ -63,7 +66,7 @@ if (staticSize) {
   for (const key of ['video','audio','verify','text-check','frames','start','end','workers','flags','fresh']) {
     if (args[key] !== undefined) usage('--static does not support --' + key);
   }
-  if (!args.probe && !args.out) usage('--static or revision fixture needs --out or --probe');
+  if (!args.probe && !args.out && !fixtureStdout) usage('--static or revision fixture needs --out, --probe or --fixture-stdout');
   if (!revisionFixture && !buildUrl(args.url,args.params).startsWith('file:')) usage('--static requires a reviewed local HTML fixture');
 }
 if(args['fixture-frame']!==undefined && (!revisionFixture || args.playback!==undefined || args.probe))
@@ -87,6 +90,7 @@ const EVAL_MS = (Number(process.env.CINECODE_FRAME_TIMEOUT) || 180) * 1000;
 if (args.workers === true || !Number.isSafeInteger(workers) || workers < 1) usage('--workers must be a positive integer');
 const format = String(args.format ?? 'png').toLowerCase();
 if (!['png', 'jpeg', 'jpg'].includes(format)) usage('--format must be png or jpeg');
+if(fixtureStdout && format!=='png') usage('--fixture-stdout requires PNG');
 const quality = +(args.quality ?? 0.95);
 if (args.quality === true || !Number.isFinite(quality) || quality < 0 || quality > 1) usage('--quality must be between 0 and 1');
 for (const key of ['start', 'end']) {
@@ -145,6 +149,7 @@ if (staticSize) {
     ...(fixtureTimeline ? {timeline:fixtureTimeline,frames:Math.round(fixtureTimeline.durationSeconds*fixtureTimeline.fps),
       verifiedHooks:info.verifiedHooks,playbackMode:'stepped-fixture'} : {})});
   log((fixtureTimeline?'temporal fixture: ':'static: ') + info.width + 'x' + info.height + ' (' + info.renderer + ')');
+  let fixtureImage;
   if (!args.probe) {
     if (fixtureTimeline) {
       const report=await runPlayback(first,playbackSteps,fixtureTimeline);
@@ -152,17 +157,24 @@ if (staticSize) {
     }
     const buffer = await first.screenshot();
     first.assertResources();
-    const out = resolve(args.out);
-    mkdirSync(out,{recursive:true});
-    const file = join(out,String(status.playback?.frame ?? 0).padStart(6,'0')+'.'+ext);
-    writeFileSync(file+'.part',buffer);
-    renameSync(file+'.part',file);
-    status.output = file;
+    if(fixtureStdout) fixtureImage=buffer;
+    else {
+      const out = resolve(args.out);
+      mkdirSync(out,{recursive:true});
+      const file = join(out,String(status.playback?.frame ?? 0).padStart(6,'0')+'.'+ext);
+      writeFileSync(file+'.part',buffer);
+      renameSync(file+'.part',file);
+      status.output = file;
+    }
   }
   first.assertResources();
   await first.close();
   Object.assign(status,{state:'done',finished_at:new Date().toISOString()});
-  writeStatus();
+  if(fixtureStdout){
+    // One synchronous, bounded-by-parent envelope; no writable host output mount.
+    // Do not trust status/PNG from an isolated process as a production attestation.
+    writeFileSync(1,JSON.stringify({report:status,png:fixtureImage.toString('base64')}));
+  }else writeStatus();
   process.exit(0);
 }
 if (!info || !['frames', 'width', 'height'].every((k) => Number.isSafeInteger(info[k]) && info[k] > 0) ||
@@ -903,8 +915,9 @@ function usage(msg) {
     '                        [--status progress.json] [--flags "--extra-chrome-flag ..."] [--frames "0,48,96"]\n' +
     '                        [--video picture.mp4 [--crf 17] [--maxrate 10M]] [--fresh] [--audio sound.wav]\n' +
     '       reviewed local static fixture: node capture.mjs --url page.html --static 800x600 --out <dir>\n' +
-    '       reviewed revision fixture: node capture.mjs --revision-fixture package.json --out <dir> [--playback <JSON command array>]');
+    '       reviewed revision fixture: node capture.mjs --revision-fixture package.json --out <dir> [--playback <JSON command array>]\n' +
+    '       reviewed revision pipe: --revision-fixture package.json --fixture-stdout [--fixture-frame N]');
   process.exit(msg ? 2 : 0);
 }
-function log(s) { console.log(`[capture] ${s}`); }
+function log(s) { (fixtureStdout?console.error:console.log)(`[capture] ${s}`); }
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
