@@ -1,0 +1,37 @@
+@keyframes pulse {
+  from {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+#beacon {
+  animation-name: pulse;
+  animation-duration: 2s;
+  animation-iteration-count: infinite;
+}
+#caption {
+  animation-name: rise;
+  animation-duration: 1.4s;
+  animation-fill-mode: both;
+}
+@media (prefers-reduced-motion: reduce) {
+  #beacon,
+  #caption {
+    animation-duration: 0.01s;
+  }
+}

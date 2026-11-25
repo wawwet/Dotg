@@ -1,0 +1,81 @@
+{
+  "title": "Demo · Orbital city",
+  "composition": {
+    "width": 1280,
+    "height": 720,
+    "contentKind": "3d",
+    "timeline": {
+      "durationSeconds": 18,
+      "fps": 30
+    }
+  },
+  "runtime": "three",
+  "entry": "index.html",
+  "files": [
+    "index.html",
+    "style.css",
+    "motion.css",
+    "bootstrap.js",
+    "scene.js",
+    "environment.js",
+    "character.js",
+    "display.js",
+    "overlay.js",
+    "motion.js"
+  ],
+  "dependencies": [
+    {
+      "name": "three",
+      "version": "0.186.1",
+      "url": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"
+    }
+  ],
+  "parameters": {
+    "tint": {
+      "type": "color",
+      "default": "#43c9d7"
+    },
+    "light": {
+      "type": "number",
+      "default": 2.5,
+      "min": 0,
+      "max": 6
+    },
+    "orbit": {
+      "type": "number",
+      "default": 1,
+      "min": 0,
+      "max": 3
+    },
+    "showSignal": {
+      "type": "boolean",
+      "default": true
+    },
+    "caption": {
+      "type": "string",
+      "default": "ORBITAL CITY / 07",
+      "maxLength": 80
+    }
+  },
+  "capabilities": [
+    "play",
+    "pause",
+    "seek"
+  ],
+  "assets": [
+    {
+      "unitId": "r:1111111111111111111111111111111111111111",
+      "assetId": "demo-city",
+      "name": "City skyline · original image",
+      "kind": "image",
+      "file": "city.png"
+    },
+    {
+      "unitId": "r:2222222222222222222222222222222222222222",
+      "assetId": "demo-signal",
+      "name": "Signal · original video",
+      "kind": "video",
+      "file": "signal.webm"
+    }
+  ]
+}

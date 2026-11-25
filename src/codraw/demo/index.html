@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Orbital city · Codraw demo</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./motion.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"
+      }
+    }
+  </script>
+  <script src="./bootstrap.js"></script>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="world" width="1280" height="720"></canvas>
+    <canvas id="telemetry" width="1280" height="720"></canvas>
+    <section id="hud">
+      <svg id="navigation" viewBox="0 0 320 180" aria-label="Navigation display">
+        <defs>
+          <linearGradient id="radar-paint">
+            <stop offset="0%" stop-color="#36c0ce"/>
+            <stop offset="100%" stop-color="#eec48d"/>
+          </linearGradient>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="2"/>
+          </filter>
+        </defs>
+        <g id="radar">
+          <circle id="outer-ring" cx="100" cy="90" r="68" fill="none" stroke="url(#radar-paint)"/>
+          <circle id="inner-ring" cx="100" cy="90" r="40" fill="none" stroke="#41838e"/>
+          <path id="radar-axis" d="M32 90H168M100 22V158" stroke="#41838e"/>
+          <path id="route" d="M45 115L80 54L121 97L155 42" fill="none" stroke="#eec48d"/>
+          <circle id="beacon" cx="100" cy="90" r="5" fill="#eec48d" filter="url(#glow)">
+            <animate attributeName="r" values="3;8;3" dur="2s" repeatCount="indefinite"/>
+          </circle>
+        </g>
+        <g id="readout">
+          <rect id="status-panel" x="188" y="35" width="120" height="90" rx="8" fill="#152c40"/>
+          <text id="status-title" x="200" y="57" fill="#eec48d">SIGNAL</text>
+          <path id="signal-bars" d="M200 110V98M213 110V85M226 110V70M239 110V61" stroke="#43c9d7" stroke-width="5"/>
+        </g>
+      </svg>
+      <img id="city-reference" alt="City skyline reference">
+      <video id="signal-preview" muted loop playsinline controls preload="metadata"></video>
+      <h1 id="caption">ORBITAL CITY / 07</h1>
+      <p id="subtitle">CODRAW / SOURCE-FIRST DEMO</p>
+    </section>
+    <button id="play" type="button">Play / pause</button>
+    <input id="seek" type="range" min="0" max="539" value="0" aria-label="Timeline frame">
+  </main>
+  <script type="module" src="./scene.js"></script>
+</body>
+</html>
