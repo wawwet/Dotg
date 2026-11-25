@@ -34,7 +34,7 @@ interface Version extends Target { readonly sourceRevision: string }
 export type FramerRequest =
   | ({ readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime } & ({ readonly sourceHtml: string; readonly source?: never } | { readonly source: SourceInput; readonly sourceHtml?: never }))
   | (Target & { readonly operation: "inspect"; readonly sourceRevision?: string })
-  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput; readonly parameterValues?: ParameterValues })
+  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly restoreRevision?: string; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput; readonly parameterValues?: ParameterValues })
   | (Version & { readonly operation: "publish"; readonly frame?: number; readonly outputUnitId:string; readonly format?:"png"|"webm" })
   | (Version & { readonly operation: "preview"; readonly frame?: number; readonly parameterValues?: ParameterValues });
 
@@ -92,8 +92,12 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
   }
   assertToken(r.frameUnitId, "frame Unit ID");
   if (r.operation === "edit") {
-    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml", "source", "parameterValues"]);
+    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml", "source", "parameterValues", "restoreRevision"]);
     integer(r.expectedRevision, "revision", 0, Number.MAX_SAFE_INTEGER);
+    if(r.restoreRevision!==undefined){
+      if(typeof r.restoreRevision!=="string"||!/^[a-f0-9]{64}$/.test(r.restoreRevision)||Object.keys(r).some(k=>!["operation","frameUnitId","expectedRevision","restoreRevision"].includes(k)))throw Error("Framer: restore requires an exact committed revision without other edits");
+      return;
+    }
     if (r.parameterValues !== undefined) {
       if (r.composition !== undefined || r.runtime !== undefined || r.sourceHtml !== undefined || r.source !== undefined)
         throw new Error("Framer: parameter edit cannot include structural changes");

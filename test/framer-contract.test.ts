@@ -118,6 +118,13 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(edited.workflow.graph.files).toHaveLength(1);
     const prior=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any;
     expect(prior.workflow.graph.files).toHaveLength(2);
+    await expect(f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,restoreRevision:first.sourceRevision})).rejects.toThrow(/stale/);
+    await expect(f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:edited.revision,restoreRevision:"0".repeat(64)})).rejects.toThrow(/unknown committed revision/);
+    const restored=await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:edited.revision,restoreRevision:first.sourceRevision}) as any;
+    expect(restored.sourceRevision).toBe(first.sourceRevision);
+    expect(restored.frameUnitId).toBe(first.frameUnitId);
+    expect(restored.workflow.graph.files).toHaveLength(2);
+    expect(restored.revision).toBeGreaterThan(edited.revision);
     await expect(f.framer.invoke("one",f.other.id,{operation:"inspect",frameUnitId:first.frameUnitId})).rejects.toThrow(/unauthorized/);
   });
   it("evolves a legacy HTML scene into a verified nested Source without changing identity", async () => {

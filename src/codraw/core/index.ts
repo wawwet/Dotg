@@ -172,6 +172,13 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
   if (request.operation === "inspect") return response(asset, data, request.sourceRevision);
   if (request.operation === "edit") {
     if (asset.revision !== request.expectedRevision) throw new Error("Framer: stale revision");
+    if(request.restoreRevision!==undefined){
+      // Verify immutable members and current asset access before the existing Formation commit.
+      open(data,request.restoreRevision);
+      if(request.restoreRevision===data.sourceRevision)return response(asset,data);
+      const restored={...data,sourceRevision:request.restoreRevision};
+      return response(await update(asset,restored,request.expectedRevision),restored);
+    }
     const prior = open(data, data.sourceRevision);
     const composition = request.composition ?? prior.composition, runtime = request.runtime ?? prior.runtime;
     // A legacy HTML edit changes only the entry of an existing bundle; it
