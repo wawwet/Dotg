@@ -4,11 +4,11 @@
  * assets without receiving the console's credentials; a small script reports link
  * clicks to the panel instead of navigating inside the frame. */
 import crypto from "node:crypto";
-import { browserDocumentMember, browserDependencyUrls } from "../../src/codraw/output.js";
+import { browserDocumentMember, browserDependencyUrls, browserAssetIds, type browserAssetFile } from "../../src/codraw/output.js";
 import fs from "node:fs";
 import path from "node:path";
 import type http from "node:http";
-import { IMAGE_TYPES, resolveFile, type FileScope, type ResolvedFile } from "./files.js";
+import { IMAGE_TYPES, resolveFile, sendFileRange, type FileScope, type ResolvedFile } from "./files.js";
 
 const PREFIX = "/amb/file-preview/";
 /** Markdown, code, plain text and JSON show at most this much (cut back to a whole line). */
@@ -52,7 +52,7 @@ export interface PreviewOptions {
 }
 
 type Grant = { root: string; entry: string; scope: FileScope; expires: number } |
-  { entry:string; load:()=>Promise<unknown>; expires:number };
+  { entry:string; load:()=>Promise<unknown>; asset?:(unitId:string)=>ReturnType<typeof browserAssetFile>; expires:number };
 /** A real standalone browser document, never an app-origin eval or a server render.
  * The HTTP sandbox (not an HTML meta tag) makes the document origin opaque.
  * Its source can still navigate itself; it is not a general network/OS sandbox.
@@ -78,8 +78,9 @@ export const FRAMER_DOCUMENT_HEADERS = Object.freeze({
 /** Reuse the existing optional READY/renderFrame hook. No app bridge, no status
  * attestation and no changes to the stored scene. Ordinary HTML draws normally.
  */
-export function framerDocumentHtml(source:string) {
-  const boot="<script>window.addEventListener('load',async()=>{if(window.READY!==undefined)await window.READY;if(typeof window.renderFrame==='function')await window.renderFrame(0);},{once:true});</script>";
+export function framerDocumentHtml(source:string,assetUrls:Readonly<Record<string,string>>={}) {
+  const assets=JSON.stringify(assetUrls).replace(/</g,"\\u003c");
+  const boot="<script>window.CODRAW_ASSETS=Object.freeze("+assets+");window.addEventListener('load',async()=>{if(window.READY!==undefined)await window.READY;if(typeof window.renderFrame==='function')await window.renderFrame(0);},{once:true});</script>";
   const doctype=/^\uFEFF?\s*<!doctype html\s*>/i.exec(source);
   return doctype ? source.slice(0,doctype[0].length)+boot+source.slice(doctype[0].length) : "<!doctype html>"+boot+source;
 }
@@ -108,6 +109,8 @@ export function sceneDocumentHeaders(origin:string,key:string,mime:string,depend
     "content-security-policy":FRAMER_DOCUMENT_HEADERS["content-security-policy"]
       .replace("script-src 'unsafe-inline'","script-src 'unsafe-inline' "+scripts)
       .replace("style-src 'unsafe-inline'","style-src 'unsafe-inline' "+prefix)
+      .replace("img-src data: blob:","img-src data: blob: "+prefix)
+      .replace("media-src data: blob:","media-src data: blob: "+prefix)
       .replace("connect-src 'none'","connect-src "+prefix)};
 }
 
@@ -248,11 +251,13 @@ export class FilePreviews {
 
   /** Scene grants share the existing expiry and capacity; no files are copied.
    * Every member request rechecks the session and the committed revision. */
-  sceneGrant(input:unknown,load:()=>Promise<unknown>):string|undefined {
+  sceneGrant(input:unknown,load:()=>Promise<unknown>,asset?:(unitId:string)=>ReturnType<typeof browserAssetFile>):string|undefined {
     const entry=browserDocumentMember(input);
     if(!entry) return;
+    const ids=browserAssetIds((input as {assets:unknown}).assets)!;
+    if(ids.length && (!asset||ids.some(id=>!asset(id)))) return;
     const key=this.nextKey();
-    this.grants.set(key,{entry:entry.path,load,expires:Date.now()+TTL});
+    this.grants.set(key,{entry:entry.path,load,asset,expires:Date.now()+TTL});
     return PREFIX+key+"/"+entry.path.split("/").map(encodeURIComponent).join("/");
   }
 
@@ -286,10 +291,28 @@ export class FilePreviews {
       // arbitrary filesystem path or reuse browser credentials inside the scene.
       grant.load().then(input=>{
         if(this.grants.get(key)!==grant || grant.expires<=Date.now()) return fail();
+        const entry=browserDocumentMember(input);
+        if(!entry|| (input as {documentAvailable?:boolean}).documentAvailable===false) return fail();
+        const ids=browserAssetIds((input as {assets:unknown}).assets)!;
+        if(rel.startsWith("__codraw_assets/")) {
+          const id=rel.slice("__codraw_assets/".length);
+          if(!ids.includes(id)) return fail();
+          const file=grant.asset?.(id);
+          if(!file) return fail();
+          // Keep media inert, even if it is navigated to as a document.
+          sendFileRange(req,res,file.absolute,file.size,{
+            "content-type":file.mime,"content-security-policy":"sandbox; default-src 'none'",
+            "x-content-type-options":"nosniff","cache-control":"private, no-store",
+            "access-control-allow-origin":"*","cross-origin-resource-policy":"cross-origin",
+            "referrer-policy":"no-referrer",
+          });
+          return;
+        }
         const member=browserDocumentMember(input,rel);
         if(!member) return fail();
         const headers=sceneDocumentHeaders(sceneOrigin(req),key,member.mime,(input as {dependencies:unknown}).dependencies);
-        const body=member.entry?framerDocumentHtml(member.content):member.content;
+        const urls=Object.fromEntries(ids.map(id=>[id,PREFIX+key+"/__codraw_assets/"+encodeURIComponent(id)]));
+        const body=member.entry?framerDocumentHtml(member.content,urls):member.content;
         res.writeHead(200,headers);
         res.end(req.method==="HEAD"?undefined:body);
       }).catch(fail);

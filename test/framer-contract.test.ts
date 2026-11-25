@@ -12,6 +12,7 @@ import { Formation } from "../src/formation/formation.js";
 import { Session } from "../src/session/session.js";
 import { UserSkills } from "../src/skills/service.js";
 import { CodrawProjects } from "../src/codraw/index.js";
+import { browserAssetFile } from "../src/codraw/output.js";
 import { Framer, FramerCapabilities, FRAMER_SERVICE_CAPABILITIES, validateFramerRequest } from "../src/tools/framer/index.js";
 
 const kit = path.resolve("src/codraw");
@@ -60,6 +61,29 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
       { operation: "render", frameUnitId: "r:123" },
       { operation: "edit", frameUnitId: "r:123", expectedRevision: 2 },
     ]) expect(() => validateFramerRequest(invalid)).toThrow();
+  });
+  it("serves only declared, currently linked browser media without copying its file",async()=>{
+    const f=fixture();
+    const dir=path.join(f.workspace("one"),"inbox","uploads");
+    fs.mkdirSync(dir,{recursive:true});
+    const file=path.join(dir,"reference.png");
+    const image=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9uoAAAAASUVORK5CYII=","base64");
+    fs.writeFileSync(file,image);
+    const item=f.library.index("one","inbox/uploads/reference.png")!;
+    const owner={library:f.library,session:f.session};
+    expect(browserAssetFile(owner,"one",f.conversation.id,item.unitId)).toBeUndefined();
+    f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Reference"});
+    expect(browserAssetFile(owner,"one",f.conversation.id,item.unitId)).toMatchObject({size:image.length,mime:"image/png"});
+    expect(browserAssetFile(owner,"one",f.other.id,item.unitId)).toBeUndefined();
+    const {sourceHtml,...base}=request;
+    const first=await f.invoke({...base,source:{entry:"index.html",files:[{path:"index.html",content:sourceHtml}],assets:[item.unitId]}}) as any;
+    const input={operation:"preview",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision};
+    const preview=await f.invoke(input) as any;
+    expect(preview).toMatchObject({assets:[item.unitId],documentAvailable:true,rendered:false});
+    expect(JSON.stringify(preview)).not.toContain(f.workspace("one"));
+    fs.unlinkSync(file);
+    expect(browserAssetFile(owner,"one",f.conversation.id,item.unitId)).toBeUndefined();
+    await expect(f.invoke(input)).rejects.toThrow(/unauthorized asset/);
   });
   it("evolves a legacy HTML scene into a verified nested Source without changing identity", async () => {
     const f = fixture();

@@ -1,6 +1,6 @@
 /** Authenticated transport only: Framer remains the single capability authority. */
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
-import { browserDocumentSource } from "../../../src/codraw/output.js";
+import { browserDocumentSource, browserAssetFile } from "../../../src/codraw/output.js";
 
 import type { FilePreviews } from "../file-previews.js";
 export { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml } from "../file-previews.js";
@@ -32,8 +32,9 @@ export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Ro
       let result:unknown;
       try { result=await load(); }
       catch(error) { throw new HttpError(400,(error as Error).message); }
-      const location=filePreviews.sceneGrant(result,load);
-      if(!location) throw new HttpError(409,"Framer: standalone preview requires a committed still with supported text members and explicit pinned CDN scripts; parameters and Library assets are not yet supported");
+      const location=(result as {documentAvailable?:boolean}).documentAvailable===true
+        ? filePreviews.sceneGrant(result,load,id=>browserAssetFile(app,botId,conversationId,id)) : undefined;
+      if(!location) throw new HttpError(409,"Framer: standalone preview requires a committed still with supported text members and explicit pinned CDN scripts; parameters and unsupported media types are not yet supported");
       res.writeHead(303,{"location":location,"cache-control":"no-store","referrer-policy":"no-referrer"});
       res.end();
       return;
@@ -49,7 +50,7 @@ export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Ro
       const result=await app.agent.framerInvoke(body.botId,body.conversationId,body.request);
       // Only the web transport attaches a document URL. Every navigation
       // rechecks the session and exact revision; no new grant/cache is needed.
-      if(body.request?.operation==="preview" && body.request.parameterValues===undefined && browserDocumentSource(result)!==undefined) {
+      if(body.request?.operation==="preview" && body.request.parameterValues===undefined && (result as {documentAvailable?:boolean}).documentAvailable===true && browserDocumentSource(result)!==undefined) {
         return send(res,200,{result,browserUrl:framerDocumentUrl(body.botId,body.conversationId,
           body.request.frameUnitId,body.request.sourceRevision)});
       }

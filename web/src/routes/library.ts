@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { mkdir, open, realpath, unlink } from "node:fs/promises";
-import { fileHeaders, sendFile } from "../files.js";
+import { fileHeaders, sendFile, sendFileRange } from "../files.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import type { AssetInput, AssetPatch } from "../../../src/library/Asset.js";
 
@@ -29,28 +29,7 @@ function streamMedia(req: import("node:http").IncomingMessage, res: import("node
     "content-security-policy": "sandbox", "x-content-type-options": "nosniff",
     "cross-origin-resource-policy": "same-origin", "cache-control": "private, no-store", "accept-ranges": "bytes",
   };
-  const range = req.headers.range;
-  let start = 0, end = size - 1;
-  if (range) {
-    const match = /^bytes=(\d+)-(\d*)$/.exec(range);
-    if (!match) { res.writeHead(416, { "content-range": "bytes */" + size }).end(); return; }
-    start = Number(match[1]); end = match[2] ? Number(match[2]) : end;
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= size || end < start) {
-      res.writeHead(416, { "content-range": "bytes */" + size }).end(); return;
-    }
-    end = Math.min(end, size - 1);
-    headers["content-range"] = "bytes " + start + "-" + end + "/" + size;
-  }
-  headers["content-length"] = String(end - start + 1);
-  const status = range ? 206 : 200;
-  if (req.method === "HEAD") { res.writeHead(status, headers).end(); return; }
-  const stream = fs.createReadStream(file, { start, end });
-  stream.once("open", () => { res.writeHead(status, headers); stream.pipe(res); });
-  stream.once("error", () => {
-    if (!res.headersSent) res.writeHead(404).end("File unavailable");
-    else res.destroy();
-  });
-  res.once("close", () => stream.destroy());
+  sendFileRange(req,res,file,size,headers);
 }
 
 export function libraryRoutes(ctx: WebContext): Route {

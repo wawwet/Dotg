@@ -177,3 +177,38 @@ export function sendFile(req: http.IncomingMessage, res: http.ServerResponse, f:
   });
   res.once("close", () => stream.destroy());
 }
+
+/** Shared media streaming for Library and scene previews. Single byte ranges. */
+export function sendFileRange(req:http.IncomingMessage,res:http.ServerResponse,
+  file:string,size:number,headers:Record<string,string>):void {
+  headers={...headers,"accept-ranges":"bytes"};
+  const range = req.headers.range;
+  let start = 0, end = size - 1;
+  if (range) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (!match || (!match[1] && !match[2])) { res.writeHead(416, { "content-range": "bytes */" + size }).end(); return; }
+    if(!match[1]) {
+      const suffix=Number(match[2]);
+      if(!Number.isSafeInteger(suffix)||suffix<=0) {res.writeHead(416,{"content-range":"bytes */"+size}).end();return;}
+      start=Math.max(0,size-suffix);
+    } else {
+      start=Number(match[1]); end=match[2]?Number(match[2]):end;
+    }
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || start >= size || end < start) {
+      res.writeHead(416, { "content-range": "bytes */" + size }).end(); return;
+    }
+    end = Math.min(end, size - 1);
+    headers["content-range"] = "bytes " + start + "-" + end + "/" + size;
+  }
+  headers["content-length"] = String(end - start + 1);
+  const status = range ? 206 : 200;
+  if (req.method === "HEAD" || size === 0) { res.writeHead(status, headers).end(); return; }
+  const stream = fs.createReadStream(file, { start, end, flags: fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0) });
+  stream.once("open", () => { res.writeHead(status, headers); stream.pipe(res); });
+  stream.once("error", () => {
+    if (!res.headersSent) res.writeHead(404).end("File unavailable");
+    else res.destroy();
+  });
+  res.once("close", () => stream.destroy());
+}
+

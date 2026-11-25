@@ -193,7 +193,7 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
     return response(await update(asset, changed, request.expectedRevision), changed);
   }
 
-  if (request.operation==="preview") return browserPreview(store,data,request);
+  if (request.operation==="preview") return browserPreview(owner,botId,conversationId,store,data,request);
   return capturedOutput(owner, botId, conversationId, store, asset, data, request, update);
 }
 

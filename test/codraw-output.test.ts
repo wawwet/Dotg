@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls } from "../src/codraw/output.js";
+import { validateCapturedPng, browserDocumentSource, browserDocumentMember, browserDependencyUrls, browserAssetIds } from "../src/codraw/output.js";
 import { sceneDocumentHeaders, FilePreviews } from "../web/src/file-previews.js";
 import { sourceDigest } from "../src/codraw/source.js";
 import { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml, framerDocumentUrl } from "../web/src/routes/framer.js";
@@ -118,5 +118,31 @@ describe("Codraw on-demand browser dependencies",()=>{
     expect(csp).not.toContain("allow-same-origin");
     expect(sceneDocumentHeaders("https://dotg.example","test","text/html")["content-security-policy"]).not.toContain("cdn.jsdelivr.net");
     expect(()=>sceneDocumentHeaders("https://dotg.example","test","text/html",[{...three,url:"https://example.com/evil.js"}])).toThrow();
+  });
+});
+
+describe("Codraw session-linked browser media",()=>{
+  const id="r:"+"a".repeat(40),other="r:"+"b".repeat(40);
+  const content="<canvas></canvas>";
+  const source={version:1,execution:"browser-only",rendered:false,frame:0,entry:"index.html",dependencies:[],assets:[id],
+    files:[{path:"index.html",content,bytes:Buffer.byteLength(content),digest:sourceDigest(content)}]};
+  it("admits stable resource IDs only and emits no workspace path",()=>{
+    expect(browserAssetIds([id])).toEqual([id]);
+    for(const invalid of [[id,id],["../secret"],["a:"+"a".repeat(40)]])
+      expect(browserAssetIds(invalid)).toBeUndefined();
+    expect(browserDocumentSource(source)).toBe(content);
+    const previews=new FilePreviews();
+    expect(previews.sceneGrant(source,async()=>source)).toBeUndefined();
+    expect(previews.sceneGrant(source,async()=>source,()=>undefined)).toBeUndefined();
+    const grant=previews.sceneGrant(source,async()=>source,unit=>unit===id?{absolute:"/private/media/a.png",size:50,mime:"image/png"}:undefined)!;
+    const url=grant.slice(0,grant.lastIndexOf("/")+1)+"__codraw_assets/"+encodeURIComponent(id);
+    const html=framerDocumentHtml(content,{[id]:url});
+    expect(html).toContain("window.CODRAW_ASSETS=Object.freeze(");
+    expect(html).toContain(url);
+    expect(html).not.toContain("/private/media/");
+    expect(html).not.toContain(other);
+    const csp=sceneDocumentHeaders("https://dotg.example","test","text/html")["content-security-policy"];
+    expect(csp).toContain("img-src data: blob: https://dotg.example/amb/file-preview/test/");
+    expect(csp).toContain("media-src data: blob: https://dotg.example/amb/file-preview/test/");
   });
 });

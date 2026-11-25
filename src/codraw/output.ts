@@ -1,4 +1,5 @@
 /** Captured output handling for the existing Library scene, not a renderer. */
+import path from "node:path";
 import type { Asset } from "../library/Asset.js";
 import type { FramerRequest } from "../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
@@ -105,6 +106,37 @@ export function browserDependencyUrls(input:unknown):string[]|undefined {
   return [...urls].sort();
 }
 
+/** Only existing, declared Library Units can become media references. */
+export function browserAssetIds(input:unknown):string[]|undefined {
+  if(!Array.isArray(input)||input.length>64||
+    input.some(id=>typeof id!=="string"||!/^r:[0-9a-f]{40}$/.test(id))||
+    new Set(input).size!==input.length) return;
+  return [...input];
+}
+
+// Inert browser media only. Never grant HTML, SVG, code or arbitrary files.
+const browserMedia:Readonly<Record<string,string>>=Object.freeze({
+  ".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",
+  ".gif":"image/gif",".avif":"image/avif",".bmp":"image/bmp",
+  ".mp4":"video/mp4",".m4v":"video/mp4",".webm":"video/webm",".mov":"video/quicktime",
+  ".wav":"audio/wav",".mp3":"audio/mpeg",".ogg":"audio/ogg",".m4a":"audio/mp4",
+  ".aac":"audio/aac",".flac":"audio/flac",
+});
+/** Server-internal descriptor only. Library and Session remain the authorities.
+ * Assets are live references, not immutable byte snapshots of the scene revision.
+ */
+export function browserAssetFile(owner:Pick<CodrawOwner,"library"|"session">,
+  botId:string,conversationId:string,unitId:string) {
+  if(!/^r:[0-9a-f]{40}$/.test(unitId)||!owner.session.hasResource(botId,conversationId,unitId)) return;
+  const item=owner.library.assetForUnit(botId,unitId);
+  if(!item||item.storage!=="file"||item.unitId!==unitId) return;
+  const mime=browserMedia[path.extname(item.name).toLowerCase()];
+  if(!mime||mime.split("/")[0]!==item.kind) return;
+  const file=owner.library.resolve(botId,item.path);
+  if(!file||file.size<=0) return;
+  return {absolute:file.absolute,size:file.size,mime};
+}
+
 /** Exact revision members only; these are data, not a workspace directory grant. */
 export function browserDocumentMember(input: unknown, requested?: string):
   {path:string; content:string; mime:string; entry:boolean} | undefined {
@@ -117,7 +149,7 @@ export function browserDocumentMember(input: unknown, requested?: string):
   if(value.version!==1 || value.execution!=="browser-only" || value.rendered!==false ||
     value.frame!==0 || value.timeline!==undefined || value.parameterState!==undefined ||
     browserDependencyUrls(value.dependencies)===undefined ||
-    !Array.isArray(value.assets) || value.assets.length!==0 ||
+    browserAssetIds(value.assets)===undefined ||
     !sourceMemberPath(value.entry) || !/\.html?$/i.test(value.entry) ||
     !Array.isArray(value.files) || !value.files.length || value.files.length>64) return;
   const target=requested??value.entry;
@@ -150,13 +182,14 @@ export function browserDocumentSource(input: unknown): string | undefined {
 }
 
 /** Data-only preview. The client decides whether to open the isolated document. */
-export function browserPreview(store:Store,data:CreativeData,request:Extract<FramerRequest,{operation:"preview"}>) {
+export function browserPreview(owner:CodrawOwner,botId:string,conversationId:string,store:Store,data:CreativeData,request:Extract<FramerRequest,{operation:"preview"}>) {
   const loaded=CodrawRuntime.loadSource(store,data,request.sourceRevision);
   try {
     loaded.assertFrame(request.frame ?? 0);
     const result={frameUnitId:request.frameUnitId,frame:request.frame ?? 0,
       execution:"browser-only" as const,rendered:false as const,...loaded.browserSource(request.parameterValues)};
-    return {...result,documentAvailable:browserDocumentSource(result)!==undefined};
+    return {...result,documentAvailable:browserDocumentSource(result)!==undefined &&
+      result.assets.every(id=>browserAssetFile(owner,botId,conversationId,id)!==undefined)};
   } finally {loaded.dispose();}
 }
 
