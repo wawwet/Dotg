@@ -1798,6 +1798,7 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
         self.assertEqual(hold(["audio/picked.mp3"]), "")
         self.assertEqual(hold(["./audio/picked.mp3"]), "")
 
+    @unittest.skipUnless(shutil.which("ffprobe"), "standalone duration test needs ffprobe")
     def test_loop_then_trim_is_one_trimmed_stretch(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import make, wave
@@ -2535,6 +2536,7 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
                     "name": "AskUserQuestion", "input": {"questions": []}}]}}) + "\n")
         self.assertEqual(self.guard("stop", stop)[0], 0)
 
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "standalone media test needs ffmpeg and ffprobe")
     def test_null_music_in_any_spacing_and_a_music_only_card_are_read_right(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import make
@@ -2732,6 +2734,7 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
             self.assertNotEqual(again.returncode, 0)
             self.assertIn("IN USE", again.stderr)
 
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "standalone media test needs ffmpeg and ffprobe")
     def test_blank_frames_and_a_violet_ground_hold_a_draft(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import make
@@ -2984,6 +2987,7 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
             self.assertIn("the audit sounds 11 of 20 events", make.sound_thin_line(info(sparse), plan, ""))
             self.assertEqual(make.sound_thin_line(info([]), None, "- **Ses / Sound:** music only, by choice"), "")
 
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "standalone media test needs ffmpeg and ffprobe")
     def test_music_without_a_beat_under_a_lively_card_and_the_same_players_again(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import make
@@ -3014,6 +3018,7 @@ console.log(JSON.stringify({ ahead, farScale: far[2], nearScale: near[2], behind
                 film.write_text("const INSTRUMENTS = ['marimba'];\nfunction score(ctx, out) {\n  kick(ctx, out, 0, 0.5);\n}\n")
                 self.assertEqual(make.music_line(film, t / "beat.wav", "", bounds), "")
 
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "standalone media test needs ffmpeg and ffprobe")
     def test_a_film_with_no_bright_stretch_is_too_dark(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import make
