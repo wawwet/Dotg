@@ -29,3 +29,5 @@ This is an implementation ledger, not a claim of visual or behavioral equivalenc
 No unsupported feature is considered complete just because its HTML or CSS is present. The current implementation has not been browser-verified or built successfully in the target environment.
 
 Planned media declarations now live in immutable Codraw Source (no legacy Workflow store). They have distinct local display IDs, planned-input edges and inspector fields. Model catalog validation and actual job binding remain separate next steps.
+
+The operation editor supports creating/editing/removing declarations and selecting Library/upstream references through the inspector and header. Drag-to-connect, exact provider capability controls and paid execution remain pending.

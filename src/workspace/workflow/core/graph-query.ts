@@ -56,7 +56,7 @@ export function createGraphQuery(G: GraphProjection) {
     return [];
   }
   function brief(id: string): GraphBrief | null | undefined {
-    if (id.startsWith('n:')) { const n = nodes.get(id.slice(2)); return n && { id, type: n.resource ? n.resource.kind : n.kind === 'external' ? 'external' : 'module', name: n.label, description: n.summary || '' }; }
+    if (id.startsWith('n:')) { const n = nodes.get(id.slice(2)); return n && { id, type: n.planned ? 'planned-'+n.planned.kind : n.resource ? n.resource.kind : n.kind === 'external' ? 'external' : 'module', name: n.label, description: n.summary || '' }; }
     if (id.startsWith('f:')) { const f = files.get(id.slice(2)); return f && { id, type: 'file', name: f.name, description: f.d || '', path: f.p }; }
     if (id.startsWith('r:')) { const r = routes[+id.slice(2)]; return r && { id, type: 'endpoint', name: r.name, description: r.d || '', path: `${r.m} ${r.p}` }; }
     if (id.startsWith('s:')) {
@@ -86,7 +86,7 @@ export function createGraphQuery(G: GraphProjection) {
     const terms = words.filter((t) => !FILLER.has(t)).length ? words.filter((t) => !FILLER.has(t)) : words;
     if (!terms.length) return [];
     const pool: SearchEntry[] = [];
-    if (!kind || kind === 'module' || kind === 'resource') for (const n of G.nodes) if (!kind || (kind === 'resource' ? !!n.resource : !n.resource)) pool.push(['n:' + n.id, n.label, n.summary || '', n.id, 4]);
+    if (!kind || kind === 'module' || kind === 'resource') for (const n of G.nodes) if (!kind || (kind === 'resource' ? !!(n.resource||n.planned) : !(n.resource||n.planned))) pool.push(['n:' + n.id, n.label, n.summary || '', n.id, 4]);
     if (!kind || kind === 'file') for (const f of G.files) pool.push(['f:' + f.p, f.name, f.d || '', f.p, 3]);
     if (!kind || kind === 'endpoint') routes.forEach((r, i) => pool.push(['r:' + i, r.name, r.d || '', `${r.m} ${r.p}`, 3]));
     if (!kind || kind === 'symbol') for (const f of G.files) (f.s || []).forEach((s, i) => pool.push([`s:${f.p}#${i}`, s[0], s[4] || '', f.p, 1]));
@@ -139,6 +139,7 @@ export function createGraphQuery(G: GraphProjection) {
       const n = nodes.get(id.slice(2))!;
       if (n.details) res.details = n.details;
       if (n.resource) res.resource = n.resource;
+      if(n.planned)res.planned=n.planned;
       const canonical=G.links.filter(l=>l.metaLinkId&&(l.a===id||l.b===id));
       if(canonical.length) res.semanticLinks=canonical.slice(0,40);
       res.size = { files: n.stats.files, loc: n.stats.loc };

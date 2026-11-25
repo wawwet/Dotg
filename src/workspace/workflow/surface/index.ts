@@ -9,11 +9,11 @@ import {mountRecent,observedChanges,recentProjection,type ObservedChanges} from 
 import {mountHealth} from './ui/health.js';
 import {mountScreens,sceneLenses} from './ui/screens.js';
 import {mountExport,type ExportSnapshot} from './ui/export.js';
-import {mountSourceEditor,type EditorView,type Parameter,type Value} from './ui/blueprint.js';
+import {mountSourceEditor,type EditorView,type Parameter,type Value,type PlannedOperation} from './ui/blueprint.js';
 import {createGraphQuery,type GraphProjection,type GraphResource} from '../core/graph-query.js';
 import {arrangeWorkflow,type ElkEngine} from './layout.js';
 import {renderDetails,h} from './details.js';
-type SourceView={graph:GraphProjection;frameUnitId:string;sourceRevision:string;workId?:string;entry?:string;assets?:readonly string[];parameters?:Readonly<Record<string,Parameter>>;values?:Readonly<Record<string,Value>>;diagnostics?:readonly {file:string;line:number;message:string}[];truncated?:boolean};
+type SourceView={graph:GraphProjection;frameUnitId:string;sourceRevision:string;workId?:string;entry?:string;assets?:readonly string[];operations?:readonly PlannedOperation[];parameters?:Readonly<Record<string,Parameter>>;values?:Readonly<Record<string,Value>>;diagnostics?:readonly {file:string;line:number;message:string}[];truncated?:boolean};
 interface InspectResult {result?:{workflow?:SourceView;revision?:number;source?:unknown}}
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>{const e=document.getElementById(id);if(!e)throw Error('Missing surface element: '+id);return e as T;};
 const exportedData=document.getElementById('workflow-export-data');
@@ -29,13 +29,13 @@ let answerView=false,lastChanges:ObservedChanges|undefined,undoRevision:number|u
 function canUndo(changes:ObservedChanges){const current=scope();return !!current&&changes.from!==changes.to&&current.sourceRevision===changes.to&&current.revision===undoRevision;}
 async function restoreSource(changes:ObservedChanges){const current=scope();if(!current||!canUndo(changes))throw Error('Refresh before restoring the source.');const res=await fetch('/amb/api/framer',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({botId:current.botId,conversationId:current.conversationId,request:{operation:'edit',frameUnitId:current.frameUnitId,expectedRevision:current.revision,restoreRevision:changes.from}})});const body=await res.json();if(!res.ok||body.result?.sourceRevision!==changes.from)throw Error(body.error??'Restore was not verified');if(!await refresh())throw Error('Source restored but refresh failed');recent.open();}
 const scope=():Scope|undefined=>!exported&&botId&&conversationId&&frameUnitId&&sourceView?.workId&&committedRevision!==undefined?{botId,conversationId,frameUnitId,workId:sourceView.workId,sourceRevision:sourceView.sourceRevision,revision:committedRevision}:undefined;
-const editorView=():EditorView|undefined=>{const s=scope();return s&&structured&&sourceView?{scope:s,graph,parameters:sourceView.parameters??{},values:sourceView.values??{},assets:sourceView.assets??[]}:undefined;};
+const editorView=():EditorView|undefined=>{const s=scope();return s&&structured&&sourceView?{scope:s,graph,parameters:sourceView.parameters??{},values:sourceView.values??{},assets:sourceView.assets??[],operations:sourceView.operations??[]}:undefined;};
 const editor=exported?undefined:mountSourceEditor($('modal'),{view:editorView,refresh});
 const askHost=(id:string)=>{selectionContext=id; $('ask-chips').textContent=id==='root'?'Current view':id;ask.focus();};
 const glossary=mountGlossary(root,panel,$('context'));
 const details=(id:string|null,edge?:BoardEdge)=>{renderDetails(panel,board,graph,id??(current==='root'?null:current),{
   reveal:id=>handle?.reveal(id),open:id=>handle?.go(id),...(!exported?{ask:askHost,change:(id:string)=>{askHost(id);agent.change();}}:{}),
-  ...(editorView()&&editor?{editSource:()=>editor.open(),frameId:'n:ref:'+frameUnitId}:{}),
+  ...(editorView()&&editor?{editSource:()=>editor.open(),editOperation:(id?:string)=>editor.openOperation(id),frameId:'n:ref:'+frameUnitId}:{}),
   preview:(resource:GraphResource)=>resource.preview?'/amb/api/library/'+encodeURIComponent(resource.preview.assetId)+'/file':undefined,
 },edge);queueMicrotask(()=>glossary.refresh());};
 function setPanel(open:boolean){document.body.classList.toggle('no-panel',!open);$('btn-panel').setAttribute('aria-expanded',String(open));}
@@ -79,7 +79,7 @@ const health=mountHealth(ext,panel,{view:()=>sourceView,openPanel:()=>setPanel(t
 const recent=mountRecent(ext,panel,{openPanel:()=>setPanel(true),graph:()=>graph,reveal:revealWork,back:restoreBoard,canUndo,undo:restoreSource,show:ids=>showAnswerBoard({title:'Recent work',answer:'Observed changes',items:ids.map(id=>({id,note:lastChanges?.items.find(i=>i.id===id)?.note??''})),steps:[],followups:[]})});
 const screens=mountScreens(root,ext,{lenses:()=>sourceView?.entry?sceneLenses(graph,sourceView.frameUnitId,sourceView.entry,sourceView.assets??[]):[],show:lens=>showAnswerBoard({title:lens.name,answer:lens.limited?'Bounded source and resource relationships':'Source and direct resource relationships',items:[...lens.items],steps:[],followups:[]})});
 screens.sync();
-if(!exported)tool('Refresh',()=>void refresh());
+if(!exported){tool('Refresh',()=>void refresh());tool('New operation',()=>{if(editorView())editor?.openOperation();else alert('Open a structured source revision first.');});}
 const disposeTheme=mountTheme(ext,root);
 const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:id=>handle?.reveal(id),flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
 let exportView:ExportSnapshot|undefined;

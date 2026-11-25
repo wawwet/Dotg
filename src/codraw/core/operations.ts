@@ -11,7 +11,7 @@ export interface SourceOperation {
   readonly prompt:string;
   readonly inputs:readonly OperationInput[];
 }
-const fail=(why:string):never=>{throw Error('Codraw Source: invalid operation '+why);};
+function fail(why:string):never{throw Error('Codraw Source: invalid operation '+why);}
 function record(v:unknown,keys:readonly string[]):Record<string,unknown>{
   if(!v||typeof v!=='object'||Array.isArray(v)||(Object.getPrototypeOf(v)!==Object.prototype&&Object.getPrototypeOf(v)!==null))return fail('record');
   for(const k of Reflect.ownKeys(v))if(typeof k!=='string'||!keys.includes(k)||!Object.hasOwn(Object.getOwnPropertyDescriptor(v,k)!,'value'))fail('field');
