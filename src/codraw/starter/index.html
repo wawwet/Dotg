@@ -2,39 +2,61 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>cinecode starter: a shader test scene (dependency-free)</title>
-<style>
-  html, body { margin: 0; background: #000; color: #aaa; font: 12px/1.4 ui-monospace, Menlo, monospace; }
-  canvas { display: block; max-width: 100vw; height: auto; margin: 0 auto; }
-  #hud { position: fixed; left: 8px; bottom: 6px; opacity: .7; }
-</style>
+<title>Codraw — unified starter</title>
+<style>html,body{margin:0;background:#000}#stage{display:grid;place-items:center}canvas{display:block;max-width:100vw;max-height:100vh;object-fit:contain}</style>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "postprocessing": "https://cdn.jsdelivr.net/npm/postprocessing@6.39.5/build/index.js" } }</script>
+
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="hud"></div>
-<script>
-// Contract used by capture.mjs (tools/capture.mjs in a film):
-//   window.READY            Promise<{frames, fps, width, height, renderer}>; resolves when assets are loaded
-//   window.renderFrame(i)   draws frame i synchronously; pure function of (i, SEED)
-//   window.captureFrame(i)  renderFrame(i) + returns a PNG/JPEG data URL of the canvas
-// URL params: w, h (picture size, default 1920x1080; use 1080x1920 for 9:16), seed, capture=1 (no preview loop)
-// Works offline: no libraries, one fragment shader. Its world (terrain, one solid, a low sun, haze, dust) only tests the
-// techniques (ray marching, soft shadows, aerial perspective, particles) and the GPU probe: every film replaces it with
-// its own world, and none of it is a default.
-
+<div id="stage"></div>
+<script type="module">
+// Single starter. Change ENGINE / DEMO and the selected drawing function when authoring.
+// No libraries load until the selected renderer requires them.
+const ENGINE = "shader";
+const DEMO = false;
 const q = new URLSearchParams(location.search);
-const W = +q.get('w') || 1920;
-const H = +q.get('h') || 1080;
-const SEED = +q.get('seed') || 7;
-const FPS = 24;
-const DURATION = 6;                       // seconds
-const FRAMES = Math.round(FPS * DURATION);
-
-const canvas = document.getElementById('c');
-canvas.width = W; canvas.height = H;
-const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true, alpha: false });
-if (!gl) throw new Error('WebGL2 not available');
-
+const engine = q.get("engine") || ENGINE;
+const demo = q.has("demo") ? q.get("demo") === "1" : DEMO;
+const stage = document.getElementById("stage");
+function positive(name, fallback, integer = true) {
+  const n = q.has(name) ? Number(q.get(name)) : fallback;
+  if (!Number.isFinite(n) || n <= 0 || (integer && !Number.isSafeInteger(n))) throw new RangeError(name);
+  return n;
+}
+const W = positive("w", 1920), H = positive("h", 1080);
+const SEED = Number(q.get("seed") ?? 7);
+if (!Number.isFinite(SEED)) throw new RangeError("seed");
+const fps = fallback => positive("fps", fallback, false);
+const count = (rate, duration) => positive("frames", Math.max(1, Math.round(rate * duration)));
+function surface() {
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  stage.appendChild(canvas);
+  return canvas;
+}
+function result(canvas, draw, renderer, fps, frames, extra = {}) {
+  return { canvas, draw, meta: { ...extra, width: W, height: H, fps, frames, renderer } };
+}
+function loadScript(url) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url; script.crossOrigin = "anonymous";
+    script.onload = resolve; script.onerror = () => reject(new Error("Dependency unavailable: " + url));
+    document.head.appendChild(script);
+  });
+}
+async function shaderScene() {
+  const FPS = fps(24), FRAMES = count(FPS, 6), DURATION = FRAMES / FPS;
+  const canvas = surface();
+  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true, alpha: false });
+  if (!gl) throw new Error("WebGL2 not available");
+  const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  if (!demo) return result(canvas, () => { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }, renderer, FPS, FRAMES);
+  // Original shader fixture; opt in with demo=1. Replace this drawing with authored content.
 const VERT = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 
@@ -238,7 +260,7 @@ const U = {};
 for (const n of ['uRes', 'uTime', 'uFrame', 'uDur', 'uSeed', 'uFocal']) U[n] = gl.getUniformLocation(prog, n);
 gl.viewport(0, 0, W, H);
 
-window.renderFrame = (frame) => {
+const draw = (frame) => {
   const t = frame / FPS;                  // time comes only from the frame index
   gl.uniform2f(U.uRes, W, H);
   gl.uniform1f(U.uTime, t);
@@ -250,34 +272,236 @@ window.renderFrame = (frame) => {
   gl.finish();
 };
 
-window.captureFrame = (frame, type = 'image/png', quality = 0.95) => {
-  window.renderFrame(frame);
-  return canvas.toDataURL(type, quality);
+
+  return result(canvas, draw, renderer, FPS, FRAMES);
+}
+async function threeScene() {
+  const THREE = await import("three");
+  const { LOOKS, buildLook, makeMaterial, heldTime, drawOverlay } = await import("./looks.mjs");
+  const { loadType, typeCheck, TYPE_FALLBACK } = await import("./type.mjs");
+  const { EASE, hash: seededHash } = await import("./motion.mjs");
+  const look = LOOKS[q.get("look") || "cinematic-realistic"];
+  if (!look) throw new Error("unknown look " + q.get("look"));
+  const FPS = fps(look.render.fps), FRAMES = count(FPS, 4), DURATION = FRAMES / FPS;
+  if (!demo) {
+    const renderer = new THREE.WebGLRenderer({ canvas: surface(), preserveDrawingBuffer: true, alpha: true });
+    renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, W / H, 0.1, 200);
+    return result(renderer.domElement, () => renderer.render(scene, camera), "three.js r" + THREE.REVISION, FPS, FRAMES);
+  }
+  // Original Three.js fixture including looks, typography and motion blur.
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // soft shadows (finish.md)
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(W > H ? 35 : 55, W / H, 0.1, 200);
+
+// ---------------------------------------------------------------- world (replace with the film's scene)
+const [bg, groundC, mainC, secondC, accentC] = look.palette.map((h) => new THREE.Color(h));
+scene.background = bg.clone();
+if (look.light.fog) scene.fog = new THREE.FogExp2(bg.getHex(), look.light.fog);
+const X = look.light.exposure || 1;
+const key = new THREE.DirectionalLight(0xffffff, look.light.intensity * X);
+scene.add(key, new THREE.HemisphereLight(bg, groundC, look.light.ambient * 2 * X));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), makeMaterial(look, groundC));
+ground.rotation.x = -Math.PI / 2; ground.userData.noOutline = true;
+const tower = new THREE.Mesh(new THREE.BoxGeometry(1.2, 3.2, 1.2), makeMaterial(look, mainC)); tower.position.set(-1.6, 1.6, 0);
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.75, 48, 32), makeMaterial(look, secondC)); ball.position.set(0.5, 0.75, 0.6);
+const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(0.42, 0.15, 160, 24), makeMaterial(look, accentC)); knot.position.set(2.0, 1.1, -0.5);
+scene.add(ground, tower, ball, knot);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 4;
+for (const m of [tower, ball, knot]) m.castShadow = true;
+ground.receiveShadow = true;
+
+// Named camera moves (dolly, orbit, dolly zoom, rack focus, handheld, FPV, retime): ./camera.mjs, references/camera-moves.md
+const setTime = (t, frame) => {                              // every pixel is a function of t (and frame) only
+  const u = t / DURATION, s = EASE.inertia(u);   // already moving on frame 0
+  const r = (W > H ? 10.5 : 12) - s * 2.0;                    // orbit + push in
+  camera.position.set(Math.sin(0.4 - s * 0.9) * r, 2.6 - s * 0.6, Math.cos(0.4 - s * 0.9) * r);
+  camera.lookAt(0.2, 1.0, 0);
+  const tc = heldTime(look, frame, FPS);                     // characters on twos when the look asks for it
+  knot.rotation.set(tc * 0.8, tc * 0.6, 0);
+  ball.position.y = 0.75 + Math.abs(Math.sin(tc * 3.0)) * 0.6;
+  const az = look.light.azimuthDeg * Math.PI / 180, el = look.light.elevationDeg * Math.PI / 180;
+  key.position.set(Math.sin(az) * 10, Math.sin(el) * 10, -Math.cos(az) * 10);
+};
+// The film's type by role, the same shape as film.html's TYPE (KIT/references/typography.md; chosen in the TYPE
+// DIRECTION step from KIT/references/type-library.json). A failed load or a missing glyph stops the render.
+const TYPE = { lang: 'tr', roles: { display: null, text: null, mono: null }, check: { strings: {}, sizes: { text: 0.042 } } };
+const typeStack = (role) => (TYPE.roles[role] ? `"${TYPE.roles[role].family}", ${TYPE_FALLBACK[role]}` : TYPE_FALLBACK[role]);
+// On-screen text (<= 6 words per card) and subtitles (only when asked; at most 2 languages, stacked).
+const OVERLAY = [
+  // { t: [1.0, 3.2], text: 'Six words at most here', y: 0.42 },
+  // { t: [2.0, 3.8], sub: ['Primary language line', 'Second language line'] },
+];
+// ----------------------------------------------------------------
+
+const lk = buildLook({ renderer, scene, camera, look, fps: FPS, seed: SEED, setTime });
+const out = document.createElement('canvas'); out.width = W; out.height = H; stage.appendChild(out);
+const g2 = out.getContext('2d');
+// Motion blur (180° shutter: sub-frames across the open half, centred on the frame, averaged; render time × samples,
+// so raise it for the fast shots and test one shot first) and gate weave (seeded drift of the whole frame).
+const SAMPLES = Math.max(1, Math.round(+(q.get('samples') ?? look.render.motionSamples ?? 1)) || 1);
+const OPEN = (look.render.shutterDeg ?? 180) / 360, WEAVE = +(q.get('weave') ?? look.post?.weave ?? 0) || 0;
+const acc = document.createElement('canvas'); acc.width = W; acc.height = H;
+const ga = acc.getContext('2d');
+const hash = n => seededHash(n, SEED);
+// Blur only where something moves: the first and last sub-frames are compared at 64 px wide; under STILL (mean
+// difference, 0-255) the frame keeps one sharp render, so a mostly still shot costs little render time.
+const STILL = 0.6, probe = document.createElement('canvas');
+probe.width = 64; probe.height = Math.max(1, Math.round(64 * H / W));
+const probeG = probe.getContext('2d', { willReadFrequently: true });
+const probeOf = (c) => { probeG.drawImage(c, 0, 0, probe.width, probe.height); return probeG.getImageData(0, 0, probe.width, probe.height).data; };
+const probeDiff = (a, b) => { let d = 0; for (let k = 0; k < a.length; k += 4) d += Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]); return d / (0.75 * a.length); };
+const draw = (i) => {
+  const at = (s) => Math.max(0, (i + (SAMPLES > 1 ? ((s + 0.5) / SAMPLES - 0.5) * OPEN : 0)) / FPS);
+  lk.render(i, at(0)); ga.globalAlpha = 1; ga.drawImage(renderer.domElement, 0, 0);
+  if (SAMPLES > 1) {
+    const first = probeOf(acc);
+    lk.render(i, at(SAMPLES - 1));
+    if (probeDiff(first, probeOf(renderer.domElement)) < STILL) { lk.render(i, i / FPS); ga.drawImage(renderer.domElement, 0, 0); }
+    else {
+      ga.globalAlpha = 1 / 2; ga.drawImage(renderer.domElement, 0, 0);
+      for (let s = 1; s < SAMPLES - 1; s++) { lk.render(i, at(s)); ga.globalAlpha = 1 / (s + 2); ga.drawImage(renderer.domElement, 0, 0); }
+    }
+  }
+  ga.globalAlpha = 1;
+  const px = WEAVE * Math.min(W, H) / 1080, o = 1 + 3 * px / Math.min(W, H);
+  const dx = px * (2 * hash(i + 0.17) - 1), dy = 0.7 * px * (2 * hash(i + 0.61) - 1);
+  g2.drawImage(acc, dx - W * (o - 1) / 2, dy - H * (o - 1) / 2, W * o, H * o);
+  drawOverlay(g2, OVERLAY, i / FPS, W, H, { font: typeStack('text'), display: typeStack('display') });
 };
 
-const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-window.READY = Promise.resolve({ frames: FRAMES, fps: FPS, width: W, height: H, renderer });
+const metadata = await loadType(TYPE).then(() => document.fonts.ready).then(() => {
+  const words = (k) => OVERLAY.flatMap((o) => (k === 'display' ? [o.text] : o.sub || []).filter(Boolean));
+  TYPE.check.strings = { ...TYPE.check.strings, display: [...(TYPE.check.strings.display || []), ...words('display')],
+                         text: [...(TYPE.check.strings.text || []), ...words('text')] };   // the overlay's own words are checked
+  const qc = typeCheck(g2, TYPE, W, H, null);    // no palette: contrast depends on the 3D frame, judged on the stills
+  if (qc.errors.length) throw new Error('type check: ' + qc.errors.join(' · '));
+  return { frames: FRAMES, fps: FPS, width: W, height: H, renderer: 'three.js r' + THREE.REVISION, qc: qc.warnings };
+});
 
-// Preview loop for a normal browser window only. It maps the wall clock to a frame index
-// and never feeds state back into the render. Space = pause, arrows = step one frame.
-if (!q.get('capture')) {
-  let frame = 0, playing = true, last = performance.now(), acc = 0;
-  const hud = document.getElementById('hud');
-  addEventListener('keydown', (e) => {
-    if (e.code === 'Space') playing = !playing;
-    if (e.code === 'ArrowRight') { playing = false; frame = Math.min(FRAMES - 1, frame + 1); }
-    if (e.code === 'ArrowLeft') { playing = false; frame = Math.max(0, frame - 1); }
-  });
-  const loop = (now) => {
-    if (playing) { acc += now - last; while (acc >= 1000 / FPS) { frame = (frame + 1) % FRAMES; acc -= 1000 / FPS; } }
-    last = now;
-    window.renderFrame(frame);
-    hud.textContent = `frame ${frame}/${FRAMES - 1}  t=${(frame / FPS).toFixed(3)}s  ${renderer}`;
-    requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
+
+  return result(out, draw, metadata.renderer, FPS, FRAMES, { qc: metadata.qc });
 }
+async function p5Scene() {
+  await loadScript("https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.js");
+  const FPS = fps(24), FRAMES = count(FPS, 1);
+  return new Promise((resolve, reject) => {
+    if (typeof window.p5 !== "function") { reject(new Error("p5.js unavailable")); return; }
+    new window.p5(p => {
+      p.setup = () => {
+        try {
+          p.pixelDensity(1);
+          const canvas = p.createCanvas(W, H);
+          p.noLoop();
+          const draw = i => {
+            p.push();
+            try {
+              p.resetMatrix(); p.clear(); p.randomSeed(SEED); p.noiseSeed(SEED);
+              if (demo) {
+                p.background(22); p.noStroke(); p.fill(240, 160, 75);
+                p.circle(W * (0.5 + 0.12 * Math.sin(i / FPS)), H / 2, Math.min(W, H) * 0.55);
+              }
+            } finally { p.pop(); }
+          };
+          resolve(result(canvas.elt, draw, "p5.js Canvas2D", FPS, FRAMES));
+        } catch (error) { reject(error); }
+      };
+      p.draw = () => {};
+    }, stage);
+  });
+}
+function canvasScene() {
+  const canvas = surface(), g = canvas.getContext("2d"), FPS = fps(24), FRAMES = count(FPS, 1);
+  if (!g) throw new Error("Canvas2D unavailable");
+  return result(canvas, i => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    if (demo) { g.fillStyle = "#f0a04b"; g.fillRect(W * (0.3 + 0.1 * Math.sin(i / FPS)), H * 0.3, W * 0.3, H * 0.4); }
+  }, "Canvas2D", FPS, FRAMES);
+}
+// SVG and React share the same raster surface, so PNG and canvas recording see the actual frame.
+// Author self-contained SVG (no HTML/foreignObject or external resources).
+const SVG_NS = "http://www.w3.org/2000/svg";
+async function rasterize(svg, canvas) {
+  svg.setAttribute("width", String(W)); svg.setAttribute("height", String(H));
+  const xml = new XMLSerializer().serializeToString(svg);
+  const url = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = () => reject(new Error("SVG rasterization failed")); image.src = url; });
+    const g = canvas.getContext("2d");
+    g.clearRect(0, 0, W, H); g.drawImage(image, 0, 0, W, H);
+  } finally { URL.revokeObjectURL(url); }
+}
+function svgScene() {
+  const canvas = surface(), FPS = fps(24), FRAMES = count(FPS, 1);
+  return result(canvas, async i => {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    if (demo) {
+      const circle = document.createElementNS(SVG_NS, "circle");
+      circle.setAttribute("cx", String(W * (0.5 + 0.1 * Math.sin(i / FPS))));
+      circle.setAttribute("cy", String(H / 2)); circle.setAttribute("r", String(Math.min(W, H) / 4));
+      circle.setAttribute("fill", "#f0a04b"); svg.appendChild(circle);
+    }
+    await rasterize(svg, canvas);
+  }, "SVG", FPS, FRAMES);
+}
+async function reactScene() {
+  await loadScript("https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js");
+  await loadScript("https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js");
+  const React = window.React, ReactDOM = window.ReactDOM;
+  if (!React || !ReactDOM?.createRoot || !ReactDOM.flushSync) throw new Error("React unavailable");
+  const canvas = surface(), FPS = fps(24), FRAMES = count(FPS, 1);
+  const host = document.createElement("div");
+  const root = ReactDOM.createRoot(host);
+  const h = React.createElement;
+  function Scene({ frame, time, seed }) {
+    return h("svg", { viewBox: "0 0 " + W + " " + H },
+      demo ? h("circle", { cx: W * (0.5 + 0.1 * Math.sin(time)), cy: H / 2, r: Math.min(W, H) / 4, fill: "#f0a04b" }) : null);
+  }
+  return result(canvas, async i => {
+    ReactDOM.flushSync(() => root.render(h(Scene, { frame: i, time: i / FPS, seed: SEED })));
+    const svg = host.firstElementChild;
+    if (!svg || svg.namespaceURI !== SVG_NS || svg.localName !== "svg") throw new Error("React Scene must return SVG");
+    await rasterize(svg, canvas);
+  }, "React " + React.version + " / SVG", FPS, FRAMES);
+}
+const engines = { shader: shaderScene, webgl: shaderScene, three: threeScene, p5: p5Scene, canvas2d: canvasScene, svg: svgScene, react: reactScene };
+let active;
+window.READY = (async () => {
+  if (!Object.hasOwn(engines, engine)) throw new Error("Unknown Codraw engine: " + engine);
+  active = await engines[engine]();
+  await document.fonts.ready;
+  await active.draw(0);
+  return active.meta;
+})();
+let pending = Promise.resolve();
+function enqueue(frame, mime, quality) {
+  const job = pending.then(async () => {
+    const meta = await window.READY;
+    if (!Number.isSafeInteger(frame) || frame < 0 || frame >= meta.frames) throw new RangeError("frame index");
+    await active.draw(frame);
+    if (mime) return active.canvas.toDataURL(mime, quality);
+  });
+  pending = job.catch(() => {});
+  return job;
+}
+window.renderFrame = frame => enqueue(frame);
+window.captureFrame = (frame, mime = "image/png", quality = 0.95) => enqueue(frame, mime, quality);
+// Standalone preview only. Framer owns the clock whenever its timeline is present.
+if (!q.has("capture")) window.READY.then(meta => {
+  if (window.CODRAW_TIMELINE || meta.frames <= 1) return;
+  let start;
+  const tick = async now => {
+    if (window.CODRAW_TIMELINE) return;
+    start ??= now;
+    await window.renderFrame(Math.floor((now - start) * meta.fps / 1000) % meta.frames);
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+});
 </script>
 </body>
 </html>

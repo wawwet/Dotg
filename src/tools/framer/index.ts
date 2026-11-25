@@ -15,7 +15,7 @@ export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   authoring: Object.freeze(["draw", "paint", "compose", "model", "animate", "effects"] as const),
   content: Object.freeze(["2d", "3d", "shader"] as const),
   // Source authoring targets, NOT installed/available renderers.
-  runtimes: Object.freeze(["canvas2d", "p5", "three", "shader"] as const),
+  runtimes: Object.freeze(["canvas2d", "p5", "three", "shader", "svg", "react"] as const),
   production: Object.freeze({ still: "client-reported-library-image", format: "png",
     interactive: "unavailable", preview: "browser-source", video: "client-reported-library-webm" } as const),
   storage: "existing-library-and-synapse" as const,
