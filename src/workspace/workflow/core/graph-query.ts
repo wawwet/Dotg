@@ -15,7 +15,7 @@ export interface GraphNode {
 }
 export type GraphSymbol = readonly [name: string, kind: string, line: number, isDefault: number | boolean, doc?: string];
 export interface GraphFile {
-  p: string; n: string; name: string; d?: string; loc: number; note?: string; s?: readonly GraphSymbol[];
+  p: string; n: string; name: string; d?: string; loc: number; digest?:string; note?: string; s?: readonly GraphSymbol[];
 }
 export interface GraphRoute { f: string; m: string; p: string; l: number; h?: string | null; name: string; d?: string }
 export interface GraphLink { a: string; b: string; k: string; w: number; names?: readonly string[]; calls?: readonly (readonly [number | null, ...unknown[]])[]; metaLinkId?:string; sourceHandle?:string; targetHandle?:string; order?:string }
@@ -24,7 +24,7 @@ export interface GraphProjection {
   nodes: readonly GraphNode[]; files: readonly GraphFile[]; routes?: readonly GraphRoute[];
   links: readonly GraphLink[];
   flows?: readonly { title: string; steps: readonly { ref: string; note: string }[] }[];
-  recent?: { tasks: readonly { title: string; request?: string; summary?: string }[]; items: readonly { id: string; task: number; note: string }[] };
+  recent?: { tasks: readonly { title: string; request?: string; summary?: string }[]; items: readonly { id: string; task: number; note: string; change?:'new'|'changed' }[] };
   meta?: { blueprint?: { source?: string } };
 }
 export interface GraphBrief { id: string; type: string; name: string; description: string; path?: string }

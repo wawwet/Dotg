@@ -5,6 +5,8 @@ import {mountTheme} from './ui/theme.js';
 import {mountGlossary} from './ui/glossary.js';
 import {mountTour} from './ui/tour.js';
 import {mountAsk,type WorkflowAnswer,type Scope} from './ui/ask.js';
+import {mountRecent,observedChanges,recentProjection,type ObservedChanges} from './ui/recent.js';
+import {mountHealth} from './ui/health.js';
 import {createGraphQuery,type GraphProjection,type GraphResource} from '../core/graph-query.js';
 import {arrangeWorkflow,type ElkEngine} from './layout.js';
 import {renderDetails,h} from './details.js';
@@ -17,12 +19,12 @@ const root=$('workflow-app'),panel=$('panel'),ask=$<HTMLInputElement>('ask-input
 let graph:GraphProjection={project:{name:'Workflow'},nodes:[],files:[],links:[]},board:BoardGraph={nodes:[],edges:[],title:'Workflow'};
 let handle:BoardHandle|undefined,current='root',selected:string|null=null,sourceView:SourceView|undefined,selectionContext:string|null=null;
 let refreshGeneration=0,committedRevision:number|undefined;
-let answerView=false;
+let answerView=false,lastChanges:ObservedChanges|undefined;
 const scope=():Scope|undefined=>botId&&conversationId&&frameUnitId&&sourceView?.workId&&committedRevision!==undefined?{botId,conversationId,frameUnitId,workId:sourceView.workId,sourceRevision:sourceView.sourceRevision,revision:committedRevision}:undefined;
 const askHost=(id:string)=>{selectionContext=id; $('ask-chips').textContent=id==='root'?'Current view':id;ask.focus();};
 const glossary=mountGlossary(root,panel,$('context'));
 const details=(id:string|null,edge?:BoardEdge)=>{renderDetails(panel,board,graph,id??(current==='root'?null:current),{
-  reveal:id=>handle?.reveal(id),open:id=>handle?.go(id),ask:askHost,
+  reveal:id=>handle?.reveal(id),open:id=>handle?.go(id),ask:askHost,change:id=>{askHost(id);agent.change();},
   preview:(resource:GraphResource)=>resource.preview?'/amb/api/library/'+encodeURIComponent(resource.preview.assetId)+'/file':undefined,
 },edge);queueMicrotask(()=>glossary.refresh());};
 function setPanel(open:boolean){document.body.classList.toggle('no-panel',!open);$('btn-panel').setAttribute('aria-expanded',String(open));}
@@ -62,7 +64,8 @@ function playFlow(flow:{title:string;steps:readonly {ref:string;note:string}[]})
 }
 const ext=$('hdr-ext');
 function tool(label:string,run:()=>void){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=run;ext.append(b);}
-tool('Health',()=>{setPanel(true);panel.innerHTML='<div class="sec"><h2 class="pt">Source diagnostics</h2><p class="pd">'+(sourceView?.truncated?'Projection is incomplete.':'Static checks only; not an execution or security audit.')+'</p></div>'+((sourceView?.diagnostics??[]).map(d=>'<div class="sec"><h3>'+h(d.file)+':'+d.line+'</h3><p class="pd">'+h(d.message)+'</p></div>').join('')||'<div class="sec">No recorded diagnostics.</div>');});
+const health=mountHealth(ext,panel,{view:()=>sourceView,openPanel:()=>setPanel(true),reveal:revealWork,fix:(id,text)=>{askHost(id);agent.change();ask.value=text;}});
+const recent=mountRecent(ext,panel,{openPanel:()=>setPanel(true),graph:()=>graph,reveal:revealWork,back:restoreBoard,show:ids=>showAnswerBoard({title:'Recent work',answer:'Observed changes',items:ids.map(id=>({id,note:lastChanges?.items.find(i=>i.id===id)?.note??''})),steps:[],followups:[]})});
 tool('Refresh',()=>void refresh());
 const disposeTheme=mountTheme(ext,root);
 const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:id=>handle?.reveal(id),flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
@@ -94,10 +97,13 @@ async function refresh():Promise<boolean>{
     const result=await response.json() as InspectResult;
     if(generation!==refreshGeneration)return false;
     if(!response.ok||!result.result?.workflow||typeof result.result.revision!=='number')throw Error('Committed workflow unavailable');
-    sourceView=result.result.workflow;committedRevision=result.result.revision;graph=sourceView.graph;board=projectBoardGraph(graph);answerView=false;
+    const next=result.result.workflow,previous=sourceView;
+    if(previous){const diff=observedChanges(previous,next);if(previous.workId!==next.workId||previous.frameUnitId!==next.frameUnitId)lastChanges=undefined;else if(diff)lastChanges=diff;}
+    sourceView=next;committedRevision=result.result.revision;graph=lastChanges?recentProjection(next.graph,lastChanges):next.graph;board=projectBoardGraph(graph);answerView=false;
+    recent.sync(lastChanges);health.sync();
     if(selectionContext&&selectionContext!=='root'&&!createGraphQuery(graph).exists(selectionContext)){selectionContext=null;$('ask-chips').textContent='';}
     $('proj-name').textContent=graph.project.name;handle?.setGraph(board);buildMenus();details(selected);agent.sync();return true;
-  }catch(e){if(generation!==refreshGeneration)return false;sourceView=undefined;committedRevision=undefined;agent.sync();empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);return false;}
+  }catch(e){if(generation!==refreshGeneration)return false;sourceView=undefined;committedRevision=undefined;lastChanges=undefined;graph={project:{name:'Workflow'},nodes:[],files:[],links:[]};board=projectBoardGraph(graph);answerView=false;selected=null;selectionContext=null;$('ask-chips').textContent='';handle?.setGraph(board);recent.sync(undefined);health.sync();buildMenus();details(null);agent.sync();empty.hidden=false;empty.textContent=e instanceof Error?e.message:String(e);return false;}
 }
 details(null);buildMenus();void refresh();
-window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();agent.dispose();},{once:true});
+window.addEventListener('pagehide',()=>{++refreshGeneration;handle?.dispose();glossary.dispose();disposeTheme();tour.dispose();agent.dispose();recent.dispose();health.dispose();},{once:true});

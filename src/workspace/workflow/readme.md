@@ -31,3 +31,5 @@ Original theme icons, three-state toggle, glossary vocabulary and matching/toolt
 See [surface/parity.md](surface/parity.md) for the capability-by-capability migration ledger.
 
 Ask and Change now use the existing scoped session stream (active work only). The server validates the frame, work, selected graph item and committed revisions before passing a normal request to the existing agent. Ask requests explanatory behavior, not a security sandbox. Change uses existing owner tools and approvals; UI reports whether a new committed revision is observed after the turn, not inferred success. No direct edit or undo endpoint has been added.
+
+Recent work compares two observed authorized views in memory, using real member digests and resource revisions; it does not invent timestamps, actor attribution or a persisted history. Health uses actual source diagnostics with Show on map, Fix (prefills an unsent Change request), and temporary exact-revision dismissal. The old projection is cleared if refresh authorization fails. Card details now have an explicit Change action.

@@ -66,7 +66,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     const parsed=extractSource(text,member.path);
     if(parsed.truncated){truncated=true;note(member.path,1,'Static extraction limit reached');}
     const symbols:GraphSymbol[]=parsed.symbols.map(s=>[s.name,s.kind,s.line,!!s.default]);
-    files.push({p:member.path,n:group.id,name,loc,s:symbols});
+    files.push({p:member.path,n:group.id,name,loc,digest:member.digest,s:symbols});
     for(const imp of parsed.imports){
       const target=resolve(member.path,imp.spec);
       if('file' in target)edge('f:'+member.path,'f:'+target.file,imp.kind??'import',imp.names);

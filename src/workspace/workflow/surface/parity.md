@@ -14,8 +14,8 @@ This is an implementation ledger, not a claim of visual or behavioral equivalenc
 | Theme (05) | Original icons, styles and three-state cycle | Prepaint and browser verification |
 | Blueprint (06) | Shell only; no separate plan store | Adapt proposed operations to canonical Source/Formation, review and undo |
 | Glossary (10) | Original vocabulary, matching and tooltip styles | Verify accessibility and mobile behavior |
-| Health (20) | Static source diagnostics only | Creative-source health checks, issue navigation, owner-approved fixes and dismissals |
-| Recent work (25) | Inspector sections when real recent data exists | Canonical revision/change feed and dedicated changed-card view |
+| Health (20) | Source diagnostics, issue navigation, Change draft and per-view dismissal | Additional creative-source checks and durable owner-managed dismissals |
+| Recent work (25) | Observed admitted revision/member digest comparison, changed cards, original inspector styling | Durable canonical change feed, task attribution, undo |
 | Screens (30) | Not ported | Adapt to scene/composition hierarchy and previews |
 | Tour (40) | Original card style and manual guided source/resource tour | First-visit behavior and full original navigation parity |
 | Cloud (50) | Not ported | Adapt sharing to authorized Dotg owner; no separate cloud store |
