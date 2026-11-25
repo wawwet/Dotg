@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { extractJs, callableCallsVia, extractPy, extractGo, extractRust, extractSwift, extractJvm, extractSimple, nestRoutes, flattenTemplates } from '../src/workspace/workflow/core/extract.js';
+import { extractJs, callableCallsVia, extractLiquid, addDocs, cleanDoc, extractPy, extractGo, extractRust, extractSwift, extractJvm, extractSimple, nestRoutes, flattenTemplates } from '../src/workspace/workflow/core/extract.js';
 import { createResolver } from '../src/workspace/workflow/core/resolve.js';
 
 test('Python import aliases, router prefixes, methods and mounts are extracted', () => {
@@ -137,4 +137,52 @@ test('Firebase callable, request and background triggers retain their distinct r
   assert.ok(r.triggers?.some(x => x.name === 'nightly' && x.what === 'every day'));
   assert.ok(r.calls.some(x => x.path === '/orders/approve' && x.method === 'CALL'));
   assert.deepEqual(callableCallsVia("callFunction('orders-approve', data)", 'callFunction'), [{path:'/orders/approve',method:'CALL',line:1}]);
+});
+
+test('Liquid imports snippets, sections, assets and apps while ignoring raw and doc examples', () => {
+  const src = [
+    '{% comment %}A product component for the storefront.\nAccepts:\n- product: product object{% endcomment %}',
+    "{% render 'price' %}",
+    "{% section 'header' %}",
+    "{% raw %}{% render 'ignored' %}{% endraw %}",
+    "{{ 'theme.js' | asset_url }}",
+    '{% schema %}{"name":"Product","blocks":[{"type":"item"}]}{% endschema %}',
+  ].join('\n');
+  const r = extractLiquid(src, 'theme/sections/product.liquid');
+  addDocs(src, 'liquid', r);
+  assert.ok(r.imports.some(x => x.spec === '../snippets/price.liquid'));
+  assert.ok(r.imports.some(x => x.spec === './header.liquid'));
+  assert.ok(r.imports.some(x => x.spec === '../assets/theme.js'));
+  assert.ok(!r.imports.some(x => x.spec.includes('ignored')));
+  assert.ok(r.symbols.some(x => x.kind === 'block' && x.name === 'item'));
+  assert.equal(r.doc, 'A product component for the storefront.');
+});
+
+test('Liquid template JSON extracts nested blocks and application references', () => {
+  const src = JSON.stringify({ sections: { main: { type: 'main', blocks: { b: { type: 'price', blocks: { c: { type: 'shopify://apps/reviews/blocks/stars' } } } } } } });
+  const r = extractLiquid(src, 'theme/templates/product.json');
+  assert.ok(r.imports.some(x => x.spec === '../sections/main.liquid'));
+  assert.ok(r.imports.some(x => x.spec === '../blocks/price.liquid'));
+  assert.ok(r.imports.some(x => x.spec === 'shopify://apps/reviews'));
+});
+
+test('documentation enrichment retains headers and symbol descriptions', () => {
+  const src = '// Orders module for the application.\n\n/** Retrieves a single order. */\nexport function getOrder() {}';
+  const r = extractJs(src, 'orders.ts');
+  addDocs(src, 'typescript', r);
+  assert.equal(r.doc, 'Orders module for the application.');
+  assert.equal(r.symbols.find(x => x.name === 'getOrder')?.doc, 'Retrieves a single order.');
+  assert.equal(cleanDoc('Copyright 2026 Example'), null);
+});
+
+test('documentation enrichment names Next.js and decorator handlers', () => {
+  const src = 'export async function GET() {}';
+  const r = extractJs(src, 'app/api/items/route.ts');
+  addDocs(src, 'typescript', r);
+  assert.equal(r.routes[0].handler, 'GET');
+  const py = '@router.get("/items")\ndef list_items():\n    """Returns the list of items."""\n    return []';
+  const p = extractPy(py);
+  addDocs(py, 'python', p);
+  assert.equal(p.routes[0].handler, 'list_items');
+  assert.equal(p.routes[0].doc, 'Returns the list of items.');
 });

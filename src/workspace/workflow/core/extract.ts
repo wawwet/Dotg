@@ -1,6 +1,7 @@
 // Typed migration of language extraction. This module is intentionally not yet the
-// full scanner entrypoint: C#, PHP, Liquid and documentation enrichment follow.
+// full scanner entrypoint: full C# and PHP extraction follow.
 import { forwardIndexOf, importStatements, callArgs } from './common.js';
+import path from 'node:path';
 import { dataRoutes } from './route-tables.js';
 import type { ResolverImport } from './resolve.js';
 
@@ -43,7 +44,9 @@ export interface ExtractionResult {
   routerVars?: string[];
   triggers?: ExtractedTrigger[];
   callableWrappers?: string[];
+  doc?: string | null;
 }
+const P = path.posix;
 type LineAt = (offset: number) => number;
 
 const lineIndex = (src: string): LineAt => {
@@ -1055,4 +1058,315 @@ export function extractSimple(src: string, lang: string): ExtractionResult {
   if (lang === 'ruby') for (const m of all(/^[ \t]*(class|module)\s+([A-Z][\w:]*)/gm, code)) symbols.push({ name: m[2], kind: m[1], line: at(m.index) });
   const { calls, hosts } = ['ruby', 'php', 'dart', 'kotlin'].includes(lang) ? extractCalls(code, at) : { calls: [], hosts: [] };
   return { imports, symbols, routes: [], mounts: [], calls, hosts };
+}
+
+// ---------- Shopify themes (Liquid) ----------
+// Theme files reach each other by name ({% render 'price' %} is snippets/price.liquid), turned here into relative paths.
+
+function liquidObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value)) : null;
+}
+const THEME_ROOT = /^((?:.*\/)?)(?:layout|templates|sections|snippets|blocks|assets|config|locales)\//;
+/**
+ * The {% comment %}, {% raw %} and {% doc %} blocks (a doc's @example renders aren't real) and {% # … %}
+ * comments of a Liquid file, in order, as { kind, start, body, close, end }. One pass: an opener whose
+ * closing tag never comes is left as it is, and so is every later opener of its kind, without looking again.
+ */
+function* liquidBlocks(src: string) {
+  const OPEN = /\{%-?\s*(?:(comment|raw|doc)\s*-?%\}|#)/g;
+  const CLOSE = { comment: /\{%-?\s*endcomment\s*-?%\}/g, raw: /\{%-?\s*endraw\s*-?%\}/g, doc: /\{%-?\s*enddoc\s*-?%\}/g };
+  const unclosed = new Set();
+  for (let m; (m = OPEN.exec(src));) {
+    const kind = m[1] || '#';
+    if (unclosed.has(kind)) continue;
+    const body = OPEN.lastIndex;
+    let close = -1, end = -1;
+    if (kind === '#') { close = src.indexOf('%}', body); end = close + 2; }
+    else if (kind === 'comment' || kind === 'raw' || kind === 'doc') {
+      CLOSE[kind].lastIndex = body;
+      const c = CLOSE[kind].exec(src);
+      if (c) { close = c.index; end = CLOSE[kind].lastIndex; }
+    }
+    if (close < 0) { unclosed.add(kind); continue; }
+    yield { kind, start: m.index, body, close, end };
+    OPEN.lastIndex = end;
+  }
+}
+/** A Liquid file with its comments, raw and doc blocks blanked out, line numbers kept. */
+function skipLiquid(src: string): string {
+  let out = '', from = 0;
+  for (const b of liquidBlocks(src)) { out += src.slice(from, b.start) + blank(src.slice(b.start, b.end)); from = b.end; }
+  return out + src.slice(from);
+}
+const LIQUID_TAG = /(?:\{%-?\s*|\n[ \t]*)(render|include|section|sections|content_for)\s+(['"])([^'"\n]+)\2(?:\s*,\s*type:\s*(['"])([^'"\n]+)\4)?/g;
+const LIQUID_ASSET = /(['"])([^'"\n{}]+\.(?:js|css|scss)(?:\.liquid)?)\1\s*\|\s*asset_url/g;
+const LIQUID_REQUEST = /\bfetch\s*\(|\$\.(ajax|get|post|getJSON)\s*\(|\bXMLHttp\w+|\baxios\b/;
+const APP_BLOCK = /shopify:(?:\\?\/){2}apps(?:\\?\/)([\w-]+)/g;
+
+export function extractLiquid(src: string, filePath: string): ExtractionResult {
+  const root = THEME_ROOT.exec(filePath)?.[1] ?? '';
+  const dir = P.dirname(filePath);
+  const rel = (target: string) => { const r = P.relative(dir, root + target); return r.startsWith('.') ? r : './' + r; };
+  const imports: ExtractedImport[] = [], symbols: ExtractedSymbol[] = [];
+  const seen = new Set<string>();
+  const add = (spec: string, line: number, kind?: string) => { if (seen.has(spec)) return; seen.add(spec); imports.push({ spec, names: [], line, ...(kind ? { kind } : {}) }); };
+  const at = lineIndex(src);
+  const addTags = (code: string, at: LineAt) => {
+    for (const m of all(LIQUID_TAG, code)) {
+      const [, tag, , name, , type] = m;
+      const line = at(m.index + (m[0].startsWith('\n') ? 1 : 0));
+      if (tag === 'render' || tag === 'include') add(rel(`snippets/${name}.liquid`), line);
+      else if (tag === 'section') add(rel(`sections/${name}.liquid`), line);
+      else if (tag === 'sections') add(rel(`sections/${name}.json`), line);
+      else if (name === 'block' && type) add(rel(`blocks/${type}.liquid`), line);
+    }
+  };
+  // an app's block, a file in blocks/, or a block defined in its section's schema
+  const addBlock = (type: unknown, line: number) => {
+    if (typeof type !== 'string' || !type || type.startsWith('@')) return;
+    const app = /^shopify:\/\/apps\/([\w-]+)/.exec(type);
+    if (app) add(`shopify://apps/${app[1]}`, line);
+    else add(rel(`blocks/${type}.liquid`), line, 'theme-block');
+  };
+
+  if (filePath.endsWith('.json')) {
+    for (const m of all(APP_BLOCK, src)) add(`shopify://apps/${m[1]}`, at(m.index));
+    if (/(^|\/)config\//.test(filePath)) return { imports, symbols, routes: [], mounts: [], calls: [], hosts: [] };
+    let data: unknown = null;
+    try { data = JSON.parse(src.replace(/^\s*\/\*[\s\S]*?\*\//, '')); } catch {}
+    // the line where each "type" value first appears, found in one pass
+    const typeAt = new Map<unknown, number>();
+    for (const m of all(/"type"[ \t\r\n]*:[ \t\r\n]*("(?:[^"\\\n]|\\.){0,500}")/g, src)) {
+      let v: unknown;
+      try { v = JSON.parse(m[1]); } catch { continue; }
+      if (!typeAt.has(v)) typeAt.set(v, at(m.index));
+    }
+    const lineOf = (type: unknown) => typeAt.get(type) ?? 1;
+    const walkBlocks = (blocks: unknown, depth = 0) => {
+      if (depth > 20 || !blocks || typeof blocks !== 'object') return;
+      for (const value of Object.values(blocks)) { const b = liquidObject(value); addBlock(b?.type, lineOf(b?.type)); walkBlocks(b?.blocks, depth + 1); }
+    };
+    for (const value of Object.values(liquidObject(liquidObject(data)?.sections) ?? {})) {
+      const s = liquidObject(value);
+      if (typeof s?.type !== 'string') continue;
+      if (s.type.startsWith('shopify://')) { addBlock(s.type, 1); continue; }
+      const type = s.type;
+      const line = lineOf(type);
+      // Shopify supplies _-prefixed sections like _blocks when the theme doesn't
+      add(rel(`sections/${s.type}.liquid`), line, s.type.startsWith('_') ? 'theme-block' : undefined);
+      if (!symbols.some((x) => x.name === type)) symbols.push({ name: type, kind: 'section', line });
+      walkBlocks(s.blocks);
+    }
+    // Liquid typed into custom-code settings, JSON-escaped
+    const settings = skipLiquid(src.replace(/\\"/g, '"'));
+    addTags(settings, lineIndex(settings));
+    return { imports, symbols, routes: [], mounts: [], calls: [], hosts: [] };
+  }
+
+  const code = skipLiquid(src);
+  addTags(code, at);
+  for (const m of all(LIQUID_ASSET, code)) add(rel(`assets/${m[2]}`), at(m.index));
+  for (const m of all(APP_BLOCK, code)) add(`shopify://apps/${m[1]}`, at(m.index));
+
+  // the first {% schema %} and the {% endschema %} after it, each looked for once
+  const open = /\{%-?\s*schema\s*-?%\}/.exec(code);
+  const CLOSE = /\{%-?\s*endschema\s*-?%\}/g;
+  if (open) CLOSE.lastIndex = open.index + open[0].length;
+  const close = open && CLOSE.exec(code);
+  if (open && close) {
+    let s: Record<string, unknown> | null = null;
+    try { s = liquidObject(JSON.parse(code.slice(open.index + open[0].length, close.index))); } catch {}
+    const line = at(open.index);
+    if (typeof s?.name === 'string' && !s.name.startsWith('t:')) symbols.push({ name: s.name, kind: 'section', line });
+    for (const value of Array.isArray(s?.blocks) ? s.blocks : []) { const b = liquidObject(value); if (typeof b?.type === 'string' && !b.type.startsWith('@')) symbols.push({ name: b.type, kind: 'block', line }); }
+  }
+  for (const m of all(/@param[ \t]+(?:\{[^}\n]{0,200}\}[ \t]+)?\[?([\w-]+)/g, src)) symbols.push({ name: m[1], kind: 'param', line: at(m.index) });
+  // the "Accepts:" list of the first comment that has one
+  for (const b of liquidBlocks(src)) {
+    if (b.kind !== 'comment') continue;
+    const body = src.slice(b.body, b.close);
+    const head = /\b(?:Accepts|Arguments|Receives|Parameters|Params):?[ \t]*\r?\n/i.exec(body);
+    if (!head) continue;
+    for (const m of all(/^[ \t]*-[ \t]*([\w-]+)[ \t]*:/gm, body.slice(head.index + head[0].length))) symbols.push({ name: m[1], kind: 'param', line: at(b.start) });
+    break;
+  }
+
+  // a theme is full of page links and SVG namespaces, so only real requests count
+  const lines = code.split('\n');
+  const requestLine = new Map<number, boolean>(); // each line tested once, however many calls it holds
+  const isRequest = (n: number) => { if (!requestLine.has(n)) requestLine.set(n, LIQUID_REQUEST.test(lines[n - 1] || '')); return requestLine.get(n) ?? false; };
+  const { calls, hosts } = extractCalls(code, at);
+  return {
+    imports, symbols, routes: [], mounts: [],
+    calls: calls.filter((c) => !c.path.includes('{{') && isRequest(c.line)),
+    hosts: hosts.filter((h) => !/(^|\.)(w3|schema)\.org$/.test(h.host)),
+  };
+}
+
+/** A Liquid file's description: its leading {% comment %} or {% doc %}, up to its parameter list. */
+function liquidDoc(src: string): string | null {
+  const m = /^(?:\s|\{%-?\s*#[^%]*%\})*\{%-?\s*(comment|doc)\s*-?%\}([\s\S]*?)\{%-?\s*end\1\s*-?%\}/.exec(src);
+  if (!m || /theme-check|prettier-ignore/i.test(m[2])) return null;
+  const head = m[2].split(/\n[ \t]*(?:-\s|(?:snippet\s+)?(?:accepts|arguments|receives|usage|parameters|params|example)\b)|@param\b/i)[0];
+  return cleanDoc(head);
+}
+
+
+// ---------- docs: file headers, docstrings, JSDoc, route handlers ----------
+
+const HASH_LANGS = new Set(['python', 'ruby', 'shell', 'powershell', 'r', 'elixir', 'perl']);
+const LICENSE = /copyright|license|spdx|eslint-disable|@ts-nocheck|prettier-ignore|^-\*-|coding[:=]|generated by|do not edit/i;
+
+// C# XML doc comments: keep the <summary>, and turn <see cref="Orders.Refund"/> into its name
+const CS_XML_DOC = /^[ \t]*\/\/\/[ \t]*</m;
+function csXmlDoc(text: string): string {
+  // found with indexOf, so a file of unclosed <summary> tags isn't searched once per tag
+  const lower = text.toLowerCase();
+  const open = lower.indexOf('<summary>');
+  const close = open < 0 ? -1 : lower.indexOf('</summary>', open + 9);
+  const summary = close < 0 ? text : text.slice(open + 9, close);
+  return summary
+    .replace(/<(?:see|seealso|paramref|typeparamref)\s+(?:cref|name|langword|href)\s*=\s*"(?:\w:)?([^"\n]{0,300})"\s*\/>/gi, (m: string, n: string) => n.split('.').pop() ?? '')
+    .replace(/<\/?(?:para|c|code|b|i|remarks|returns|value|example|inheritdoc)\b[^>]*>/gi, ' ');
+}
+
+export function cleanDoc(text: string | null | undefined): string | null {
+  if (!text) return null;
+  if (CS_XML_DOC.test(text)) text = csXmlDoc(text);
+  const lines = text.split('\n')
+    .map((l) => l.replace(/^\s*(\/\*\*?|\*\/|\*|\/\/\/?|#+|"""|''')\s?/, '').replace(/(\*\/|"""|''')\s*$/, '').trim())
+    .filter((l) => l && !/^@\w+/.test(l) && !/^[-=*_]{3,}$/.test(l));
+  // first paragraph only
+  const para = [];
+  for (const l of lines) { if (!l && para.length) break; para.push(l); }
+  let s = para.join(' ').replace(/\s+/g, ' ').trim();
+  if (!s || s.length < 8 || LICENSE.test(s)) return null;
+  const sentence = /^(.{20,220}?[.!?])(\s|$)/.exec(s);
+  s = sentence ? sentence[1] : s.length > 220 ? s.slice(0, 217).replace(/\s+\S*$/, '') + '…' : s;
+  return s;
+}
+
+function pyDocAfter(lines: readonly string[], idx: number): string | null {
+  // idx: 0-based line of the def/class (or -1 for module). Find the end of the signature, then a string literal.
+  let i = idx;
+  if (idx >= 0) {
+    while (i < lines.length && i < idx + 20 && !(lines[i].length <= 500 && /:\s*(#.*)?$/.test(lines[i]))) i++;
+    i++;
+  } else i = 0;
+  while (i < lines.length && (!lines[i].trim() || (idx < 0 && /^\s*(#|from __future__)/.test(lines[i])))) i++;
+  const first = lines[i];
+  if (!first) return null;
+  const m = /^\s*[rRbBuUfF]?("""|''')(.*)$/.exec(first);
+  if (!m) return idx < 0 ? hashHeader(lines) : null;
+  const q = m[1];
+  if (m[2].includes(q)) return cleanDoc(m[2].slice(0, m[2].indexOf(q)));
+  const buf = [m[2]];
+  for (let j = i + 1; j < lines.length && j < i + 40; j++) {
+    const k = lines[j].indexOf(q);
+    if (k >= 0) { buf.push(lines[j].slice(0, k)); break; }
+    buf.push(lines[j]);
+  }
+  return cleanDoc(buf.join('\n'));
+}
+
+function hashHeader(lines: readonly string[]): string | null {
+  const buf = [];
+  for (const l of lines) {
+    if (/^#!/.test(l)) continue;
+    if (/^\s*#/.test(l)) { buf.push(l); continue; }
+    if (!l.trim() && !buf.length) continue;
+    break;
+  }
+  return cleanDoc(buf.join('\n'));
+}
+
+function commentBefore(lines: readonly string[], idx: number, lang?: string): string | null {
+  // idx: 0-based line of the declaration. Skip decorators/annotations (C# attributes too), then read a /** */ block or // run.
+  const annotation = lang === 'csharp' ? /^\s*[@[]/ : /^\s*@/;
+  let i = idx - 1;
+  // C# attribute lines are skipped at most 60 lines up, like the comment itself below
+  const floor = lang === 'csharp' ? idx - 61 : -1;
+  while (i >= 0 && i > floor && annotation.test(lines[i])) i--;
+  if (i < 0 || i === floor) return null;
+  // (a doc comment is read back at most 60 lines: walking further for every declaration of a large file
+  // would take quadratic time)
+  if (/\*\/\s*$/.test(lines[i])) {
+    const end = i;
+    while (i >= 0 && i > end - 60 && !/\/\*/.test(lines[i])) i--;
+    return i >= 0 && /\/\*/.test(lines[i]) ? cleanDoc(lines.slice(i, end + 1).join('\n')) : null;
+  }
+  const buf = [];
+  while (i >= 0 && buf.length < 60 && /^\s*(\/\/|#(?!!))/.test(lines[i])) buf.unshift(lines[i--]);
+  return buf.length ? cleanDoc(buf.join('\n')) : null;
+}
+
+function headerComment(lines: readonly string[]): string | null {
+  let i = 0;
+  while (i < lines.length && (!lines[i].trim() || /^\s*['"]use (client|server|strict)['"];?\s*$/.test(lines[i]) || /^#!/.test(lines[i]))) i++;
+  const l = lines[i] || '';
+  if (/^\s*\/\*/.test(l)) {
+    const start = i;
+    while (i < lines.length && !/\*\//.test(lines[i])) i++;
+    return cleanDoc(lines.slice(start, i + 1).join('\n'));
+  }
+  const buf = [];
+  while (i < lines.length && /^\s*\/\//.test(lines[i])) buf.push(lines[i++]);
+  return cleanDoc(buf.join('\n'));
+}
+
+/** A PHP file's description: the comment after <?php, declare, namespace and use lines, else the docblock of its class. */
+function phpHeader(lines: readonly string[], r: ExtractionResult): string | null {
+  let i = 0;
+  while (i < lines.length && /^\s*(<\?php|declare\s*\(|namespace\s|use\s|$)/i.test(lines[i])) i++;
+  // Laravel's banner comments draw a margin with | and rules with |-----
+  const top = headerComment(lines.slice(i).map((l) => l.replace(/^(\s*\*?\s*)\|\s?/, '$1')));
+  if (top) return top;
+  const cls = (r.symbols || []).find((s) => s.kind !== 'function');
+  if (!cls) return null;
+  let k = cls.line - 1;
+  while (k > 0 && /^\s*#\[/.test(lines[k - 1])) k--;
+  return commentBefore(lines, k);
+}
+
+export function addDocs(src: string, lang: string, r: ExtractionResult): void {
+  const lines = src.split('\n');
+  r.doc = lang === 'python' ? pyDocAfter(lines, -1) : lang === 'liquid' ? liquidDoc(src) : lang === 'php' ? phpHeader(lines, r) : HASH_LANGS.has(lang) ? hashHeader(lines) : headerComment(lines);
+  if (lang === 'liquid') return;
+  for (const s of r.symbols || []) {
+    const d = lang === 'python' ? pyDocAfter(lines, s.line - 1) : commentBefore(lines, s.line - 1, lang);
+    if (d) s.doc = d;
+  }
+  // A route's handler is the first declaration after it (decorator-style frameworks).
+  // (a Firebase function's export isn't the handler of the Express routes above it)
+  const fbNames = new Set((r.routes || []).filter((rt) => rt.framework === 'firebase').map((rt) => rt.handler));
+  const syms = (r.symbols || []).filter((s) => !fbNames.has(s.name)).sort((a, b) => a.line - b.line);
+  const aspnetDocs = new Map<number, string | null>();
+  for (const rt of r.routes || []) {
+    if (rt.framework === 'laravel') continue; // its handler is a controller method in another file (routes.ts)
+    if (rt.framework === 'next') { rt.handler = rt.method; continue; }
+    // a Nest handler is a class method, not a symbol: keep the name found after the decorators
+    // (the first symbol below could be the next controller class, or a DTO, in the same file)
+    if (rt.framework === 'nest') { const d = commentBefore(lines, rt.line - 1); if (d) rt.doc = d; continue; }
+    if (rt.framework === 'table') { const d = r.symbols?.find((s) => s.name === rt.handler)?.doc; if (d) rt.doc = d; continue; }
+    // the extractor already named the action; its doc sits above the attributes, where rt.line points
+    if (rt.framework === 'aspnet') {
+      // read once per line: one action can declare many routes
+      if (!aspnetDocs.has(rt.line)) aspnetDocs.set(rt.line, commentBefore(lines, rt.line - 1, lang));
+      const d = aspnetDocs.get(rt.line);
+      if (d) rt.doc = d;
+      continue;
+    }
+    if (rt.framework === 'firebase') { const d = r.symbols.find((s) => s.name === rt.handler)?.doc || commentBefore(lines, rt.line - 1); if (d) rt.doc = d; continue; }
+    const h = syms.find((s) => s.line >= rt.line && s.line - rt.line <= 12);
+    if (h) { rt.handler = h.name; if (h.doc) rt.doc = h.doc; }
+    else if (lang === 'python') {
+      const m = lines.slice(rt.line, rt.line + 12).findIndex((l) => /^\s*(async\s+)?def\s+\w+/.test(l));
+      if (m >= 0) {
+        const match = /def\s+(\w+)/.exec(lines[rt.line + m]);
+        if (match) rt.handler = match[1];
+        const d = pyDocAfter(lines, rt.line + m);
+        if (d) rt.doc = d;
+      }
+    }
+  }
 }
