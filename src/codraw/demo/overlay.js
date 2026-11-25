@@ -1,4 +1,4 @@
-export const telemetry = document.querySelector("canvas#telemetry") ?? document.querySelector("#telemetry");
+export const telemetry = document.querySelector("#telemetry");
 export const hudCanvas = document.createElement("canvas");
 hudCanvas.width = 1280;
 hudCanvas.height = 720;

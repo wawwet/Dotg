@@ -18,4 +18,5 @@ Pages build. They are procedural samples, not model-generated outputs or Media r
 
 The demo is separate from the default starter and the normal empty Workflow.
 Static extraction is intentionally partial; running the scene is not part of the
-Workflow projection. The demo is not a new renderer or execution engine.
+Workflow projection. Literal browser video/audio/image element creation is now
+recognized, but dynamic DOM queries and arbitrary runtime data flow remain unresolved. The demo is not a new renderer or execution engine.

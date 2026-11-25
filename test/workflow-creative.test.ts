@@ -118,3 +118,37 @@ test('reassigned p5 instance parameter is not traced as the imported instance',(
  const r=extractCreative('import P from "p5"; const sketch=new P(s=>{s=other;s.draw=()=>{s.rect(1,2,3,4);};});','scene.js','digest',three,()=>undefined,(s,n)=>s===n);
  expect(r.components.some(x=>x.api==='p5.rect')).toBe(false);
 });
+
+test('literal browser media elements retain source bindings and Three video texture dependencies', () => {
+  const code = [
+    'import * as THREE from "three";',
+    'const video = document.createElement("video");',
+    'video.src = window.CODRAW_ASSETS["r:video"];',
+    'const texture = new THREE.VideoTexture(video);',
+    'const audio = document.createElement("audio");',
+    'audio.src = window.CODRAW_ASSETS["r:audio"];',
+    'const image = document.createElement("img");',
+    'image.src = window.CODRAW_ASSETS["r:image"];',
+    'const dynamic = document.createElement(tag);',
+    'const unknown = document.querySelector("video");'
+  ].join('\n');
+  const result = run(code);
+  expect(result.components.map(item => [item.name, item.kind])).toEqual([
+    ['video', 'video'],
+    ['texture', 'texture'],
+    ['audio', 'audio'],
+    ['image', 'image']
+  ]);
+  expect(result.references.map(ref => [ref.kind, ref.value])).toEqual([
+    ['asset', 'r:video'],
+    ['asset', 'r:audio'],
+    ['asset', 'r:image']
+  ]);
+  const video = result.components.find(item => item.name === 'video')!;
+  const texture = result.components.find(item => item.name === 'texture')!;
+  expect(result.relations.some(link =>
+    link.from === texture.key &&
+    link.to === video.key &&
+    link.kind === 'creative-dependency'
+  )).toBe(true);
+});

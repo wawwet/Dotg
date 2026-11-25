@@ -413,10 +413,19 @@ function scan(src: string, base: number, file: string, loc: (a: number, b: numbe
           kind = tag === 'img' ? 'image' : tag === 'video' || tag === 'audio' || tag === 'canvas' ? tag : 'component';
           api = 'react.createElement(' + tag + ')';
         }
-      } else if (tok(p) === 'document' && tok(p + 1) === '.' && ['createElement', 'querySelector'].includes(tok(p + 2)) && str(p + 4) === 'canvas' && tok(p + 5) === ')') {
-        open = p + 3;
-        kind = 'canvas';
-        api = 'document.' + tok(p + 2);
+      } else if (tok(p) === 'document' &&
+        tok(p + 1) === '.' &&
+        ['createElement', 'querySelector'].includes(tok(p + 2)) &&
+        tok(p + 3) === '(' &&
+        tok(p + 5) === ')') {
+        const method = tok(p + 2);
+        const tag = str(p + 4);
+        if (tag === 'canvas' ||
+          method === 'createElement' && (tag === 'video' || tag === 'audio' || tag === 'img')) {
+          open = p + 3;
+          kind = tag === 'img' ? 'image' : tag;
+          api = 'document.' + method;
+        }
       } else if (word(p) && tok(p + 1) === '.' && tok(p + 2) === 'load' && bindings.get(tok(p))?.api === 'three.TextureLoader') {
         receiver = bindings.get(tok(p));
         open = p + 3;
