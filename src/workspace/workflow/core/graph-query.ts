@@ -29,7 +29,7 @@ export interface GraphFile {
   p: string; n: string; name: string; d?: string; loc: number; digest?:string; note?: string; s?: readonly GraphSymbol[];
 }
 export interface GraphRoute { f: string; m: string; p: string; l: number; h?: string | null; name: string; d?: string }
-export interface GraphLink { a: string; b: string; k: string; w: number; names?: readonly string[]; calls?: readonly (readonly [number | null, ...unknown[]])[]; metaLinkId?:string; sourceHandle?:string; targetHandle?:string; order?:string; evidence?:readonly GraphSourceLocation[] }
+export interface GraphLink { a: string; b: string; k: string; w: number; names?: readonly string[]; calls?: readonly (readonly [number | null, ...unknown[]])[]; metaLinkId?:string; sourceHandle?:string; targetHandle?:string; order?:string; evidence?:readonly GraphSourceLocation[]; impactDirection?:'incoming'|'outgoing' }
 export interface GraphProjection {
   project: { name: string; summary?: string };
   nodes: readonly GraphNode[]; files: readonly GraphFile[]; routes?: readonly GraphRoute[];
@@ -218,6 +218,39 @@ export function createGraphQuery(G: GraphProjection) {
     return { found: true, hops: hops.slice(0, 15) };
   }
 
+  /** Direction-aware, bounded possible impact / prerequisites. Static edges are
+   * evidence, never proof that a render, model job or mutation took place. */
+  function trace(id:string,mode:'impact'|'lineage',maxDepth=4,maxResults=64){
+    id=normId(id);
+    if(!exists(id)||!['impact','lineage'].includes(mode)||!Number.isSafeInteger(maxDepth)||maxDepth<0||maxDepth>8||
+      !Number.isSafeInteger(maxResults)||maxResults<1||maxResults>128)throw Error('Invalid Workflow trace');
+    const reverse=new Set(['creative-dependency','creative-property','scene-member','render-input','canvas-context','draw-target',
+      'source-revision','source-asset','entry','import','script','style','asset','dependency']);
+    const forward=new Set(['planned-input']);
+    const adj=new Map<string,{id:string;link:GraphLink}[]>();
+    for(const l of G.links){
+      // Canonical semantics are supplied by Synapse, never inferred from a label.
+      const direction=l.metaLinkId?l.impactDirection:reverse.has(l.k)?'incoming':forward.has(l.k)?'outgoing':undefined;
+      if(!direction||!exists(l.a)||!exists(l.b))continue;
+      const outbound=(mode==='impact')===(direction==='outgoing');
+      const [a,b]=outbound?[l.a,l.b]:[l.b,l.a],list=adj.get(a)??[];
+      list.push({id:b,link:l});adj.set(a,list);
+    }
+    const seen=new Set([id]),queue=[{id,depth:0}],items:{id:string;depth:number;via:string;from:string;metaLinkId?:string;evidence?:readonly GraphSourceLocation[]}[]=[];
+    let limited=false;
+    for(let i=0;i<queue.length;i++){
+      const cur=queue[i];
+      for(const next of adj.get(cur.id)??[]){
+        if(seen.has(next.id))continue;
+        if(cur.depth>=maxDepth||items.length>=maxResults){limited=true;continue;}
+        seen.add(next.id);const depth=cur.depth+1;
+        items.push({id:next.id,depth,from:cur.id,via:next.link.k,...(next.link.metaLinkId?{metaLinkId:next.link.metaLinkId}:{}),...(next.link.evidence?{evidence:next.link.evidence}:{})});
+        queue.push({id:next.id,depth});
+      }
+    }
+    return {mode,root:id,items,limited,coverage:'partial' as const};
+  }
+
   function overview() {
     return {
       project: G.project.name, summary: G.project.summary || '',
@@ -228,7 +261,7 @@ export function createGraphQuery(G: GraphProjection) {
     };
   }
 
-  return { find, show, path, overview, exists, brief };
+  return { find, show, path, trace, overview, exists, brief };
 }
 
 // What an answer looks like, for both engines (JSON Schema).

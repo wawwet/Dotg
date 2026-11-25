@@ -3,7 +3,8 @@ import type { SourceDefinition, SourceInput } from '../../../codraw/core/source.
 import type { Link } from '../../../meta/Link.js';
 import type { ResolvedReference } from '../../../synapse/References.js';
 import { extractSource } from './extract.js';
-import { extractCreative } from './creative.js';
+import { extractCreative,type Component } from './creative.js';
+import { IMPACT_DIRECTIONS } from '../../../synapse/Relations.js';
 import { createResolver } from './resolve.js';
 import type { GraphFile, GraphLink, GraphNode, GraphProjection, GraphSymbol, GraphResource, GraphCreative, GraphSourceLocation } from './graph-query.js';
 
@@ -34,7 +35,7 @@ function resourceProjection(identity:ResourceIdentity,references:readonly Resolv
     return {id:'ref:'+r.unitId,label,kind:'resource',summary:observed?.operation?'Media Journal · '+observed.operation.status:r.resource.owner+' / '+r.resource.kind,stats:{files:0,loc:0},...(observed?{resource:observed}:{})};
   });
   const links:GraphLink[]=semanticLinks.map(l=>({a:'n:ref:'+l.from,b:'n:ref:'+l.to,k:l.relation,w:1,metaLinkId:l.id,
-    ...(l.sourceHandle&&l.targetHandle?{sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}),...(l.order?{order:l.order}:{})}));
+    ...(l.sourceHandle&&l.targetHandle?{sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}),...(l.order?{order:l.order}:{}),impactDirection:IMPACT_DIRECTIONS.find(rule=>rule.relation===l.relation)?.direction}));
   return {nodes,links,semanticLinks};
 }
 /** Read-only whole-work view of real admitted resources and links. No fabricated
@@ -83,6 +84,17 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     nodes.push({id,label,kind:info.kind,summary:info.kind+' · '+info.api,stats:{files:0,loc:0},creative:{...info,sourceUnitId:source.sourceUnitId,sourceRevision:source.sourceRevision}});
     edge('n:ref:'+source.sourceUnitId,'n:'+id,'source-component');return id;
   };
+  // First pass collects only explicit local export const bindings. Second pass resolves
+  // named imports against committed membership, never the filesystem or a registry.
+  const admittedThree=(file:string,spec:string)=>{const target=resolve(file,spec);return 'dependency' in target&&target.dependency==='three'&&(spec==='three'||d.dependencies?.some(dep=>dep.name==='three'&&dep.url===spec)===true);};
+  const exported=new Map<string,Map<string,Component>>();
+  for(const member of d.files){
+    const bytes=content.get(member.path);if(bytes===undefined)throw Error('Workflow: unavailable source member');
+    if(!/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(member.path))continue;
+    const pass=extractCreative(bytes,member.path,member.digest,spec=>admittedThree(member.path,spec));
+    exported.set(member.path,new Map(pass.exports.map(item=>[item.name,item])));
+  }
+  const allCreative=new Set<string>(),pendingRelations:ReturnType<typeof extractCreative>['relations']=[];
   for(const member of d.files){
     const text=content.get(member.path);
     if(text===undefined)throw Error('Workflow: unavailable source member');
@@ -94,15 +106,16 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
     for(const ancestor of ancestors){ancestor.stats.files++;ancestor.stats.loc+=loc;}
     const parsed=extractSource(text,member.path);
     if(creativeCount<256){
-      const extracted=extractCreative(text,member.path,member.digest,spec=>{const target=resolve(member.path,spec);return 'dependency' in target&&target.dependency==='three'&&(spec==='three'||d.dependencies?.some(dep=>dep.name==='three'&&dep.url===spec)===true);});
+      const extracted=extractCreative(text,member.path,member.digest,spec=>admittedThree(member.path,spec),(spec,name)=>{
+        const target=resolve(member.path,spec);return 'file' in target&&target.file!==member.path?exported.get(target.file)?.get(name):undefined;
+      });
       creativePartial||=extracted.partial;
       if(extracted.partial)note(member.path,1,'Creative static analysis is partial for this member');
-      const ids=new Set<string>();
-      for(const item of extracted.components){if(creativeCount>=256){creativePartial=true;break;}creativeCount++;ids.add(item.key);
+      for(const item of extracted.components){if(creativeCount>=256){creativePartial=true;break;}creativeCount++;allCreative.add(item.key);
         const id=addCreative(item.key,item.name,{kind:item.kind,api:item.api,evidence:'static-source',location:item.location});
         edge('n:'+id,'f:'+member.path,'source-location',[],item.location);
       }
-      for(const link of extracted.relations)if(ids.has(link.from)&&ids.has(link.to))edge('n:'+creativeId(link.from),'n:'+creativeId(link.to),link.kind,[],link.location);
+      pendingRelations.push(...extracted.relations);
     }else creativePartial=true;
     if(parsed.truncated){truncated=true;note(member.path,1,'Static extraction limit reached');}
     const symbols:GraphSymbol[]=parsed.symbols.map(s=>[s.name,s.kind,s.line,!!s.default]);
@@ -114,6 +127,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
       else note(member.path,imp.line,'Unresolved source reference: '+imp.spec.slice(0,200));
     }
   }
+  for(const link of pendingRelations)if(allCreative.has(link.from)&&allCreative.has(link.to))edge('n:'+creativeId(link.from),'n:'+creativeId(link.to),link.kind,[],link.location);
   for(const dependency of new Map((d.dependencies??[]).map(v=>[v.name,v])).values())
     nodes.push({id:'dep:'+dependency.name,label:dependency.name,kind:'external',summary:dependency.version,stats:{files:0,loc:0}});
   if(d.timeline)addCreative('definition:timeline','Timeline',{kind:'timeline',api:d.timeline.durationSeconds+'s · '+d.timeline.fps+' fps',evidence:'source-definition',field:'timeline'});

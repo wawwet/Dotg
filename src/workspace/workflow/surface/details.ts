@@ -2,7 +2,7 @@
 import type { BoardGraph, BoardNode, BoardEdge } from '../../board/board.js';
 import { iconI } from '../../board/cards.js';
 import { itemIcon,itemVisual } from './ui/controls.js';
-import type { GraphProjection, GraphResource } from '../core/graph-query.js';
+import { createGraphQuery,type GraphProjection,type GraphResource } from '../core/graph-query.js';
 export const h=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export interface DetailActions {
   reveal(id:string):void; open(id:string):void; ask?(id:string):void; change?(id:string):void;
@@ -42,6 +42,12 @@ export function detailsHtml(board:BoardGraph,graph:GraphProjection,selected:stri
       markup+=section('Reference inputs',related('uses'))+section('Saved outputs',related('produces'));
     }
     if(node?.planned){const op=node.planned;markup+='<div class="sec"><h3>Planned operation</h3><p class="pd">'+h(op.kind)+' · '+h(op.model)+'</p><p class="pd">Declared in source. Not submitted or validated against the provider.</p></div><div class="sec"><h3>Prompt</h3><p class="pd" style="white-space:pre-wrap">'+h(op.prompt)+'</p></div>'+section("Planned inputs",op.inputs.map(x=>toRow("assetUnitId" in x?"n:ref:"+x.assetUnitId:"n:op:"+x.operationId)).filter(Boolean));}
+    const query=createGraphQuery(graph);
+    if(query.exists(item.id)&&(node?.creative||resource||node?.planned||item.type==='file')){
+      const impact=query.trace(item.id,'impact'),lineage=query.trace(item.id,'lineage');
+      markup+=section('Possible downstream impact',impact.items.map(x=>toRow(x.id,x.via+' · '+x.depth)).filter(Boolean))+section('Prerequisites',lineage.items.map(x=>toRow(x.id,x.via+' · '+x.depth)).filter(Boolean));
+      if(impact.items.length||lineage.items.length)markup+='<p class="pd">Bounded dependency evidence, not a runtime trace.'+(impact.limited||lineage.limited?' Results limited.':'')+'</p>';
+    }
     const inside=(id:string)=>{let n=byId.get(id);const seen=new Set<string>();while(n&&!seen.has(n.id)){if(n.id===item.id)return true;seen.add(n.id);n=n.parentId?byId.get(n.parentId):undefined;}return false;};
     const recent=(graph.recent?.items??[]).filter(r=>inside(r.id));
     markup+=section('Recent work inside',recent.map(r=>toRow(r.id,r.note)).filter(Boolean))+section('Inside',children.map(n=>row(n)))+

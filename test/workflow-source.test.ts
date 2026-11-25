@@ -60,3 +60,27 @@ test('creative nodes are revision-bound with exact evidence and separate from ca
  assert.ok(lens.links.every(l=>lens.nodes.some(n=>'n:'+n.id===l.a)&&lens.nodes.some(n=>'n:'+n.id===l.b)));
  assert.equal(creativeProjection(w.graph,true),w.graph);assert.equal(w.graph.files.length,2);
 });
+
+test('explicit named imports connect creative components across committed source members',()=>{
+ const list=[
+  {path:'index.html',content:'<script type="module" src="./scene.js"></script>'},
+  {path:'scene.js',content:'import {Scene,Mesh,WebGLRenderer,PerspectiveCamera} from "three"; import {geometry as shape,material} from "./parts.js"; const scene=new Scene(); const hero=new Mesh(shape,material); const camera=new PerspectiveCamera(); const renderer=new WebGLRenderer(); scene.add(hero); renderer.render(scene,camera); hero.material=material;'},
+  {path:'parts.js',content:'import {BoxGeometry,MeshStandardMaterial} from "three"; export const geometry=new BoxGeometry(); export const material=new MeshStandardMaterial(); const privateShape=new BoxGeometry();'},
+ ];
+ const w=projectWorkflow({...source,source:{entry:'index.html',files:list},definition:{...source.definition,files:list.map(f=>({path:f.path,digest:'b'.repeat(64),bytes:Buffer.byteLength(f.content)}))}},identity);
+ const id=(label:string)=>'n:'+w.graph.nodes.find(n=>n.creative&&n.label===label)!.id;
+ assert.ok(w.graph.links.some(l=>l.a===id('hero')&&l.b===id('geometry')&&l.k==='creative-dependency'&&l.evidence?.[0].file==='scene.js'));
+ assert.ok(w.graph.links.some(l=>l.a===id('hero')&&l.b===id('material')&&l.k==='creative-property'));
+ const q=createGraphQuery(w.graph),impact=q.trace(id('material'),'impact');
+ assert.deepEqual(impact.items.map(x=>x.id),[id('hero'),id('scene'),id('renderer')]);
+ assert.ok(!impact.items.some(x=>x.id===id('camera')||x.id===id('privateShape')));
+ assert.ok(q.trace(id('renderer'),'lineage').items.some(x=>x.id===id('material')));
+ assert.equal(q.trace(id('material'),'impact',1).limited,true);
+ assert.equal(q.trace(id('material'),'impact',4,1).limited,true);
+});
+test('impact respects canonical direction and does not confuse membership with causality',()=>{
+ const w=projectWorkflow(source,{...identity,links:[{id:'depends',from:'frame',to:'media',relation:'depends_on'},{id:'references',from:'source',to:'media',relation:'references'}]});
+ const t=createGraphQuery(w.graph).trace('n:ref:media','impact');
+ assert.ok(t.items.some(i=>i.id==='n:ref:frame'&&i.metaLinkId==='depends'));
+ assert.ok(!t.items.some(i=>i.metaLinkId==='references'));
+});

@@ -33,3 +33,9 @@ test('selected creative source evidence comes from admitted graph',()=>{
  const prompt=workflowPrompt(request,'Change camera','work',3,{...view,graph:g});
  expect(prompt).toContain('"sourceEvidence"');expect(prompt).toContain('"file":"scene.js"');expect(prompt).toContain('not proof of runtime behavior');
 });
+
+test('admitted change context contains directional trace, not a client supplied plan',()=>{
+ const g:GraphProjection={...graph,nodes:[...graph.nodes,{id:'other',label:'Consumer',kind:'resource',stats:{files:0,loc:0}}],links:[{a:'n:other',b:'n:node',k:'depends_on',w:1,metaLinkId:'real',impactDirection:'incoming'}]};
+ const p=workflowPrompt(request,'Edit','work',3,{...view,graph:g});
+ expect(p).toContain('"trace"');expect(p).toContain('"metaLinkId":"real"');
+});
