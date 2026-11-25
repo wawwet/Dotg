@@ -51,7 +51,7 @@ function lastValidOutput(owner: CodrawOwner, botId: string, store: Store, data: 
     const output=data.outputs[i];
     try {
       const path=registeredOutput(owner,botId,data,output);
-      if (!path) continue;
+      if (!path || (output.provenance === "client-reported" && !store.hasAsset?.(output.unitId))) continue;
       const bytes=store.read(path,128*1024*1024);
       if (sourceDigest(bytes)!==output.digest) continue;
       if (output.settings) validateCapturedPng(bytes,output.settings.width,output.settings.height);
@@ -69,7 +69,7 @@ export function sourceResponse(owner: CodrawOwner, botId: string, store: Store, 
     currentSourceRevision: data.sourceRevision, ...loaded.readSource(), executionState:loaded.inspect(),
     outputs: data.outputs.filter(o => o.sourceRevision === revision).filter(o => {
       try {
-        return registeredOutput(owner,botId,data,o) !== undefined;
+        return (o.provenance !== "client-reported" || store.hasAsset?.(o.unitId) === true) && registeredOutput(owner,botId,data,o) !== undefined;
       } catch { return false; }
     }).map(o => ({ ...o, provenance: o.provenance ?? "agent-reported" as const })),
     lastValidOutput:lastValidOutput(owner,botId,store,data),

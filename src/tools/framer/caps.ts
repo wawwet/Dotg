@@ -155,7 +155,7 @@ export const CAPS: readonly Capability[] = [
 
   // Production
   author("production.capture", "Production", "Capture still", "Capture in a browser; publish an existing session-linked Library PNG",
-    ["scripts/capture.mjs", "references/engine.md"], { brief: str("Capture request", true) }),
+    ["references/engine.md"], { brief: str("Capture request", true) }),
 ];
 
 // Source inventory only: never included in the selectable capabilities.

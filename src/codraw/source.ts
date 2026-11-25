@@ -397,5 +397,5 @@ export function sourceStore(owner: CodrawOwner, botId: string, conversationId: s
       artifact: { assetId: source.id, revision, digest, mediaType: "text/html" } };
   };
 
-  return { directory, read, save, open, bundle };
+  return { directory, read, save, open, bundle, hasAsset: access.asset };
 }

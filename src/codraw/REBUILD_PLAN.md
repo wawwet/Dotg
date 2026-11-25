@@ -22,3 +22,5 @@ No additional engine, process manager, dependency proxy or persistent store. Exi
 ## Tests
 
 Cloudflare Pages runs the root TypeScript/JS test suite, Board checks, Codraw creative regression suites and site tests. No headless capture, Docker, cgroup or special Linux sandbox is required for deployment. Native helper regressions retain existing availability gates. Standalone legacy capture regressions are optional and not an application deployment gate.
+
+The detailed earlier plan is retained at [the previous revision](https://github.com/wawwet/Dotg/blob/285cc2033c9348b091de7cd3492fb466b33de067/src/codraw/REBUILD_PLAN.md), including the creative-library and later script/template work. Its server-rendering requirements are obsolete.
