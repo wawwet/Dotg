@@ -183,10 +183,13 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
     const composition = request.composition ?? prior.composition, runtime = request.runtime ?? prior.runtime;
     // A legacy HTML edit changes only the entry of an existing bundle; it
     // cannot silently drop sibling files, metadata or effective parameters.
-    if (request.parameterValues !== undefined && !prior.source)
-      throw new Error("Framer: parameter edit requires a structured Source");
-    const input = request.parameterValues !== undefined && prior.source ?
-      { ...prior.source, values:effectiveParameterValues(prior.definition,request.parameterValues) } :
+    const patch=request.parameterValues!==undefined||request.assetReferences!==undefined;
+    if (patch && !prior.source)
+      throw new Error("Framer: parameter or reference edit requires a structured Source");
+    const input = patch && prior.source ?
+      { ...prior.source,
+        ...(request.parameterValues!==undefined?{values:effectiveParameterValues(prior.definition,request.parameterValues)}:{}),
+        ...(request.assetReferences!==undefined?{assets:request.assetReferences}:{}) } :
       request.source ?? (prior.source && { ...prior.source,
       files: prior.source.files.map(f => f.path === prior.source!.entry && request.sourceHtml !== undefined
         ? { ...f, content:request.sourceHtml } : f) });

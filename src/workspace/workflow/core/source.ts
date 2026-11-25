@@ -85,6 +85,7 @@ export function projectWorkflow(source:WorkflowSource, identity:WorkflowIdentity
   // Source membership is derived from the selected revision, not a new Meta Link.
   edge('n:ref:'+identity.frameUnitId,'n:ref:'+source.sourceUnitId,'source-revision');
   edge('n:ref:'+source.sourceUnitId,'f:'+d.entry,'entry');
+  for(const id of d.assets??[])edge('n:ref:'+source.sourceUnitId,'n:ref:'+id,'source-asset');
   // Keep canonical port connections separate, even when both endpoints match.
   const canonical:GraphLink[]=semanticLinks.map(l=>({a:'n:ref:'+l.from,b:'n:ref:'+l.to,k:l.relation,w:1,metaLinkId:l.id,
     ...(l.sourceHandle&&l.targetHandle?{sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}),...(l.order?{order:l.order}:{})}));

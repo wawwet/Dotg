@@ -206,6 +206,19 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(same.sourceRevision).toBe(changed.sourceRevision);
     expect(same.revision).toBe(changed.revision);
     await expect(f.framer.invoke("one",f.other.id,{...edit,parameterValues:{light:1}})).rejects.toThrow(/unauthorized/);
+    const image=f.library.createAsset("one",{name:"Reference",kind:"image"});
+    const refEdit={...edit,expectedRevision:changed.revision,assetReferences:[image.unitId]};
+    await expect(f.invoke(refEdit)).rejects.toThrow(/unauthorized asset/);
+    f.session.attach("one",f.conversation.id,{unitId:image.unitId,label:"Reference"});
+    const linked=await f.invoke({...refEdit,parameterValues:{light:2}}) as any;
+    expect(linked.definition.assets).toEqual([image.unitId]);
+    expect(linked.definition.values).toEqual({light:2,visible:false});
+    expect(linked.definition.files).toEqual(first.definition.files);
+    expect(linked.workflow.graph.links).toContainEqual(expect.objectContaining({a:"n:ref:"+linked.sourceUnitId,b:"n:ref:"+image.unitId,k:"source-asset"}));
+    const cleared=await f.invoke({...refEdit,expectedRevision:linked.revision,assetReferences:[]}) as any;
+    expect(cleared.definition.assets??[]).toEqual([]);
+    expect(f.session.hasResource("one",f.conversation.id,image.unitId)).toBe(true);
+    await expect(f.invoke({...refEdit,assetReferences:[image.unitId,image.unitId]})).rejects.toThrow(/invalid asset references/);
   });
   it("validates structured create and rejects unowned references or unsafe membership", async () => {
     const f = fixture();
