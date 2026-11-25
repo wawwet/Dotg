@@ -109,6 +109,15 @@ const {stageWorkflow}=await import("../../scripts/build-workflow.mjs");
 stageWorkflow(resolve(root,".."),join(output,"amb","static","workflow"),boardTypeScript);
 await mkdir(join(output,"workflow"),{recursive:true});
 await cp(join(output,"amb","static","workflow","index.html"),join(output,"workflow","index.html"));
+const workflowHtml=await readFile(join(output,"workflow","index.html"),"utf8");
+if(!workflowHtml.includes('id="workflow-app"')||
+   !workflowHtml.includes('/amb/static/workflow/surface/index.js')||
+   !workflowHtml.includes('/amb/static/workflow/surface/surface.css')||
+   workflowHtml.includes('/amb/static/board/main.js')||workflowHtml.includes('<iframe'))
+  throw Error("Workflow must publish the independent reference Surface");
+const starterProjection=JSON.parse(await readFile(join(output,"amb","static","workflow","starter-preview.json"),"utf8"));
+if(!starterProjection.graph?.files?.some(f=>f.p==="index.html")||starterProjection.graph.nodes.some(n=>n.resource))
+  throw Error("Invalid read-only Codraw starter projection");
 // ELK is retired. Even stale copied assets must not ship in Pages output.
 await rm(join(boardDir, "elk.bundled.js"), { force: true });
 await mkdir(join(output, "board"), { recursive: true });

@@ -76,13 +76,13 @@ function playFlow(flow:{title:string;steps:readonly {ref:string;note:string}[]})
   const draw=()=>{const s=flow.steps[step];flowbar.hidden=false;flowbar.innerHTML='<button class="btn" data-prev>‹</button> '+h(flow.title)+' · '+(step+1)+' / '+flow.steps.length+' · '+h(s.note)+' <button class="btn" data-next>›</button><button class="btn" data-stop>×</button>';handle?.reveal(s.ref);flowbar.querySelector<HTMLElement>('[data-prev]')!.onclick=()=>{step=Math.max(0,step-1);draw();};flowbar.querySelector<HTMLElement>('[data-next]')!.onclick=()=>{step=Math.min(flow.steps.length-1,step+1);draw();};flowbar.querySelector<HTMLElement>('[data-stop]')!.onclick=()=>flowbar.hidden=true;};draw();
 }
 const ext=$('hdr-ext');
-function tool(label:string,run:()=>void){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=run;ext.append(b);}
+function tool(label:string,path:string,run:()=>void){const b=document.createElement('button');b.className='btn';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="'+path+'"/></svg><span class="bl">'+h(label)+'</span>';b.onclick=run;ext.append(b);}
 const health=mountHealth(ext,panel,{view:()=>sourceView,openPanel:()=>setPanel(true),reveal:revealWork,...(!exported&&!previewMode?{fix:(id:string,text:string)=>{askHost(id);agent.change();ask.value=text;}}:{})});
 const recent=mountRecent(ext,panel,{openPanel:()=>setPanel(true),graph:()=>graph,reveal:revealWork,back:restoreBoard,canUndo,undo:restoreSource,show:ids=>showAnswerBoard({title:'Recent work',answer:'Observed changes',items:ids.map(id=>({id,note:lastChanges?.items.find(i=>i.id===id)?.note??''})),steps:[],followups:[]})});
 const screens=mountScreens(root,ext,{lenses:()=>sourceView?.entry?sceneLenses(graph,sourceView.frameUnitId,sourceView.entry,sourceView.assets??[]):[],show:lens=>showAnswerBoard({title:lens.name,answer:lens.limited?'Bounded source and resource relationships':'Source and direct resource relationships',items:[...lens.items],steps:[],followups:[]})});
 screens.sync();
 const openWork=exported?undefined:mountOpenWork(ext,$('modal'),botId);
-if(!exported&&!previewMode){tool('Refresh',()=>void refresh());tool('New operation',()=>{if(editorView())editor?.openOperation();else alert('Open a structured source revision first.');});}
+if(!exported&&!previewMode){tool('Refresh','M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7',()=>void refresh());tool('New operation','M12 5v14M5 12h14',()=>{if(editorView())editor?.openOperation();else alert('Open a structured source revision first.');});}
 const disposeTheme=mountTheme(ext,root);
 const tour=mountTour(root,ext,()=>graph,{overview:()=>handle?.go('root'),reveal:id=>handle?.reveal(id),flow:startFlow,fit:()=>handle?.fit(true),toast:text=>{const t=$('toast');t.textContent=text;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500);}});
 let exportView:ExportSnapshot|undefined;

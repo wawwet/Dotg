@@ -1,5 +1,4 @@
 /** Navigate to an authorized frame through existing bot/session/Library reads. */
-import {h} from '../details.js';
 interface Bot {id:string;name?:string}
 interface Work {id:string;conversationId:string;title?:string;current?:boolean}
 interface Resource {unitId:string;owner:string;entityId:string;kind:string}
@@ -7,7 +6,7 @@ export function frameUrl(botId:string,conversationId:string,frameUnitId:string){
   return '/workflow/?'+new URLSearchParams({botId,conversationId,frameUnitId});
 }
 export function mountOpenWork(header:HTMLElement,modal:HTMLElement,botHint:string|null){
-  const button=document.createElement('button');button.className='btn';button.id='open-work';button.textContent='Open work';header.append(button);
+  const button=document.createElement('button');button.className='btn';button.id='open-work';button.title='Open work';button.setAttribute('aria-label','Open work');button.innerHTML='<svg class="i" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 9h18"/></svg><span class="bl">Open work</span>';header.append(button);
   let controller:AbortController|undefined;
   async function json<T>(path:string,signal:AbortSignal):Promise<T>{
     const response=await fetch('/amb/api'+path,{signal,headers:{accept:'application/json'}});

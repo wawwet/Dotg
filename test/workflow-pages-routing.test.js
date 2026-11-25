@@ -9,3 +9,12 @@ describe('Workflow Pages route',()=>{
     expect(assetFetch).toHaveBeenCalledWith(request);
   });
 });
+
+describe('Workflow independent static resources',()=>{
+  it.each(['/amb/static/workflow/surface/index.js','/amb/static/workflow/surface/surface.css','/amb/static/workflow/starter-preview.json'])('serves %s with no backend configured',async path=>{
+    const request=new Request('https://dotg.pages.dev'+path);
+    const fetch=vi.fn(async()=>new Response('static',{status:200}));
+    expect((await worker.fetch(request,{ASSETS:{fetch}})).status).toBe(200);
+    expect(fetch).toHaveBeenCalledWith(request);
+  });
+});

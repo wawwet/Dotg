@@ -32,6 +32,12 @@ describe("mainsidnav Sessions replacement in existing UI", () => {
     expect(item).toContain("export function MainSidNavItem");
   });
 
+  it("opens the new standalone Workflow from the shared navigation",()=>{
+    expect(nav).toContain('{ id: "workflow", label: "Workflow" }');
+    expect(nav).toContain('location.assign("/workflow/")');
+    expect(icons).toContain("workflow: [");
+  });
+
   it("keeps the existing animated Show more container and responsive primary rows", () => {
     expect(nav).toContain("useMainSidNavSlide(expanded)");
     expect(nav).toContain('aria-expanded=${expanded}');
