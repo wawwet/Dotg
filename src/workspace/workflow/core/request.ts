@@ -14,9 +14,9 @@ export function parseWorkflowRequest(input:unknown):WorkflowRequest {
 }
 export function workflowPrompt(request:WorkflowRequest,question:string,workId:string,revision:number,view:WorkflowAdmission):string{
   if(view.workId!==workId||view.frameUnitId!==request.frameUnitId||view.sourceRevision!==request.sourceRevision||revision!==request.expectedRevision)throw Error('Workflow changed. Refresh before sending.');
-  if(request.selected&&request.selected!=='root'&&!createGraphQuery(view.graph).exists(request.selected))throw Error('Workflow selection is not available');
-  if(!question.trim()||question.length>20000)throw Error('Invalid Workflow question');
   const query=createGraphQuery(view.graph);
+  if(request.selected&&request.selected!=='root'&&!query.exists(request.selected))throw Error('Workflow selection is not available');
+  if(!question.trim()||question.length>20000)throw Error('Invalid Workflow question');
   const selected=view.graph.nodes.find(n=>'n:'+n.id===request.selected)?.creative;
   const selection=request.selected&&request.selected!=='root'?request.selected:undefined;
   const trace=selection?{impact:query.trace(selection,'impact',4,32),lineage:query.trace(selection,'lineage',4,32)}:undefined;

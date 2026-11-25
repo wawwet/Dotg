@@ -34,8 +34,8 @@ function resourceProjection(identity:ResourceIdentity,references:readonly Resolv
     const label=labels.get(r.unitId)??(observed?.operation?observed.operation.kind+' · '+observed.operation.model:r.label);
     return {id:'ref:'+r.unitId,label,kind:'resource',summary:observed?.operation?'Media Journal · '+observed.operation.status:r.resource.owner+' / '+r.resource.kind,stats:{files:0,loc:0},...(observed?{resource:observed}:{})};
   });
-  const links:GraphLink[]=semanticLinks.map(l=>({a:'n:ref:'+l.from,b:'n:ref:'+l.to,k:l.relation,w:1,metaLinkId:l.id,
-    ...(l.sourceHandle&&l.targetHandle?{sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}),...(l.order?{order:l.order}:{}),impactDirection:IMPACT_DIRECTIONS.find(rule=>rule.relation===l.relation)?.direction}));
+  const links:GraphLink[]=semanticLinks.map(l=>{const direction=IMPACT_DIRECTIONS.find(rule=>rule.relation===l.relation)?.direction;return {a:'n:ref:'+l.from,b:'n:ref:'+l.to,k:l.relation,w:1,metaLinkId:l.id,
+    ...(l.sourceHandle&&l.targetHandle?{sourceHandle:l.sourceHandle,targetHandle:l.targetHandle}:{}),...(l.order?{order:l.order}:{}),...(direction?{impactDirection:direction}:{})};});
   return {nodes,links,semanticLinks};
 }
 /** Read-only whole-work view of real admitted resources and links. No fabricated

@@ -244,7 +244,7 @@ export function createGraphQuery(G: GraphProjection) {
         if(seen.has(next.id))continue;
         if(cur.depth>=maxDepth||items.length>=maxResults){limited=true;continue;}
         seen.add(next.id);const depth=cur.depth+1;
-        items.push({id:next.id,depth,from:cur.id,via:next.link.k,...(next.link.metaLinkId?{metaLinkId:next.link.metaLinkId}:{}),...(next.link.evidence?{evidence:next.link.evidence}:{})});
+        items.push({id:next.id,depth,from:cur.id,via:next.link.k,...(next.link.metaLinkId?{metaLinkId:next.link.metaLinkId}:{}),...(next.link.evidence?.length?{evidence:next.link.evidence.slice(0,1)}:{})});
         queue.push({id:next.id,depth});
       }
     }
