@@ -97,18 +97,18 @@ describe("Studio What is a bot — source structure", () => {
     expect(hero).toContain('data-slot": "discover-examples"');
   });
 
-  it("matches the actual Krea mobile screenshot instead of the earlier inverted design", () => {
-    expect(css).toContain("--bot-def-bg: #121212;");
-    expect(css).toContain("--bot-def-ink: #f7f7f7;");
-    expect(css).toContain("--bot-def-blue: #528eee;");
+  it("keeps reference geometry with the shared app theme", () => {
+    expect(css).toContain("--bot-def-bg: var(--bg);");
+    expect(css).toContain("--bot-def-ink: var(--fg);");
+    expect(css).toContain("--bot-def-blue: var(--accent);");
     expect(css).toContain("text-transform: none;");
     expect(css).toContain(".swap.face .word {");
     expect(css).toContain("text-decoration: underline dotted var(--bot-def-dots) 2px;");
     expect(css).toContain(".swap.face.showing-bot .bot");
     expect(css).toContain(".task .phrase.current");
-    expect(css).toContain("--bot-def-done-bg: #143b23;");
-    expect(css).toContain("--bot-def-done-ink: #23aa56;");
-    expect(css).toContain("--bot-def-check-bg: #23c66d;");
+    expect(css).toContain("--bot-def-done-bg: var(--green-soft);");
+    expect(css).toContain("--bot-def-done-ink: var(--green);");
+    expect(css).toContain("--bot-def-check-bg: var(--green);");
     expect(css).toContain(".rest .done {");
     expect(css).toContain("border-radius: 999px;");
     expect(css).toContain("stroke: #fff;");
