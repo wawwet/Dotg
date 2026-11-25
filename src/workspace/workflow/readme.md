@@ -14,7 +14,7 @@ Unified Source-first Workflow: understand and compose creative work using one vi
 
 - Source projection and owner-response integration implemented. The same projection includes up to 100 currently attached resources, their real Meta revisions and existing graph-ports, and canonical Synapse links (including workflow-flow). Historical source revisions retain their own source members; resource context is explicitly the current work, not a historical execution snapshot.
 - Resource queries support search, details, canonical port links and dependency paths. No execution status, model invocation or authoring capability is inferred from a resource or link. Tests added; strict checking and Cloudflare execution pending.
-- Next: scene-level object/component relationships beyond static member/symbol extraction, incremental refresh, layout, viewer/interactions and workflow.json export. No changes to Board.
+- Next: scene-level object/component relationships beyond static member/symbol extraction, incremental refresh, remaining Surface parity and canonical workflow authoring. Free Board placement remains unchanged; optional shared renderer hooks are now used by Workflow.
 
 ## Surface migration
 
@@ -27,3 +27,5 @@ The page requires botId, conversationId and frameUnitId and reads the existing a
 The source shell has one authored HTML entry. Existing free-Board retirement tests now prohibit old entry points and check that ELK remains exclusive to the Workflow feature. New tests cover the Pages route, checked browser staging, vendor integrity and inspector sections. The original font binaries were not available through the text-only repository connector; CSS retains its font-family declarations and fallbacks.
 
 Original theme icons, three-state toggle, glossary vocabulary and matching/tooltip styling, and the guided tour card are now ported to typed modules. Images/video/audio can appear on resource cards and in the inspector through the same Library catalog reference. The tour explains the source/resource structure, not an observed execution. It is manually started for now.
+
+See [surface/parity.md](surface/parity.md) for the capability-by-capability migration ledger.

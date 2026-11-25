@@ -1,0 +1,29 @@
+# Surface parity ledger
+
+This is an implementation ledger, not a claim of visual or behavioral equivalence. The source-first owner model remains authoritative. The UI is a shared Board renderer with feature-specific layout and presentation, not another persisted graph.
+
+| Reference surface capability | Current implementation | Remaining parity work |
+| --- | --- | --- |
+| Main markup and stylesheet | Original shell and base CSS | Visual/browser comparison; original font binaries |
+| Layered layout | Byte-identical ELK bundle and original option set | Compare complex layouts, connector geometry, mobile and performance |
+| Hierarchy, breadcrumbs, card opening, pan/pinch, zoom/fit | Shared typed Board | Validate gestures and keyboard behavior against reference |
+| Cards, detail panel, copy actions | Shared original card preset and inspector classes | Exact per-kind details and context-menu actions; side-by-side comparison |
+| Selection and connection inspection | Shared renderer, opt-in view callbacks | Original highlighting/edge payload parity |
+| Library preview | Real owner-resolved file catalog ID on card and inspector | Asset picker, reference insertion, arbitrary slots and edit actions |
+| Search and technical filters | Existing graph queries and surface controls | Match original ranking, empty state, shortcuts and result rendering |
+| Theme (05) | Original icons, styles and three-state cycle | Prepaint and browser verification |
+| Blueprint (06) | Shell only; no separate plan store | Adapt proposed operations to canonical Source/Formation, review and undo |
+| Glossary (10) | Original vocabulary, matching and tooltip styles | Verify accessibility and mobile behavior |
+| Health (20) | Static source diagnostics only | Creative-source health checks, issue navigation, owner-approved fixes and dismissals |
+| Recent work (25) | Inspector sections when real recent data exists | Canonical revision/change feed and dedicated changed-card view |
+| Screens (30) | Not ported | Adapt to scene/composition hierarchy and previews |
+| Tour (40) | Original card style and manual guided source/resource tour | First-visit behavior and full original navigation parity |
+| Cloud (50) | Not ported | Adapt sharing to authorized Dotg owner; no separate cloud store |
+| Export (60) | Derived JSON view export | Standalone HTML export with explicit sharing/privacy options |
+| Ask | Context capture only | Route through current Dotg agent, progress, answer board, follow-ups |
+| Change | Not wired | Existing Formation/owner commits, exact revision checks, undo |
+| Flows | Playback of declared flow steps | Creation/editing via owner, flow effects and full original controls |
+| Refresh | Authorized inspect reload | Incremental analysis and preserve view state |
+| Creative authoring | Read-only view | Typed operations, real ports, source editing, existing tools and journal integration |
+
+No unsupported feature is considered complete just because its HTML or CSS is present. The current implementation has not been browser-verified or built successfully in the target environment.
