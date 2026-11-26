@@ -14,7 +14,7 @@ import { mountExport, type ExportSnapshot } from './ui/export.js';
 import { mountOpenWork, frameUrl, workUrl } from './ui/open-work.js';
 import { mountSourceEditor, type EditorView, type Parameter, type Value, type PlannedOperation } from './ui/blueprint.js';
 import { createGraphQuery, type GraphProjection, type GraphResource } from '../../../synapse/query.js';
-import { arrangeWorkflow, type ElkEngine } from './layout.js';
+import { arrangeWorkflow, routeWorkflowPort, type ElkEngine } from './layout.js';
 import { renderDetails, h } from './details.js';
 import { searchItems, searchMarkup, legendMarkup, flowMarkup, type SurfaceFlow } from './ui/controls.js';
 type SourceView = {
@@ -954,6 +954,10 @@ if (engineConstructor) {
         creativePortPoint(graph, id, port, direction, position));
     },
     readOnlyGeometry: true,
+    allowMove: true,
+    routeConnection: (edge, positions) =>
+      routeWorkflowPort(edge, positions, (id, port, direction, position) =>
+        creativePortPoint(graph, id, port, direction, position)),
     ...(sourceMode || workMode ? {
       canAdd: (kind: BoardAssetKind) => !!dockKinds[kind],
       onAdd: (kind: BoardAssetKind) => {

@@ -34,7 +34,7 @@ export function connectionPath(placement: PlacedEdge): string {
 export interface EdgeElements {
   readonly g: SVGGElement;
   readonly pg: SVGGElement;
-  readonly d: string;
+  d: string;
   readonly edge: BoardEdge;
 }
 function path(parent: SVGElement, cls: string, d: string): SVGPathElement {
@@ -93,6 +93,7 @@ export function markConnectionSelected(elements: EdgeElements, highlighted: bool
 export function updateConnectionPlacement(elements: EdgeElements, placement: PlacedEdge): void {
   if (placement.points.length < 2) return;
   const d = connectionPath(placement);
+  elements.d = d;
   for (const trace of elements.g.querySelectorAll("path")) trace.setAttribute("d", d);
   const ports = elements.pg.querySelectorAll("circle.port");
   const first = placement.points[0], last = placement.points[placement.points.length - 1];

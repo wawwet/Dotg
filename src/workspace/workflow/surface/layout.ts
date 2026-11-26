@@ -73,6 +73,21 @@ export function layoutRequest(nodes: readonly BoardNode[], edges: readonly Board
 export type PortAnchor = (id: string, port: string, direction: 'input' | 'output',
   position: PlacedNode) => (Point & { type: string }) | undefined;
 
+/** Identical socket geometry for initial layout and manual placement. */
+export function routeWorkflowPort(
+  edge: BoardEdge,
+  positions: ReadonlyMap<string, PlacedNode>,
+  anchor: PortAnchor
+): PlacedEdge | null {
+  if (!edge.sourceHandle || !edge.targetHandle) return null;
+  const source = positions.get(edge.source);
+  const target = positions.get(edge.target);
+  const from = source && anchor(edge.source, edge.sourceHandle, 'output', source);
+  const to = target && anchor(edge.target, edge.targetHandle, 'input', target);
+  if (!from || !to) return null;
+  return { id: edge.id, points: [from, to], curve: 'cubic', portType: from.type };
+}
+
 export async function arrangeWorkflow(engine: ElkEngine, nodes: readonly BoardNode[],
   edges: readonly BoardEdge[], measure: NodeMeasure, anchor?: PortAnchor): Promise<GraphLayout> {
   const result = await engine.layout(layoutRequest(nodes, edges, measure));
@@ -97,13 +112,8 @@ export async function arrangeWorkflow(engine: ElkEngine, nodes: readonly BoardNo
     nodes: placed,
     edges: result.edges.flatMap<PlacedEdge>(e => {
       const original = originals.get(e.id);
-      if (anchor && original?.sourceHandle && original.targetHandle) {
-        const source = positions.get(original.source), target = positions.get(original.target);
-        const from = source && anchor(original.source, original.sourceHandle, 'output', source);
-        const to = target && anchor(original.target, original.targetHandle, 'input', target);
-        if (from && to)
-          return [{ id: e.id, points: [from, to], curve: 'cubic' as const, portType: from.type }];
-      }
+      const typed = anchor && original && routeWorkflowPort(original, positions, anchor);
+      if (typed) return [typed];
       const section = e.sections?.[0];
       return section ? [{
         id: e.id,

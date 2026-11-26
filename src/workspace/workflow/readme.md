@@ -38,3 +38,9 @@ be declared explicitly, and no unconfirmed output is shown as generated.
 The lower dock is shared with Board in `src/workspace/ui/dock.ts` and
 `dock.css`. Its host callbacks open existing Library creation and agent UI.
 Unsupported asset kinds and unavailable host actions remain disabled.
+
+Manual movement reuses the Board pointer lifecycle. The selected card moves
+freely without resizing; its typed edges follow the exact sockets. Positions
+are view-local and retained during in-page refreshes, not written to the
+creative resource or Synapse relation. Closing or reloading the page resets
+manual placement to the automatic arrangement.

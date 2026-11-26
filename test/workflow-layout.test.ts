@@ -1,6 +1,6 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {layoutRequest,arrangeWorkflow} from '../src/workspace/workflow/surface/layout.js';
+import {layoutRequest,arrangeWorkflow,routeWorkflowPort} from '../src/workspace/workflow/surface/layout.js';
 import type {BoardNode,BoardEdge} from '../src/workspace/board/board.js';
 const nodes:BoardNode[]=[{id:'a',label:'A',type:'connector',connectorSide:'in'},{id:'b',label:'B'},{id:'c',label:'C',kind:'external'}];
 const edges:BoardEdge[]=[{id:'ab',source:'a',target:'b'},{id:'bc',source:'b',target:'c'}];
@@ -34,4 +34,24 @@ test('typed edges use exact named port anchors, not ELK card centers',async()=>{
   }));
   assert.equal(result.edges[0].curve,'cubic');
   assert.deepEqual(result.edges[0].points,[{x:300,y:60,type:'image'},{x:450,y:100,type:'image'}]);
+});
+
+
+test('moving a card retains exact typed sockets and the unaffected endpoint', () => {
+  const edge = { id: 'ab', source: 'a', target: 'b', sourceHandle: 'result', targetHandle: 'reference' };
+  const positions = new Map([
+    ['a', { id: 'a', x: 20, y: 30, width: 300, height: 200 }],
+    ['b', { id: 'b', x: 450, y: 80, width: 300, height: 200 }]
+  ]);
+  const anchor: Parameters<typeof routeWorkflowPort>[2] = (_id, _port, direction, position) => ({
+    x: position.x + (direction === 'output' ? position.width : 0),
+    y: position.y + (direction === 'output' ? 25 : 110),
+    type: 'image'
+  });
+  const before = routeWorkflowPort(edge, positions, anchor)!;
+  positions.set('a', { ...positions.get('a')!, x: -40, y: 150 });
+  const after = routeWorkflowPort(edge, positions, anchor)!;
+  assert.equal(after.curve, 'cubic');
+  assert.deepEqual(after.points[0], { x: 260, y: 175, type: 'image' });
+  assert.deepEqual(after.points[1], before.points[1]);
 });

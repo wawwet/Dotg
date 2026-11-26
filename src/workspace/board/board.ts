@@ -6,7 +6,10 @@ import "./board.css";
  */
 import { renderConnection, updateConnectionPlacement, markConnectionSelected, roundedPath, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction, type DragPhase } from "./interaction.js";
-import { layoutGraph, routeEdge, resizedNode, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
+import {
+  applyPositions, layoutGraph, routeEdge, resizedNode,
+  type ConnectionRouter, type GraphLayout, type PlacedNode, type NodeMeasure,
+} from "./layout.js";
 import { BoardNavigation, readHash, setHash } from "./navigation.js";
 import { mountDock, type BoardAssetKind } from "../ui/dock.js";
 import {
@@ -85,6 +88,10 @@ export interface BoardOptions {
   /** Optional asynchronous view-only geometry; free placement remains the default. */
   readonly arrange?: (nodes:readonly BoardNode[],edges:readonly BoardEdge[],measure:NodeMeasure)=>Promise<GraphLayout>;
   readonly readOnlyGeometry?: boolean;
+  /** Allow placement edits without enabling card resizing or semantic writes. */
+  readonly allowMove?: boolean;
+  /** Optional visual routing for typed sockets, shared by layout and drag. */
+  readonly routeConnection?: ConnectionRouter;
   readonly toolbar?: boolean;
   readonly onEdgeSelect?: (edge:BoardEdge)=>void;
   readonly onAsk?: (id:string)=>void;
@@ -308,6 +315,10 @@ export function mountBoard(
   const header = container.querySelector<HTMLElement>("header");
 
   let graph = initialGraph;
+  // View-local coordinates only. Neither resources nor Synapse links are changed.
+  const manualPositions = new Map<string, Point>();
+  const routeConnection: ConnectionRouter = (edge, positions) =>
+    options.routeConnection?.(edge, positions) ?? routeEdge(edge, positions);
   let presentation = options.presentation;
   const navigation = new BoardNavigation(graph, presentation?.floorplan === true);
   const initialHash = readHash(new Set(graph.nodes.map(node => node.id)));
@@ -846,9 +857,18 @@ export function mountBoard(
     try {
       const commit=(next:GraphLayout)=>{
         if(disposed||generation!==renderGeneration)return;
-        layout=next;draw(view,next);context.style.removeProperty("display");
-        renderContext();renderCrumbs();empty.hidden=true;loading.classList.remove("on");
-        updateSelection();if(options.arrange)fit(false);highlightFlow();
+        const placed = options.arrange && manualPositions.size
+          ? applyPositions(next, view.edges, manualPositions, routeConnection) : next;
+        layout = placed;
+        draw(view, placed);
+        context.style.removeProperty("display");
+        renderContext();
+        renderCrumbs();
+        empty.hidden = true;
+        loading.classList.remove("on");
+        updateSelection();
+        if (options.arrange && !manualPositions.size) fit(false);
+        highlightFlow();
       };
       if(options.arrange){loading.classList.add("on");void options.arrange(view.nodes,view.edges,presentation.measure).then(commit).catch(error=>{
         if(disposed||generation!==renderGeneration)return;
@@ -873,12 +893,20 @@ export function mountBoard(
     positions.set(id, next);
     for (const edge of connections.values()) {
       if (edge.edge.source !== id && edge.edge.target !== id) continue;
-      const route = routeEdge(edge.edge, positions);
+      const route = routeConnection(edge.edge, positions);
       if (route) updateConnectionPlacement(edge, route);
     }
   }
 
   function commitGeometry(id: string, next: PlacedNode, operation: "move" | "resize"): void {
+    if (options.arrange && operation === "move" && layout) {
+      const point = { x: next.x, y: next.y };
+      manualPositions.set(id, point);
+      layout = applyPositions(layout, navigation.project().edges, new Map([[id, point]]), routeConnection);
+      const node = graph.nodes.find(item => item.id === id);
+      if (node) options.onMove?.(node, point);
+      return;
+    }
     graph = { ...graph, nodes: graph.nodes.map(node => node.id === id
       ? { ...node, x: next.x, y: next.y, width: next.width, height: next.height }
       : node) };
@@ -903,7 +931,7 @@ export function mountBoard(
   }
 
   function resizeNode(id: string, delta: Point, phase: DragPhase): void {
-    if (!layout || !cards.has(id) || selection !== id) return;
+    if (options.readOnlyGeometry || !layout || !cards.has(id) || selection !== id) return;
     const original = layout.nodes.find(node => node.id === id);
     if (!original) return;
     // A single bottom-right grip keeps the opposite corner anchored.
@@ -1000,7 +1028,8 @@ export function mountBoard(
   const detach = attachBoardInteraction(svg, camera, {
     select, open,
     isSelected: id => selection === id,
-    canMove: id => !options.readOnlyGeometry && graph.nodes.some(n => n.id === id) && cards.has(id),
+    canMove: id => (!options.readOnlyGeometry || options.allowMove === true) &&
+      graph.nodes.some(n => n.id === id) && cards.has(id),
     move: moveNode,
     resize: resizeNode,
   });
