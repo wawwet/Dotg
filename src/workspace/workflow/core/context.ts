@@ -5,8 +5,8 @@ import type { WorkflowSource, WorkflowIdentity, WorkIdentity } from './source.js
 import type { ElementImplementation, GraphResource } from './graph-query.js';
 import { synapseActor } from '../../../synapse/Integration.js';
 import { observeFormation } from '../../../formation/observe.js';
-import type { Unit } from '../../../meta/Unit.js';
-import { assertToken } from '../../../meta/Contract.js';
+import { resourcePorts } from '../../../synapse/ports.js';
+export { resourcePorts } from '../../../synapse/ports.js';
 /** Read-only Media Journal port, supplied by Framer; no dependency on tools. */
 export type MediaOperationReader = (workspace: (botId: string) => string, entityId: string, botId: string,
   scope: {
@@ -16,37 +16,6 @@ export type MediaOperationReader = (workspace: (botId: string) => string, entity
 
 function object(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
-}
-function validToken(value: unknown): value is string {
-  try { 
-    assertToken(value, 'port'); 
-    return true; 
-  } catch { 
-    return false; 
-  }
-}
-/** Read existing Meta graph-ports Facet; never synthesize ports from a resource's name. */
-export function resourcePorts(unit: Unit): GraphResource['ports'] {
-  const facet = unit.facets['graph-ports'];
-  if (!facet || facet.version !== 1) 
-    return undefined;
-  const raw = object(facet.data);
-  if (!raw) 
-    return undefined;
-  const read = (direction: 'inputs' | 'outputs') => {
-    const ports = object(raw[direction]) ?? {};
-    return Object.entries(ports).flatMap(([id, value]) => {
-      const p = object(value);
-      if (!validToken(id) || !p || !validToken(p.type)) 
-        return [];
-      return [{
-        id,
-        type: p.type,
-        ...(direction === 'inputs' && p.multiple === true ? { multiple: true } : {})
-      }];
-    }).sort((a, b) => a.id.localeCompare(b.id));
-  };
-  return { inputs: read('inputs'), outputs: read('outputs') };
 }
 /** Common authorized resource read for both the whole work and the selected source.
  * Required members are private to the committed-source adapter, never client input. */

@@ -1,13 +1,14 @@
 import type { Meta } from "../meta/Meta.js";
 import type { AccessContext } from "../meta/Policy.js";
 import type { Unit } from "../meta/Unit.js";
+import { createPortLink, type Link } from "../meta/Link.js";
 import type { GraphQuery } from "../meta/Graph.js";
 import { createResourceUnit, resourceOf, type ResourceRef } from "../meta/Resource.js";
 import { contextFromMatches } from "./Context.js";
 import { Providers, type ResourceProvider } from "./Providers.js";
 import { resolvedReference, type SelectedReference } from "./References.js";
 import { semanticClosure } from "./Traversal.js";
-import { IMPACT_DIRECTIONS, LINEAGE_DIRECTIONS } from "./Relations.js";
+import { IMPACT_DIRECTIONS, LINEAGE_DIRECTIONS, RELATIONS } from "./Relations.js";
 
 /** Semantic layer over Meta. There is no second graph or datastore. */
 export class Synapse {
@@ -58,6 +59,50 @@ export class Synapse {
     if (!first || !second || !this.providers.writable(actor.actorId, first) ||
         !this.providers.readable(actor.actorId, second)) throw new Error("Synapse: link not authorized");
     this.meta.graph.createLink({ id, from, to, relation }, actor);
+  }
+
+  /** One semantic connection API for agents, chat, boards and creative tools.
+   * The existing Meta graph validates the exact declared ports and cardinality.
+   * Direction is producer output -> consumer input, not an untyped dependency. */
+  connect(
+    id: string,
+    from: SelectedReference,
+    sourceHandle: string,
+    to: SelectedReference,
+    targetHandle: string,
+    actor: AccessContext,
+    order?: string
+  ): Link {
+    const source = this.resolve(from, actor);
+    const target = this.resolve(to, actor);
+    // A connection changes the consumer's inputs. Require authority to write
+    // both endpoints because Meta stores an outgoing link on the producer.
+    if (!this.providers.writable(actor.actorId, source.resource) ||
+        !this.providers.writable(actor.actorId, target.resource))
+      throw Error("Synapse: connection not authorized");
+
+    const link = createPortLink(
+      id, source.unitId, sourceHandle, target.unitId, targetHandle, RELATIONS.workflowFlow
+    );
+    const existing = this.linksAmong([source.unitId, target.unitId], actor)
+      .find(edge => edge.from === link.from && edge.to === link.to &&
+        edge.relation === link.relation &&
+        edge.sourceHandle === sourceHandle && edge.targetHandle === targetHandle);
+    if (existing)
+      return existing;
+
+    // Use the existing semantic closure, including legacy dependencies.
+    // A bounded traversal that cannot establish acyclicity is refused.
+    const impact = semanticClosure(
+      this.meta, this.providers, target.unitId, actor, IMPACT_DIRECTIONS, 8, 1024
+    );
+    if (impact.some(match => match.unit.id === source.unitId))
+      throw Error("Synapse: cyclic creative connection");
+    if (impact.length >= 1024 || impact.some(match => match.depth === 8))
+      throw Error("Synapse: connection traversal limit");
+    return this.meta.graph.createLink(
+      { ...link, ...(order === undefined ? {} : { order }) }, actor
+    );
   }
 
   /** Re-authorize every selected resource before returning any graph edge. */

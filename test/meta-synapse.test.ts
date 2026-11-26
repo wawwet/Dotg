@@ -3,6 +3,7 @@ import { Store } from "../src/store/db.js";
 import { Meta } from "../src/meta/Meta.js";
 import { createUnit } from "../src/meta/Unit.js";
 import { createLink } from "../src/meta/Link.js";
+import { createFacet } from "../src/meta/Facet.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import type { AccessContext } from "../src/meta/Policy.js";
 
@@ -127,4 +128,34 @@ describe("Meta consolidation and Synapse", () => {
     expect(meta.graph.traverse("a", onlyOne, { maxDepth: 3 }).map(x => x.unit.id)).toEqual(["a"]);
     store.close();
   });
+});
+
+it("connects exact creative ports through Synapse and preserves canonical lineage", () => {
+  const { store, meta, synapse, add } = setup();
+  add("image1", "bot:one");
+  add("scene1", "bot:one");
+  add("video1", "bot:one");
+  const configure = (id: string, inputs: Record<string, { type: string }>, outputs: Record<string, { type: string }>) => {
+    const unit = meta.graph.unit(id, actor)!;
+    meta.graph.updateUnit({
+      ...unit,
+      revision: unit.revision + 1,
+      facets: { ...unit.facets, "graph-ports": createFacet(1, { inputs, outputs }) }
+    }, unit.revision, actor);
+  };
+  configure("image1", { reference: { type: "image" } }, { image: { type: "image" } });
+  configure("scene1", { start: { type: "image" }, end: { type: "image" } }, { image: { type: "image" } });
+  configure("video1", {}, { video: { type: "video" } });
+  const ref = (unitId: string) => ({ unitId, label: "@" + unitId });
+  const first = synapse.connect("port:start", ref("image1"), "image", ref("scene1"), "start", actor);
+  expect(first).toMatchObject({ from: "image1", to: "scene1", sourceHandle: "image", targetHandle: "start" });
+  expect(synapse.connect("port:duplicate", ref("image1"), "image", ref("scene1"), "start", actor).id).toBe(first.id);
+  synapse.connect("port:end", ref("image1"), "image", ref("scene1"), "end", actor);
+  expect(synapse.linksAmong(["image1", "scene1"], actor)).toHaveLength(2);
+  expect(synapse.impact("image1", actor).map(match => match.unit.id)).toContain("scene1");
+  expect(synapse.lineage("scene1", actor).map(match => match.unit.id)).toContain("image1");
+  expect(() => synapse.connect("port:bad", ref("video1"), "video", ref("scene1"), "start", actor)).toThrow(/incompatible/);
+  expect(() => synapse.connect("port:cycle", ref("scene1"), "image", ref("image1"), "reference", actor)).toThrow(/cyclic/);
+  expect(() => synapse.connect("port:guest", ref("image1"), "image", ref("scene1"), "end", guest)).toThrow(/not authorized/);
+  store.close();
 });
