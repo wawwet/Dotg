@@ -28,7 +28,7 @@ export function apply(ctx) {
     description: 'Search this bot’s real Library assets, including reusable creative components. Returns stable Synapse Unit IDs and exact workspace paths for files. Never guess identities.',
     parameters: {
       query: { type: 'string', description: 'Optional part of filename to search for.' },
-      kind: { type: 'string', enum: ['image', 'video', 'audio', 'document', 'other', 'scene', 'character', 'environment', 'motion', 'effect', 'geometry', 'material', 'component'], description: 'Optional file kind.' },
+      kind: { type: 'string', enum: ['image', 'video', 'audio', 'document', 'other', 'scene', 'character', 'environment', 'motion', 'effect', 'geometry', 'material', 'component', 'text', 'camera', 'composition'], description: 'Optional file kind.' },
       limit: { type: 'number', description: 'Maximum 50 results, default 20.' },
     },
     output: OUT,
@@ -36,11 +36,16 @@ export function apply(ctx) {
   }))
   ctx.tools.register(defineTool({
     name: 'library_create_component',
-    description: 'Explicitly create a reusable creative component from existing Library assets already attached to the current work. Uses one Meta Unit and real Synapse dependencies. Only use when the user requests creation or reuse of a standalone component, not for every analyzed symbol. No rendering or paid model execution.',
+    description: 'Create an explicit creative element with existing Library inputs and an optional chosen implementation. Uses one Meta Unit and real Synapse dependencies. Creation configures an element, not an executed result. Use existing authorized Codraw or Media tools separately for execution. Never register code internals as elements.',
     parameters: {
       name: { type: 'string', required: true },
-      kind: { type: 'string', enum: ['character','environment','motion','effect','geometry','material','component'], required: true },
-      dependencyUnitIds: { type: 'array', items: { type: 'string' }, required: true, description: 'Exact existing Library Unit IDs admitted to this work.' },
+      kind: { type: 'string', enum: ['character','environment','motion','effect','geometry','material','component','image','video','audio','text','camera','scene','composition'], required: true },
+      implementation: {
+        type: 'string',
+        enum: ['model', 'code', 'asset', 'hybrid', 'composition'],
+        description: 'Chosen execution method, not an assertion of execution.'
+      },
+      dependencyUnitIds: { type: 'array', items: { type: 'string' }, required: true, description: 'Exact Library Unit IDs admitted to this work. Empty is allowed with explicit implementation.' },
     },
     output: OUT,
     execute: run('create_component'),

@@ -51,22 +51,35 @@ export function resourcePorts(unit: Unit): GraphResource['ports'] {
 /** Common authorized resource read for both the whole work and the selected source.
  * Required members are private to the committed-source adapter, never client input. */
 function readIdentity(session: Session, library: Library, botId: string, conversationId: string, title: string,
-  required: readonly string[], workspace?: (botId: string) => string, readMedia?: MediaOperationReader): WorkIdentity {
+  required: readonly string[], workspace?: (botId: string) => string, readMedia?: MediaOperationReader,
+  selected?: { frameUnitId: string; sourceRevision: string }): WorkIdentity {
   const work = session.current(botId, conversationId);
   const actor = synapseActor(botId);
   const listed = session.resources(botId, conversationId, 100);
-  const attached = listed.filter(r => r.owner !== 'media' || !!workspace && !!readMedia?.(workspace, r.entityId, botId, { conversationId, workId: work.id }));
-  const ids = [...new Set([...required, ...attached.map(r => r.unitId)])];
+  const operations = new Map<string, NonNullable<GraphResource['operation']>>();
+  const attached = listed.filter(resource => {
+    if (resource.owner !== 'media')
+      return true;
+    const receipt = workspace && readMedia?.(workspace, resource.entityId, botId, {
+      conversationId, workId: work.id
+    });
+    if (!receipt)
+      return false;
+    operations.set(resource.unitId, receipt);
+    return true;
+  });
+  const ids = [...new Set([...required, ...attached.map(resource => resource.unitId)])];
+  const assets = new Map(ids.map(id => [id, library.assetForUnit(botId, id)]));
   const references = ids.map(unitId => {
-    const asset = library.assetForUnit(botId, unitId);
+    const asset = assets.get(unitId);
     return session.synapse.resolve({ unitId, label: asset?.name ?? unitId }, actor);
   });
   const resources: GraphResource[] = references.map(ref => {
     const { unit } = observeFormation(session.synapse, ref.unitId, actor);
     const ports = resourcePorts(unit),
-      asset = library.assetForUnit(botId, ref.unitId);
+      asset = assets.get(ref.unitId);
     const kind = asset?.kind;
-    const operation = workspace && ref.resource.owner === 'media' ? readMedia?.(workspace, ref.resource.entityId, botId, { conversationId, workId: work.id }) : undefined;
+    const operation = operations.get(ref.unitId);
     const explicit = asset?.properties.implementation;
     const implementation: ElementImplementation | undefined = operation ? 'model' :
       asset?.storage === 'file' ? 'asset' :
@@ -76,7 +89,30 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       asset?.dependencyUnitIds?.length ? 'composition' : undefined;
     const implementationOnly = asset?.storage === 'file' &&
       /^codraw\/[^/]+\/[^/]+\/source\//.test(asset.path);
-    const preview: GraphResource['preview'] = asset?.storage === "file" && (kind === "image" || kind === "video" || kind === "audio") ? { assetId: asset.id, kind } : undefined;
+    let preview: GraphResource['preview'] = asset?.storage === "file" &&
+      (kind === "image" || kind === "video" || kind === "audio")
+      ? { assetId: asset.id, kind }
+      : undefined;
+    let publishedOutputUnitId: string | undefined;
+    if (asset?.properties.engine === 'codraw' && Array.isArray(asset.properties.outputs)) {
+      const revision = selected?.frameUnitId === ref.unitId
+        ? selected.sourceRevision
+        : asset.properties.sourceRevision;
+      // Read only existing publication records and admitted Library files.
+      // Never render or substitute an input for an output.
+      for (const value of asset.properties.outputs.slice(-128).reverse()) {
+        const output = object(value);
+        if (!output || output.sourceRevision !== revision || typeof output.unitId !== 'string')
+          continue;
+        const file = assets.get(output.unitId);
+        if (!file || file.storage !== 'file' || file.id !== output.assetId ||
+            (file.kind !== 'image' && file.kind !== 'video'))
+          continue;
+        preview = { assetId: file.id, kind: file.kind };
+        publishedOutputUnitId = file.unitId;
+        break;
+      }
+    }
     return {
       unitId: ref.unitId,
       revision: unit.revision,
@@ -86,6 +122,7 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       ...(implementationOnly ? { implementationOnly: true } : {}),
       ...(ports ? { ports } : {}),
       ...(preview ? { preview } : {}),
+      ...(publishedOutputUnitId ? { publishedOutputUnitId } : {}),
       ...(operation ? { operation } : {})
     };
   });
@@ -115,7 +152,9 @@ export function workflowIdentity(session: Session, library: Library, botId: stri
   if ((source.definition.assets ?? []).some(id => !session.hasResource(botId, conversationId, id)))
     throw Error('Workflow: unavailable source asset');
   return {
-    ...readIdentity(session, library, botId, conversationId, title, [frameUnitId, source.sourceUnitId, ...(source.definition.assets ?? [])], workspace, readMedia),
+    ...readIdentity(session, library, botId, conversationId, title, [frameUnitId, source.sourceUnitId, ...(source.definition.assets ?? [])], workspace, readMedia, {
+      frameUnitId, sourceRevision: source.sourceRevision
+    }),
     frameUnitId
   };
 }

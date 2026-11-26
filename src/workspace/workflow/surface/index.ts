@@ -508,6 +508,78 @@ const screens = mountScreens(root, ext, {
 });
 screens.sync();
 const openWork = exported ? undefined : mountOpenWork(ext, $('modal'), botId);
+/** Configure a canonical Library element. No local graph or execution job is created. */
+function openElement() {
+  const activeWork = sourceView?.workId ?? workId;
+  if (!botId || !conversationId || !activeWork || exported || !exportView)
+    return;
+  const modal = $('modal');
+  const box = modal.querySelector<HTMLElement>('.box')!;
+  const inputs = graph.nodes.flatMap(node => node.resource?.owner === 'library'
+    ? [{ id: node.resource.unitId, label: node.label }]
+    : []);
+  const kinds = ['image', 'video', 'audio', 'character', 'environment', 'text',
+    'effect', 'motion', 'camera', 'scene', 'composition', 'component', 'geometry', 'material'];
+  const methods = ['model', 'code', 'asset', 'hybrid', 'composition'];
+  box.innerHTML = '<h2>New element</h2><div class="mb">' +
+    '<p>Choose what to create and how it will be implemented. Creating the element does not render or call a model.</p>' +
+    '<label class="wf-edit-field"><span>Name</span><input data-element-name maxlength="160" required></label>' +
+    '<label class="wf-edit-field"><span>Type</span><select data-element-kind>' +
+    kinds.map(kind => '<option>' + h(kind) + '</option>').join('') +
+    '</select></label><label class="wf-edit-field"><span>Implementation</span><select data-element-method>' +
+    methods.map(method => '<option>' + h(method) + '</option>').join('') +
+    '</select></label><h3>Inputs</h3><div class="wf-edit-assets">' +
+    inputs.map((item, index) => '<label class="wf-edit-field"><span>' + h(item.label) +
+      '</span><input type="checkbox" data-element-input="' + index + '"></label>').join('') +
+    '</div><p class="xp-err" hidden></p></div><div class="ma">' +
+    '<button class="btn soft" data-close>Cancel</button><button class="btn primary" data-create>Create element</button></div>';
+  modal.classList.add('open');
+  const close = box.querySelector<HTMLButtonElement>('[data-close]')!;
+  const create = box.querySelector<HTMLButtonElement>('[data-create]')!;
+  const error = box.querySelector<HTMLElement>('.xp-err')!;
+  const name = box.querySelector<HTMLInputElement>('[data-element-name]')!;
+  close.onclick = () => modal.classList.remove('open');
+  name.focus();
+  create.onclick = async () => {
+    const value = name.value.trim();
+    if (!value) {
+      error.hidden = false;
+      error.textContent = 'Enter an element name.';
+      return;
+    }
+    const dependencies = [...box.querySelectorAll<HTMLInputElement>('[data-element-input]:checked')]
+      .map(input => inputs[Number(input.dataset.elementInput)].id);
+    const query = new URLSearchParams({ bot: botId, conversation: conversationId, work: activeWork });
+    create.disabled = true;
+    close.disabled = true;
+    error.hidden = true;
+    try {
+      const response = await fetch('/amb/api/library/assets?' + query, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: value,
+          kind: box.querySelector<HTMLSelectElement>('[data-element-kind]')!.value,
+          implementation: box.querySelector<HTMLSelectElement>('[data-element-method]')!.value,
+          dependencyUnitIds: dependencies
+        })
+      });
+      if (!response.ok)
+        throw Error('Unable to create element (' + response.status + ')');
+      modal.classList.remove('open');
+      await refresh();
+    } catch (e) {
+      error.hidden = false;
+      error.textContent = e instanceof Error ? e.message : String(e);
+    } finally {
+      create.disabled = false;
+      close.disabled = false;
+    }
+  };
+}
+if (sourceMode || workMode) {
+  tool('New element', 'M12 5v14M5 12h14', openElement);
+}
 if (sourceMode || workMode)
   tool('Refresh', 'M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7', () => void refresh());
 if (sourceMode && botId && conversationId && workId)

@@ -76,6 +76,15 @@ function resourceProjection(
       ...(direction ? { impactDirection: direction } : {})
     };
   });
+  for (const node of nodes) {
+    const output = node.resource?.publishedOutputUnitId;
+    if (!output || !ids.has(output))
+      continue;
+    const a = 'n:' + node.id;
+    const b = 'n:ref:' + output;
+    if (!links.some(link => link.a === a && link.b === b && link.k === 'produces'))
+      links.push({ a, b, k: 'published-output', w: 1, impactDirection: 'outgoing' });
+  }
   return { nodes, links, semanticLinks, ids };
 }
 

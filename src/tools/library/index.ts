@@ -36,22 +36,50 @@ function view(item: Asset): AgentLibraryItem {
   };
 }
 
-/** Explicit promotion, not an analyzer side effect. The asset is a normal
- * Library Unit; its dependencies are ordinary Synapse/Meta Links. The host
- * supplies the current work identity, never a guessed graph/display ID. */
-export function createWorkComponent(library:Library,session:Session,botId:string,conversationId:string,workId:string,input:unknown):Asset{
-  if(session.current(botId,conversationId).id!==workId)throw Error("Library: unavailable work");
-  if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Library: invalid component");
-  const r=input as Record<string,unknown>;
-  const kinds=["character","environment","motion","effect","geometry","material","component"];
-  if(Object.keys(r).some(k=>!["name","kind","dependencyUnitIds"].includes(k))||
-    typeof r.name!=="string"||typeof r.kind!=="string"||!kinds.includes(r.kind)||
-    !Array.isArray(r.dependencyUnitIds)||!r.dependencyUnitIds.length||r.dependencyUnitIds.length>64||
-    new Set(r.dependencyUnitIds).size!==r.dependencyUnitIds.length||
-    r.dependencyUnitIds.some(id=>typeof id!=="string"||!session.hasResource(botId,conversationId,id)||!library.assetForUnit(botId,id)))
+/** Create one creative element through the existing Library owner.
+ * Dependencies are canonical Synapse/Meta links, never copied into a graph.
+ * The selected implementation configures the element; it does not execute it.
+ */
+export function createWorkComponent(
+  library: Library,
+  session: Session,
+  botId: string,
+  conversationId: string,
+  workId: string,
+  input: unknown
+): Asset {
+  if (session.current(botId, conversationId).id !== workId)
+    throw Error("Library: unavailable work");
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw Error("Library: invalid component");
+  const r = input as Record<string, unknown>;
+  const kinds = [
+    "character", "environment", "motion", "effect", "geometry", "material", "component",
+    "image", "video", "audio", "text", "camera", "scene", "composition"
+  ];
+  const methods = ["model", "code", "asset", "hybrid", "composition"];
+  const implementation = r.implementation;
+  if (implementation !== undefined &&
+      (typeof implementation !== "string" || !methods.includes(implementation)))
+    throw Error("Library: invalid implementation");
+
+  if (Object.keys(r).some(k => !["name", "kind", "dependencyUnitIds", "implementation"].includes(k)) ||
+      typeof r.name !== "string" || typeof r.kind !== "string" || !kinds.includes(r.kind) ||
+      !Array.isArray(r.dependencyUnitIds) ||
+      (!r.dependencyUnitIds.length && implementation === undefined) ||
+      r.dependencyUnitIds.length > 64 ||
+      new Set(r.dependencyUnitIds).size !== r.dependencyUnitIds.length ||
+      r.dependencyUnitIds.some(id => typeof id !== "string" ||
+        !session.hasResource(botId, conversationId, id) || !library.assetForUnit(botId, id)))
     throw Error("Library: invalid component or unavailable work dependency");
-  const item=library.createAsset(botId,{name:r.name,kind:r.kind,dependencyUnitIds:r.dependencyUnitIds as string[]});
-  session.attach(botId,conversationId,{unitId:item.unitId,label:item.name});
+
+  const item = library.createAsset(botId, {
+    name: r.name,
+    kind: r.kind,
+    dependencyUnitIds: r.dependencyUnitIds as string[],
+    ...(typeof implementation === "string" ? { properties: { implementation } } : {})
+  });
+  session.attach(botId, conversationId, { unitId: item.unitId, label: item.name });
   return item;
 }
 

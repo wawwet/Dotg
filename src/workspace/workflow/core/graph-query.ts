@@ -16,6 +16,8 @@ export interface GraphResource {
   readonly kind: string;
   readonly implementation?: ElementImplementation;
   readonly implementationOnly?: boolean;
+  /** Owner-recorded output association, not an inferred renderer result. */
+  readonly publishedOutputUnitId?: string;
   readonly ports?: { 
     readonly inputs: readonly GraphPort[]; 
     readonly outputs: readonly GraphPort[] 
@@ -585,7 +587,7 @@ export function createGraphQuery(G: GraphProjection) {
     }[]>();
     for (const l of G.links) {
       // Canonical semantics are supplied by Synapse, never inferred from a label.
-      const direction = l.metaLinkId ? l.impactDirection : reverse.has(l.k) ? 'incoming' : forward.has(l.k) ? 'outgoing' : undefined;
+      const direction = l.impactDirection ?? (l.metaLinkId ? undefined : reverse.has(l.k) ? 'incoming' : forward.has(l.k) ? 'outgoing' : undefined);
       if (!direction || !exists(l.a) || !exists(l.b))
         continue;
       const outbound = (mode === 'impact') === (direction === 'outgoing');

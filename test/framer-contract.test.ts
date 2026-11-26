@@ -996,3 +996,33 @@ describe("Codraw orbital city demo through real owners", () => {
     expect(graph.links.every((link: any) => link.metaLinkId || link.k === "source-asset")).toBe(true);
   });
 });
+
+it("creates configured elements and canonical input relationships without source analysis", () => {
+  const f = fixture();
+  const bot = "one";
+  const conversation = f.conversation.id;
+  const work = f.session.current(bot, conversation).id;
+  const background = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "Background", kind: "image", implementation: "model", dependencyUnitIds: []
+  });
+  const character = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "Robot", kind: "character", implementation: "code", dependencyUnitIds: []
+  });
+  const scene = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "Final scene", kind: "composition", implementation: "composition",
+    dependencyUnitIds: [background.unitId, character.unitId]
+  });
+  const view = projectWork(workIdentity(f.session, f.library, bot, conversation, work, "Creative work"));
+  expect(view.graph.files).toEqual([]);
+  expect(view.graph.nodes.map(node => node.resource?.implementation).sort()).toEqual([
+    "code", "composition", "model"
+  ]);
+  expect(view.semanticLinks).toEqual(expect.arrayContaining([
+    expect.objectContaining({ from: scene.unitId, to: background.unitId, relation: "depends_on" }),
+    expect.objectContaining({ from: scene.unitId, to: character.unitId, relation: "depends_on" })
+  ]));
+  expect(view.graph.nodes.every(node => !node.resource?.preview && !node.resource?.operation)).toBe(true);
+  expect(() => createWorkComponent(f.library, f.session, bot, f.other.id, work, {
+    name: "Other", kind: "image", implementation: "model", dependencyUnitIds: []
+  })).toThrow(/unavailable work/);
+});

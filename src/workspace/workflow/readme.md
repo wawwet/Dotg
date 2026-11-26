@@ -32,3 +32,12 @@ Framer. No graph observation proves successful rendering.
 `/workflow/demo/` is an explicitly detached read-only fixture using the same
 projection and the complete original Codraw source. It never creates live
 Meta Units or model receipts. Ordinary Workflow remains empty without a work.
+
+## Element creation
+
+New element uses the existing scoped Library assets endpoint. It records the
+chosen implementation (model, code, asset, hybrid or composition) as metadata
+on the element and real depends_on links to selected inputs. It is not an
+automatic execution or a generated result. Media previews use existing saved
+files; a Codraw element can preview an admitted publication for its selected
+revision. Connections to publications are owner-recorded associations.
