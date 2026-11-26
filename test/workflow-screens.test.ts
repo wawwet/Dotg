@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest';
 import { sceneLenses } from '../src/workspace/workflow/surface/ui/screens.js';
-import type { GraphProjection } from '../src/workspace/workflow/core/graph-query.js';
+import type { GraphProjection } from '../src/synapse/query.js';
 
 test('scene lens follows explicit creative inputs, not source members or unrelated work', () => {
   const graph: GraphProjection = {

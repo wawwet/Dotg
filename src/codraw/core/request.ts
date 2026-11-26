@@ -1,6 +1,6 @@
 /** Validated creative-element request context. No execution or persistence here. */
-import { createGraphQuery, type GraphProjection } from './graph-query.js';
-import { selectedContext } from './agent-query.js';
+import { createGraphQuery, type GraphProjection } from '../../synapse/query.js';
+import { selectedContext } from './query.js';
 export interface WorkflowRequest { 
   mode: 'ask' | 'change';
   frameUnitId: string;

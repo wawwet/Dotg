@@ -18,9 +18,9 @@ import { effectiveParameterValues, sourceStore, normalizeSource, sourceDigest, a
 import { capturedOutput, sourceResponse, browserPreview } from "./output.js";
 import { processMedia } from "./media.js";
 import { scaffoldProduction } from "./runtime.js";
-import { workIdentity, type MediaOperationReader } from "../../workspace/workflow/core/context.js";
-import { projectWork } from "../../workspace/workflow/core/source.js";
-import { parseAgentQuery, runAgentQuery } from "../../workspace/workflow/core/agent-query.js";
+import { workIdentity, type MediaOperationReader } from "../../session/resources.js";
+import { projectWork } from "../../session/projection.js";
+import { parseAgentQuery, runAgentQuery } from "./query.js";
 
 export interface CodrawProject {
   readonly project: Asset;

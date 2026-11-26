@@ -1,7 +1,7 @@
 /** Extend the original cards with a view of an existing Library file. */
 import { sourcePresentation } from '../../board/cards.js';
 import type { BoardPresentation, BoardNode } from '../../board/board.js';
-import type { GraphProjection, GraphResource } from '../core/graph-query.js';
+import type { GraphProjection, GraphResource } from '../../../synapse/query.js';
 import { itemVisual } from './ui/controls.js';
 const MEDIA_H = 160;
 /** Preview only actual owner-linked output files; never use a reference input as a result. */

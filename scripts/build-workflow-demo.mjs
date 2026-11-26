@@ -60,7 +60,7 @@ async function withProjection(root, ts, use) {
     }
     const names = [
       "src/codraw/core/source.ts",
-      "src/workspace/workflow/core/source.ts"
+      "src/session/projection.ts"
     ];
     names.forEach(emit);
     const modules = await Promise.all(names.map(name =>

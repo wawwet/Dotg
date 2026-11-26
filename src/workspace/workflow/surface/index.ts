@@ -11,7 +11,7 @@ import { mountScreens, sceneLenses } from './ui/screens.js';
 import { mountExport, type ExportSnapshot } from './ui/export.js';
 import { mountOpenWork, frameUrl, workUrl } from './ui/open-work.js';
 import { mountSourceEditor, type EditorView, type Parameter, type Value, type PlannedOperation } from './ui/blueprint.js';
-import { createGraphQuery, type GraphProjection, type GraphResource } from '../core/graph-query.js';
+import { createGraphQuery, type GraphProjection, type GraphResource } from '../../../synapse/query.js';
 import { arrangeWorkflow, type ElkEngine } from './layout.js';
 import { renderDetails, h } from './details.js';
 import { searchItems, searchMarkup, legendMarkup, flowMarkup, type SurfaceFlow } from './ui/controls.js';

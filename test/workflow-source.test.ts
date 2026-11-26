@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { projectWorkflow, projectWork, type WorkflowSource, type WorkflowIdentity } from '../src/workspace/workflow/core/source.js';
+import { projectWorkflow, projectWork, type WorkflowSource, type WorkflowIdentity } from '../src/session/projection.js';
 
 const source: WorkflowSource = {
   sourceRevision: 'a'.repeat(64),

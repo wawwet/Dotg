@@ -1,11 +1,11 @@
 /** Read-only creative projection of admitted owner resources and relationships.
  * Source contents are never parsed, traversed or executed here.
  */
-import type { SourceDefinition, SourceInput } from '../../../codraw/core/source.js';
-import type { Link } from '../../../meta/Link.js';
-import type { ResolvedReference } from '../../../synapse/References.js';
-import { IMPACT_DIRECTIONS } from '../../../synapse/Relations.js';
-import type { GraphLink, GraphNode, GraphProjection, GraphResource } from './graph-query.js';
+import type { SourceDefinition, SourceInput } from '../codraw/core/source.js';
+import type { Link } from '../meta/Link.js';
+import type { ResolvedReference } from '../synapse/References.js';
+import { IMPACT_DIRECTIONS } from '../synapse/Relations.js';
+import type { GraphLink, GraphNode, GraphProjection, GraphResource } from '../synapse/query.js';
 
 export interface WorkflowSource {
   readonly definition: SourceDefinition;

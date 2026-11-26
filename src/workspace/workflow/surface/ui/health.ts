@@ -1,7 +1,7 @@
 /** Source diagnostics shown with the original issue panel styles. */
 import { h } from '../details.js';
 import { iconI } from '../../../board/cards.js';
-import { createGraphQuery, type GraphProjection } from '../../core/graph-query.js';
+import { createGraphQuery, type GraphProjection } from '../../../../synapse/query.js';
 export interface Diagnostic {
   file: string;
   line: number;

@@ -1,12 +1,12 @@
 /** One authorized work view; no storage, new graph IDs, or execution authority. */
-import type { Session } from '../../../session/session.js';
-import type { Library } from '../../../library/Library.js';
-import type { WorkflowSource, WorkflowIdentity, WorkIdentity } from './source.js';
-import type { ElementImplementation, GraphResource } from './graph-query.js';
-import { synapseActor } from '../../../synapse/Integration.js';
-import { observeFormation } from '../../../formation/observe.js';
-import { resourcePorts } from '../../../synapse/ports.js';
-export { resourcePorts } from '../../../synapse/ports.js';
+import type { Session } from './session.js';
+import type { Library } from '../library/Library.js';
+import type { WorkflowSource, WorkflowIdentity, WorkIdentity } from './projection.js';
+import type { ElementImplementation, GraphResource } from '../synapse/query.js';
+import { synapseActor } from '../synapse/Integration.js';
+import { observeFormation } from '../formation/observe.js';
+import { resourcePorts } from '../synapse/ports.js';
+export { resourcePorts } from '../synapse/ports.js';
 /** Read-only Media Journal port, supplied by Framer; no dependency on tools. */
 export type MediaOperationReader = (workspace: (botId: string) => string, entityId: string, botId: string,
   scope: {

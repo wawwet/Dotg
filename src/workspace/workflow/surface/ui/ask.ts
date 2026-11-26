@@ -1,5 +1,5 @@
 /** Direct browser adapter to the existing scoped chat stream. */
-import { createGraphQuery, type GraphProjection } from '../../core/graph-query.js';
+import { createGraphQuery, type GraphProjection } from '../../../../synapse/query.js';
 import type { WorkflowRequest } from '../../core/request.js';
 import { h } from '../details.js';
 import { iconI } from '../../../board/cards.js';

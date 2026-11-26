@@ -1,5 +1,5 @@
 /** Explicit, offline, read-only share projection. Never export owner IDs or source bytes. */
-import type { GraphProjection } from '../../core/graph-query.js';
+import type { GraphProjection } from '../../../../synapse/query.js';
 import type { Diagnostic } from './health.js';
 import { h } from '../details.js';
 import { iconI } from '../../../board/cards.js';

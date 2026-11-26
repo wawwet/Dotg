@@ -51,3 +51,8 @@ same creation dialog. The temporary wire is only a gesture; no optimistic
 edge or fake output is created. The owner rejects foreign work IDs, self
 connections, cycles, and excessive dependency traversals. The demo remains
 read-only. Connections configure inputs, not execution.
+
+The Workflow directory is presentation only. Session owns admitted work
+resources and projections; Synapse owns relationships, ports and snapshot
+queries. Codraw owns revision-aware source requests and reads. The browser
+stages the same shared read-only query module; no independent graph store.

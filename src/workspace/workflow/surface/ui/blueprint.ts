@@ -1,5 +1,5 @@
 /** Draft edits are ephemeral, and only Framer commits them. */
-import type { GraphNode, GraphProjection } from '../../core/graph-query.js';
+import type { GraphNode, GraphProjection } from '../../../../synapse/query.js';
 import type { Scope } from './ask.js';
 import { h } from '../details.js';
 export type Value = string | number | boolean;

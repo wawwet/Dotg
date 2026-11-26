@@ -1,6 +1,6 @@
 /** Read-only, bounded access to the same admitted graph as the Workflow surface.
  * No identity creation, persistence, execution, file-system reads or model calls. */
-import { createGraphQuery, type GraphProjection, type GraphKind } from './graph-query.js';
+import { createGraphQuery, type GraphProjection, type GraphKind } from '../../synapse/query.js';
 
 type Action = 'overview' | 'find' | 'show' | 'impact' | 'lineage' | 'path' | 'read';
 export interface AgentQuery {

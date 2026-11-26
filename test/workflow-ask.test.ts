@@ -1,7 +1,7 @@
 import {test,expect} from 'vitest';
-import {parseWorkflowRequest,workflowPrompt} from '../src/workspace/workflow/core/request.js';
+import {parseWorkflowRequest,workflowPrompt} from '../src/codraw/core/request.js';
 import {agentRequest,eventParser,parseAnswer} from '../src/workspace/workflow/surface/ui/ask.js';
-import type {GraphProjection} from '../src/workspace/workflow/core/graph-query.js';
+import type {GraphProjection} from '../src/synapse/query.js';
 const graph:GraphProjection={project:{name:'Work'},nodes:[{id:'node',label:'Scene',kind:'resource',stats:{files:0,loc:0}}],files:[],links:[]};
 const request=parseWorkflowRequest({mode:'change',frameUnitId:'frame',sourceRevision:'source-v1',expectedRevision:3,selected:'n:node'});
 const view={frameUnitId:'frame',sourceRevision:'source-v1',workId:'work',graph};

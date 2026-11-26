@@ -1,12 +1,9 @@
-// Workflow graph queries, shared by the viewer and CLI.
+// Read-only admitted-resource snapshot queries for UI and agents; live authority remains Synapse/Meta.
 // Item ids: n:<node id>  f:<file path>  r:<route index>  s:<file path>#<export index>
 
 /** Read-only graph projection. Persistent identity and authorization remain outside this module. */
-export interface GraphPort { 
-  readonly id: string; 
-  readonly type: string; 
-  readonly multiple?: boolean 
-}
+import type { ResourcePorts } from './ports.js';
+export type { GraphPort } from './ports.js';
 export type ElementImplementation = 'model' | 'code' | 'asset' | 'hybrid' | 'composition';
 
 export interface GraphResource {
@@ -19,10 +16,7 @@ export interface GraphResource {
   readonly sourceBacked?: boolean;
   /** Owner-recorded output association, not an inferred renderer result. */
   readonly publishedOutputUnitId?: string;
-  readonly ports?: { 
-    readonly inputs: readonly GraphPort[]; 
-    readonly outputs: readonly GraphPort[] 
-  };
+  readonly ports?: ResourcePorts;
   readonly preview?: {
     readonly assetId: string;
     readonly kind: "image" | "video" | "audio"

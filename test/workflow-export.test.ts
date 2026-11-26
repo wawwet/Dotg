@@ -1,6 +1,6 @@
 import {test,expect} from 'vitest';
 import {exportSnapshot,embedSnapshot} from '../src/workspace/workflow/surface/ui/export.js';
-import type {GraphProjection} from '../src/workspace/workflow/core/graph-query.js';
+import type {GraphProjection} from '../src/synapse/query.js';
 test('detached export removes internal resource IDs, media locators and source digests',()=>{
  const graph:GraphProjection={project:{name:'Scene'},nodes:[{id:'ref:private-unit',label:'Image',kind:'resource',stats:{files:0,loc:0},resource:{unitId:'private-unit',owner:'library',kind:'image',revision:1,preview:{assetId:'private-asset',kind:'image'}}}],files:[{p:'scene.ts',n:'ref:private-unit',name:'Scene',loc:1,digest:'private-digest',note:'private-note'}],links:[{a:'n:ref:private-unit',b:'f:scene.ts',k:'references',w:1,metaLinkId:'private-link'}]};
  const data=exportSnapshot({graph,diagnostics:[{file:'scene.ts',line:1,message:'private-diagnostic'}]},{flows:false,notes:false,recent:false,health:false});

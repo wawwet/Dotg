@@ -5,8 +5,8 @@ import type { FramerRequest } from "../../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
 import { sourceDigest, sourceMemberPath, validateParameterPatch, type ParameterValues, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
 import { CodrawRuntime } from "./runtime.js";
-import { workflowIdentity, type MediaOperationReader } from "../../workspace/workflow/core/context.js";
-import { projectWorkflow } from "../../workspace/workflow/core/source.js";
+import { workflowIdentity, type MediaOperationReader } from "../../session/resources.js";
+import { projectWorkflow } from "../../session/projection.js";
 
 type Store = ReturnType<typeof sourceStore>;
 type Commit = (asset: Asset, data: CreativeData, expectedRevision: number) => Promise<Asset>;

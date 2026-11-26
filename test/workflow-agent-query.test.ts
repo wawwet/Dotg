@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { parseAgentQuery, runAgentQuery, type QueryView } from '../src/workspace/workflow/core/agent-query.js';
-import type { GraphProjection } from '../src/workspace/workflow/core/graph-query.js';
+import { parseAgentQuery, runAgentQuery, type QueryView } from '../src/codraw/core/query.js';
+import type { GraphProjection } from '../src/synapse/query.js';
 
 const digest = 'b'.repeat(64), revision = 'a'.repeat(64), code = 'const camera = new Camera();';
 const graph: GraphProjection = {

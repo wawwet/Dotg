@@ -2,7 +2,7 @@
 import type { BoardGraph, BoardNode, BoardEdge } from '../../board/board.js';
 import { iconI } from '../../board/cards.js';
 import { itemIcon, itemVisual } from './ui/controls.js';
-import { createGraphQuery, type GraphProjection, type GraphResource } from '../core/graph-query.js';
+import { createGraphQuery, type GraphProjection, type GraphResource } from '../../../synapse/query.js';
 export const h = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;',
   '<': '&lt;',

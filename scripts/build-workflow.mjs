@@ -3,17 +3,20 @@ import {mkdirSync,readFileSync,writeFileSync,copyFileSync,rmSync} from 'node:fs'
 import {join} from 'node:path';
 export function stageWorkflow(root,output,ts){
   const source=join(root,'src/workspace/workflow');
-  const modules=['surface/index','surface/details','surface/layout','surface/cards','surface/ui/theme','surface/ui/controls','surface/ui/glossary','surface/ui/tour','surface/ui/ask','surface/ui/recent','surface/ui/health','surface/ui/screens','surface/ui/export','surface/ui/blueprint','surface/ui/open-work','core/graph-query'];
-  const program=ts.createProgram(modules.map(p=>join(source,p+'.ts')),{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,strict:true,noEmit:true,skipLibCheck:true,types:[],lib:['lib.es2022.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts']});
+  const modules=['surface/index','surface/details','surface/layout','surface/cards','surface/ui/theme','surface/ui/controls','surface/ui/glossary','surface/ui/tour','surface/ui/ask','surface/ui/recent','surface/ui/health','surface/ui/screens','surface/ui/export','surface/ui/blueprint','surface/ui/open-work'];
+  const program=ts.createProgram([...modules.map(p=>join(source,p+'.ts')),join(root,'src/synapse/query.ts')],{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext,moduleResolution:ts.ModuleResolutionKind.Bundler,strict:true,noEmit:true,skipLibCheck:true,types:[],lib:['lib.es2022.d.ts','lib.dom.d.ts','lib.dom.iterable.d.ts']});
   const diagnostics=ts.getPreEmitDiagnostics(program);
   if(diagnostics.length)throw Error(ts.formatDiagnosticsWithColorAndContext(diagnostics,{getCanonicalFileName:n=>n,getCurrentDirectory:()=>root,getNewLine:()=>'\n'}));
-  for(const dir of ['surface','surface/ui','core','vendor'])mkdirSync(join(output,dir),{recursive:true});
+  for(const dir of ['surface','surface/ui','vendor'])mkdirSync(join(output,dir),{recursive:true});
   for(const module of modules){
     const file=join(source,module+'.ts'),code=readFileSync(file,'utf8');
     if(/\/\/\s*@ts-(?:ignore|nocheck)/.test(code))throw Error('Unchecked Workflow source: '+file);
-    const js=ts.transpileModule(code,{fileName:file,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/((?:\.\.\/)+board\/)board\.js/g,'$1engine/board.js');
+    const js=ts.transpileModule(code,{fileName:file,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/((?:\.\.\/)+board\/)board\.js/g,'$1engine/board.js')
+      .replace(/(?:\.\.\/)+synapse\/query\.js/g,module.startsWith('surface/ui/')?'../query.js':'./query.js');
     writeFileSync(join(output,module+'.js'),js);
   }
+  const queryFile=join(root,'src/synapse/query.ts');
+  writeFileSync(join(output,'surface/query.js'),ts.transpileModule(readFileSync(queryFile,'utf8'),{fileName:queryFile,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText);
   copyFileSync(join(source,'surface/index.html'),join(output,'index.html'));
   // Remove stale generated engine projections from earlier builds.
   rmSync(join(output,'starter-preview.json'),{force:true});
@@ -21,7 +24,7 @@ export function stageWorkflow(root,output,ts){
   for(const file of ['elk.bundled.js','elk-license.md'])copyFileSync(join(source,'surface/vendor',file),join(output,'vendor',file));
   // Offline distribution uses the very same checked modules, not a second renderer.
   const boardModules=['board','cards','connections','interaction','layout','navigation','viewport'].map(name=>'src/workspace/board/'+name);
-  const entries=[...modules.map(name=>'src/workspace/workflow/'+name),...boardModules];
+  const entries=[...modules.map(name=>'src/workspace/workflow/'+name),...boardModules,'src/synapse/query'];
   const factories=entries.map(name=>{
     const file=join(root,name+'.ts');
     const code=ts.transpileModule(readFileSync(file,'utf8'),{fileName:file,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;

@@ -1,8 +1,8 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { editorTemplate, EDITOR_PRESETS, scriptBlocks, withPolicy, scriptJson } from "../src/workspace/workflow/core/page-safety.js";
-import { createGraphQuery, workflowAskInstructions, workflowChangeInstructions, workflowFlowInstructions, type GraphProjection } from "../src/workspace/workflow/core/graph-query.js";
+import { editorTemplate, EDITOR_PRESETS, scriptBlocks, withPolicy, scriptJson } from "../src/workspace/workflow/surface/page-safety.js";
+import { createGraphQuery, workflowAskInstructions, workflowChangeInstructions, workflowFlowInstructions, type GraphProjection } from "../src/synapse/query.js";
 
 function policyOf(html: string): string[] {
   const content = /http-equiv="Content-Security-Policy"[^>]*content="([^"]*)"/.exec(html)?.[1];

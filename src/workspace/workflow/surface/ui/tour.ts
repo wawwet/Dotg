@@ -1,7 +1,7 @@
 /** Original guided tour card, adapted to the current source and resource view. */
 import { h } from '../details.js';
 import { iconI } from '../../../board/cards.js';
-import type { GraphProjection } from '../../core/graph-query.js';
+import type { GraphProjection } from '../../../../synapse/query.js';
 interface TourStep {
   ref: string;
   kicker: string;

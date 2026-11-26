@@ -1,5 +1,5 @@
 /** Scene lens uses actual composition inputs and admitted relationships. */
-import { createGraphQuery, type GraphProjection } from '../../core/graph-query.js';
+import { createGraphQuery, type GraphProjection } from '../../../../synapse/query.js';
 import { h } from '../details.js';
 import { iconI } from '../../../board/cards.js';
 export interface SceneLens {

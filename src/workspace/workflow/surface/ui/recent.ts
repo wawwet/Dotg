@@ -1,5 +1,5 @@
 /** Compare two observed authorized source projections, never infer a task history. */
-import type { GraphProjection } from '../../core/graph-query.js';
+import type { GraphProjection } from '../../../../synapse/query.js';
 import { h } from '../details.js';
 import { iconI } from '../../../board/cards.js';
 export interface Snapshot {

@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { workIdentity } from "../../../src/workspace/workflow/core/context.js";
-import { projectWork } from "../../../src/workspace/workflow/core/source.js";
+import { workIdentity } from "../../../src/session/resources.js";
+import { projectWork } from "../../../src/session/projection.js";
 import { mediaOperation } from "../../../src/tools/media/work.js";
 import { readWorkBinding } from "../../../src/session/continuation.js";
 import { SseReply } from "../sse-reply.js";
-import {parseWorkflowRequest,workflowPrompt,type WorkflowAdmission} from "../../../src/workspace/workflow/core/request.js";
+import {parseWorkflowRequest,workflowPrompt,type WorkflowAdmission} from "../../../src/codraw/core/request.js";
 import { HttpError, publicMessage, readJson, send, webEvent, publicApproval, type Route, type WebContext } from "../http.js";
 
 /** Read-only foundation contract. Deliberately no activate/resume endpoint yet. */
