@@ -50,13 +50,13 @@ export function mountHealth(header: HTMLElement, panel: HTMLElement, actions: {
     actions.openPanel();
     const diagnostics = v.diagnostics ?? [],
       q = createGraphQuery(v.graph);
-    panel.innerHTML = '<div class="sec"><h2 class="pt">Health</h2><p class="pd">Static source reference diagnostics. This is not an execution or security audit.' + (v.truncated ? ' Extraction or resource scope is incomplete.' : '') + '</p></div>' +
-      '<div class="sec"><h3>Source issues <span class="c">' + diagnostics.filter(d => !dismissed.has(id(d))).length + '</span></h3>' +
+    panel.innerHTML = '<div class="sec"><h2 class="pt">Health</h2><p class="pd">Recorded work diagnostics. This is not an execution or security audit.' + (v.truncated ? ' Resource scope is incomplete.' : '') + '</p></div>' +
+      '<div class="sec"><h3>Recorded issues <span class="c">' + diagnostics.filter(d => !dismissed.has(id(d))).length + '</span></h3>' +
       (diagnostics.length ? diagnostics.map((d, i) => {
         const off = dismissed.has(id(d)),
           ref = 'f:' + d.file;
         return '<div class="hc-issue' + (off ? ' off' : '') + '"><div class="hc-title">' + h(d.message) + '</div><p class="pd">' + h(d.file) + ':' + d.line + '</p><div class="actions">' + (q.exists(ref) ? '<button class="btn soft" data-go="' + i + '">Show on map</button>' + (actions.fix ? '<button class="btn soft" data-fix="' + i + '">Fix</button>' : '') : '') + '<button class="btn soft" data-dismiss="' + i + '">' + (off ? 'Restore' : 'Hide for this view') + '</button></div></div>';
-      }).join('') : '<p class="pd empty">No recorded static source diagnostics.</p>') + '</div>';
+      }).join('') : '<p class="pd empty">No recorded diagnostics.</p>') + '</div>';
     panel.querySelectorAll<HTMLElement>('[data-go],[data-fix],[data-dismiss]').forEach(el => el.onclick = () => {
       const d = diagnostics[Number(el.dataset.go ?? el.dataset.fix ?? el.dataset.dismiss)];
       if (!d)

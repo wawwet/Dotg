@@ -11,7 +11,7 @@ import { mountScreens, sceneLenses } from './ui/screens.js';
 import { mountExport, type ExportSnapshot } from './ui/export.js';
 import { mountOpenWork, frameUrl, workUrl } from './ui/open-work.js';
 import { mountSourceEditor, type EditorView, type Parameter, type Value, type PlannedOperation } from './ui/blueprint.js';
-import { createGraphQuery, creativeProjection, type GraphProjection, type GraphResource } from '../core/graph-query.js';
+import { createGraphQuery, type GraphProjection, type GraphResource } from '../core/graph-query.js';
 import { arrangeWorkflow, type ElkEngine } from './layout.js';
 import { renderDetails, h } from './details.js';
 import { searchItems, searchMarkup, legendMarkup, flowMarkup, type SurfaceFlow } from './ui/controls.js';
@@ -154,7 +154,6 @@ const details = (id: string | null, edge?: BoardEdge) => {
   renderDetails(panel, board, graph, id ?? (current === 'root' ? null : current), {
     reveal: revealWork,
     open: id => {
-      ensureVisible(id);
       handle?.go(id);
     },
     ...(sourceMode ? {      
@@ -254,7 +253,7 @@ const palette = $('palette'),
 let matches: ReturnType<typeof searchItems> = [],
   active = 0;
 const searchRun = () => {
-  matches = searchItems(visibleBoard(), search.value, technical);
+  matches = searchItems(visibleBoard(), search.value, false);
   active = 0;
   drawSearch();
 };
@@ -330,26 +329,11 @@ document.addEventListener('pointerdown', e => {
     flowmenu.classList.remove('open');
 });
 const connectionVisibility = new Map<string, boolean>();
-let technical = false;
 function visibleBoard() {
-  const lens = creativeProjection(graph, technical);
-  return lens === graph ? board : projectBoardGraph(lens);
-}
-function setTechnical(on: boolean) {
-  technical = on;
-  answerView = false;
-  glossary.setTechnical(on);
-  handle?.setGraph(visibleBoard());
-  handle?.setTechnical(on);
-  buildMenus();
-  details(selected);
-}
-function ensureVisible(id: string) {
-  if (!technical && board.nodes.some(n => n.id === id) && !visibleBoard().nodes.some(n => n.id === id))
-    setTechnical(true);
+  return board;
 }
 function buildMenus() {
-  const view = legendMarkup(visibleBoard(), connectionVisibility, technical);
+  const view = legendMarkup(visibleBoard(), connectionVisibility, false);
   legend.innerHTML = view.html;
   const fb = $('filters-btn');
   fb.querySelector('.badge')?.remove();
@@ -360,7 +344,6 @@ function buildMenus() {
     badge.textContent = String(view.off);
     fb.append(badge);
   }
-  $<HTMLInputElement>('technical').onchange = e => setTechnical((e.target as HTMLInputElement).checked);
   legend.querySelectorAll<HTMLInputElement>('[data-kind]').forEach(el => el.onchange = () => {
     connectionVisibility.set(el.dataset.kind!, el.checked);
     handle?.setConnectionVisible(el.dataset.kind!, el.checked);
@@ -411,9 +394,6 @@ function flowStep() {
   document.body.classList.add('in-flow');
   flowbar.hidden = false;
   flowbar.innerHTML = flowMarkup(flow, step, board);
-  ensureVisible(flow.steps[step].ref);
-  if (flow.steps[step + 1])
-    ensureVisible(flow.steps[step + 1].ref);
   handle?.showFlowStep(flow.steps[step].ref, flow.steps[step + 1]?.ref);
   $('fl-prev').onclick = () => {
     if (playing && playing.step > 0) {
@@ -520,7 +500,7 @@ const screens = mountScreens(root, ext, {
   lenses: () => sourceView?.entry ? sceneLenses(graph, sourceView.frameUnitId, sourceView.entry, sourceView.assets ?? []) : [],
   show: lens => showAnswerBoard({
     title: lens.name,
-    answer: lens.limited ? 'Bounded source and resource relationships' : 'Source and direct resource relationships',
+    answer: lens.limited ? 'Bounded creative relationships' : 'Creative elements and their relationships',
     items: [...lens.items],
     steps: [],
     followups: []
@@ -567,7 +547,6 @@ function restoreBoard() {
 function revealWork(id: string) {
   if (answerView)
     restoreBoard();
-  ensureVisible(id);
   handle?.reveal(id);
 }
 function showAnswerBoard(answer: WorkflowAnswer) {

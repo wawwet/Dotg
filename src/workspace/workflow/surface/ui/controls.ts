@@ -108,6 +108,9 @@ const labels: Record<string, string> = {
   contains: 'Contains',
   uses: 'Uses',
   produces: 'Produces',
+  'source-asset': 'Composition input',
+  depends_on: 'Depends on',
+  'workflow-flow': 'Creative connection',
   'declares-operation': 'Declares operation',
   'planned-input': 'Planned input',
   'source-component': 'Source component',
@@ -138,7 +141,7 @@ export function legendMarkup(board: BoardGraph, visibility: ReadonlyMap<string, 
     return '<label' + (on ? '' : ' class="off"') + ' tabindex="0"><input type="checkbox" data-kind="' + h(k) + '" ' + (on ? 'checked' : '') + '><span class="sw" style="background:' + color + '"></span><span>' + h(Object.hasOwn(labels, k) ? labels[k] : k) + '</span><span class="n">' + counts.get(k) + '</span><span class="tog"></span></label>';
   };
   return {
-    html: '<div class="lh">Show connections</div>' + kinds.map(row).join('') + '<label class="tech' + (technical ? '' : ' off') + '" tabindex="0"><input id="technical" type="checkbox" ' + (technical ? 'checked' : '') + '><span>Show technical detail</span><span class="tog" style="margin-left:auto"></span></label>',
+    html: '<div class="lh">Show connections</div>' + kinds.map(row).join(''),
     off: kinds.filter(k => visibility.get(k) === false).length
   };
 }

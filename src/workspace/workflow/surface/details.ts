@@ -57,11 +57,8 @@ export function detailsHtml(board: BoardGraph, graph: GraphProjection, selected:
     const children = board.nodes.filter(n => n.parentId === item.id);
     const preview = resource ? actions.preview?.(resource) : undefined;
     markup = '<div class="sec">' + header(item) + (item.path ? pathBox(item.path) : resource ? pathBox(resource.unitId) : '') + '<div class="actions">' + (children.length ? button('Open', 'data-open', item.id) : '') + button('Show on map', 'data-go', item.id) + (actions.openSource && resource?.kind === 'scene' ? button('Open source', 'data-open-source', resource.unitId) : '') + (actions.ask ? button('Ask about this', 'data-ask', item.id) : '') + (actions.change ? button('Change', 'data-change', item.id) : '') + (actions.editSource && item.id === actions.frameId ? button('Edit source', 'data-edit-source', item.id) : '') + (actions.editOperation && node?.planned ? button('Edit operation', 'data-edit-operation', node.planned.id) : '') + '</div></div>';
-    if (node?.creative) {
-      const c = node.creative,
-        l = c.location;
-      markup += '<div class="sec"><h3>Creative source</h3><p class="pd">' + h(c.kind) + ' · ' + h(c.api) + '</p><p class="pd">Derived from the selected revision; not a separate resource or runtime observation.</p>' + pathBox(c.sourceRevision) + (l ? pathBox(l.file + ':' + l.line + '–' + l.endLine) + '<p class="pd">Offsets ' + h(l.start) + '–' + h(l.end) + '</p>' + button('Show source member', 'data-go', 'f:' + l.file) : c.field ? pathBox(c.field) : '') + '</div>';
-    }
+    if (resource?.implementation)
+      markup += '<div class="sec"><h3>Implementation</h3><p class="pd">' + h(resource.implementation) + '</p><p class="pd">Execution method; not proof that an output has been generated.</p></div>';
     if (preview && resource?.preview)
       markup += '<div class="sec"><h3>Preview</h3>' + (resource.preview.kind === 'image' ? '<img style="width:100%;border-radius:12px" src="' + h(preview) + '" alt="' + h(item.label) + '">' : resource.preview.kind === 'video' ? '<video controls preload="metadata" style="width:100%" src="' + h(preview) + '"></video>' : '<audio controls preload="metadata" style="width:100%" src="' + h(preview) + '"></audio>') + '</div>';
     if (resource) {
@@ -103,7 +100,7 @@ export function detailsHtml(board: BoardGraph, graph: GraphProjection, selected:
       section('Used by', board.edges.filter(e => !inside(e.source) && inside(e.target)).map(e => toRow(e.source, e.kind)).filter(Boolean)) +
       section('Depends on', board.edges.filter(e => inside(e.source) && !inside(e.target)).map(e => toRow(e.target, e.kind)).filter(Boolean));
   } else 
-    markup = '<div class="sec"><h2 class="pt">' + h(board.title ?? 'Workflow') + '</h2><p class="pd">' + h(board.summary ?? 'Source and authorized work resources') + '</p><div class="stats"><div><b>' + graph.nodes.length + '</b><span>elements</span></div><div><b>' + graph.files.length + '</b><span>files</span></div><div><b>' + graph.links.length + '</b><span>connections</span></div></div></div>' + section('Inside', board.nodes.filter(n => !n.parentId || n.parentId === 'root').map(n => row(n)));
+    markup = '<div class="sec"><h2 class="pt">' + h(board.title ?? 'Workflow') + '</h2><p class="pd">' + h(board.summary ?? 'Creative elements and relationships') + '</p><div class="stats"><div><b>' + graph.nodes.length + '</b><span>elements</span></div><div><b>' + graph.files.length + '</b><span>files</span></div><div><b>' + graph.links.length + '</b><span>connections</span></div></div></div>' + section('Inside', board.nodes.filter(n => !n.parentId || n.parentId === 'root').map(n => row(n)));
   return markup;
 }
 export function renderDetails(panel: HTMLElement, board: BoardGraph, graph: GraphProjection, selected: string | null, actions: DetailActions, edge?: BoardEdge) {

@@ -1,4 +1,4 @@
-/** Scene lens uses the same admitted source graph and existing resource identities. */
+/** Scene lens uses actual composition inputs and admitted relationships. */
 import { createGraphQuery, type GraphProjection } from '../../core/graph-query.js';
 import { h } from '../details.js';
 import { iconI } from '../../../board/cards.js';
@@ -13,56 +13,29 @@ export interface SceneLens {
   limited: boolean
 }
 export function sceneLenses(graph: GraphProjection, frameUnitId: string, entry: string, assets: readonly string[]): SceneLens[] {
-  const q = createGraphQuery(graph),
-    frame = 'n:ref:' + frameUnitId,
-    root = 'f:' + entry;
-  if (!q.exists(frame) || !q.exists(root))
+  const q = createGraphQuery(graph);
+  const frame = 'n:ref:' + frameUnitId;
+  if (!q.exists(frame))
     return [];
-  const ids = new Map<string, string>([[frame, 'Selected committed frame'], [root, 'Source entry']]);
-  const queue = [root],
-    seen = new Set([root]),
-    out = new Map<string, GraphProjection['links'][number][]>();
+  const ids = new Map<string, string>([[frame, 'Selected creative element']]);
   let limited = false;
   const add = (id: string, note: string) => {
-    if (ids.has(id))
-      return true;
+    if (!q.exists(id) || ids.has(id))
+      return;
     if (ids.size >= 128) {
       limited = true;
-      return false;
+      return;
     }
     ids.set(id, note);
-    return true;
   };
-  for (const l of graph.links) {
-    if (l.metaLinkId)
-      continue;
-    const list = out.get(l.a) ?? [];
-    list.push(l);
-    out.set(l.a, list);
+  for (const unitId of assets)
+    add('n:ref:' + unitId, 'Declared composition input');
+  for (const link of graph.links) {
+    if (link.a === frame || link.b === frame)
+      add(link.a === frame ? link.b : link.a, link.k);
   }
-  for (let i = 0; i < queue.length; i++)
-    for (const l of out.get(queue[i]) ?? []) {
-      if (!q.exists(l.b) || seen.has(l.b))
-        continue;
-      seen.add(l.b);
-      if (add(l.b, 'Source ' + l.k + ' from ' + (q.brief(l.a)?.name ?? l.a)))
-        queue.push(l.b);
-    }
-  for (const n of graph.nodes)
-    if (n.creative && (!n.creative.location || seen.has('f:' + n.creative.location.file)))
-      add('n:' + n.id, 'Derived ' + n.creative.kind + ' from reachable committed source');
-  for (const unitId of assets) {
-    const id = 'n:ref:' + unitId;
-    if (q.exists(id))
-      add(id, 'Declared Library reference');
-  }
-  for (const l of graph.links) {
-    if (!l.metaLinkId || l.a !== frame && l.b !== frame)
-      continue;
-    const id = l.a === frame ? l.b : l.a;
-    if (q.exists(id))
-      add(id, 'Canonical ' + l.k + ' relationship');
-  }
+  for (const item of q.trace(frame, 'lineage', 4, 64).items)
+    add(item.id, item.via);
   return [{
     id: frame,
     name: q.brief(frame)!.name,

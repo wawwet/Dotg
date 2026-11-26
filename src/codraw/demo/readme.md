@@ -1,22 +1,19 @@
 # Orbital city — Codraw demo
 
-A real, multi-member creative source for exercising the existing Workflow analyzer.
-The source includes a 3D robot, environment, two cameras, lighting, materials,
-textures, motion, Canvas2D telemetry, SVG HUD, CSS keyframes and a 540-frame timeline.
-The original PNG and WebM fixtures are stored as base64 text and decoded by the
-Pages build. They are procedural samples, not model-generated outputs or Media receipts.
+The original multi-member creative scene remains intact. The source includes
+a 3D robot, environment, cameras, lighting, motion, Canvas2D telemetry and
+SVG. Its procedural PNG and WebM fixtures are decoded by the Pages build.
 
-- Open `/workflow/demo/` after the Pages build for the actual static source projection.
-- Open `/amb/static/workflow/demo/scene/index.html` for the standalone scene.
-  The scene needs WebGL and the pinned Three.js CDN module; the Workflow view does not.
-- Toggle Technical to inspect files and symbols, and select cards to inspect source evidence.
-- This is an explicitly detached, read-only demo. Fixture IDs are not live Meta Units,
-  no fake Media jobs or canonical links are created, and no user work is modified.
-- To use it in a real work, index both media files through Library, attach them
-  through Session, substitute their real Unit IDs in the source members, and
-  call the existing Framer create/inspect contract. The integration test does this.
+- `/workflow/demo/` shows the scene and its two explicit media inputs using
+  the same creative projection as the live work. Source internals do not become cards.
+- `/amb/static/workflow/demo/scene/index.html` runs the standalone scene with
+  WebGL and the pinned Three.js module.
+- The demo is detached and read-only; fixture IDs are not live Meta Units,
+  and no model jobs or canonical links are fabricated.
+- The Framer integration test registers the media through Library and Session,
+  substitutes actual Unit IDs, commits the full source, and verifies that the
+  work graph is independent of source internals.
 
-The demo is separate from the default starter and the normal empty Workflow.
-Static extraction is intentionally partial; running the scene is not part of the
-Workflow projection. Literal browser video/audio/image element creation is now
-recognized, but dynamic DOM queries and arbitrary runtime data flow remain unresolved. The demo is not a new renderer or execution engine.
+Separate creative elements should be explicitly created through the existing
+Library and connected through Synapse. This demo has one committed scene, not
+independently produced robot or HUD assets. No per-object rendering is implied.

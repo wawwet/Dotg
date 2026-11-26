@@ -27,13 +27,14 @@ test('answer references must exist and non-JSON answers are retained',()=>{
  expect(a.items.map(x=>x.id)).toEqual(['n:node']);expect(a.steps).toEqual([]);expect(parseAnswer('Plain answer',graph).answer).toBe('Plain answer');
 });
 
-test('selected creative source evidence comes from admitted graph',()=>{
- const creative={kind:'camera' as const,api:'three.PerspectiveCamera',evidence:'static-source' as const,sourceUnitId:'source',sourceRevision:'source-v1',location:{file:'scene.js',memberDigest:'digest',start:10,end:40,line:2,endLine:2}};
- const g={...graph,nodes:[{...graph.nodes[0],creative}]};
- const prompt=workflowPrompt(request,'Change camera','work',3,{...view,graph:g});
- expect(prompt).toContain('"sourceEvidence"');expect(prompt).toContain('"file":"scene.js"');expect(prompt).toContain('not proof of runtime behavior');
+test('selected creative element context comes from admitted owner resources', () => {
+  const resource = { unitId: 'node', owner: 'library', kind: 'camera', revision: 2, implementation: 'code' as const };
+  const g = { ...graph, nodes: [{ ...graph.nodes[0], resource }] };
+  const prompt = workflowPrompt(request, 'Change camera', 'work', 3, { ...view, graph: g });
+  expect(prompt).toContain('"element"');
+  expect(prompt).toContain('"implementation":"code"');
+  expect(prompt).toContain('not proof of runtime behavior');
 });
-
 test('admitted change context contains directional trace, not a client supplied plan',()=>{
  const g:GraphProjection={...graph,nodes:[...graph.nodes,{id:'other',label:'Consumer',kind:'resource',stats:{files:0,loc:0}}],links:[{a:'n:other',b:'n:node',k:'depends_on',w:1,metaLinkId:'real',impactDirection:'incoming'}]};
  const p=workflowPrompt(request,'Edit','work',3,{...view,graph:g});

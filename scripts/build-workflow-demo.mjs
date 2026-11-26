@@ -1,4 +1,4 @@
-/** Explicit, public, detached demo built from the real source analyzer.
+/** Explicit, public, detached demo built from the creative resource projection.
  * No production workspace is scanned; the normal Workflow remains empty.
  * The fixture scene is never imported or executed by this build.
  */
@@ -16,9 +16,9 @@ import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // The web build already owns a TypeScript compiler. Compile just the runtime
-// dependency closure of the two existing analyzer modules into a temporary ESM
-// directory. The server-only AST module still resolves the same web compiler.
-async function withAnalyzer(root, ts, use) {
+// dependency closure of the existing owner projection modules into a temporary ESM
+// directory. No source analyzer is involved.
+async function withProjection(root, ts, use) {
   const temp = mkdtempSync(join(tmpdir(), "dotg-workflow-demo-"));
   try {
     writeFileSync(join(temp, "package.json"), '{"type":"module"}');
@@ -28,7 +28,7 @@ async function withAnalyzer(root, ts, use) {
       if (emitted.has(name))
         return;
       if (!name.startsWith("src/") || name.includes("..") || !name.endsWith(".ts"))
-        throw Error("Demo: invalid analyzer dependency " + name);
+        throw Error("Demo: invalid projection dependency " + name);
       emitted.add(name);
       const input = join(root, name);
       const source = readFileSync(input, "utf8");
@@ -44,7 +44,7 @@ async function withAnalyzer(root, ts, use) {
         d.category === ts.DiagnosticCategory.Error
       );
       if (errors.length)
-        throw Error("Demo: analyzer transpile failed: " + name);
+        throw Error("Demo: projection transpile failed: " + name);
       const target = join(temp, name.replace(/\.ts$/, ".js"));
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, result.outputText);
@@ -52,7 +52,7 @@ async function withAnalyzer(root, ts, use) {
         if (!item.fileName.startsWith("."))
           continue;
         if (!item.fileName.endsWith(".js"))
-          throw Error("Demo: unsupported analyzer module " + item.fileName);
+          throw Error("Demo: unsupported projection module " + item.fileName);
         const dependency = relative(root, resolve(dirname(input), item.fileName))
           .split("\\").join("/").replace(/\.js$/, ".ts");
         emit(dependency);
@@ -84,7 +84,7 @@ export async function stageWorkflowDemo(root, workflowDir, pageDir, ts) {
   }));
   const assetIds = manifest.assets.map(asset => asset.unitId);
 
-  const view = await withAnalyzer(root, ts, ({ normalizeBundle, sourceDigest }, { projectWorkflow }) => {
+  const view = await withProjection(root, ts, ({ normalizeBundle, sourceDigest }, { projectWorkflow }) => {
     const bundle = normalizeBundle(manifest.composition, manifest.runtime, {
       entry: manifest.entry,
       files,
@@ -130,24 +130,27 @@ export async function stageWorkflowDemo(root, workflowDir, pageDir, ts) {
           kind: item.kind
         }
       })),
-      resources: resources.map(({ unitId, kind, preview }) => ({
-        unitId,
-        revision: 0,
-        owner: "library",
-        kind,
-        preview
-      })),
+      resources: [
+        { unitId: frameUnitId, revision: 0, owner: "library", kind: "scene", implementation: "code" },
+        ...resources.map(({ unitId, kind, preview }) => ({
+          unitId,
+          revision: 0,
+          owner: "library",
+          kind,
+          implementation: "asset",
+          preview
+        }))
+      ],
       links: []
     });
 
-    const creative = result.graph.nodes.filter(node => node.creative);
-    for (const kind of ["scene", "camera", "light", "object", "material", "texture", "motion", "parameter"]) {
-      if (!creative.some(node => node.creative.kind === kind))
-        throw Error("Demo: analyzer did not discover " + kind);
-    }
+    if (result.graph.files.length || result.graph.nodes.length !== assetIds.length + 1)
+      throw Error("Demo: unexpected code graph or element count");
     for (const id of assetIds) {
-      if (!result.graph.links.some(link => link.k === "asset-binding" && link.b === "n:ref:" + id))
-        throw Error("Demo: missing literal asset binding " + id);
+      if (!result.graph.links.some(link =>
+        link.k === "source-asset" && link.b === "n:ref:" + id
+      ))
+        throw Error("Demo: missing declared composition input " + id);
     }
     return result;
   });
@@ -186,8 +189,8 @@ export async function stageWorkflowDemo(root, workflowDir, pageDir, ts) {
   writeFileSync(join(pageDir, "index.html"), page);
   writeFileSync(join(mediaDir, "workflow.json"), JSON.stringify(view, null, 2));
   console.log(
-    "Codraw demo:", view.graph.files.length, "files,",
-    view.creativeAnalysis.componentCount, "creative nodes,",
+    "Codraw demo:", view.sourceMembers.length, "source members retained,",
+    view.graph.nodes.length, "creative elements,",
     view.graph.links.length, "relationships"
   );
   return view;

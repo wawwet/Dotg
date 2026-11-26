@@ -44,7 +44,11 @@ export function mediaPresentation(
   resolvePreview: PreviewUrl = libraryPreviewUrl
 ): BoardPresentation {
   const preview = (node: BoardNode) => cardPreview(graph(), node);
-  const styled = (node: BoardNode) => graph().nodes.some(n => 'n:' + n.id === node.id && n.creative) ? { ...node, kind: itemVisual(node).color } : node;
+  const styled = (node: BoardNode) => {
+    const item = graph().nodes.find(n => 'n:' + n.id === node.id);
+    const kind = item?.resource?.kind ?? item?.planned?.kind;
+    return kind ? { ...node, kind: itemVisual({ ...node, kind }).color } : node;
+  };
   return {
     ...sourcePresentation,
     measure(node, degree) {
