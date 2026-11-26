@@ -549,7 +549,7 @@ function openElement(preselected?: OutputChoice) {
     '<button class="btn soft" data-close>Cancel</button><button class="btn primary" data-create>Create element</button></div>';
 
   const list = box.querySelector<HTMLElement>('[data-element-ports]')!;
-  const addPort = (source?: OutputChoice) => {
+  const addPort = (source?: OutputChoice, role?: { id: string; type: string }) => {
     const row = document.createElement('div');
     row.className = 'wf-edit-assets';
     row.dataset.elementPort = '';
@@ -568,6 +568,10 @@ function openElement(preselected?: OutputChoice) {
       if (selected) type.value = selected.type;
     };
     select.onchange = syncType;
+    if (role) {
+      row.querySelector<HTMLInputElement>('[data-port-id]')!.value = role.id;
+      type.value = role.type;
+    }
     row.querySelector<HTMLButtonElement>('[data-remove-port]')!.onclick = () => row.remove();
     if (source) {
       const index = sources.findIndex(item => item.unitId === source.unitId && item.handle === source.handle);
@@ -577,6 +581,9 @@ function openElement(preselected?: OutputChoice) {
     list.append(row);
   };
   box.querySelector<HTMLButtonElement>('[data-add-port]')!.onclick = () => addPort();
+  // The prompt is an explicit creative instruction, not a guessed model field.
+  // The user can remove it, and other roles remain explicitly declared.
+  addPort(undefined, { id: 'prompt', type: 'text' });
   if (preselected) addPort(preselected);
 
   modal.classList.add('open');
@@ -822,7 +829,8 @@ let wire: {
   handle: string;
   x: number;
   y: number;
-  line: HTMLDivElement;
+  line: SVGSVGElement;
+  path: SVGPathElement;
   moved: boolean;
 } | undefined;
 function clearWire() {
@@ -839,15 +847,18 @@ function startWire(event: PointerEvent) {
   event.stopPropagation();
   clearWire();
   const rect = button.getBoundingClientRect();
-  const line = document.createElement('div');
-  line.className = 'workflow-drag-wire';
+  const ns = 'http://www.w3.org/2000/svg';
+  const line = document.createElementNS(ns, 'svg');
+  line.setAttribute('class', 'workflow-drag-wire');
+  line.dataset.portType = button.dataset.portType ?? '';
+  const path = document.createElementNS(ns, 'path');
+  line.append(path);
   const x = rect.left + rect.width / 2;
   const y = rect.top + rect.height / 2;
-  line.style.left = x + 'px';
-  line.style.top = y + 'px';
+  path.setAttribute('d', 'M' + x + ',' + y);
   root.append(line);
   wire = { pointer: event.pointerId, id: button.dataset.workflowOutput!,
-    handle: button.dataset.portId!, x, y, line, moved: false };
+    handle: button.dataset.portId!, x, y, line, path, moved: false };
 }
 function moveWire(event: PointerEvent) {
   if (!wire || wire.pointer !== event.pointerId)
@@ -857,8 +868,8 @@ function moveWire(event: PointerEvent) {
   const dx = event.clientX - wire.x;
   const dy = event.clientY - wire.y;
   wire.moved ||= Math.hypot(dx, dy) > 5;
-  wire.line.style.width = Math.hypot(dx, dy) + 'px';
-  wire.line.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+  const bend = Math.max(44, Math.abs(dx) * .5);
+  wire.path.setAttribute('d', `M${wire.x},${wire.y} C${wire.x + bend},${wire.y} ${event.clientX - bend},${event.clientY} ${event.clientX},${event.clientY}`);
 }
 function finishWire(event: PointerEvent) {
   if (!wire || wire.pointer !== event.pointerId)
@@ -921,6 +932,7 @@ if (engineConstructor) {
   handle = mountBoard(root, board, {
     presentation: mediaPresentation(() => graph, previewUrl, node => !!connectable(node.id), {
       catalog: () => cardCatalog,
+      catalogReady: loadCardCatalog,
       editable: node => !exported && !answerView && !!exportView &&
         !!botId && !!conversationId && !!(sourceView?.workId ?? workId) &&
         !!graph.nodes.find(item => 'n:' + item.id === node.id)?.resource?.configurable,
@@ -996,9 +1008,6 @@ async function refresh(): Promise<boolean> {
       lastChanges = undefined;
       undoRevision = undefined;
       graph = view.graph;
-      void loadCardCatalog().then(() => {
-        if (generation === refreshGeneration) handle?.setGraph(visibleBoard());
-      });
       board = projectBoardGraph(graph);
       answerView = false;
       recent.sync(undefined);
@@ -1055,9 +1064,6 @@ async function refresh(): Promise<boolean> {
     }
     stopFlow();
     sourceView = next;
-    void loadCardCatalog().then(() => {
-      if (generation === refreshGeneration) handle?.setGraph(visibleBoard());
-    });
     structured = !!result.result.source;
     committedRevision = result.result.revision;
     graph = lastChanges ? recentProjection(next.graph, lastChanges) : next.graph;

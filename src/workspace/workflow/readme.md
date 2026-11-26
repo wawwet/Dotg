@@ -26,3 +26,11 @@ tool. A saved link or configured output does not prove successful execution.
 The existing Framer source manifest, revision checks, explicit source reads
 and security checks are retained by their owners. Detached demos and exported
 snapshots remain read-only.
+
+Creative cards show the owner-confirmed media output above descriptive
+configuration. Model selections and enumerated options are read from Media's
+existing capability catalog; Codraw authoring targets come from Framer.
+Settings are saved through the existing Library Unit with a revision guard.
+Named ports use the same layout rows for sockets and cubic edge endpoints.
+Configuration is not execution; provider-specific input roles still have to
+be declared explicitly, and no unconfirmed output is shown as generated.

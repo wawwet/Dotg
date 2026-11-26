@@ -3267,12 +3267,22 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 }
 .workflow-drag-wire {
   position: fixed;
-  height: 2px;
-  background: var(--text-2);
-  transform-origin: 0 50%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 1000;
+  color: var(--port-default);
 }
+.workflow-drag-wire path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.workflow-drag-wire[data-port-type="text"], .workflow-drag-wire[data-port-type="string"] { color: var(--port-text); }
+.workflow-drag-wire[data-port-type="number"], .workflow-drag-wire[data-port-type="boolean"], .workflow-drag-wire[data-port-type="resolution"] { color: var(--port-number); }
+.workflow-drag-wire[data-port-type="video"] { color: var(--port-video); }
+.workflow-drag-wire[data-port-type="audio"] { color: var(--port-audio); }
 
 .workflow-port-row {
   display: flex;
@@ -3511,3 +3521,18 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 .edge.k-workflow-flow[data-port-type="number"], .edge.k-workflow-flow[data-port-type="boolean"], .edge.k-workflow-flow[data-port-type="resolution"] { color: var(--port-number) !important; }
 .edge.k-workflow-flow[data-port-type="audio"] { color: var(--port-audio) !important; }
 .edge.k-workflow-flow[data-port-type="video"] { color: var(--port-video) !important; }
+
+.creative-source-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.creative-source-thumb {
+  width: 22px;
+  height: 22px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex: none;
+}

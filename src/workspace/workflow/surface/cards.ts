@@ -54,6 +54,7 @@ export interface CardCatalog {
 
 export interface CardActions {
   catalog(): CardCatalog;
+  catalogReady(): Promise<void>;
   editable(node: BoardNode): boolean;
   connect(source: string, sourceHandle: string, target: string, targetHandle: string): Promise<void>;
   save(unit: GraphResource, configuration: CreativeConfiguration): Promise<void>;
@@ -263,9 +264,9 @@ export function mediaPresentation(
       const configuration = resource?.configuration;
       const editable = !!(resource?.configurable && actions?.editable(node));
       const connectable = canConnect(node);
-      const catalog = actions?.catalog() ?? {};
+      let catalog = actions?.catalog() ?? {};
       const kind = resource?.operation?.kind ?? item.planned?.kind ?? resource?.kind ?? 'component';
-      const models = kind === 'image' ? catalog.image : kind === 'video' ? catalog.video : undefined;
+      let models = kind === 'image' ? catalog.image : kind === 'video' ? catalog.video : undefined;
       const file = cardPreview(view, node);
       const method = configuration?.implementation ?? resource?.implementation ??
         (item.planned ? 'model' : 'asset');
@@ -301,6 +302,9 @@ export function mediaPresentation(
       promptText.disabled = !editable;
       const settingsBox = el('div', 'creative-settings');
       settingsBox.dataset.boardControl = '';
+      // Scroll in the input area without zooming the underlying Board.
+      settingsBox.addEventListener('wheel', event => event.stopPropagation());
+      promptText.addEventListener('wheel', event => event.stopPropagation());
       const save = el('button', 'creative-save', 'Save');
       save.type = 'button';
       save.dataset.boardControl = '';
@@ -380,6 +384,16 @@ export function mediaPresentation(
         }
       };
       updateExecutor();
+      if (editable && actions) {
+        // Populate real catalog choices in-place without resetting a draft,
+        // moving the viewport or rebuilding the card.
+        void actions.catalogReady().then(() => {
+          if (!host.isConnected) return;
+          catalog = actions.catalog();
+          models = kind === 'image' ? catalog.image : kind === 'video' ? catalog.video : undefined;
+          updateExecutor();
+        });
+      }
 
       for (const row of rows) {
         const wrapper = el('div', 'creative-row creative-row-' + row.kind);
@@ -435,7 +449,20 @@ export function mediaPresentation(
               values.disabled = !connectable || (!port.multiple && connections.length > 0);
             }
           };
-          wrapper.append(label, values);
+          const sourceField = el('div', 'creative-source-field');
+          const first = connections[0] && graphItem(view, connections[0].nodeId)?.resource?.preview;
+          if (first?.kind === 'image') {
+            const url = resolvePreview(first);
+            if (url) {
+              const thumb = el('img', 'creative-source-thumb');
+              thumb.src = url;
+              thumb.alt = '';
+              thumb.loading = 'lazy';
+              sourceField.append(thumb);
+            }
+          }
+          sourceField.append(values);
+          wrapper.append(label, sourceField);
         }
         if (row.port) {
           const handle = handleFor(node, row, connectable);

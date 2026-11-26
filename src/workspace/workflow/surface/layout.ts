@@ -1,6 +1,6 @@
 /** Original layered layout contract; presentation only. */
 import type { BoardNode, BoardEdge } from '../../board/board.js';
-import type { GraphLayout, NodeMeasure, PlacedNode } from '../../board/layout.js';
+import type { GraphLayout, NodeMeasure, PlacedNode, PlacedEdge } from '../../board/layout.js';
 import type { Point } from '../../board/viewport.js';
 interface ElkNode {
   id: string;
@@ -95,7 +95,7 @@ export async function arrangeWorkflow(engine: ElkEngine, nodes: readonly BoardNo
   const originals = new Map(edges.map(edge => [edge.id, edge]));
   return {
     nodes: placed,
-    edges: result.edges.flatMap(e => {
+    edges: result.edges.flatMap<PlacedEdge>(e => {
       const original = originals.get(e.id);
       if (anchor && original?.sourceHandle && original.targetHandle) {
         const source = positions.get(original.source), target = positions.get(original.target);
