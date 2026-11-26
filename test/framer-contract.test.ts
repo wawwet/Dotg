@@ -443,6 +443,19 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(await f.invoke({...target,outputUnitId:item.unitId})).toMatchObject({reused:true});
     const saved=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
     expect(saved.lastValidOutput).toMatchObject({unitId:item.unitId,current:true});
+    expect(saved.workflow.graph.nodes).toContainEqual(expect.objectContaining({
+      id: "ref:" + first.frameUnitId,
+      resource: expect.objectContaining({
+        implementation: "code",
+        preview: { assetId: item.id, kind: "image" },
+        publishedOutputUnitId: item.unitId
+      })
+    }));
+    expect(saved.workflow.graph.links).toContainEqual(expect.objectContaining({
+      a: "n:ref:" + first.frameUnitId,
+      b: "n:ref:" + item.unitId,
+      k: "published-output"
+    }));
     fs.writeFileSync(file,"changed");
     expect((await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any).lastValidOutput).toBeNull();
   });

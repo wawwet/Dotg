@@ -27,6 +27,11 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(js).toContain("/workflow?");
     expect(html).not.toContain('/amb/static/board/main.js');
     expect(js).toContain('toolbar: false');
+    expect(js).toContain('New element');
+    expect(js).toContain('/amb/api/library/assets?');
+    expect(js).not.toContain('creativeProjection(');
+    for (const name of ['ast', 'creative', 'extract', 'markup', 'styles', 'resolve', 'common', 'names'])
+      expect(existsSync(join(root, 'src/workspace/workflow/core', name + '.ts')), name).toBe(false);
     const offline=readFileSync(join(output,'offline-template.txt'),'utf8');
     expect(offline).toContain('id="workflow-export-data" type="application/json">__DOTG_EXPORT_SNAPSHOT__');
     expect(offline).toContain("connect-src 'none'");

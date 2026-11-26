@@ -81,6 +81,8 @@ function readIdentity(session: Session, library: Library, botId: string, convers
     const kind = asset?.kind;
     const operation = operations.get(ref.unitId);
     const explicit = asset?.properties.implementation;
+    const sourceBacked = asset?.kind === 'scene' && asset.properties.engine === 'codraw' &&
+      asset.properties.mode === 'creative';
     const implementation: ElementImplementation | undefined = operation ? 'model' :
       asset?.storage === 'file' ? 'asset' :
       asset?.properties.engine === 'codraw' ? 'code' :
@@ -94,7 +96,7 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       ? { assetId: asset.id, kind }
       : undefined;
     let publishedOutputUnitId: string | undefined;
-    if (asset?.properties.engine === 'codraw' && Array.isArray(asset.properties.outputs)) {
+    if (sourceBacked && asset && Array.isArray(asset.properties.outputs)) {
       const revision = selected?.frameUnitId === ref.unitId
         ? selected.sourceRevision
         : asset.properties.sourceRevision;
@@ -119,6 +121,7 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       owner: ref.resource.owner,
       kind: ref.resource.kind,
       ...(implementation ? { implementation } : {}),
+      ...(sourceBacked ? { sourceBacked: true } : {}),
       ...(implementationOnly ? { implementationOnly: true } : {}),
       ...(ports ? { ports } : {}),
       ...(preview ? { preview } : {}),

@@ -30,6 +30,10 @@ const visualKinds = new Set([
 ]);
 const creativeColors: Readonly<Record<string, string>> = {
   scene: 'ui',
+  character: 'feature',
+  environment: 'ui',
+  text: 'feature',
+  composition: 'ui',
   group: 'ui',
   object: 'feature',
   geometry: 'data',
@@ -109,6 +113,7 @@ const labels: Record<string, string> = {
   uses: 'Uses',
   produces: 'Produces',
   'source-asset': 'Composition input',
+  'published-output': 'Published result',
   depends_on: 'Depends on',
   'workflow-flow': 'Creative connection',
   'declares-operation': 'Declares operation',

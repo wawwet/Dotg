@@ -34,7 +34,9 @@ export function sceneLenses(graph: GraphProjection, frameUnitId: string, entry: 
     if (link.a === frame || link.b === frame)
       add(link.a === frame ? link.b : link.a, link.k);
   }
-  for (const item of q.trace(frame, 'lineage', 4, 64).items)
+  const lineage = q.trace(frame, 'lineage', 4, 64);
+  limited ||= lineage.limited;
+  for (const item of lineage.items)
     add(item.id, item.via);
   return [{
     id: frame,

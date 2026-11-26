@@ -16,6 +16,7 @@ export interface GraphResource {
   readonly kind: string;
   readonly implementation?: ElementImplementation;
   readonly implementationOnly?: boolean;
+  readonly sourceBacked?: boolean;
   /** Owner-recorded output association, not an inferred renderer result. */
   readonly publishedOutputUnitId?: string;
   readonly ports?: { 
@@ -147,20 +148,6 @@ export interface GraphProjection {
     blueprint?: { 
       source?: string 
     } 
-  };
-}
-/** Visual lens only; the full graph stays available to the agent, inspector and export. */
-export function creativeProjection(graph: GraphProjection, technical: boolean): GraphProjection {
-  if (technical || !graph.nodes.some(n => n.creative))
-    return graph;
-  const nodes = graph.nodes.filter(n => n.creative || n.resource || n.planned || n.kind === 'resource');
-  const ids = new Set(nodes.map(n => 'n:' + n.id));
-  return {
-    ...graph,
-    nodes,
-    files: [],
-    routes: [],
-    links: graph.links.filter(l => ids.has(l.a) && ids.has(l.b))
   };
 }
 export interface GraphBrief { 
