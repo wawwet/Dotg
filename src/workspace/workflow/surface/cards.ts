@@ -45,6 +45,7 @@ export function mediaPresentation(
   canConnect: (node: BoardNode) => boolean = () => false
 ): BoardPresentation {
   const preview = (node: BoardNode) => cardPreview(graph(), node);
+  const ports = (node: BoardNode) => graph().nodes.find(n => 'n:' + n.id === node.id)?.resource?.ports;
   const styled = (node: BoardNode) => {
     const item = graph().nodes.find(n => 'n:' + n.id === node.id);
     const kind = item?.resource?.kind ?? item?.planned?.kind;
@@ -55,32 +56,49 @@ export function mediaPresentation(
     measure(node, degree) {
       const size = sourcePresentation.measure(styled(node), degree);
       const file = preview(node);
-      return file && resolvePreview(file)
-        ? { width: size.width, height: size.height + MEDIA_H }
-        : size;
+      const declared = ports(node);
+      const count = (declared?.inputs.length ?? 0) + (declared?.outputs.length ?? 0);
+      return {
+        width: size.width,
+        height: size.height + (file && resolvePreview(file) ? MEDIA_H : 0) + count * 27
+      };
     },
     render(node, placement, delay) {
       const card = sourcePresentation.render(styled(node), placement, delay),
         file = preview(node);
-      if (canConnect(node)) {
-        const head = card.querySelector('.head');
-        if (head) {
-          const output = document.createElement('button');
-          output.type = 'button';
-          output.className = 'workflow-output-handle';
-          output.dataset.workflowOutput = node.id;
-          output.dataset.boardControl = '';
-          output.title = 'Drag to connect, or click to create a dependent element';
-          output.setAttribute('aria-label', 'Connect output of ' + node.label);
-          head.append(output);
-        }
+      const host = card.querySelector('.card');
+      const declared = ports(node);
+      if (host && declared) {
+        const addPort = (port: { id: string; type: string; multiple?: boolean }, direction: 'input' | 'output') => {
+          const row = document.createElement('div');
+          row.className = 'workflow-port-row ' + direction;
+          const handle = document.createElement('button');
+          handle.type = 'button';
+          handle.className = direction === 'output' ? 'workflow-output-handle' : 'workflow-input-handle';
+          handle.dataset.portId = port.id;
+          handle.dataset.boardControl = '';
+          if (canConnect(node)) {
+            if (direction === 'output') handle.dataset.workflowOutput = node.id;
+            else row.dataset.workflowInput = node.id;
+            row.dataset.portId = port.id;
+          } else {
+            handle.disabled = true;
+          }
+          handle.title = direction + ' · ' + port.id + ' (' + port.type + ')';
+          handle.setAttribute('aria-label', handle.title);
+          const label = document.createElement('span');
+          label.textContent = port.id + ' · ' + port.type + (port.multiple ? ' []' : '');
+          row.append(...(direction === 'input' ? [handle, label] : [label, handle]));
+          host.append(row);
+        };
+        for (const port of declared.inputs) addPort(port, 'input');
+        for (const port of declared.outputs) addPort(port, 'output');
       }
       if (!file)
         return card;
       const url = resolvePreview(file);
       if (!url)
         return card;
-      const host = card.querySelector('.card');
       if (!host)
         return card;
       const box = document.createElement('div');

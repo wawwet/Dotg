@@ -22,6 +22,7 @@ import type { Unit } from "../meta/Unit.js";
 import type { Synapse } from "../synapse/Synapse.js";
 import { synapseActor } from "../synapse/Integration.js";
 import type { SelectedReference } from "../synapse/References.js";
+import { creativeLinkId } from "../synapse/ports.js";
 
 /** Stable work scope; runtimeSessionId is informative, never its identity. */
 export interface SessionScope {
@@ -169,9 +170,7 @@ export class Session {
         !this.hasResource(botId, conversationId, targetUnitId))
       throw Error("Session: unavailable work connection");
 
-    const id = "l:" + createHash("sha256")
-      .update(JSON.stringify(["workflow-flow", sourceUnitId, sourceHandle, targetUnitId, targetHandle]))
-      .digest("hex").slice(0, 40);
+    const id = creativeLinkId(sourceUnitId, sourceHandle, targetUnitId, targetHandle);
     return this.synapse.connect(
       id,
       { unitId: sourceUnitId, label: sourceUnitId },

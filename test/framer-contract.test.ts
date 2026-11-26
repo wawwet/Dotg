@@ -1072,3 +1072,32 @@ it("connects existing creative elements through canonical scoped inputs", () => 
   expect(() => add(scene.unitId, other.unitId)).toThrow(/unavailable work input/);
   expect(view.graph.nodes.every(node => !node.resource?.preview)).toBe(true);
 });
+
+it("creates named input bindings and uses the same canonical link from the agent adapter", () => {
+  const f = fixture();
+  const bot = "one";
+  const conversation = f.conversation.id;
+  const work = f.session.current(bot, conversation).id;
+  const root = f.workspace(bot);
+  fs.mkdirSync(path.join(root, "media"), { recursive: true });
+  fs.writeFileSync(path.join(root, "media", "start.png"), "image");
+  const image = f.library.index(bot, "media/start.png")!;
+  f.session.attach(bot, conversation, { unitId: image.unitId, label: "Start image" });
+  const scene = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "film", kind: "video", implementation: "model", dependencyUnitIds: [],
+    inputPorts: [{ id: "start", type: "image" }, { id: "end", type: "image" }],
+    bindings: [{ sourceUnitId: image.unitId, sourceHandle: "result", targetHandle: "start" }]
+  });
+  expect(scene.ports?.outputs).toEqual([{ id: "result", type: "video" }]);
+  expect(f.session.synapse.resolveAlias("bot:one", "film", synapseActor(bot)).unitId).toBe(scene.unitId);
+  const tools = new LibraryTools(f.library);
+  tools.connectComponent(f.session, bot, conversation, work, {
+    inputUnitId: image.unitId, sourceHandle: "result", targetUnitId: scene.unitId, targetHandle: "end"
+  });
+  const view = projectWork(workIdentity(f.session, f.library, bot, conversation, work, "Film"));
+  expect(view.semanticLinks.filter(link => link.relation === "workflow-flow")).toEqual(expect.arrayContaining([
+    expect.objectContaining({ from: image.unitId, to: scene.unitId, sourceHandle: "result", targetHandle: "start" }),
+    expect.objectContaining({ from: image.unitId, to: scene.unitId, sourceHandle: "result", targetHandle: "end" })
+  ]));
+  expect(view.graph.nodes.find(node => node.resource?.unitId === scene.unitId)?.resource?.preview).toBeUndefined();
+});

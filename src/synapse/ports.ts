@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Unit } from "../meta/Unit.js";
 import { assertToken } from "../meta/Contract.js";
 import { createFacet } from "../meta/Facet.js";
@@ -78,4 +79,10 @@ export function portFacet(input: unknown) {
     return result;
   };
   return createFacet(1, { inputs: read('inputs'), outputs: read('outputs') });
+}
+
+export function creativeLinkId(sourceUnitId: string, sourceHandle: string, targetUnitId: string, targetHandle: string): string {
+  return "l:" + createHash("sha256")
+    .update(JSON.stringify(["workflow-flow", sourceUnitId, sourceHandle, targetUnitId, targetHandle]))
+    .digest("hex").slice(0, 40);
 }

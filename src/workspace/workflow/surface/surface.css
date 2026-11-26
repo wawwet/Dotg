@@ -3246,12 +3246,12 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 }
 
 /* Creative output gesture; only the Workflow presentation adds this control. */
-.workflow-output-handle {
+.workflow-output-handle,
+.workflow-input-handle {
   flex: 0 0 14px;
   width: 14px;
   height: 14px;
   padding: 0;
-  margin-inline-start: auto;
   border-radius: 50%;
   border: 1px solid var(--text-2);
   background: transparent;
@@ -3272,4 +3272,25 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   transform-origin: 0 50%;
   pointer-events: none;
   z-index: 1000;
+}
+
+.workflow-port-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 27px;
+  color: var(--text-2);
+  font-size: 11px;
+}
+.workflow-port-row.output {
+  justify-content: flex-end;
+}
+.workflow-port-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workflow-input-handle {
+  cursor: default;
 }

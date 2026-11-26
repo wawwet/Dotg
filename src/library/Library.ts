@@ -10,7 +10,7 @@ import { assertToken } from "../meta/Contract.js";
 import { ASSET_FACET, assetData, assetFacet, assetOf, type Asset, type AssetInput, type AssetPatch } from "./Asset.js";
 import type { FormationOwner } from "../formation/contracts.js";
 import { RELATIONS } from "../synapse/Relations.js";
-import { portFacet, resourcePorts } from "../synapse/ports.js";
+import { creativeLinkId, portFacet, resourcePorts } from "../synapse/ports.js";
 
 /** One Library catalog of real files and Meta-backed assets.
  * The canonical Meta Graph and SQLite Store remain the sole resource authority. */
@@ -323,7 +323,10 @@ export class Library {
     if (/^a:[0-9a-f]{40}$/.test(id)) {
       const file = this.get(id);
       if (!file || (botId && file.botId !== botId)) return;
+      const unit = this.store.graph.unit(file.unitId, synapseActor(file.botId));
+      const ports = unit && resourcePorts(unit);
       return Object.freeze({ ...file, storage: "file" as const,
+        ...(ports ? { ports } : {}),
         capabilities: Object.freeze([] as string[]), properties: Object.freeze({}) });
     }
     if (!/^r:[0-9a-f]{40}$/.test(id)) return;
@@ -350,6 +353,7 @@ export class Library {
       path: "", size: 0, folderId: data.folderId, favorite: data.favorite,
       createdAt: data.createdAt, modifiedAt: data.updatedAt,
       revision: unit.revision, capabilities: data.capabilities, properties: data.properties,
+      ...(resourcePorts(unit) ? { ports: resourcePorts(unit) } : {}),
       ...(sources.length > 1 ? { sourceUnitId: sources[1].unit.id } : {}),
       ...(dependencyUnitIds.length?{dependencyUnitIds:Object.freeze(dependencyUnitIds)}:{}),
     });
@@ -386,6 +390,18 @@ export class Library {
       this.synapse.synapse.resolve({unitId,label:"dependency"},actor);
       if(!this.assetForUnit(botId,unitId))throw Error("Library: unavailable dependency asset");
     }
+    const bindings = input.bindings ?? [];
+    if (!Array.isArray(bindings) || bindings.length > 64 || (bindings.length && !ports))
+      throw Error("Library: invalid initial bindings");
+    for (const binding of bindings) {
+      if (!binding || Object.keys(binding).some(key => !["sourceUnitId", "sourceHandle", "targetHandle"].includes(key)))
+        throw Error("Library: invalid initial binding");
+      assertToken(binding.sourceUnitId, "source Unit ID");
+      assertToken(binding.sourceHandle, "source handle");
+      assertToken(binding.targetHandle, "target handle");
+      if (!this.assetForUnit(botId, binding.sourceUnitId))
+        throw Error("Library: unavailable binding asset");
+    }
     const entityId = botId + ":" + randomUUID();
     const id = resourceNodeId("library", entityId);
     const ref = { owner: "library", entityId, kind: data.kind };
@@ -405,6 +421,16 @@ export class Library {
           .update(id).update("\0").update("references").update("\0")
           .update(input.sourceUnitId).digest("hex").slice(0, 40);
         this.synapse.synapse.link(linkId, id, input.sourceUnitId, "references", actor);
+      }
+      for (const binding of bindings) {
+        this.synapse.synapse.connect(
+          creativeLinkId(binding.sourceUnitId, binding.sourceHandle, id, binding.targetHandle),
+          { unitId: binding.sourceUnitId, label: binding.sourceUnitId },
+          binding.sourceHandle,
+          { unitId: id, label: data.name },
+          binding.targetHandle,
+          actor
+        );
       }
       for(const dependency of dependencies){
         const linkId="l:"+createHash("sha256").update(id).update("\0").update(RELATIONS.dependsOn)

@@ -21,6 +21,7 @@ export interface AgentLibraryItem {
   properties: Asset["properties"];
   sourceUnitId?: string;
   revision?: number;
+  ports?: Asset["ports"];
   dependencyUnitIds?: readonly string[];
 }
 
@@ -32,6 +33,7 @@ function view(item: Asset): AgentLibraryItem {
     ...(item.storage === "file" ? { path: "workspace:" + item.path } : {}),
     ...(item.sourceUnitId ? { sourceUnitId: item.sourceUnitId } : {}),
     ...(item.revision!==undefined?{revision:item.revision}:{}),
+    ...(item.ports ? { ports: item.ports } : {}),
     ...(item.dependencyUnitIds?{dependencyUnitIds:item.dependencyUnitIds}:{}),
   };
 }
@@ -63,7 +65,7 @@ export function createWorkComponent(
       (typeof implementation !== "string" || !methods.includes(implementation)))
     throw Error("Library: invalid implementation");
 
-  if (Object.keys(r).some(k => !["name", "kind", "dependencyUnitIds", "implementation", "inputPorts"].includes(k)) ||
+  if (Object.keys(r).some(k => !["name", "kind", "dependencyUnitIds", "implementation", "inputPorts", "bindings"].includes(k)) ||
       typeof r.name !== "string" || typeof r.kind !== "string" || !kinds.includes(r.kind) ||
       !Array.isArray(r.dependencyUnitIds) ||
       (!r.dependencyUnitIds.length && implementation === undefined) ||
@@ -73,10 +75,25 @@ export function createWorkComponent(
         !session.hasResource(botId, conversationId, id) || !library.assetForUnit(botId, id)))
     throw Error("Library: invalid component or unavailable work dependency");
 
+  const bindings = r.bindings ?? [];
+  if (!Array.isArray(bindings) || bindings.length > 64 ||
+      ((r.inputPorts !== undefined || bindings.length) && implementation === undefined) ||
+      bindings.some(binding => {
+        if (!binding || typeof binding !== "object" || Array.isArray(binding))
+          return true;
+        const item = binding as Record<string, unknown>;
+        return Object.keys(item).some(key => !["sourceUnitId", "sourceHandle", "targetHandle"].includes(key)) ||
+          typeof item.sourceUnitId !== "string" || typeof item.sourceHandle !== "string" ||
+          typeof item.targetHandle !== "string" || !session.hasResource(botId, conversationId, item.sourceUnitId) ||
+          !library.assetForUnit(botId, item.sourceUnitId);
+      }))
+    throw Error("Library: invalid or unavailable initial binding");
+
   const item = library.createAsset(botId, {
     name: r.name,
     kind: r.kind,
     dependencyUnitIds: r.dependencyUnitIds as string[],
+    bindings: bindings as { sourceUnitId: string; sourceHandle: string; targetHandle: string }[],
     ...(typeof implementation === "string" ? {
       ports: {
         inputs: r.inputPorts ?? [],

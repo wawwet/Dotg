@@ -509,31 +509,75 @@ const screens = mountScreens(root, ext, {
 screens.sync();
 const openWork = exported ? undefined : mountOpenWork(ext, $('modal'), botId);
 /** Configure a canonical Library element. No local graph or execution job is created. */
-function openElement(preselected: readonly string[] = []) {
+type OutputChoice = {
+  unitId: string;
+  handle: string;
+  type: string;
+  label: string;
+};
+
+function openElement(preselected?: OutputChoice) {
   const activeWork = sourceView?.workId ?? workId;
   if (!botId || !conversationId || !activeWork || exported || !exportView)
     return;
   const modal = $('modal');
   const box = modal.querySelector<HTMLElement>('.box')!;
-  const inputs = graph.nodes.flatMap(node => node.resource?.owner === 'library'
-    ? [{ id: node.resource.unitId, label: node.label }]
-    : []);
+  const sources: OutputChoice[] = graph.nodes.flatMap(node => {
+    const resource = node.resource;
+    if (!resource || resource.implementationOnly ||
+        (resource.owner !== 'library' && resource.owner !== 'files'))
+      return [];
+    return (resource.ports?.outputs ?? []).map(port => ({
+      unitId: resource.unitId, handle: port.id, type: port.type, label: node.label
+    }));
+  });
   const kinds = ['image', 'video', 'audio', 'character', 'environment', 'text',
     'effect', 'motion', 'camera', 'scene', 'composition', 'component', 'geometry', 'material'];
   const methods = ['model', 'code', 'asset', 'hybrid', 'composition'];
+  const types = [...new Set([...kinds, 'number', 'boolean', ...sources.map(source => source.type)])];
   box.innerHTML = '<h2>New element</h2><div class="mb">' +
-    '<p>Choose what to create and how it will be implemented. Creating the element does not render or call a model.</p>' +
+    '<p>Choose the content and its implementation. Declare exact input roles from the selected tool or composition. This does not execute it.</p>' +
     '<label class="wf-edit-field"><span>Name</span><input data-element-name maxlength="160" required></label>' +
     '<label class="wf-edit-field"><span>Type</span><select data-element-kind>' +
     kinds.map(kind => '<option>' + h(kind) + '</option>').join('') +
     '</select></label><label class="wf-edit-field"><span>Implementation</span><select data-element-method>' +
     methods.map(method => '<option>' + h(method) + '</option>').join('') +
-    '</select></label><h3>Inputs</h3><div class="wf-edit-assets">' +
-    inputs.map((item, index) => '<label class="wf-edit-field"><span>' + h(item.label) +
-      '</span><input type="checkbox" data-element-input="' + index + '"' +
-      (preselected.includes(item.id) ? ' checked' : '') + '></label>').join('') +
-    '</div><p class="xp-err" hidden></p></div><div class="ma">' +
+    '</select></label><h3>Named inputs</h3><div data-element-ports></div>' +
+    '<button class="btn soft" data-add-port>Add input</button>' +
+    '<p class="xp-err" hidden></p></div><div class="ma">' +
     '<button class="btn soft" data-close>Cancel</button><button class="btn primary" data-create>Create element</button></div>';
+
+  const list = box.querySelector<HTMLElement>('[data-element-ports]')!;
+  const addPort = (source?: OutputChoice) => {
+    const row = document.createElement('div');
+    row.className = 'wf-edit-assets';
+    row.dataset.elementPort = '';
+    row.innerHTML = '<label class="wf-edit-field"><span>Input role</span><input data-port-id placeholder="e.g. start-frame" maxlength="128"></label>' +
+      '<label class="wf-edit-field"><span>Data type</span><select data-port-type>' +
+      types.map(type => '<option>' + h(type) + '</option>').join('') +
+      '</select></label><label class="wf-edit-field"><span>Multiple</span><input type="checkbox" data-port-multiple></label>' +
+      '<label class="wf-edit-field"><span>Source</span><select data-port-source><option value="">Not connected</option>' +
+      sources.map((item, i) => '<option value="' + i + '">' +
+        h(item.label + ' · ' + item.handle + ' (' + item.type + ')') + '</option>').join('') +
+      '</select></label><button class="btn soft" data-remove-port>Remove input</button>';
+    const select = row.querySelector<HTMLSelectElement>('[data-port-source]')!;
+    const type = row.querySelector<HTMLSelectElement>('[data-port-type]')!;
+    const syncType = () => {
+      const selected = select.value === '' ? undefined : sources[Number(select.value)];
+      if (selected) type.value = selected.type;
+    };
+    select.onchange = syncType;
+    row.querySelector<HTMLButtonElement>('[data-remove-port]')!.onclick = () => row.remove();
+    if (source) {
+      const index = sources.findIndex(item => item.unitId === source.unitId && item.handle === source.handle);
+      if (index !== -1) select.value = String(index);
+      syncType();
+    }
+    list.append(row);
+  };
+  box.querySelector<HTMLButtonElement>('[data-add-port]')!.onclick = () => addPort();
+  if (preselected) addPort(preselected);
+
   modal.classList.add('open');
   const close = box.querySelector<HTMLButtonElement>('[data-close]')!;
   const create = box.querySelector<HTMLButtonElement>('[data-create]')!;
@@ -543,13 +587,26 @@ function openElement(preselected: readonly string[] = []) {
   name.focus();
   create.onclick = async () => {
     const value = name.value.trim();
-    if (!value) {
+    const rows = [...list.querySelectorAll<HTMLElement>('[data-element-port]')];
+    const inputs = rows.map(row => ({
+      id: row.querySelector<HTMLInputElement>('[data-port-id]')!.value.trim(),
+      type: row.querySelector<HTMLSelectElement>('[data-port-type]')!.value,
+      multiple: row.querySelector<HTMLInputElement>('[data-port-multiple]')!.checked
+    }));
+    if (!value || inputs.some(port => !port.id)) {
       error.hidden = false;
-      error.textContent = 'Enter an element name.';
+      error.textContent = 'Enter the element name and every input role.';
       return;
     }
-    const dependencies = [...box.querySelectorAll<HTMLInputElement>('[data-element-input]:checked')]
-      .map(input => inputs[Number(input.dataset.elementInput)].id);
+    const bindings = rows.flatMap((row, i) => {
+      const selected = row.querySelector<HTMLSelectElement>('[data-port-source]')!.value;
+      const source = selected === '' ? undefined : sources[Number(selected)];
+      return source ? [{
+        sourceUnitId: source.unitId,
+        sourceHandle: source.handle,
+        targetHandle: inputs[i].id
+      }] : [];
+    });
     const query = new URLSearchParams({ bot: botId, conversation: conversationId, work: activeWork });
     create.disabled = true;
     close.disabled = true;
@@ -562,7 +619,9 @@ function openElement(preselected: readonly string[] = []) {
           name: value,
           kind: box.querySelector<HTMLSelectElement>('[data-element-kind]')!.value,
           implementation: box.querySelector<HTMLSelectElement>('[data-element-method]')!.value,
-          dependencyUnitIds: dependencies
+          dependencyUnitIds: [],
+          inputPorts: inputs,
+          bindings
         })
       });
       if (!response.ok)
@@ -663,7 +722,8 @@ function connectable(id: string) {
       !(sourceView?.workId ?? workId))
     return;
   const resource = graph.nodes.find(node => 'n:' + node.id === id)?.resource;
-  return resource?.owner === 'library' && !resource.implementationOnly
+  return resource && (resource.owner === 'library' || resource.owner === 'files') &&
+    !resource.implementationOnly && resource.ports
     ? resource
     : undefined;
 }
@@ -676,16 +736,17 @@ function connectionMessage(message: string) {
 }
 
 let connecting = false;
-async function connectInput(inputId: string, targetId: string) {
+async function connectInput(inputId: string, sourceHandle: string, targetId: string, targetHandle: string) {
   const input = connectable(inputId);
   const target = connectable(targetId);
   const activeWork = sourceView?.workId ?? workId;
   if (!input || !target || !botId || !conversationId || !activeWork || connecting ||
       input.unitId === target.unitId)
     return;
-  if (!target.implementation || target.sourceBacked || target.implementation === 'asset') {
-    // Never silently change a saved file or committed source.
-    openElement([input.unitId, target.unitId]);
+  const output = input.ports?.outputs.find(port => port.id === sourceHandle);
+  const destination = target.ports?.inputs.find(port => port.id === targetHandle);
+  if (!output || !destination || output.type !== destination.type) {
+    connectionMessage('Incompatible input and output ports');
     return;
   }
   connecting = true;
@@ -696,7 +757,7 @@ async function connectInput(inputId: string, targetId: string) {
       {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ inputUnitId: input.unitId })
+        body: JSON.stringify({ inputUnitId: input.unitId, sourceHandle, targetHandle })
       }
     );
     if (!response.ok)
@@ -714,6 +775,7 @@ async function connectInput(inputId: string, targetId: string) {
 let wire: {
   pointer: number;
   id: string;
+  handle: string;
   x: number;
   y: number;
   line: HTMLDivElement;
@@ -740,7 +802,8 @@ function startWire(event: PointerEvent) {
   line.style.left = x + 'px';
   line.style.top = y + 'px';
   root.append(line);
-  wire = { pointer: event.pointerId, id: button.dataset.workflowOutput!, x, y, line, moved: false };
+  wire = { pointer: event.pointerId, id: button.dataset.workflowOutput!,
+    handle: button.dataset.portId!, x, y, line, moved: false };
 }
 function moveWire(event: PointerEvent) {
   if (!wire || wire.pointer !== event.pointerId)
@@ -759,17 +822,22 @@ function finishWire(event: PointerEvent) {
   event.preventDefault();
   event.stopPropagation();
   const id = wire.id;
+  const sourceHandle = wire.handle;
   const moved = wire.moved;
   const input = connectable(id);
+  const output = input?.ports?.outputs.find(port => port.id === sourceHandle);
   const hit = document.elementFromPoint(event.clientX, event.clientY);
-  const targetId = hit?.closest<SVGElement>('[data-board-id]')?.dataset.boardId;
+  const target = hit?.closest<HTMLElement>('[data-workflow-input]');
+  const card = hit?.closest<SVGElement>('[data-board-id]');
   clearWire();
-  if (!input)
+  if (!input || !output)
     return;
-  if (moved && targetId && targetId !== id) {
-    void connectInput(id, targetId);
-  } else if (!moved || (moved && !targetId && hit?.closest('#stage'))) {
-    openElement([input.unitId]);
+  if (moved && target) {
+    void connectInput(id, sourceHandle, target.dataset.workflowInput!, target.dataset.portId!);
+  } else if (!moved || (moved && !card && hit?.closest('#stage'))) {
+    openElement({ unitId: input.unitId, handle: output.id, type: output.type, label: id });
+  } else if (moved && card) {
+    connectionMessage('Drop on a named input port');
   }
 }
 function cancelWire(event: PointerEvent) {
@@ -786,10 +854,11 @@ function keyboardWire(event: KeyboardEvent) {
     : null;
   if (button && (event.key === 'Enter' || event.key === ' ')) {
     const input = connectable(button.dataset.workflowOutput ?? '');
-    if (input) {
+    const output = input?.ports?.outputs.find(port => port.id === button.dataset.portId);
+    if (input && output) {
       event.preventDefault();
       event.stopPropagation();
-      openElement([input.unitId]);
+      openElement({ unitId: input.unitId, handle: output.id, type: output.type, label: input.unitId });
     }
   }
 }

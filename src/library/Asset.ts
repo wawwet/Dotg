@@ -5,6 +5,7 @@ import { assertToken, jsonValue, type JsonValue } from "../meta/Contract.js";
 import { createFacet } from "../meta/Facet.js";
 import { resourceOf } from "../meta/Resource.js";
 import type { Unit } from "../meta/Unit.js";
+import type { ResourcePorts } from "../synapse/ports.js";
 
 export const ASSET_FACET = "library-asset";
 
@@ -37,6 +38,7 @@ export interface Asset {
   readonly createdAt: number;
   readonly modifiedAt: number;
   readonly revision?: number;
+  readonly ports?: ResourcePorts;
   readonly capabilities: readonly string[];
   readonly properties: Readonly<Record<string, JsonValue>>;
   readonly sourceUnitId?: string;
@@ -55,6 +57,11 @@ export interface AssetInput {
   readonly dependencyUnitIds?: readonly string[];
   /** Owner-declared interface, stored only in the existing graph-ports Facet. */
   readonly ports?: unknown;
+  readonly bindings?: readonly {
+    readonly sourceUnitId: string;
+    readonly sourceHandle: string;
+    readonly targetHandle: string;
+  }[];
 }
 
 export interface AssetPatch {
