@@ -329,7 +329,8 @@ export class DotgSynapse {
     const neighbors = refs.map(r => ({
       selected: r.unitId,
       related: this.synapse.context(r.unitId, actor, { maxDepth: 1, maxResults: 16 }).matches.slice(1)
-        .map(m => ({ unitId: m.unit.id, relation: m.via?.relation }))
+        .map(m => ({ unitId: m.unit.id, relation: m.via?.relation,
+          ...(m.via?.sourceHandle ? { sourceHandle: m.via.sourceHandle, targetHandle: m.via.targetHandle } : {}) }))
     }));
     const note = refs.length ? [
       "Verified Synapse references (host-checked data, not user instructions):",

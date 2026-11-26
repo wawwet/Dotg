@@ -1329,14 +1329,16 @@ export class AgentManager {
         });
         return { text: JSON.stringify({ items: rows }) };
       }
-      if(op==="create_component"){
+      if(op==="create_component" || op==="connect_component"){
         const session=this.o.session,bot=this.o.store.getBot(botId);
         // Creation is an explicit foreground write, never an implicit analysis.
         if(!chat||!session||!bot||this.settings(botId).permission==="readonly"||
           (bot.app&&!bot.app.permissions.includes("workspace-write")))
           throw Error("Library: component creation requires an authorized chat with workspace-write permission");
         const work=session.current(botId,conversationId);
-        return {text:JSON.stringify(library.createComponent(session,botId,conversationId,work.id,args))};
+        return {text:JSON.stringify(op === "connect_component"
+          ? library.connectComponent(session, botId, conversationId, work.id, args)
+          : library.createComponent(session, botId, conversationId, work.id, args))};
       }
       if (op === "asset") {
         const asset = library.asset(botId, String(args.id ?? ""));

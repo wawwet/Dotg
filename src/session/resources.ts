@@ -6,7 +6,6 @@ import type { ElementImplementation, GraphResource } from '../synapse/query.js';
 import { synapseActor } from '../synapse/Integration.js';
 import { observeFormation } from '../formation/observe.js';
 import { resourcePorts } from '../synapse/ports.js';
-export { resourcePorts } from '../synapse/ports.js';
 /** Read-only Media Journal port, supplied by Framer; no dependency on tools. */
 export type MediaOperationReader = (workspace: (botId: string) => string, entityId: string, botId: string,
   scope: {
@@ -88,7 +87,7 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       unitId: ref.unitId,
       revision: unit.revision,
       owner: ref.resource.owner,
-      kind: ref.resource.kind,
+      kind: asset?.kind ?? ref.resource.kind,
       ...(implementation ? { implementation } : {}),
       ...(sourceBacked ? { sourceBacked: true } : {}),
       ...(implementationOnly ? { implementationOnly: true } : {}),

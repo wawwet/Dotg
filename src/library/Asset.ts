@@ -53,6 +53,8 @@ export interface AssetInput {
   readonly sourceUnitId?: string;
   /** Explicit existing Library inputs to a reusable asset, stored only as Meta Links. */
   readonly dependencyUnitIds?: readonly string[];
+  /** Owner-declared interface, stored only in the existing graph-ports Facet. */
+  readonly ports?: unknown;
 }
 
 export interface AssetPatch {

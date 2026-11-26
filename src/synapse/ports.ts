@@ -1,5 +1,6 @@
 import type { Unit } from "../meta/Unit.js";
 import { assertToken } from "../meta/Contract.js";
+import { createFacet } from "../meta/Facet.js";
 
 export interface GraphPort {
   readonly id: string;
@@ -47,4 +48,34 @@ export function resourcePorts(unit: Unit): ResourcePorts | undefined {
     }).sort((a, b) => a.id.localeCompare(b.id));
   };
   return { inputs: read('inputs'), outputs: read('outputs') };
+}
+
+// The owner declares the interface. This validates the existing Facet format;
+// it does not infer model capabilities or create outputs.
+export function portFacet(input: unknown) {
+  const value = object(input);
+  if (!value || Object.keys(value).some(key => key !== 'inputs' && key !== 'outputs'))
+    throw Error('Synapse: invalid resource ports');
+  const read = (direction: 'inputs' | 'outputs') => {
+    const list = value[direction];
+    if (!Array.isArray(list) || list.length > 64)
+      throw Error('Synapse: invalid port list');
+    const result: Record<string, { type: string; multiple?: boolean }> = {};
+    for (const item of list) {
+      const port = object(item);
+      if (!port || Object.keys(port).some(key => !['id', 'type', 'multiple'].includes(key)))
+        throw Error('Synapse: invalid port');
+      assertToken(port.id, 'port id');
+      assertToken(port.type, 'port type');
+      if (Object.hasOwn(result, port.id) ||
+          (port.multiple !== undefined && (direction !== 'inputs' || typeof port.multiple !== 'boolean')))
+        throw Error('Synapse: invalid or duplicate port');
+      result[port.id] = {
+        type: port.type,
+        ...(port.multiple === true ? { multiple: true } : {})
+      };
+    }
+    return result;
+  };
+  return createFacet(1, { inputs: read('inputs'), outputs: read('outputs') });
 }

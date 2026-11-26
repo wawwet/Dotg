@@ -63,7 +63,7 @@ export function createWorkComponent(
       (typeof implementation !== "string" || !methods.includes(implementation)))
     throw Error("Library: invalid implementation");
 
-  if (Object.keys(r).some(k => !["name", "kind", "dependencyUnitIds", "implementation"].includes(k)) ||
+  if (Object.keys(r).some(k => !["name", "kind", "dependencyUnitIds", "implementation", "inputPorts"].includes(k)) ||
       typeof r.name !== "string" || typeof r.kind !== "string" || !kinds.includes(r.kind) ||
       !Array.isArray(r.dependencyUnitIds) ||
       (!r.dependencyUnitIds.length && implementation === undefined) ||
@@ -77,6 +77,12 @@ export function createWorkComponent(
     name: r.name,
     kind: r.kind,
     dependencyUnitIds: r.dependencyUnitIds as string[],
+    ...(typeof implementation === "string" ? {
+      ports: {
+        inputs: r.inputPorts ?? [],
+        outputs: [{ id: "result", type: r.kind }]
+      }
+    } : {}),
     ...(typeof implementation === "string" ? { properties: { implementation } } : {})
   });
   session.attach(botId, conversationId, { unitId: item.unitId, label: item.name });
@@ -100,13 +106,25 @@ export function connectWorkComponent(
     throw Error("Library: invalid input connection");
   const data = input as Record<string, unknown>;
   const inputUnitId = data.inputUnitId;
-  if (Object.keys(data).length !== 1 || typeof inputUnitId !== "string" ||
+  const typed = data.sourceHandle !== undefined || data.targetHandle !== undefined;
+  if (Object.keys(data).some(key => !["inputUnitId", "sourceHandle", "targetHandle"].includes(key)) ||
+      (typed && (typeof data.sourceHandle !== "string" || typeof data.targetHandle !== "string")) ||
+      typeof inputUnitId !== "string" ||
       !/^r:[0-9a-f]{40}$/.test(inputUnitId) ||
       !/^r:[0-9a-f]{40}$/.test(targetUnitId) || inputUnitId === targetUnitId ||
       !session.hasResource(botId, conversationId, inputUnitId) ||
       !session.hasResource(botId, conversationId, targetUnitId))
     throw Error("Library: invalid or unavailable work input");
 
+  if (typed) {
+    const target = library.assetForUnit(botId, targetUnitId);
+    if (!target || target.storage !== "meta")
+      throw Error("Library: unavailable input target");
+    session.connectPorts(botId, conversationId, workId, inputUnitId, data.sourceHandle as string,
+      targetUnitId, data.targetHandle as string);
+    return target;
+  }
+  // Compatibility for existing clients; new card connections always use handles.
   return library.connectCreativeInput(botId, targetUnitId, inputUnitId);
 }
 
@@ -128,6 +146,14 @@ export class LibraryTools {
   }
   createComponent(session:Session,botId:string,conversationId:string,workId:string,input:unknown):AgentLibraryItem{
     return view(createWorkComponent(this.library,session,botId,conversationId,workId,input));
+  }
+  connectComponent(session: Session, botId: string, conversationId: string, workId: string, input: unknown): AgentLibraryItem {
+    if (!input || typeof input !== "object" || Array.isArray(input))
+      throw Error("Library: invalid connection");
+    const { targetUnitId, ...ports } = input as Record<string, unknown>;
+    if (typeof targetUnitId !== "string" || typeof ports.sourceHandle !== "string" || typeof ports.targetHandle !== "string")
+      throw Error("Library: exact input and output handles required");
+    return view(connectWorkComponent(this.library, session, botId, conversationId, workId, targetUnitId, ports));
   }
   asset(botId: string, id: string): AgentLibraryItem | undefined {
     const item = this.library.getAsset(id, botId);

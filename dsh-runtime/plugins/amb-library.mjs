@@ -45,10 +45,25 @@ export function apply(ctx) {
         enum: ['model', 'code', 'asset', 'hybrid', 'composition'],
         description: 'Chosen execution method, not an assertion of execution.'
       },
+      inputPorts: { type: 'array', items: { type: 'object', additionalProperties: false,
+        properties: { id: { type: 'string', required: true }, type: { type: 'string', required: true }, multiple: { type: 'boolean' } } },
+        description: 'Declare exact input roles and types from the selected tool capability or creative composition. Never guess model-specific fields.' },
       dependencyUnitIds: { type: 'array', items: { type: 'string' }, required: true, description: 'Exact Library Unit IDs admitted to this work. Empty is allowed with explicit implementation.' },
     },
     output: OUT,
     execute: run('create_component'),
+  }))
+  ctx.tools.register(defineTool({
+    name: 'library_connect_component',
+    description: 'Connect exact declared output and input ports in the current work through Synapse. Use verified Unit IDs; an @ label alone is not a durable identity. Does not execute either element.',
+    parameters: {
+      inputUnitId: { type: 'string', required: true },
+      sourceHandle: { type: 'string', required: true },
+      targetUnitId: { type: 'string', required: true },
+      targetHandle: { type: 'string', required: true }
+    },
+    output: OUT,
+    execute: run('connect_component'),
   }))
   ctx.tools.register(defineTool({
     name: 'library_asset',

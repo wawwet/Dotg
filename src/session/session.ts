@@ -155,6 +155,33 @@ export class Session {
   }
 
   /** Exact membership check; unlike a listing, never truncates at a page limit. */
+  connectPorts(
+    botId: string,
+    conversationId: string,
+    workId: string,
+    sourceUnitId: string,
+    sourceHandle: string,
+    targetUnitId: string,
+    targetHandle: string
+  ) {
+    if (this.current(botId, conversationId).id !== workId ||
+        !this.hasResource(botId, conversationId, sourceUnitId) ||
+        !this.hasResource(botId, conversationId, targetUnitId))
+      throw Error("Session: unavailable work connection");
+
+    const id = "l:" + createHash("sha256")
+      .update(JSON.stringify(["workflow-flow", sourceUnitId, sourceHandle, targetUnitId, targetHandle]))
+      .digest("hex").slice(0, 40);
+    return this.synapse.connect(
+      id,
+      { unitId: sourceUnitId, label: sourceUnitId },
+      sourceHandle,
+      { unitId: targetUnitId, label: targetUnitId },
+      targetHandle,
+      synapseActor(botId)
+    );
+  }
+
   hasResource(botId: string, conversationId: string, unitId: string): boolean {
     const scope = this.current(botId, conversationId);
     const actor = synapseActor(botId);

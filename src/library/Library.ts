@@ -10,6 +10,7 @@ import { assertToken } from "../meta/Contract.js";
 import { ASSET_FACET, assetData, assetFacet, assetOf, type Asset, type AssetInput, type AssetPatch } from "./Asset.js";
 import type { FormationOwner } from "../formation/contracts.js";
 import { RELATIONS } from "../synapse/Relations.js";
+import { portFacet, resourcePorts } from "../synapse/ports.js";
 
 /** One Library catalog of real files and Meta-backed assets.
  * The canonical Meta Graph and SQLite Store remain the sole resource authority. */
@@ -152,13 +153,23 @@ export class Library {
     const id = "a:" + createHash("sha256").update(botId).update("\0").update(relative).digest("hex").slice(0, 40);
     const name = path.basename(relative);
     const kind = kindOf(name);
+    const actor = synapseActor(botId);
+    const mediaOutput = kind === "image" || kind === "video" || kind === "audio";
     const prior = this.store.db.prepare("SELECT * FROM library_files WHERE id = ?").get(id) as Row | undefined;
     if (prior && prior.bytes === file.size && prior.modified_at === file.modifiedAt &&
         prior.name === name && prior.kind === kind &&
-        this.store.graph.unit(prior.unit_id, { actorId: "bot:" + botId, scopes: ["bot:" + botId] }))
-      return itemOf(prior);
+        this.store.graph.unit(prior.unit_id, actor)) {
+      const unit = this.store.graph.unit(prior.unit_id, actor)!;
+      if (!mediaOutput || resourcePorts(unit)?.outputs.some(port => port.id === "result" && port.type === kind))
+        return itemOf(prior);
+    }
     return this.store.transaction(() => {
       const unitId = this.synapse.registerFile(botId, relative);
+      const unit = this.store.graph.unit(unitId, actor)!;
+      if (mediaOutput && !unit.facets["graph-ports"]) {
+        this.store.graph.updateUnit(changeFacet(unit, "graph-ports",
+          portFacet({ inputs: [], outputs: [{ id: "result", type: kind }] })), unit.revision, actor);
+      }
       this.store.db.prepare(
         "INSERT INTO library_files(id, bot_id, relative_path, unit_id, name, kind, bytes, modified_at, created_at) VALUES(?,?,?,?,?,?,?,?,?) " +
         "ON CONFLICT(id) DO UPDATE SET unit_id=excluded.unit_id, name=excluded.name, kind=excluded.kind, bytes=excluded.bytes, modified_at=excluded.modified_at",
@@ -360,6 +371,7 @@ export class Library {
     if (!this.store.getBot(botId)) throw new Error("Library: unavailable bot");
     const now = Date.now();
     const data = assetData(input, now);
+    const ports = input.ports === undefined ? undefined : portFacet(input.ports);
     const actor = synapseActor(botId);
     if (input.sourceUnitId !== undefined) {
       assertToken(input.sourceUnitId, "source Unit ID");
@@ -380,7 +392,14 @@ export class Library {
     this.store.transaction(() => {
       const resource = createResourceUnit(id, actor.scopes[0], ref);
       this.store.graph.createUnit(createUnit(id, actor.scopes[0],
-        { ...resource.facets, [ASSET_FACET]: assetFacet(data) }), actor);
+        { ...resource.facets, [ASSET_FACET]: assetFacet(data),
+          ...(ports ? { "graph-ports": ports } : {}) }), actor);
+      // Names are aliases, not identities. A stable ID alias also supports
+      // names containing spaces or non-Latin characters.
+      this.synapse.synapse.alias(actor.scopes[0], id, id, actor);
+      if (/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.name) &&
+          !["constructor", "prototype"].includes(data.name))
+        this.synapse.synapse.alias(actor.scopes[0], data.name, id, actor);
       if (input.sourceUnitId) {
         const linkId = "l:" + createHash("sha256")
           .update(id).update("\0").update("references").update("\0")
