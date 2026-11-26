@@ -233,6 +233,15 @@ export class DotgSynapse {
     const items: ReferenceOption[] = [];
     const actorUnit = this.botUnit(bot.id);
     items.push({ unitId: actorUnit, label: "@" + (token.test(bot.name) ? bot.name : bot.id), owner: "agents", kind: "bot" });
+    for (const item of this.synapse.discover("library", actor, query.slice(0, 128), 40)) {
+      // The existing picker already registers aliases. Preserve that behavior
+      // for old Library Units without inventing a new identity.
+      const label = item.label.startsWith("@") ? item.label : "@" + item.label;
+      this.synapse.alias(SCOPE(botId), item.unitId, item.unitId, actor);
+      if (token.test(label.slice(1)))
+        this.synapse.alias(SCOPE(botId), label.slice(1), item.unitId, actor);
+      items.push({ unitId: item.unitId, label, display: item.display, owner: item.resource.owner, kind: item.resource.kind });
+    }
     const skills = new Set([
       ...(bot.app?.skills ?? []),
       ...this.userSkills.list(botId).filter(s => s.enabled).map(s => s.name),
@@ -288,7 +297,8 @@ export class DotgSynapse {
       items.push({ unitId: unit, label: "@" + id, owner: "tasks", kind: "task" });
     }
     const normalized = query.toLowerCase().replace(/^@/, "");
-    return Object.freeze(items.filter(x => !normalized || x.label.toLowerCase().includes(normalized)).slice(0, 60));
+    return Object.freeze(items.filter(x => !normalized || x.label.toLowerCase().includes(normalized) ||
+      x.display?.toLowerCase().includes(normalized)).slice(0, 60));
   }
 
   /** Accept only selected stable references supplied by an admitted host request. */

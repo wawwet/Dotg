@@ -3,15 +3,8 @@ import type { Unit } from "../meta/Unit.js";
 import { assertToken } from "../meta/Contract.js";
 import { createFacet } from "../meta/Facet.js";
 
-export interface GraphPort {
-  readonly id: string;
-  readonly type: string;
-  readonly multiple?: boolean;
-}
-export interface ResourcePorts {
-  readonly inputs: readonly GraphPort[];
-  readonly outputs: readonly GraphPort[];
-}
+import type { ResourcePorts } from './port-types.js';
+export type { GraphPort, ResourcePorts } from './port-types.js';
 
 function object(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === "object" && !Array.isArray(value)

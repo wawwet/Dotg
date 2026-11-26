@@ -173,7 +173,7 @@ export class LibraryTools {
     return view(connectWorkComponent(this.library, session, botId, conversationId, workId, targetUnitId, ports));
   }
   asset(botId: string, id: string): AgentLibraryItem | undefined {
-    const item = this.library.getAsset(id, botId);
+    const item = this.library.getAsset(id, botId) ?? this.library.assetForUnit(botId, id);
     return item ? view(item) : undefined;
   }
 }

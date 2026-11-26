@@ -8,6 +8,7 @@ import { contextFromMatches } from "./Context.js";
 import { Providers, type ResourceProvider } from "./Providers.js";
 import { resolvedReference, type SelectedReference } from "./References.js";
 import { semanticClosure } from "./Traversal.js";
+import { resourcePorts } from "./ports.js";
 import { IMPACT_DIRECTIONS, LINEAGE_DIRECTIONS, RELATIONS } from "./Relations.js";
 
 /** Semantic layer over Meta. There is no second graph or datastore. */
@@ -35,6 +36,22 @@ export class Synapse {
     return resolvedReference(unit, selected.label);
   }
 
+
+  /** Discover only real resources supplied by their native owner. */
+  discover(owner: string, actor: AccessContext, query = "", limit = 40) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 60 || query.length > 128)
+      throw Error("Synapse: invalid discovery request");
+    return this.providers.discover(owner, actor.actorId, query, limit).slice(0, limit).flatMap(item => {
+      try {
+        const resolved = this.resolve(item, actor);
+        return resolved.resource.owner === owner
+          ? [{ ...resolved, ...(item.display ? { display: item.display } : {}) }]
+          : [];
+      } catch {
+        return [];
+      }
+    });
+  }
 
   /** Bind a scoped alias to a selected Unit through its actual owner. */
   alias(scope: string, label: string, unitId: string, actor: AccessContext): void {
@@ -84,6 +101,12 @@ export class Synapse {
     const link = createPortLink(
       id, source.unitId, sourceHandle, target.unitId, targetHandle, RELATIONS.workflowFlow
     );
+    const sourceUnit = this.meta.graph.unit(source.unitId, actor)!;
+    const targetUnit = this.meta.graph.unit(target.unitId, actor)!;
+    const output = resourcePorts(sourceUnit)?.outputs.find(port => port.id === sourceHandle);
+    const input = resourcePorts(targetUnit)?.inputs.find(port => port.id === targetHandle);
+    if (!output || !input || output.type !== input.type)
+      throw Error("Synapse: incompatible graph ports");
     const existing = this.linksAmong([source.unitId, target.unitId], actor)
       .find(edge => edge.from === link.from && edge.to === link.to &&
         edge.relation === link.relation &&

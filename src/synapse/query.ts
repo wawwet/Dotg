@@ -2,8 +2,8 @@
 // Item ids: n:<node id>  f:<file path>  r:<route index>  s:<file path>#<export index>
 
 /** Read-only graph projection. Persistent identity and authorization remain outside this module. */
-import type { ResourcePorts } from './ports.js';
-export type { GraphPort } from './ports.js';
+import type { ResourcePorts } from './port-types.js';
+export type { GraphPort } from './port-types.js';
 export type ElementImplementation = 'model' | 'code' | 'asset' | 'hybrid' | 'composition';
 
 export interface GraphResource {

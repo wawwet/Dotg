@@ -1,58 +1,28 @@
-# Workflow — creative work
+# Workflow — creative work presentation
 
-Workflow is a view of admitted creative resources, not a source-code map.
+Workflow is a UI over the existing Session, Synapse, Meta and Library owners.
+There is no Workflow core directory, scheduler, datastore or source analyzer.
 
-- Meta owns identities; Synapse owns canonical relationships and ports.
-- Library owns creative elements, existing media and reusable components.
-- Session defines the authorized current work.
-- Framer/Codraw own source revisions, parameters, timeline and published outputs.
-- Media owns model operations and actual result lineage.
+- Session admits the work's real resources and reads their shared projection.
+- Synapse resolves stable references, validates exact port connections and
+  exposes semantic relations. Meta persists the existing graph-ports Facet
+  and Link records.
+- Library creates and stores creative assets and real media. An input port
+  declares a role and data type; a binding points at an exact output handle.
+- Codraw and Media retain their own execution, capabilities and actual outputs.
+- The browser renders cards, named ports, previews and relationships using
+  the existing Board. The same owner calls are available to agents.
 
-The same existing Board surface displays creative cards, real image/video/audio
-previews, connection filters, navigation, Ask/Change and revision controls.
-The free Board is unchanged. No new store, graph runtime or scheduler exists.
+A new creative card declares its input ports and optional initial bindings.
+New wires connect output to a specific compatible input; never infer a
+binding from a card body. A stable Unit ID survives UI navigation, and
+Library assets are discoverable in the existing @ picker. The legacy
+untyped dependency adapter remains for existing clients, not new UI wires.
 
-## Projection
+The input declaration is not a complete per-model capability schema.
+Provider-specific request fields must still be validated by the actual
+tool. A saved link or configured output does not prove successful execution.
 
-The whole-work graph contains admitted resources and their canonical links.
-A selected frame adds explicit inputs from its committed Source definition
-and existing planned operations (clearly marked as plans). These input edges
-are revision-specific declarations, not fabricated Meta Links. Implementation
-files are not displayed as elements. Source code is not parsed; file contents,
-functions, imports, geometry constructors and CSS internals never drive cards.
-
-`workflow` overview for a frame returns the committed source member manifest
-separately from the creative graph. A bounded explicit read uses
-`id: "f:<member path>"`, work identity and revision guards. Targeted source
-patches, immutable history, parameter values and publication remain with
-Framer. No graph observation proves successful rendering.
-
-## Demo
-
-`/workflow/demo/` is an explicitly detached read-only fixture using the same
-projection and the complete original Codraw source. It never creates live
-Meta Units or model receipts. Ordinary Workflow remains empty without a work.
-
-## Element creation
-
-New element uses the existing scoped Library assets endpoint. It records the
-chosen implementation (model, code, asset, hybrid or composition) as metadata
-on the element and real depends_on links to selected inputs. It is not an
-automatic execution or a generated result. Media previews use existing saved
-files; a Codraw element can preview an admitted publication for its selected
-revision. Connections to publications are owner-recorded associations.
-
-A live Library card has an output handle. Drag to empty space to configure a
-new element with that input already selected. Drag to another configured
-element to add a canonical `depends_on` link. Dropping on an existing saved
-file or committed frame offers a new element with both inputs instead of
-silently changing the file or source. Click or keyboard activation opens the
-same creation dialog. The temporary wire is only a gesture; no optimistic
-edge or fake output is created. The owner rejects foreign work IDs, self
-connections, cycles, and excessive dependency traversals. The demo remains
-read-only. Connections configure inputs, not execution.
-
-The Workflow directory is presentation only. Session owns admitted work
-resources and projections; Synapse owns relationships, ports and snapshot
-queries. Codraw owns revision-aware source requests and reads. The browser
-stages the same shared read-only query module; no independent graph store.
+The existing Framer source manifest, revision checks, explicit source reads
+and security checks are retained by their owners. Detached demos and exported
+snapshots remain read-only.
