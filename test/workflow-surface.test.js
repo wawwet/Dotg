@@ -33,7 +33,11 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(js).toContain('/inputs?');
     expect(js).toContain('data-workflow-output');
     expect(js).toContain('data-workflow-input');
-    expect(readFileSync(join(output, 'surface/cards.js'), 'utf8')).toContain('workflow-output-handle');
+    const cardJs=readFileSync(join(output, 'surface/cards.js'), 'utf8');
+    expect(cardJs).toContain('workflow-output-handle');
+    expect(cardJs).toContain('creative-prompt');
+    expect(cardJs).toContain('creativePortPoint');
+    expect(js).toContain('/configuration?');
     expect(existsSync(join(root, 'src/workspace/workflow/core'))).toBe(false);
     const offline=readFileSync(join(output,'offline-template.txt'),'utf8');
     expect(offline).toContain('id="workflow-export-data" type="application/json">__DOTG_EXPORT_SNAPSHOT__');

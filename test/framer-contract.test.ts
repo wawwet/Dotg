@@ -15,7 +15,7 @@ import { CodrawProjects } from "../src/codraw/core/index.js";
 import { browserAssetFile } from "../src/codraw/core/output.js";
 import {MediaWork,mediaEntity,mediaOperation} from "../src/tools/media/work.js";
 import {workIdentity} from "../src/session/resources.js";
-import {connectWorkComponent,createWorkComponent,LibraryTools} from "../src/tools/library/index.js";
+import {configureWorkComponent,connectWorkComponent,createWorkComponent,LibraryTools} from "../src/tools/library/index.js";
 import {projectWork} from "../src/session/projection.js";
 import {sessionHistoryRoutes} from "../web/src/routes/session-history.js";
 import type {WebContext} from "../web/src/http.js";
@@ -1100,4 +1100,33 @@ it("creates named input bindings and uses the same canonical link from the agent
     expect.objectContaining({ from: image.unitId, to: scene.unitId, sourceHandle: "result", targetHandle: "end" })
   ]));
   expect(view.graph.nodes.find(node => node.resource?.unitId === scene.unitId)?.resource?.preview).toBeUndefined();
+});
+
+
+it("saves creative card configuration on the original Library identity", () => {
+  const f = fixture();
+  const bot = "one";
+  const conversation = f.conversation.id;
+  const work = f.session.current(bot, conversation).id;
+  const item = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "artwork", kind: "image", implementation: "model",
+    dependencyUnitIds: [], inputPorts: [{ id: "reference", type: "image" }]
+  });
+  const configuration = {
+    implementation: "model", model: "chosen-model", prompt: "Design a building",
+    settings: { ratio: "16:9" }
+  };
+  const saved = configureWorkComponent(f.library, f.session, bot, conversation, work, item.unitId, {
+    expectedRevision: item.revision, configuration
+  });
+  expect(saved.unitId).toBe(item.unitId);
+  expect(saved.ports).toEqual(item.ports);
+  expect(saved.properties).toMatchObject(configuration);
+  expect(() => configureWorkComponent(f.library, f.session, bot, conversation, work, item.unitId, {
+    expectedRevision: item.revision, configuration
+  })).toThrow(/stale/);
+  const node = projectWork(workIdentity(f.session, f.library, bot, conversation, work, "Artwork"))
+    .graph.nodes.find(node => node.resource?.unitId === item.unitId)!;
+  expect(node.resource?.configuration).toEqual(configuration);
+  expect(node.resource?.preview).toBeUndefined();
 });

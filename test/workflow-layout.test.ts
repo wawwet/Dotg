@@ -21,3 +21,17 @@ test('layout transforms only presentation coordinates and edge sections',async()
   assert.equal(result.bounds.w,1200);
   assert.equal(nodes[1].x,undefined);
 });
+
+
+test('typed edges use exact named port anchors, not ELK card centers',async()=>{
+  const typed=[{id:'ab',source:'a',target:'b',sourceHandle:'result',targetHandle:'reference'}];
+  const result=await arrangeWorkflow({layout:async g=>({...g,
+    children:g.children.map((n,i)=>({...n,x:i*450,y:40})),
+    edges:g.edges.map(e=>({...e,sections:[{startPoint:{x:0,y:0},endPoint:{x:0,y:0}}]}))
+  })},nodes.slice(0,2),typed,measure,(id,_port,direction,position)=>({
+    x:position.x+(direction==='output'?position.width:0),
+    y:position.y+(id==='a'?20:60),type:'image'
+  }));
+  assert.equal(result.edges[0].curve,'cubic');
+  assert.deepEqual(result.edges[0].points,[{x:300,y:60,type:'image'},{x:450,y:100,type:'image'}]);
+});

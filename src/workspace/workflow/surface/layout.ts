@@ -70,7 +70,11 @@ export function layoutRequest(nodes: readonly BoardNode[], edges: readonly Board
     layoutOptions: { ...layoutOptions }
   };
 }
-export async function arrangeWorkflow(engine: ElkEngine, nodes: readonly BoardNode[], edges: readonly BoardEdge[], measure: NodeMeasure): Promise<GraphLayout> {
+export type PortAnchor = (id: string, port: string, direction: 'input' | 'output',
+  position: PlacedNode) => (Point & { type: string }) | undefined;
+
+export async function arrangeWorkflow(engine: ElkEngine, nodes: readonly BoardNode[],
+  edges: readonly BoardEdge[], measure: NodeMeasure, anchor?: PortAnchor): Promise<GraphLayout> {
   const result = await engine.layout(layoutRequest(nodes, edges, measure));
   const placed: PlacedNode[] = result.children.map(n => {
     if (n.x === undefined || n.y === undefined || n.width === undefined || n.height === undefined || ![n.x, n.y, n.width, n.height].every(Number.isFinite) || n.width <= 0 || n.height <= 0)
@@ -87,9 +91,19 @@ export async function arrangeWorkflow(engine: ElkEngine, nodes: readonly BoardNo
     throw Error('Invalid layout membership');
   const x = placed.length ? Math.min(...placed.map(n => n.x)) : 0,
     y = placed.length ? Math.min(...placed.map(n => n.y)) : 0;
+  const positions = new Map(placed.map(node => [node.id, node]));
+  const originals = new Map(edges.map(edge => [edge.id, edge]));
   return {
     nodes: placed,
     edges: result.edges.flatMap(e => {
+      const original = originals.get(e.id);
+      if (anchor && original?.sourceHandle && original.targetHandle) {
+        const source = positions.get(original.source), target = positions.get(original.target);
+        const from = source && anchor(original.source, original.sourceHandle, 'output', source);
+        const to = target && anchor(original.target, original.targetHandle, 'input', target);
+        if (from && to)
+          return [{ id: e.id, points: [from, to], curve: 'cubic' as const, portType: from.type }];
+      }
       const section = e.sections?.[0];
       return section ? [{
         id: e.id,

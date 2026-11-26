@@ -1,9 +1,11 @@
-/** Extend the original cards with a view of an existing Library file. */
+/** Creative card presentation. The Board still owns canvas interaction;
+ * Synapse and Library remain the only relationship and content authorities. */
 import { sourcePresentation } from '../../board/cards.js';
 import type { BoardPresentation, BoardNode } from '../../board/board.js';
-import type { GraphProjection, GraphResource } from '../../../synapse/query.js';
-import { itemVisual } from './ui/controls.js';
-const MEDIA_H = 160;
+import type { PlacedNode } from '../../board/layout.js';
+import type { GraphNode, GraphProjection, GraphResource, GraphPort } from '../../../synapse/query.js';
+import type { CreativeConfiguration, Implementation, SettingValue } from '../../../library/configuration.js';
+
 /** Preview only actual owner-linked output files; never use a reference input as a result. */
 export function operationOutputs(graph: GraphProjection, id: string) {
   const byId = new Map(graph.nodes.map(n => ['n:' + n.id, n]));
@@ -39,98 +41,414 @@ export function libraryPreviewUrl(file: MediaPreview): string {
   return '/amb/api/library/' + encodeURIComponent(file.assetId) + '/file';
 }
 
+export interface ModelChoice {
+  readonly id: string;
+  readonly declared: Readonly<Record<string, unknown>>;
+}
+
+export interface CardCatalog {
+  readonly image?: readonly ModelChoice[];
+  readonly video?: readonly ModelChoice[];
+  readonly runtimes?: readonly string[];
+}
+
+export interface CardActions {
+  catalog(): CardCatalog;
+  editable(node: BoardNode): boolean;
+  connect(source: string, sourceHandle: string, target: string, targetHandle: string): Promise<void>;
+  save(unit: GraphResource, configuration: CreativeConfiguration): Promise<void>;
+}
+
+type RowKind = 'preview' | 'output' | 'implementation' | 'executor' | 'prompt' |
+  'settings-title' | 'input' | 'settings' | 'save';
+interface CardRow {
+  readonly kind: RowKind;
+  readonly height: number;
+  readonly port?: GraphPort;
+  readonly direction?: 'input' | 'output';
+}
+
+const WIDTH = 300;
+const TITLE_HEIGHT = 26;
+const creativeKinds = new Set([
+  'image', 'video', 'audio', 'character', 'environment', 'motion', 'effect',
+  'geometry', 'material', 'component', 'text', 'camera', 'scene', 'composition'
+]);
+
+function graphItem(graph: GraphProjection, id: string): GraphNode | undefined {
+  return graph.nodes.find(node => 'n:' + node.id === id);
+}
+
+export function creativeRows(item: GraphNode | undefined): readonly CardRow[] | undefined {
+  if (!item) return;
+  const resource = item.resource;
+  if (!resource && !item.planned) return;
+  if (!item.planned && !resource?.preview && !resource?.operation &&
+      !resource?.configuration && !resource?.sourceBacked && !creativeKinds.has(resource?.kind ?? ''))
+    return;
+  const inputs = resource?.ports?.inputs ?? [];
+  const outputs = resource?.ports?.outputs ?? [];
+  const file = resource?.implementation === 'asset' && !resource.configurable &&
+    !!resource.preview && !inputs.length;
+  if (file) {
+    // The reference uses a bare image card with its output on the media edge.
+    return [
+      { kind: 'preview', height: resource.preview?.kind === 'audio' ? 84 : 169,
+        ...(outputs.length === 1 ? { port: outputs[0], direction: 'output' as const } : {}) },
+      ...(outputs.length === 1 ? [] : outputs.map(port => ({
+        kind: 'output' as const, height: 30, port, direction: 'output' as const
+      })))
+    ];
+  }
+
+  const prompt = inputs.find(port => port.id.toLowerCase() === 'prompt' &&
+    (port.type === 'text' || port.type === 'string'));
+  const configured = !!resource?.configuration || !!resource?.configurable;
+  const rows: CardRow[] = [
+    { kind: 'preview', height: 216 },
+    ...outputs.map(port => ({ kind: 'output' as const, height: 30, port, direction: 'output' as const })),
+    { kind: 'implementation', height: 34 },
+    { kind: 'executor', height: 34 }
+  ];
+  if (configured || item.planned || prompt)
+    rows.push({ kind: 'prompt', height: 126, ...(prompt ? { port: prompt, direction: 'input' as const } : {}) });
+  if (configured || inputs.length)
+    rows.push({ kind: 'settings-title', height: 28 });
+  for (const port of inputs)
+    if (port !== prompt)
+      rows.push({ kind: 'input', height: 34, port, direction: 'input' });
+  if (configured) {
+    rows.push({ kind: 'settings', height: 122 });
+    rows.push({ kind: 'save', height: 42 });
+  }
+  return rows;
+}
+
+/** Pure presentation geometry: wires and HTML handles use the very same rows. */
+export function creativePortPoint(graph: GraphProjection, id: string, handle: string,
+  direction: 'input' | 'output', placement: PlacedNode) {
+  const rows = creativeRows(graphItem(graph, id));
+  if (!rows) return;
+  let y = TITLE_HEIGHT;
+  for (const row of rows) {
+    if (row.port?.id === handle && row.direction === direction) {
+      const offset = row.kind === 'prompt' ? 15 : row.height / 2;
+      return { x: placement.x + (direction === 'output' ? placement.width : 0),
+        y: placement.y + y + offset, type: row.port.type };
+    }
+    y += row.height;
+  }
+}
+
+const methodNames: Readonly<Record<Implementation, string>> = {
+  model: 'AI Model', code: 'Codraw', asset: 'Library asset',
+  hybrid: 'Hybrid', composition: 'Composition'
+};
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: string): HTMLElementTagNameMap[K] {
+  const element = document.createElement(tag);
+  if (cls) element.className = cls;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function choice(select: HTMLSelectElement, value: string, label: string) {
+  const option = el('option', '', label);
+  option.value = value;
+  select.append(option);
+}
+
+function controls(select: HTMLSelectElement, values: readonly string[], saved: string, placeholder: string) {
+  select.replaceChildren();
+  choice(select, '', placeholder);
+  for (const value of values) choice(select, value, value);
+  if (saved && !values.includes(saved)) choice(select, saved, saved + ' (saved)');
+  select.value = saved;
+}
+
+function field(label: string, control: HTMLElement) {
+  const row = el('label', 'creative-field');
+  row.append(el('span', 'creative-field-label', label), control);
+  return row;
+}
+
+function attached(graph: GraphProjection, nodeId: string, portId: string) {
+  return graph.links.filter(link => link.metaLinkId && link.b === nodeId &&
+    link.targetHandle === portId && !!link.sourceHandle).map(link => ({
+    nodeId: link.a, handle: link.sourceHandle!, label: graphItem(graph, link.a)?.label ?? 'Reference'
+  }));
+}
+
+function handleFor(node: BoardNode, row: CardRow, connectable: boolean) {
+  const port = row.port!;
+  const direction = row.direction!;
+  const button = el('button', 'creative-handle ' +
+    (direction === 'input' ? 'workflow-input-handle' : 'workflow-output-handle'));
+  button.type = 'button';
+  button.dataset.portId = port.id;
+  button.dataset.portType = port.type;
+  button.dataset.boardControl = '';
+  if (connectable) {
+    if (direction === 'input') button.dataset.workflowInput = node.id;
+    else button.dataset.workflowOutput = node.id;
+  } else button.disabled = true;
+  button.title = direction + ' · ' + port.id + ' (' + port.type + ')';
+  button.setAttribute('aria-label', button.title);
+  return button;
+}
+
+function mediaBox(file: MediaPreview | undefined, url: string | undefined, label: string, kind: string) {
+  const box = el('div', 'creative-preview');
+  if (!file || !url) {
+    box.append(el('span', 'creative-empty-preview', kind === 'audio' ? 'No saved audio' : 'No saved output'));
+    return box;
+  }
+  if (file.kind === 'image') {
+    const img = el('img');
+    img.alt = label;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.src = url;
+    box.append(img);
+  } else {
+    const media = document.createElement(file.kind);
+    media.preload = 'metadata';
+    media.controls = true;
+    media.dataset.boardControl = '';
+    media.src = url;
+    box.append(media);
+  }
+  return box;
+}
+
+const declaredSettings = [
+  ['ratios', 'ratio', 'Aspect ratio'], ['resolutions', 'resolution', 'Resolution'],
+  ['sizes', 'size', 'Size'], ['qualities', 'quality', 'Quality'],
+  ['seconds', 'seconds', 'Duration'], ['fps', 'fps', 'Frame rate'],
+  ['modes', 'mode', 'Mode']
+] as const;
+
+/** Only choices actually advertised by the selected owner catalog. */
+export function modelSettings(model: ModelChoice | undefined) {
+  return declaredSettings.flatMap(([catalogKey, key, label]) => {
+    const options = model?.declared[catalogKey];
+    return Array.isArray(options) && options.length &&
+      options.every(value => typeof value === 'string' || typeof value === 'number')
+      ? [{ key, label, options: options as readonly (string | number)[] }] : [];
+  });
+}
+
 export function mediaPresentation(
   graph: () => GraphProjection,
   resolvePreview: PreviewUrl = libraryPreviewUrl,
-  canConnect: (node: BoardNode) => boolean = () => false
+  canConnect: (node: BoardNode) => boolean = () => false,
+  actions?: CardActions
 ): BoardPresentation {
-  const preview = (node: BoardNode) => cardPreview(graph(), node);
-  const ports = (node: BoardNode) => graph().nodes.find(n => 'n:' + n.id === node.id)?.resource?.ports;
-  const styled = (node: BoardNode) => {
-    const item = graph().nodes.find(n => 'n:' + n.id === node.id);
-    const kind = item?.resource?.kind ?? item?.planned?.kind;
-    return kind ? { ...node, kind: itemVisual({ ...node, kind }).color } : node;
-  };
   return {
     ...sourcePresentation,
     measure(node, degree) {
-      const size = sourcePresentation.measure(styled(node), degree);
-      const file = preview(node);
-      const declared = ports(node);
-      const count = (declared?.inputs.length ?? 0) + (declared?.outputs.length ?? 0);
-      return {
-        width: size.width,
-        height: size.height + (file && resolvePreview(file) ? MEDIA_H : 0) + count * 27
-      };
+      const rows = creativeRows(graphItem(graph(), node.id));
+      return rows ? { width: WIDTH, height: TITLE_HEIGHT + rows.reduce((height, row) => height + row.height, 0) }
+        : sourcePresentation.measure(node, degree);
     },
     render(node, placement, delay) {
-      const card = sourcePresentation.render(styled(node), placement, delay),
-        file = preview(node);
-      const host = card.querySelector('.card');
-      const declared = ports(node);
-      if (host && declared) {
-        const addPort = (port: { id: string; type: string; multiple?: boolean }, direction: 'input' | 'output') => {
-          const row = document.createElement('div');
-          row.className = 'workflow-port-row ' + direction;
-          const handle = document.createElement('button');
-          handle.type = 'button';
-          handle.className = direction === 'output' ? 'workflow-output-handle' : 'workflow-input-handle';
-          handle.dataset.portId = port.id;
-          handle.dataset.boardControl = '';
-          if (canConnect(node)) {
-            if (direction === 'output') handle.dataset.workflowOutput = node.id;
-            else row.dataset.workflowInput = node.id;
-            row.dataset.portId = port.id;
-          } else {
-            handle.disabled = true;
+      const group = sourcePresentation.render(node, placement, delay);
+      const view = graph();
+      const item = graphItem(view, node.id);
+      const rows = creativeRows(item);
+      const host = group.querySelector<HTMLElement>('.card');
+      if (!rows || !item || !host) return group;
+
+      const resource = item.resource;
+      const configuration = resource?.configuration;
+      const editable = !!(resource?.configurable && actions?.editable(node));
+      const connectable = canConnect(node);
+      const catalog = actions?.catalog() ?? {};
+      const kind = resource?.operation?.kind ?? item.planned?.kind ?? resource?.kind ?? 'component';
+      const models = kind === 'image' ? catalog.image : kind === 'video' ? catalog.video : undefined;
+      const file = cardPreview(view, node);
+      const method = configuration?.implementation ?? resource?.implementation ??
+        (item.planned ? 'model' : 'asset');
+      let draft: CreativeConfiguration = configuration ?? { implementation: method };
+      let settings: Record<string, SettingValue> = { ...draft.settings };
+
+      host.className = 'card creative-card';
+      host.replaceChildren();
+      const header = el('div', 'creative-title');
+      header.append(el('span', 'creative-name', node.label));
+      const status = item.planned ? 'Planned' : resource?.operation?.status;
+      if (status) header.append(el('span', 'creative-status', status));
+      const body = el('div', 'creative-body');
+      host.append(header, body);
+
+      const implementation = el('select', 'creative-control');
+      implementation.dataset.boardControl = '';
+      implementation.setAttribute('aria-label', 'Implementation');
+      for (const key of Object.keys(methodNames) as Implementation[]) choice(implementation, key, methodNames[key]);
+      implementation.value = method;
+      implementation.disabled = !editable;
+      const executor = el('select', 'creative-control');
+      executor.dataset.boardControl = '';
+      const executorLabel = el('span', 'creative-field-label');
+      const executorField = el('label', 'creative-field');
+      executorField.append(executorLabel, executor);
+      const promptText = el('textarea', 'creative-prompt');
+      promptText.dataset.boardControl = '';
+      promptText.setAttribute('aria-label', 'Prompt');
+      promptText.placeholder = 'Describe the creative result...';
+      promptText.maxLength = 8192;
+      promptText.value = draft.prompt ?? item.planned?.prompt ?? '';
+      promptText.disabled = !editable;
+      const settingsBox = el('div', 'creative-settings');
+      settingsBox.dataset.boardControl = '';
+      const save = el('button', 'creative-save', 'Save');
+      save.type = 'button';
+      save.dataset.boardControl = '';
+      save.disabled = !editable;
+      const feedback = el('span', 'creative-feedback');
+      feedback.setAttribute('role', 'status');
+
+      function updateSettings() {
+        settingsBox.replaceChildren();
+        if (draft.implementation !== 'model') {
+          settingsBox.append(el('span', 'creative-muted', draft.implementation === 'code'
+            ? 'Use the declared scene inputs and Codraw source parameters.' : 'No model settings'));
+          return;
+        }
+        const available = modelSettings(models?.find(model => model.id === draft.model));
+        if (!available.length) {
+          settingsBox.append(el('span', 'creative-muted', !draft.model
+            ? 'Choose a model to view its settings.' : 'No declared choices in the model catalog.'));
+          return;
+        }
+        for (const definition of available) {
+          const select = el('select', 'creative-control');
+          select.dataset.boardControl = '';
+          choice(select, '', 'Default');
+          definition.options.forEach((option, index) => choice(select, String(index), String(option)));
+          const selected = definition.options.findIndex(option => option === settings[definition.key]);
+          select.value = selected < 0 ? '' : String(selected);
+          select.disabled = !editable;
+          select.onchange = () => {
+            if (select.value === '') delete settings[definition.key];
+            else settings[definition.key] = definition.options[Number(select.value)];
+          };
+          settingsBox.append(field(definition.label, select));
+        }
+      }
+
+      function updateExecutor() {
+        const model = draft.implementation === 'model';
+        const code = draft.implementation === 'code';
+        executorLabel.textContent = model ? 'Model' : code ? 'Runtime' : 'Executor';
+        executor.setAttribute('aria-label', executorLabel.textContent);
+        const saved = model ? draft.model ?? resource?.operation?.model ?? item.planned?.model ?? ''
+          : code ? draft.runtime ?? '' : '';
+        controls(executor, model ? models?.map(item => item.id) ?? [] : code ? catalog.runtimes ?? [] : [],
+          saved, model ? (models?.length ? 'Select model' : 'No model catalog') :
+            code ? (catalog.runtimes?.length ? 'Select runtime' : 'No runtime catalog') : '—');
+        executor.disabled = !editable || (!model && !code);
+        updateSettings();
+      }
+      implementation.onchange = () => {
+        draft = { implementation: implementation.value as Implementation };
+        settings = {};
+        updateExecutor();
+      };
+      executor.onchange = () => {
+        if (draft.implementation === 'model') {
+          draft = { ...draft, model: executor.value };
+          settings = {};
+        } else if (draft.implementation === 'code') draft = { ...draft, runtime: executor.value };
+        updateSettings();
+      };
+      save.onclick = async () => {
+        if (!resource || !actions || !editable) return;
+        save.disabled = true;
+        feedback.textContent = 'Saving…';
+        try {
+          await actions.save(resource, {
+            ...draft, prompt: promptText.disabled && rows.some(row => row.kind === 'prompt' && row.port &&
+              attached(view, node.id, row.port.id).length) ? configuration?.prompt ?? '' : promptText.value,
+            ...(Object.keys(settings).length ? { settings } : { settings: {} })
+          });
+          feedback.textContent = 'Saved';
+        } catch (error) {
+          feedback.textContent = error instanceof Error ? error.message : 'Save failed';
+        } finally {
+          save.disabled = false;
+        }
+      };
+      updateExecutor();
+
+      for (const row of rows) {
+        const wrapper = el('div', 'creative-row creative-row-' + row.kind);
+        wrapper.style.height = row.height + 'px';
+        if (row.kind === 'preview') {
+          wrapper.append(mediaBox(file, file && resolvePreview(file), node.label, kind));
+        } else if (row.kind === 'output') {
+          wrapper.append(el('span', 'creative-output-name', row.port!.id === 'result' ? row.port!.type : row.port!.id));
+        } else if (row.kind === 'implementation') wrapper.append(field('Implementation', implementation));
+        else if (row.kind === 'executor') wrapper.append(executorField);
+        else if (row.kind === 'prompt') {
+          const caption = el('div', 'creative-prompt-label', 'Prompt');
+          wrapper.append(caption, promptText);
+          if (row.port) {
+            const connected = attached(view, node.id, row.port.id);
+            if (connected.length) {
+              promptText.value = connected.map(link => '@' + link.label).join(', ');
+              promptText.disabled = true;
+            }
           }
-          handle.title = direction + ' · ' + port.id + ' (' + port.type + ')';
-          handle.setAttribute('aria-label', handle.title);
-          const label = document.createElement('span');
-          label.textContent = port.id + ' · ' + port.type + (port.multiple ? ' []' : '');
-          row.append(...(direction === 'input' ? [handle, label] : [label, handle]));
-          host.append(row);
-        };
-        for (const port of declared.inputs) addPort(port, 'input');
-        for (const port of declared.outputs) addPort(port, 'output');
+        } else if (row.kind === 'settings-title') wrapper.append(el('span', 'creative-settings-title', 'Settings'));
+        else if (row.kind === 'settings') wrapper.append(settingsBox);
+        else if (row.kind === 'save') wrapper.append(feedback, save);
+        else if (row.kind === 'input') {
+          const port = row.port!;
+          const connections = attached(view, node.id, port.id);
+          const label = el('span', 'creative-field-label', port.id);
+          label.title = port.id + ' · ' + port.type;
+          const values = el('select', 'creative-control');
+          values.dataset.boardControl = '';
+          values.setAttribute('aria-label', port.id);
+          choice(values, '', connections.length ? connections.map(link => '@' + link.label).join(', ') : 'Connect @' + port.type);
+          const candidates = view.nodes.flatMap(candidate => {
+            if ('n:' + candidate.id === node.id || candidate.resource?.implementationOnly ||
+                !['files', 'library'].includes(candidate.resource?.owner ?? '')) return [];
+            return (candidate.resource?.ports?.outputs ?? []).filter(output =>
+              output.type === port.type && !connections.some(link =>
+                link.nodeId === 'n:' + candidate.id && link.handle === output.id)).map(output => ({
+                id: 'n:' + candidate.id, handle: output.id, label: '@' + candidate.label + ' · ' + output.id
+              }));
+          });
+          candidates.forEach((candidate, index) => choice(values, String(index), candidate.label));
+          values.disabled = !connectable || !actions || (!port.multiple && connections.length > 0) || !candidates.length;
+          values.onchange = async () => {
+            if (!actions || values.value === '') return;
+            const candidate = candidates[Number(values.value)];
+            if (!candidate) return;
+            values.disabled = true;
+            try {
+              await actions.connect(candidate.id, candidate.handle, node.id, port.id);
+            } finally {
+              values.value = '';
+              values.disabled = !connectable || (!port.multiple && connections.length > 0);
+            }
+          };
+          wrapper.append(label, values);
+        }
+        if (row.port) {
+          const handle = handleFor(node, row, connectable);
+          if (row.kind === 'prompt') handle.classList.add('creative-prompt-handle');
+          if (row.direction === 'input' && connectable) {
+            wrapper.dataset.workflowInput = node.id;
+            wrapper.dataset.portId = row.port.id;
+          }
+          wrapper.append(handle);
+        }
+        body.append(wrapper);
       }
-      if (!file)
-        return card;
-      const url = resolvePreview(file);
-      if (!url)
-        return card;
-      if (!host)
-        return card;
-      const box = document.createElement('div');
-      box.className = 'workflow-media-preview';
-      const outputs = operationOutputs(graph(), node.id);
-      if (outputs.length)
-        box.title = 'Saved output: ' + outputs[0].label + (outputs.length > 1 ? ' (1 of ' + outputs.length + ')' : '');
-      if (file.kind === 'image') {
-        const img = document.createElement('img');
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.alt = node.label;
-        img.src = url;
-        box.append(img);
-      }
-      else {
-        const media = document.createElement(file.kind);
-        media.preload = 'metadata';
-        media.controls = true;
-        media.dataset.boardControl = '';
-        media.src = url;
-        box.append(media);
-      }
-      const desc = host.querySelector('.desc'),
-        head = host.querySelector('.head');
-      if (desc)
-        desc.before(box);
-      else if (head)
-        head.after(box);
-      else 
-        host.prepend(box);
-      return card;
+      return group;
     }
   };
 }

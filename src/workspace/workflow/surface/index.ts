@@ -1,6 +1,7 @@
 /** Direct browser surface, not a separate owner, iframe or execution host. */
 import { mountBoard, projectBoardGraph, type BoardGraph, type BoardHandle, type BoardEdge } from '../../board/board.js';
-import { libraryPreviewUrl, mediaPresentation } from './cards.js';
+import { creativePortPoint, libraryPreviewUrl, mediaPresentation, type CardCatalog } from './cards.js';
+import type { CreativeConfiguration } from '../../../library/configuration.js';
 import { mountTheme } from './ui/theme.js';
 import { mountGlossary } from './ui/glossary.js';
 import { mountTour } from './ui/tour.js';
@@ -735,6 +736,49 @@ function connectionMessage(message: string) {
   setTimeout(() => toast.classList.remove('on'), 3500);
 }
 
+let cardCatalog: CardCatalog = {};
+let catalogRequest: Promise<void> | undefined;
+
+function loadCardCatalog(): Promise<void> {
+  if (!botId || exported) return Promise.resolve();
+  if (!catalogRequest) {
+    const bot = botId;
+    const models = async (kind: 'image' | 'video') => {
+      try {
+        const response = await fetch('/amb/api/media/capabilities?' + new URLSearchParams({ bot, kind }));
+        const data = await response.json() as { models?: CardCatalog['image'] };
+        return response.ok && Array.isArray(data.models) ? data.models : [];
+      } catch { return []; }
+    };
+    const runtimes = async () => {
+      try {
+        const response = await fetch('/amb/api/framer/capabilities?group=runtime');
+        const data = await response.json() as { service?: { runtimes?: string[] } };
+        return response.ok && Array.isArray(data.service?.runtimes) ? data.service.runtimes : [];
+      } catch { return []; }
+    };
+    catalogRequest = Promise.all([models('image'), models('video'), runtimes()]).then(([image, video, runtimes]) => {
+      cardCatalog = { image, video, runtimes };
+    });
+  }
+  return catalogRequest;
+}
+
+async function saveCard(resource: GraphResource, configuration: CreativeConfiguration): Promise<void> {
+  const activeWork = sourceView?.workId ?? workId;
+  if (!botId || !conversationId || !activeWork || exported || answerView || !resource.configurable)
+    throw Error('Element is not editable');
+  const query = new URLSearchParams({ bot: botId, conversation: conversationId, work: activeWork });
+  const response = await fetch('/amb/api/library/assets/' + encodeURIComponent(resource.unitId) + '/configuration?' + query, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ expectedRevision: resource.revision, configuration })
+  });
+  if (!response.ok)
+    throw Error(response.status === 409 ? 'Element changed. Refresh before saving.' : 'Unable to save settings');
+  if (!await refresh()) throw Error('Saved; refresh to see the current revision');
+}
+
 let connecting = false;
 async function connectInput(inputId: string, sourceHandle: string, targetId: string, targetHandle: string) {
   const input = connectable(inputId);
@@ -875,10 +919,18 @@ if (engineConstructor) {
   const elk = new engineConstructor();
   const fontsReady = document.fonts?.ready ? Promise.race([document.fonts.ready, new Promise<void>(resolve => setTimeout(resolve, 1500))]) : Promise.resolve();
   handle = mountBoard(root, board, {
-    presentation: mediaPresentation(() => graph, previewUrl, node => !!connectable(node.id)),
+    presentation: mediaPresentation(() => graph, previewUrl, node => !!connectable(node.id), {
+      catalog: () => cardCatalog,
+      editable: node => !exported && !answerView && !!exportView &&
+        !!botId && !!conversationId && !!(sourceView?.workId ?? workId) &&
+        !!graph.nodes.find(item => 'n:' + item.id === node.id)?.resource?.configurable,
+      connect: connectInput,
+      save: saveCard
+    }),
     arrange: async (ns, es, m) => {
       await fontsReady;
-      return arrangeWorkflow(elk, ns, es, m);
+      return arrangeWorkflow(elk, ns, es, m, (id, port, direction, position) =>
+        creativePortPoint(graph, id, port, direction, position));
     },
     toolbar: false,
     readOnlyGeometry: true,
@@ -944,6 +996,9 @@ async function refresh(): Promise<boolean> {
       lastChanges = undefined;
       undoRevision = undefined;
       graph = view.graph;
+      void loadCardCatalog().then(() => {
+        if (generation === refreshGeneration) handle?.setGraph(visibleBoard());
+      });
       board = projectBoardGraph(graph);
       answerView = false;
       recent.sync(undefined);
@@ -1000,6 +1055,9 @@ async function refresh(): Promise<boolean> {
     }
     stopFlow();
     sourceView = next;
+    void loadCardCatalog().then(() => {
+      if (generation === refreshGeneration) handle?.setGraph(visibleBoard());
+    });
     structured = !!result.result.source;
     committedRevision = result.result.revision;
     graph = lastChanges ? recentProjection(next.graph, lastChanges) : next.graph;

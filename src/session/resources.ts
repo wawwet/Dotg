@@ -6,6 +6,7 @@ import type { ElementImplementation, GraphResource } from '../synapse/query.js';
 import { synapseActor } from '../synapse/Integration.js';
 import { observeFormation } from '../formation/observe.js';
 import { resourcePorts } from '../synapse/ports.js';
+import { readCreativeConfiguration } from '../library/configuration.js';
 /** Read-only Media Journal port, supplied by Framer; no dependency on tools. */
 export type MediaOperationReader = (workspace: (botId: string) => string, entityId: string, botId: string,
   scope: {
@@ -57,6 +58,8 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       explicit === 'model' || explicit === 'code' || explicit === 'asset' ||
       explicit === 'hybrid' || explicit === 'composition' ? explicit :
       asset?.dependencyUnitIds?.length ? 'composition' : undefined;
+    const configuration = asset?.storage === 'meta' && !asset.properties.engine
+      ? readCreativeConfiguration(asset.properties) : undefined;
     const implementationOnly = asset?.storage === 'file' &&
       /^codraw\/[^/]+\/[^/]+\/source\//.test(asset.path);
     let preview: GraphResource['preview'] = asset?.storage === "file" &&
@@ -89,6 +92,7 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       owner: ref.resource.owner,
       kind: asset?.kind ?? ref.resource.kind,
       ...(implementation ? { implementation } : {}),
+      ...(configuration ? { configuration, configurable: true } : {}),
       ...(sourceBacked ? { sourceBacked: true } : {}),
       ...(implementationOnly ? { implementationOnly: true } : {}),
       ...(ports ? { ports } : {}),

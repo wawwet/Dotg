@@ -3,8 +3,9 @@
 
 /** Read-only graph projection. Persistent identity and authorization remain outside this module. */
 import type { ResourcePorts } from './port-types.js';
+import type { CreativeConfiguration, Implementation } from '../library/configuration.js';
 export type { GraphPort } from './port-types.js';
-export type ElementImplementation = 'model' | 'code' | 'asset' | 'hybrid' | 'composition';
+export type ElementImplementation = Implementation;
 
 export interface GraphResource {
   readonly unitId: string; 
@@ -12,6 +13,9 @@ export interface GraphResource {
   readonly owner: string; 
   readonly kind: string;
   readonly implementation?: ElementImplementation;
+  /** Descriptive configuration of a Library-owned element, never an execution receipt. */
+  readonly configuration?: CreativeConfiguration;
+  readonly configurable?: boolean;
   readonly implementationOnly?: boolean;
   readonly sourceBacked?: boolean;
   /** Owner-recorded output association, not an inferred renderer result. */

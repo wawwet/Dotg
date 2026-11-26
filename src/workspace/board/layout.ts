@@ -3,7 +3,13 @@ import type { BoardNode, BoardEdge } from "./board.js";
 import type { Bounds, Point, Rect } from "./viewport.js";
 
 export interface PlacedNode extends Rect { readonly id: string }
-export interface PlacedEdge { readonly id: string; readonly points: readonly Point[] }
+export interface PlacedEdge {
+  readonly id: string;
+  readonly points: readonly Point[];
+  /** Optional presentation hint. Free Board keeps its existing corner routes. */
+  readonly curve?: "cubic";
+  readonly portType?: string;
+}
 export interface GraphLayout {
   readonly nodes: readonly PlacedNode[];
   readonly edges: readonly PlacedEdge[];

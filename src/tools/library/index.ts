@@ -1,6 +1,7 @@
 import type { Library } from "../../library/Library.js";
 import type { Asset } from "../../library/Asset.js";
 import type { Session } from "../../session/session.js";
+import { creativeConfiguration } from "../../library/configuration.js";
 
 export interface LibrarySearch {
   query?: string;
@@ -106,6 +107,38 @@ export function createWorkComponent(
   return item;
 }
 
+/** Save descriptive settings on the same owner and revision; no port or output mutation. */
+export function configureWorkComponent(
+  library: Library,
+  session: Session,
+  botId: string,
+  conversationId: string,
+  workId: string,
+  unitId: string,
+  input: unknown
+): Asset {
+  if (session.current(botId, conversationId).id !== workId ||
+      !session.hasResource(botId, conversationId, unitId))
+    throw Error("Library: unavailable work element");
+  const item = library.assetForUnit(botId, unitId);
+  if (!item || item.storage !== "meta" || item.properties.engine !== undefined ||
+      typeof item.properties.implementation !== "string")
+    throw Error("Library: element is not configurable");
+  if (!input || typeof input !== "object" || Array.isArray(input))
+    throw Error("Library: invalid configuration");
+  const body = input as Record<string, unknown>;
+  if (Object.keys(body).some(key => !["expectedRevision", "configuration"].includes(key)) ||
+      typeof body.expectedRevision !== "number" || !Number.isSafeInteger(body.expectedRevision))
+    throw Error("Library: invalid configuration revision");
+  const configuration = creativeConfiguration(body.configuration);
+  const properties = { ...item.properties };
+  // Replace only the owner-defined descriptive fields. Keep other metadata intact.
+  for (const key of ["implementation", "model", "runtime", "prompt", "settings"])
+    delete properties[key];
+  return library.updateAsset(item.id, botId, { properties: { ...properties, ...configuration } },
+    body.expectedRevision);
+}
+
 /** Add an input to a configured creative element through Synapse.
  * A connection declares a dependency; it does not run or edit source. */
 export function connectWorkComponent(
@@ -171,6 +204,14 @@ export class LibraryTools {
     if (typeof targetUnitId !== "string" || typeof ports.sourceHandle !== "string" || typeof ports.targetHandle !== "string")
       throw Error("Library: exact input and output handles required");
     return view(connectWorkComponent(this.library, session, botId, conversationId, workId, targetUnitId, ports));
+  }
+  configureComponent(session: Session, botId: string, conversationId: string, workId: string, input: unknown): AgentLibraryItem {
+    if (!input || typeof input !== "object" || Array.isArray(input))
+      throw Error("Library: invalid configuration");
+    const { unitId, ...body } = input as Record<string, unknown>;
+    if (typeof unitId !== "string")
+      throw Error("Library: element Unit ID required");
+    return view(configureWorkComponent(this.library, session, botId, conversationId, workId, unitId, body));
   }
   asset(botId: string, id: string): AgentLibraryItem | undefined {
     const item = this.library.getAsset(id, botId) ?? this.library.assetForUnit(botId, id);

@@ -69,6 +69,25 @@ export function apply(ctx) {
     execute: run('connect_component'),
   }))
   ctx.tools.register(defineTool({
+    name: 'library_configure_component',
+    description: 'Save descriptive creative settings on the existing element using its current revision. Does not execute the element or change its ports. Use actual tool capability metadata; do not invent model settings.',
+    parameters: {
+      unitId: { type: 'string', required: true },
+      expectedRevision: { type: 'number', required: true },
+      configuration: { type: 'object', additionalProperties: false, required: true,
+        properties: {
+          implementation: { type: 'string', enum: ['model', 'code', 'asset', 'hybrid', 'composition'], required: true },
+          model: { type: 'string' },
+          runtime: { type: 'string' },
+          prompt: { type: 'string' },
+          settings: { type: 'object', additionalProperties: true }
+        }
+      }
+    },
+    output: OUT,
+    execute: run('configure_component'),
+  }))
+  ctx.tools.register(defineTool({
     name: 'library_asset',
     description: 'Check that a stable Dotg Library asset ID still belongs to this bot and exists. Returns verified workspace path and Synapse Unit ID.',
     parameters: {
