@@ -2,7 +2,7 @@
 import type { Session } from '../../../session/session.js';
 import type { Library } from '../../../library/Library.js';
 import type { WorkflowSource, WorkflowIdentity, WorkIdentity } from './source.js';
-import type { GraphResource } from './graph-query.js';
+import type { ElementImplementation, GraphResource } from './graph-query.js';
 import { synapseActor } from '../../../synapse/Integration.js';
 import { observeFormation } from '../../../formation/observe.js';
 import type { Unit } from '../../../meta/Unit.js';
@@ -67,12 +67,23 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       asset = library.assetForUnit(botId, ref.unitId);
     const kind = asset?.kind;
     const operation = workspace && ref.resource.owner === 'media' ? readMedia?.(workspace, ref.resource.entityId, botId, { conversationId, workId: work.id }) : undefined;
+    const explicit = asset?.properties.implementation;
+    const implementation: ElementImplementation | undefined = operation ? 'model' :
+      asset?.storage === 'file' ? 'asset' :
+      asset?.properties.engine === 'codraw' ? 'code' :
+      explicit === 'model' || explicit === 'code' || explicit === 'asset' ||
+      explicit === 'hybrid' || explicit === 'composition' ? explicit :
+      asset?.dependencyUnitIds?.length ? 'composition' : undefined;
+    const implementationOnly = asset?.storage === 'file' &&
+      /^codraw\/[^/]+\/[^/]+\/source\//.test(asset.path);
     const preview: GraphResource['preview'] = asset?.storage === "file" && (kind === "image" || kind === "video" || kind === "audio") ? { assetId: asset.id, kind } : undefined;
     return {
       unitId: ref.unitId,
       revision: unit.revision,
       owner: ref.resource.owner,
       kind: ref.resource.kind,
+      ...(implementation ? { implementation } : {}),
+      ...(implementationOnly ? { implementationOnly: true } : {}),
       ...(ports ? { ports } : {}),
       ...(preview ? { preview } : {}),
       ...(operation ? { operation } : {})

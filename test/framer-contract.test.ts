@@ -107,7 +107,12 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
       {path:"scene.js",content:"export function draw() {}"}],assets:[item.unitId]};
     const first=await f.invoke({operation:"create",title:"Workflow",composition,runtime:"canvas2d",source}) as any;
     expect(first.workflow).toMatchObject({frameUnitId:first.frameUnitId,sourceUnitId:first.sourceUnitId,sourceRevision:first.sourceRevision,assets:[item.unitId]});
-    expect(first.workflow.graph.links).toContainEqual(expect.objectContaining({a:"f:index.html",b:"f:scene.js"}));
+    expect(first.workflow.graph.files).toEqual([]);
+    expect(first.workflow.graph.links).toContainEqual(expect.objectContaining({
+      a: "n:ref:" + first.frameUnitId,
+      b: "n:ref:" + item.unitId,
+      k: "source-asset"
+    }));
     expect(first.workflow.workId).toBe(f.session.current("one",f.conversation.id).id);
     const otherAsset=f.library.createAsset("one",{name:"Unrelated image",kind:"image"});
     expect(first.workflow.references.map((r:{unitId:string})=>r.unitId)).not.toContain(otherAsset.unitId);
@@ -124,15 +129,15 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const edited=await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,source:{...source,files:[{path:"index.html",content:html("blue")} ]}}) as any;
     expect(edited.workflow.sourceRevision).not.toBe(first.workflow.sourceRevision);
     expect(edited.workflow.frameUnitId).toBe(first.frameUnitId);
-    expect(edited.workflow.graph.files).toHaveLength(1);
+    expect(edited.workflow.sourceMembers).toHaveLength(1);
     const prior=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any;
-    expect(prior.workflow.graph.files).toHaveLength(2);
+    expect(prior.workflow.sourceMembers).toHaveLength(2);
     await expect(f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,restoreRevision:first.sourceRevision})).rejects.toThrow(/stale/);
     await expect(f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:edited.revision,restoreRevision:"0".repeat(64)})).rejects.toThrow(/unknown committed revision/);
     const restored=await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:edited.revision,restoreRevision:first.sourceRevision}) as any;
     expect(restored.sourceRevision).toBe(first.sourceRevision);
     expect(restored.frameUnitId).toBe(first.frameUnitId);
-    expect(restored.workflow.graph.files).toHaveLength(2);
+    expect(restored.workflow.sourceMembers).toHaveLength(2);
     expect(restored.revision).toBeGreaterThan(edited.revision);
     await expect(f.framer.invoke("one",f.other.id,{operation:"inspect",frameUnitId:first.frameUnitId})).rejects.toThrow(/unauthorized/);
   });
@@ -206,7 +211,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(f.session.synapse.lineage(hero.unitId,synapseActor(bot)).some(m=>m.unit.id===image.unitId)).toBe(true);
     const scene=await f.invoke({...request,sourceHtml:undefined,source:{entry:"index.html",files:[{path:"index.html",content:html("red")}],assets:[hero.unitId]}}) as any;
     expect(scene.workflow.graph.nodes).toContainEqual(expect.objectContaining({id:"ref:"+hero.unitId}));
-    expect(scene.workflow.graph.links).toContainEqual(expect.objectContaining({a:"n:ref:"+scene.sourceUnitId,b:"n:ref:"+hero.unitId,k:"source-asset"}));
+    expect(scene.workflow.graph.links).toContainEqual(expect.objectContaining({a:"n:ref:"+scene.frameUnitId,b:"n:ref:"+hero.unitId,k:"source-asset"}));
     expect(read(f.other.id).graph.nodes).toEqual([]);
     expect(()=>tools.createComponent(f.session,bot,f.other.id,work,input)).toThrow(/unavailable work/);
     f.session.attach(bot,f.other.id,{unitId:hero.unitId,label:"Hero"});
@@ -326,7 +331,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(linked.definition.assets).toEqual([image.unitId]);
     expect(linked.definition.values).toEqual({light:2,visible:false});
     expect(linked.definition.files).toEqual(first.definition.files);
-    expect(linked.workflow.graph.links).toContainEqual(expect.objectContaining({a:"n:ref:"+linked.sourceUnitId,b:"n:ref:"+image.unitId,k:"source-asset"}));
+    expect(linked.workflow.graph.links).toContainEqual(expect.objectContaining({a:"n:ref:"+linked.frameUnitId,b:"n:ref:"+image.unitId,k:"source-asset"}));
     const cleared=await f.invoke({...refEdit,expectedRevision:linked.revision,assetReferences:[]}) as any;
     expect(cleared.definition.assets??[]).toEqual([]);
     expect(f.session.hasResource("one",f.conversation.id,image.unitId)).toBe(true);
@@ -505,14 +510,15 @@ describe("Framer shared Workflow query",()=>{
     const frame=await query({action:"overview",frameUnitId:first.frameUnitId});
     expect(frame).toMatchObject({workId:work.workId,frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision,expectedRevision:first.revision});
     const scope={workId:frame.workId,frameUnitId:frame.frameUnitId,sourceRevision:frame.sourceRevision,expectedRevision:frame.expectedRevision};
-    const found=await query({action:"find",search:"canvas",kind:"creative",...scope});
-    const id=found.items.find((i:any)=>i.type==="canvas").id;
-    const shown=await query({action:"show",id,...scope});
-    const actual=first.workflow.graph.nodes.find((n:any)=>"n:"+n.id===id).creative;
-    expect(shown.sourceEvidence).toEqual(actual);
-    const part=await query({action:"read",id,length:5,...scope});
-    const next=await query({action:"read",id,offset:part.nextOffset,...scope});
-    expect(part.content+next.content).toBe(html("red").slice(actual.location.start,actual.location.end));
+    const id = "n:ref:" + first.frameUnitId;
+    const shown = await query({ action: "show", id, ...scope });
+    expect(shown.element.unitId).toBe(first.frameUnitId);
+    expect(shown.element.implementation).toBe("code");
+    expect(frame.sourceMembers).toHaveLength(1);
+    const memberId = "f:index.html";
+    const part = await query({ action: "read", id: memberId, length: 5, ...scope });
+    const next = await query({ action: "read", id: memberId, offset: part.nextOffset, ...scope });
+    expect(part.content + next.content).toBe(html("red"));
     expect(next.nextOffset).toBeNull();
     expect(f.store.db.prepare("SELECT total_changes() AS n").get()).toEqual(before);
     await expect(query({action:"read",id:"f:outside.html",...scope})).rejects.toThrow(/selection/);
@@ -641,7 +647,7 @@ describe("Hybrid source edits through existing owners", () => {
       .toBe(code.replace(input.unitId, output.unitId));
     expect(changed.source.files.find((x: any) => x.path === "style.css")).toEqual(files[2]);
     expect(changed.workflow.graph.links.some((l: any) =>
-      l.k === "asset-binding" && l.b === "n:ref:" + output.unitId
+      l.k === "source-asset" && l.b === "n:ref:" + output.unitId
     )).toBe(true);
     expect(changed.workflow.semanticLinks).toContainEqual(expect.objectContaining({
       from: operationUnitId,
@@ -973,22 +979,20 @@ describe("Codraw orbital city demo through real owners", () => {
     expect(inspected.workflow.sourceRevision).toBe(result.sourceRevision);
     expect(inspected.workflow.timeline).toEqual({ durationSeconds: 18, fps: 30 });
     const graph = inspected.workflow.graph;
-    expect(graph.files).toHaveLength(files.length);
-    for (const kind of ["scene", "camera", "light", "object", "material", "texture", "motion", "parameter"]) {
-      expect(
-        graph.nodes.some((node: any) => node.creative?.kind === kind),
-        "Demo missing creative kind: " + kind
-      ).toBe(true);
-    }
+    expect(graph.files).toEqual([]);
+    expect(inspected.workflow.sourceMembers).toHaveLength(files.length);
+    expect(graph.nodes.map((node: any) => node.id).sort()).toEqual(
+      [result.frameUnitId, ...replacements.values()].map(id => "ref:" + id).sort()
+    );
+    expect(graph.nodes.every((node: any) => !node.creative)).toBe(true);
     for (const id of replacements.values()) {
       expect(graph.links.some((link: any) =>
-        link.k === "asset-binding" && link.b === "n:ref:" + id
+        link.k === "source-asset" && link.b === "n:ref:" + id
       ), "Demo missing asset binding: " + id).toBe(true);
       expect(graph.nodes.some((node: any) =>
         node.resource?.unitId === id && node.resource.preview
       )).toBe(true);
     }
-    expect(graph.links.some((link: any) => link.k === "scene-member")).toBe(true);
-    expect(graph.links.some((link: any) => link.k === "creative-dependency")).toBe(true);
+    expect(graph.links.every((link: any) => link.metaLinkId || link.k === "source-asset")).toBe(true);
   });
 });

@@ -26,6 +26,7 @@ export interface QueryView {
   sourceRevision?: string;
   revision?: number;
   currentSourceRevision?: string;
+  sourceMembers?: readonly { path: string; digest: string; bytes: number }[];
 }
 type ReadMember = (file: string, digest: string) => string;
 const own = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
@@ -77,9 +78,9 @@ export function selectedContext(graph: GraphProjection, id: string) {
   const query = createGraphQuery(graph);
   if (!query.exists(id))
     throw Error('Workflow selection is not available');
-  const sourceEvidence = graph.nodes.find(n => 'n:' + n.id === id)?.creative;
+  const element = graph.nodes.find(n => 'n:' + n.id === id)?.resource;
   return {
-    ...(sourceEvidence ? { sourceEvidence } : {}),
+    ...(element ? { element } : {}),
     trace: { impact: query.trace(id, 'impact', 4, 32), lineage: query.trace(id, 'lineage', 4, 32) }
   };
 }
@@ -108,15 +109,16 @@ export function runAgentQuery(request: AgentQuery, view: QueryView, readMember?:
     truncated: view.truncated === true
   };
   if (request.action === 'overview') {
-    const items = [...graph.nodes.map(n => 'n:' + n.id), ...graph.files.map(f => 'f:' + f.p)];
+    const items = graph.nodes.map(n => 'n:' + n.id);
     const offset = request.offset ?? 0,
       length = request.length ?? 30;
     return {
       ...envelope,
       project: graph.project,
+      ...(view.sourceMembers ? { sourceMembers: view.sourceMembers } : {}),
       counts: {
         nodes: graph.nodes.length,
-        files: graph.files.length,
+        files: view.sourceMembers?.length ?? 0,
         links: graph.links.length
       },
       items: items.slice(offset, offset + length).map(id => {
@@ -124,7 +126,7 @@ export function runAgentQuery(request: AgentQuery, view: QueryView, readMember?:
         return {
           ...query.brief(id),
           ...(n?.resource ? { resource: n.resource } : {}),
-          ...(n?.creative ? { creative: n.creative } : {})
+          ...(n?.planned ? { planned: n.planned } : {})
         };
       }),
       nextOffset: offset + length < items.length ? offset + length : null
@@ -152,20 +154,16 @@ export function runAgentQuery(request: AgentQuery, view: QueryView, readMember?:
   }
   if (!readMember || !view.frameUnitId)
     throw Error('Workflow: committed source required');
-  const id = selected(request.id!),
-    evidence = graph.nodes.find(n => 'n:' + n.id === id)?.creative;
-  const location = evidence?.location;
-  if (evidence && (!location || evidence.sourceRevision !== view.sourceRevision || evidence.sourceUnitId !== view.sourceUnitId))
-    throw Error('Workflow: source location unavailable');
-  const file = location?.file ?? (id.startsWith('f:') ? id.slice(2) : undefined),
-    member = graph.files.find(f => f.p === file);
-  if (!member?.digest || location && location.memberDigest !== member.digest)
-    throw Error('Workflow: source member unavailable');
-  const bytes = readMember(member.p, member.digest),
-    start = location?.start ?? 0,
-    finish = location?.end ?? bytes.length;
-  if (!integer(start, 0, bytes.length) || !integer(finish, start, bytes.length))
-    throw Error('Workflow: invalid source evidence');
+  // Explicit member reads use the validated manifest, not graph selections.
+  const id = request.id!;
+  const member = id.startsWith('f:')
+    ? view.sourceMembers?.find(file => file.path === id.slice(2))
+    : undefined;
+  if (!member)
+    throw Error('Workflow: source member selection unavailable');
+  const bytes = readMember(member.path, member.digest);
+  const start = 0;
+  const finish = bytes.length;
   const offset = request.offset ?? 0;
   if (offset > finish - start)
     throw Error('Workflow: offset outside selection');
@@ -173,7 +171,7 @@ export function runAgentQuery(request: AgentQuery, view: QueryView, readMember?:
     end = Math.min(finish, begin + (request.length ?? 8192));
   return {
     ...envelope,
-    file: member.p,
+    file: member.path,
     memberDigest: member.digest,
     start: begin,
     end,

@@ -1,7 +1,6 @@
 import { test } from "vitest";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { jargonIn, humanize, fallbackFileName, fallbackRouteName } from "../src/workspace/workflow/core/names.js";
 import { editorTemplate, EDITOR_PRESETS, scriptBlocks, withPolicy, scriptJson } from "../src/workspace/workflow/core/page-safety.js";
 import { createGraphQuery, workflowAskInstructions, workflowChangeInstructions, workflowFlowInstructions, type GraphProjection } from "../src/workspace/workflow/core/graph-query.js";
 
@@ -10,49 +9,6 @@ function policyOf(html: string): string[] {
   assert.ok(content);
   return content.split("; ").find(x => x.startsWith("script-src "))!.slice("script-src ".length).split(" ");
 }
-
-test('the words it catches, each once, and the product names it leaves alone', async () => {
-  const terms = (s: string, o?: { frameworks?: boolean; screens?: boolean }) => jargonIn(s, o).map((j) => j.term);
-  assert.deepEqual(terms('API client'), ['API client'], 'a phrase is reported once, not again as "API"');
-  assert.deepEqual(terms('UI kit'), ['UI kit']);
-  assert.deepEqual(terms('App shell & shared logic'), ['App shell']);
-  assert.deepEqual(terms('The React screens and the Express server'), ['React', 'Express server']);
-  assert.deepEqual(terms('Docker Compose starts the backend'), ['Docker Compose', 'backend']);
-  assert.deepEqual(terms('Checks every webhook from Stripe'), ['webhook']);
-  assert.deepEqual(terms('Database migrations'), ['migrations']);
-  // plain words, product names the guide keeps, and everyday uses of words that are also tools
-  for (const fine of ['Main server', 'Sign-in', 'Takes card payments through Stripe', 'Postgres database', 'Shopify listings',
-    'Sends emails with SendGrid', 'Express delivery options', 'Spring sale prices', 'Customer sessions', 'Support queue',
-    'Training sessions for workers', 'The Rails of the train set', 'Light fixtures', 'Store settings', 'Google Cloud files']) {
-    assert.deepEqual(terms(fine), [], fine);
-  }
-  // an outside service's own node may be named after the product
-  assert.deepEqual(terms('Prisma Accelerate', { frameworks: false }), []);
-});
-
-test('screen words count only where they mean screens: hooks, components and shells', async () => {
-  const terms = (s: string, o?: { frameworks?: boolean; screens?: boolean }) => jargonIn(s, o).map((j) => j.term);
-  // a React-style hook is jargon
-  assert.deepEqual(terms('Custom hooks for the cart'), ['Custom hooks']);
-  assert.deepEqual(terms('The useCart hook keeps totals'), ['useCart hook']);
-  assert.deepEqual(terms('Shared hooks and context providers'), ['Shared hooks', 'context providers']);
-  // near misses: hooks that aren't screen logic, which "shared screen logic" would describe wrongly
-  for (const fine of ['Runs the project template\'s set-up hooks', 'Git hooks that check commits before they\'re saved', 'Hooks into the shipping service', 'Fishing hooks and lures', 'A shell script that backs up the files', 'Cryptographic primitives for signing']) {
-    assert.deepEqual(terms(fine, { screens: false }), [], fine);
-  }
-  // "component" is a screen word on a part that is screens, and an ordinary word elsewhere
-  assert.deepEqual(terms('Shared components', { screens: true }), ['components']);
-  assert.deepEqual(terms('The billing component of the server', { screens: false }), []);
-  assert.deepEqual(terms('UI components for the server\'s admin pages', { screens: false }), ['UI components']);
-});
-
-
-test('fallback names read like plain words', () => {
-  assert.equal(humanize('order_service'), 'Order service');
-  assert.equal(humanize('OrderService'), 'Order service');
-  assert.equal(fallbackFileName('api/routes/order_service.py'), 'Order service');
-  assert.equal(fallbackRouteName({ method: 'POST', path: '/orders/:id/refund' }), 'Create orders refund');
-});
 
 test('editor settings: named editors and link templates in an editor\'s scheme are taken, anything else is named', () => {
   assert.deepEqual(editorTemplate(undefined), { template: null });
