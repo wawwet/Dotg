@@ -111,8 +111,7 @@ export class Library {
       discover: (actor, query, limit) => {
         if (!actor.startsWith("bot:") || !this.store.getBot(actor.slice(4)))
           return [];
-        const text = query.trim().replace(/^@/, "").replace(/[\\%_]/g, "\\      canWrite: (actor, entityId) => this.ownerActor(actor, entityId),
-    });");
+        const text = query.trim().replace(/^@/, "").replace(/[\\%_]/g, char => "\\" + char);
         const pattern = "%" + text + "%";
         const rows = this.store.db.prepare(
           "SELECT id, json_extract(facets, '$.\"library-asset\".data.name') AS name " +
