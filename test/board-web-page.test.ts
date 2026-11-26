@@ -92,11 +92,13 @@ describe("one Board owner with optional card presentations", () => {
     expect(read("web/ui/board/main.js")).toContain("mountBoard(host, graph, {");
   });
 
-  it("mounts four transparent navigation tools without introducing a new engine", () => {
-    const nav = read("src/workspace/board/navigation.ts");
+  it("mounts four transparent tools from the shared workspace dock", () => {
+    const nav = read("src/workspace/ui/dock.ts");
     const board = read("src/workspace/board/board.ts");
-    const css = read("src/workspace/board/board.css");
-    expect(nav).toContain("export function mountBoardToolbar");
+    const css = read("src/workspace/ui/dock.css");
+    expect(nav).toContain("export function mountDock");
+    expect(read("src/workspace/board/navigation.ts")).not.toContain("board-toolbar");
+    expect(read("src/workspace/board/board.css")).not.toContain("#board-toolbar");
     expect(nav).toContain('toolbar.id = "board-toolbar"');
     for (const key of ['key: "add"', 'key: "select"', 'key: "agent"', 'key: "presets"']) {
       expect(nav).toContain(key);
@@ -104,7 +106,7 @@ describe("one Board owner with optional card presentations", () => {
     expect(nav).not.toContain('key: "pan"');
     expect(nav).not.toContain('key: "scissors"');
     expect(nav).toContain("else button.disabled = true");
-    expect(board).toContain("mountBoardToolbar(stage, {");
+    expect(board).toContain("mountDock(stage, {");
     expect(board).toContain("removeToolbar();");
     expect(css).toContain("var(--composer-next-surface-bg, rgba(33, 33, 33, .28))");
     expect(css).toContain("var(--site-card-blur, blur(40px))");
@@ -113,13 +115,13 @@ describe("one Board owner with optional card presentations", () => {
   });
 
   it("opens the eight-item Assets menu from Plus using the same glass surface", () => {
-    const nav = read("src/workspace/board/navigation.ts");
+    const nav = read("src/workspace/ui/dock.ts");
     const board = read("src/workspace/board/board.ts");
-    const css = read("src/workspace/board/board.css");
+    const css = read("src/workspace/ui/dock.css");
     expect(nav).toContain('menu.id = "board-asset-menu"');
     expect(nav).toContain('button.setAttribute("aria-haspopup", "menu")');
     expect(nav).toContain('button.setAttribute("aria-expanded", "false")');
-    expect(nav).toContain('{ key: "add", label: "New Node", run: openAssets }');
+    expect(nav).toContain('{ key: "add", label: "New Node", run: actions.add ? openAssets : undefined }');
     for (const asset of [
       '"text", label: "Text"', '"image", label: "Image"',
       '"audio", label: "Audio"', '"video", label: "Video"',

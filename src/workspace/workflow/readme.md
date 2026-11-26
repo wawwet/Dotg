@@ -34,3 +34,7 @@ Settings are saved through the existing Library Unit with a revision guard.
 Named ports use the same layout rows for sockets and cubic edge endpoints.
 Configuration is not execution; provider-specific input roles still have to
 be declared explicitly, and no unconfirmed output is shown as generated.
+
+The lower dock is shared with Board in `src/workspace/ui/dock.ts` and
+`dock.css`. Its host callbacks open existing Library creation and agent UI.
+Unsupported asset kinds and unavailable host actions remain disabled.

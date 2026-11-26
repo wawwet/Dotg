@@ -1,6 +1,20 @@
 /** Stage one checked Workflow surface for both existing hosts. */
 import {mkdirSync,readFileSync,writeFileSync,copyFileSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
+/** One shared dock module and stylesheet for both workspace pages. */
+export function stageDock(root, boardDir, ts) {
+  const source = join(root, 'src/workspace/ui');
+  const output = join(boardDir, 'ui');
+  mkdirSync(output, { recursive: true });
+  const file = join(source, 'dock.ts');
+  const code = ts.transpileModule(readFileSync(file, 'utf8'), {
+    fileName: file,
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }
+  }).outputText;
+  writeFileSync(join(output, 'dock.js'), code);
+  copyFileSync(join(source, 'dock.css'), join(output, 'dock.css'));
+}
+
 export function stageWorkflow(root,output,ts){
   const source=join(root,'src/workspace/workflow');
   const modules=['surface/index','surface/details','surface/layout','surface/cards','surface/ui/theme','surface/ui/controls','surface/ui/glossary','surface/ui/tour','surface/ui/ask','surface/ui/recent','surface/ui/health','surface/ui/screens','surface/ui/export','surface/ui/blueprint','surface/ui/open-work'];
@@ -24,7 +38,7 @@ export function stageWorkflow(root,output,ts){
   for(const file of ['elk.bundled.js','elk-license.md'])copyFileSync(join(source,'surface/vendor',file),join(output,'vendor',file));
   // Offline distribution uses the very same checked modules, not a second renderer.
   const boardModules=['board','cards','connections','interaction','layout','navigation','viewport'].map(name=>'src/workspace/board/'+name);
-  const entries=[...modules.map(name=>'src/workspace/workflow/'+name),...boardModules,'src/synapse/query'];
+  const entries=[...modules.map(name=>'src/workspace/workflow/'+name),...boardModules,'src/synapse/query','src/workspace/ui/dock'];
   const factories=entries.map(name=>{
     const file=join(root,name+'.ts');
     const code=ts.transpileModule(readFileSync(file,'utf8'),{fileName:file,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
@@ -34,6 +48,7 @@ export function stageWorkflow(root,output,ts){
   const inline=code=>code.replace(/<\/script/gi,'<\\/script');
   const template=readFileSync(join(source,'surface/index.html'),'utf8')
     .replace('<link rel="stylesheet" href="/amb/static/workflow/surface/surface.css">',()=>'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; worker-src blob:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'"><style>'+readFileSync(join(source,'surface/surface.css'),'utf8')+'</style>')
+    .replace('<link rel="stylesheet" href="/amb/static/board/ui/dock.css">',()=>'<style>'+readFileSync(join(root,'src/workspace/ui/dock.css'),'utf8')+'</style>')
     .replace('<script src="/amb/static/workflow/vendor/elk.bundled.js"></script>',()=>'<script>'+inline(readFileSync(join(source,'surface/vendor/elk.bundled.js'),'utf8'))+'</script>')
     .replace('<script type="module" src="/amb/static/workflow/surface/index.js"></script>',()=>'<script id="workflow-export-data" type="application/json">__DOTG_EXPORT_SNAPSHOT__</script><script>'+inline(runtime)+'</script>');
   writeFileSync(join(output,'offline-template.txt'),template);

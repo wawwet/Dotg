@@ -7,7 +7,8 @@ import "./board.css";
 import { renderConnection, updateConnectionPlacement, markConnectionSelected, roundedPath, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction, type DragPhase } from "./interaction.js";
 import { layoutGraph, routeEdge, resizedNode, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
-import { BoardNavigation, mountBoardToolbar, readHash, setHash, type BoardAssetKind } from "./navigation.js";
+import { BoardNavigation, readHash, setHash } from "./navigation.js";
+import { mountDock, type BoardAssetKind } from "../ui/dock.js";
 import {
   BoardViewport, freeArea as calculateFreeArea, bringIntoView,
   type FreeArea, type Point,
@@ -96,6 +97,7 @@ export interface BoardOptions {
   readonly onNavigate?: (containerId: string) => void;
   /** Host receives the selected asset kind and creates it through Formation. */
   readonly onAdd?: (kind: BoardAssetKind, position: Point) => void;
+  readonly canAdd?: (kind: BoardAssetKind) => boolean;
   /** The existing agent and preset surfaces belong to the host. */
   readonly onAgent?: () => void;
   readonly onPresets?: () => void;
@@ -980,9 +982,10 @@ export function mountBoard(
   window.addEventListener("blur", onWindowBlur);
   window.addEventListener("keydown", onKeyDown);
   svg.addEventListener("pointerdown", hideTip);
-  const removeToolbar = options.toolbar===false?()=>{}:mountBoardToolbar(stage, {
+  const removeToolbar = options.toolbar === false ? () => {} : mountDock(stage, {
     select: () => select(null),
-    add: kind => {
+    canAdd: options.canAdd,
+    add: options.onAdd ? kind => {
       const rect = svg.getBoundingClientRect();
       const view = camera.state;
       // New elements appear in the visible world, even after pan or zoom.
@@ -990,7 +993,7 @@ export function mountBoard(
         x: (rect.width / 2 - view.x) / view.k,
         y: (rect.height / 2 - view.y) / view.k,
       });
-    },
+    } : undefined,
     agent: options.onAgent,
     presets: options.onPresets,
   });

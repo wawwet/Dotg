@@ -3,6 +3,7 @@ import { mountBoard, projectBoardGraph, type BoardGraph, type BoardHandle, type 
 import { creativePortPoint, libraryPreviewUrl, mediaPresentation, type CardCatalog } from './cards.js';
 import type { CreativeConfiguration } from '../../../library/configuration.js';
 import { mountTheme } from './ui/theme.js';
+import type { BoardAssetKind } from '../../ui/dock.js';
 import { mountGlossary } from './ui/glossary.js';
 import { mountTour } from './ui/tour.js';
 import { mountAsk, type WorkflowAnswer, type Scope } from './ui/ask.js';
@@ -517,7 +518,7 @@ type OutputChoice = {
   label: string;
 };
 
-function openElement(preselected?: OutputChoice) {
+function openElement(preselected?: OutputChoice, initialKind?: string) {
   const activeWork = sourceView?.workId ?? workId;
   if (!botId || !conversationId || !activeWork || exported || !exportView)
     return;
@@ -586,6 +587,8 @@ function openElement(preselected?: OutputChoice) {
   addPort(undefined, { id: 'prompt', type: 'text' });
   if (preselected) addPort(preselected);
 
+  if (initialKind && kinds.includes(initialKind))
+    box.querySelector<HTMLSelectElement>('[data-element-kind]')!.value = initialKind;
   modal.classList.add('open');
   const close = box.querySelector<HTMLButtonElement>('[data-close]')!;
   const create = box.querySelector<HTMLButtonElement>('[data-create]')!;
@@ -644,9 +647,6 @@ function openElement(preselected?: OutputChoice) {
       close.disabled = false;
     }
   };
-}
-if (sourceMode || workMode) {
-  tool('New element', 'M12 5v14M5 12h14', () => openElement());
 }
 if (sourceMode || workMode)
   tool('Refresh', 'M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7', () => void refresh());
@@ -923,6 +923,15 @@ window.addEventListener('pointerup', finishWire, true);
 window.addEventListener('pointercancel', cancelWire, true);
 root.addEventListener('keydown', keyboardWire, true);
 window.addEventListener('blur', clearWire);
+// The shared dock exposes only kinds accepted by the existing element owner.
+const dockKinds: Partial<Record<BoardAssetKind, string>> = {
+  text: 'text',
+  image: 'image',
+  audio: 'audio',
+  video: 'video',
+  '3d-object': 'geometry'
+};
+
 const engineConstructor = (globalThis as unknown as {
   ELK?: new () => ElkEngine
 }).ELK;
@@ -944,8 +953,25 @@ if (engineConstructor) {
       return arrangeWorkflow(elk, ns, es, m, (id, port, direction, position) =>
         creativePortPoint(graph, id, port, direction, position));
     },
-    toolbar: false,
     readOnlyGeometry: true,
+    ...(sourceMode || workMode ? {
+      canAdd: (kind: BoardAssetKind) => !!dockKinds[kind],
+      onAdd: (kind: BoardAssetKind) => {
+        const type = dockKinds[kind];
+        if (!type) return;
+        if (!exportView || answerView) {
+          connectionMessage('Open the current work before adding an element');
+          return;
+        }
+        openElement(undefined, type);
+      }
+    } : {}),
+    ...(sourceMode ? {
+      onAgent: () => {
+        setPanel(false);
+        askHost(selected ?? current);
+      }
+    } : {}),
     onSelect: n => {
       selected = n?.id ?? null;
       details(selected);

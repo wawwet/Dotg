@@ -4,13 +4,14 @@ import {mkdtempSync,rmSync,readFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
-import {stageWorkflow} from '../scripts/build-workflow.mjs';
+import {stageDock,stageWorkflow} from '../scripts/build-workflow.mjs';
 const root=resolve(import.meta.dirname,'..');
 test('stages checked TypeScript, full surface shell and exact original ELK independently of free Board',()=>{
   const output=mkdtempSync(join(tmpdir(),'workflow-surface-'));
   try{
     const ts=createRequire(join(root,'web/package.json'))('typescript');
     stageWorkflow(root,output,ts);
+    stageDock(root,join(output,'board'),ts);
     const html=readFileSync(join(output,'index.html'),'utf8');
     for(const id of ['stage','svg','viewport','context','zoom','flowbar','ask-form','panel','panel-resize','ctxmenu','modal','toast','palette','results','legend','flowmenu'])
       expect(html).toContain('id="'+id+'"');
@@ -26,8 +27,12 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(js).toContain("Open a work to see its resources and relationships.");
     expect(js).toContain("/workflow?");
     expect(html).not.toContain('/amb/static/board/main.js');
-    expect(js).toContain('toolbar: false');
+    expect(js).not.toContain('toolbar: false');
+    expect(js).toContain('openElement(undefined, type)');
     expect(js).toContain('New element');
+    expect(html).toContain('/amb/static/board/ui/dock.css');
+    expect(existsSync(join(output,'board/ui/dock.js'))).toBe(true);
+    expect(readFileSync(join(output,'board/ui/dock.css'),'utf8')).toContain('#board-toolbar');
     expect(js).toContain('/amb/api/library/assets?');
     expect(js).not.toContain('creativeProjection(');
     expect(js).toContain('/inputs?');
@@ -43,6 +48,8 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(offline).toContain('id="workflow-export-data" type="application/json">__DOTG_EXPORT_SNAPSHOT__');
     expect(offline).toContain("connect-src 'none'");
     expect(offline).not.toContain('<script src="/amb/static/');
+    expect(offline).toContain('src/workspace/ui/dock.js');
+    expect(offline).not.toContain('href="/amb/static/board/ui/dock.css"');
     expect(offline).not.toContain('<script type="module" src=');
     const vendor=readFileSync(join(output,'vendor/elk.bundled.js'));
     const hash=createHash('sha1').update('blob '+vendor.length+'\0').update(vendor).digest('hex');

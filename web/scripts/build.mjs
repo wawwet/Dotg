@@ -105,7 +105,8 @@ await cp(join(workspaceBoardRoot, "board.css"), join(boardDir, "board.css"));
 await cp(join(workspaceBoardRoot, "cards.css"), join(boardDir, "cards.css"));
 // Replace any stale workflow bundle with the current independent Surface.
 await rm(join(output, "amb", "static", "workflow"), { recursive: true, force: true });
-const {stageWorkflow}=await import("../../scripts/build-workflow.mjs");
+const { stageDock, stageWorkflow } = await import("../../scripts/build-workflow.mjs");
+stageDock(resolve(root, ".."), boardDir, boardTypeScript);
 stageWorkflow(resolve(root,".."),join(output,"amb","static","workflow"),boardTypeScript);
 await mkdir(join(output,"workflow"),{recursive:true});
 await cp(join(output,"amb","static","workflow","index.html"),join(output,"workflow","index.html"));

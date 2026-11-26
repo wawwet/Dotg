@@ -1810,7 +1810,7 @@ body.no-panel #panel-resize {
 #ask {
   position: absolute;
   left: calc((100% - var(--pw)) / 2);
-  bottom: 20px;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   width: min(700px, calc(100% - var(--pw) - 320px));
   min-width: 320px;
@@ -2538,7 +2538,7 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   }
   #ask {
     left: 50%;
-    bottom: 8px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     width: calc(100% - 16px);
     min-width: 0;
   }
@@ -3535,4 +3535,14 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   object-fit: cover;
   border-radius: 4px;
   flex: none;
+}
+
+/* Host positioning only; visual styling belongs to the shared dock. */
+#workflow-app #board-toolbar {
+  left: calc((100% - var(--pw)) / 2);
+}
+@media (max-width: 760px) {
+  #workflow-app #board-toolbar {
+    left: 50%;
+  }
 }
