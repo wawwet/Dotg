@@ -24,6 +24,27 @@ import { synapseActor } from "../synapse/Integration.js";
 import type { SelectedReference } from "../synapse/References.js";
 import { creativeLinkId } from "../synapse/ports.js";
 
+/** Local labels describe content format, not the subject of the artwork. */
+function referencePrefix(ref: ResourceRef): string | undefined {
+  if (ref.owner !== "library" && ref.owner !== "files") return undefined;
+  switch (ref.kind) {
+    case "image": return "img";
+    case "video": return "video";
+    case "audio": return "audio";
+    case "text": return "text";
+    case "number": return "number";
+    case "scene":
+    case "frame":
+    case "composition": return "frame";
+    case "geometry":
+    case "3d-object": return "object";
+    case "style": return "style";
+    case "moodboard": return "moodboard";
+    case "file": return undefined;
+    default: return "asset";
+  }
+}
+
 /** Stable work scope; runtimeSessionId is informative, never its identity. */
 export interface SessionScope {
   readonly id: string;
@@ -151,8 +172,46 @@ export class Session {
                  prior.relation !== SESSION_RELATIONS.resource) {
         throw new Error("Session: Link ID collision");
       }
+      const prefix = referencePrefix(resolved.resource);
+      if (prefix) {
+        this.synapse.numberedAlias(session.id, prefix, resolved.unitId, {
+          actorId: actor.actorId,
+          scopes: [session.scope, session.id],
+        });
+      }
     });
     return Object.freeze({ unitId: resolved.unitId, ...resolved.resource });
+  }
+
+  /** The reference namespace is the Session Unit, not the owner bot. */
+  referenceLabel(botId: string, conversationId: string, unitId: string): string | undefined {
+    const session = this.current(botId, conversationId);
+    if (!this.hasResource(botId, conversationId, unitId)) return undefined;
+    const actor = { actorId: session.scope, scopes: [session.scope, session.id] };
+    const name = this.synapse.aliasForUnit(session.id, unitId, actor);
+    return name ? "@" + name : undefined;
+  }
+
+  resolveReference(botId: string, conversationId: string, name: string) {
+    const session = this.current(botId, conversationId);
+    const actor = { actorId: session.scope, scopes: [session.scope, session.id] };
+    const ref = this.synapse.resolveAlias(session.id, name, actor);
+    if (!this.hasResource(botId, conversationId, ref.unitId))
+      throw new Error("Synapse: unavailable work reference");
+    return ref;
+  }
+
+  /** Backfill older attached resources through the same idempotent attachment path. */
+  referenceOptions(botId: string, conversationId: string) {
+    return this.resources(botId, conversationId, 100).flatMap(resource => {
+      if (!referencePrefix(resource)) return [];
+      let label = this.referenceLabel(botId, conversationId, resource.unitId);
+      if (!label) {
+        this.attach(botId, conversationId, { unitId: resource.unitId, label: resource.unitId });
+        label = this.referenceLabel(botId, conversationId, resource.unitId);
+      }
+      return label ? [{ ...resource, label }] : [];
+    });
   }
 
   /** Exact membership check; unlike a listing, never truncates at a page limit. */

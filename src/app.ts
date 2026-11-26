@@ -309,7 +309,7 @@ export class App {
     if (!freshData && (this.store.listBots().length || !this.store.listConversations("default").length)) this.store.setKV("bots.initialized", "1");
     this.userSkills = new UserSkills(config.dataDir, this.store);
     this.synapseDotg = new DotgSynapse(this.synapse, this.store, this.userSkills,
-      (botId) => path.join(config.dataDir, "workspaces", botId));
+      (botId) => path.join(config.dataDir, "workspaces", botId), this.session);
     this.library = new Library(this.store, this.synapseDotg,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.codraw = new CodrawProjects(this.session, this.library,
@@ -543,7 +543,7 @@ export class App {
     this.runtime = new BotRuntime({
       agent: this.agent,
       session: this.session,
-      synapse: (ev) => this.synapseDotg.prepare(ev),
+      synapse: (ev, conversationId) => this.synapseDotg.prepare(ev, conversationId),
       store: this.store,
       models: this.models,
       defaultModel: () => this.config.llm.defaultModel,

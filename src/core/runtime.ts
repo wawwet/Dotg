@@ -101,7 +101,7 @@ export interface RuntimeOptions {
   /** Shared Meta/Synapse work-session coordinator, not a second chat runtime. */
   session?: Session;
   /** Trusted host resolution after channel admission, before any model call. */
-  synapse?: (event: InboundEvent) => VerifiedInput;
+  synapse?: (event: InboundEvent, conversationId: string) => VerifiedInput;
   models: ModelClient;
   defaultModel: () => string;
   contextMessages: number;
@@ -318,11 +318,11 @@ export class BotRuntime {
     const bot = store.getBot(ev.botId);
     if (!bot) throw new Error(`unknown bot ${ev.botId}`);
         if (ev.workId !== undefined && /^\/(new|reset)(\s|$)/i.test(eventText(ev).trim())) throw new ResumeFailed("New/reset is not supported inside a saved work selection. Use the main chat.");
-    const verified = this.opts.synapse?.(ev);
         const conv = store.ensureConversation(bot.id, ev.channel, ev.conversation.id, ev.sender.name || ev.sender.id, ev.conversation.kind === "group" ? "group" : "dm");
         const work = captureWork(store, bot.id, conv.id, ev.workId);
         this.opts.agent?.assertSavedWorkCompatible?.(conv.id);
             this.opts.session?.ensure(bot.id, conv.id);
+    const verified = this.opts.synapse?.(ev, conv.id);
         // 回复和之后的主动消息走这个账号
         if (ev.account && conv.account !== ev.account) store.setConversationAccount(conv.id, ev.account);
         const t: Inflight = { botId: bot.id, since: Date.now(), abort: new AbortController(), release: KeyedQueue.releaser(), synapse: verified, workId: work.workId, selectedWork: ev.workId !== undefined };

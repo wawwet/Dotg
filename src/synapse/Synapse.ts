@@ -61,6 +61,17 @@ export class Synapse {
     this.meta.graph.bindAlias(scope, label, unitId, actor);
   }
 
+  /** Session supplies its admitted scope; the original owner still authorizes the Unit. */
+  numberedAlias(scope: string, prefix: string, unitId: string, actor: AccessContext): string {
+    this.resolve({ unitId, label: unitId }, actor);
+    return this.meta.graph.numberedAlias(scope, prefix, unitId, actor);
+  }
+
+  aliasForUnit(scope: string, unitId: string, actor: AccessContext): string | undefined {
+    this.resolve({ unitId, label: unitId }, actor);
+    return this.meta.graph.aliasForUnit(scope, unitId, actor);
+  }
+
   /** A manually typed label must have exactly one currently authorized match. */
   resolveAlias(scope: string, label: string, actor: AccessContext) {
     const matches = this.meta.graph.aliasCandidates(scope, label, actor).filter(u => this.visible(actor, u));

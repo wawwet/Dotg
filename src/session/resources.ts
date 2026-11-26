@@ -41,7 +41,8 @@ function readIdentity(session: Session, library: Library, botId: string, convers
   const assets = new Map(ids.map(id => [id, library.assetForUnit(botId, id)]));
   const references = ids.map(unitId => {
     const asset = assets.get(unitId);
-    return session.synapse.resolve({ unitId, label: asset?.name ?? unitId }, actor);
+    const label = session.referenceLabel(botId, conversationId, unitId) ?? asset?.name ?? unitId;
+    return session.synapse.resolve({ unitId, label }, actor);
   });
   const resources: GraphResource[] = references.map(ref => {
     const { unit } = observeFormation(session.synapse, ref.unitId, actor);
