@@ -396,6 +396,49 @@ export class Library {
     return this.getAsset(id, botId)!;
   }
 
+  /** Connect existing authorized Library assets. The scoped tool/route first
+   * verifies that both endpoints belong to the active work. */
+  connectCreativeInput(botId: string, targetUnitId: string, inputUnitId: string): Asset {
+    if (targetUnitId === inputUnitId)
+      throw Error("Library: invalid self connection");
+
+    const target = this.assetForUnit(botId, targetUnitId);
+    const source = this.assetForUnit(botId, inputUnitId);
+    const methods = ["model", "code", "asset", "hybrid", "composition"];
+    if (!target || target.storage !== "meta" || target.properties.engine !== undefined ||
+        typeof target.properties.implementation !== "string" ||
+        !methods.includes(target.properties.implementation) || !source ||
+        (source.storage === "file" && /^codraw\/[^/]+\/[^/]+\/source\//.test(source.path)))
+      throw Error("Library: target must be a configured creative element");
+
+    const actor = synapseActor(botId);
+    const existing = this.synapse.synapse.linksAmong([targetUnitId, inputUnitId], actor)
+      .some(link => link.from === targetUnitId && link.to === inputUnitId &&
+        link.relation === RELATIONS.dependsOn);
+    if (existing)
+      return target;
+    if ((target.dependencyUnitIds?.length ?? 0) >= 64)
+      throw Error("Library: creative input limit");
+
+    // Fail closed if the bounded traversal cannot establish acyclicity.
+    const lineage = this.store.graph.traverse(inputUnitId, actor, {
+      relation: RELATIONS.dependsOn,
+      direction: "outgoing",
+      maxDepth: 8,
+      maxResults: 1024
+    });
+    if (lineage.some(match => match.unit.id === targetUnitId))
+      throw Error("Library: cyclic creative dependency");
+    if (lineage.length >= 1024 || lineage.some(match => match.depth === 8))
+      throw Error("Library: dependency traversal limit");
+
+    const id = "l:" + createHash("sha256")
+      .update(targetUnitId).update("\0").update(RELATIONS.dependsOn)
+      .update("\0").update(inputUnitId).digest("hex").slice(0, 40);
+    this.synapse.synapse.link(id, targetUnitId, inputUnitId, RELATIONS.dependsOn, actor);
+    return this.assetForUnit(botId, targetUnitId)!;
+  }
+
   /** Optimistic revision guard, using Meta Graph.updateUnit for the only asset record. */
   updateAsset(id: string, botId: string, patch: AssetPatch, expectedRevision: number): Asset {
     const prior = this.getAsset(id, botId);
