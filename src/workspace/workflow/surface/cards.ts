@@ -341,12 +341,13 @@ export function mediaPresentation(
         }
       }
 
+      const plannedModel = item.planned?.model;
       function updateExecutor() {
         const model = draft.implementation === 'model';
         const code = draft.implementation === 'code';
         executorLabel.textContent = model ? 'Model' : code ? 'Runtime' : 'Executor';
         executor.setAttribute('aria-label', executorLabel.textContent);
-        const saved = model ? draft.model ?? resource?.operation?.model ?? item.planned?.model ?? ''
+        const saved = model ? draft.model ?? resource?.operation?.model ?? plannedModel ?? ''
           : code ? draft.runtime ?? '' : '';
         controls(executor, model ? models?.map(item => item.id) ?? [] : code ? catalog.runtimes ?? [] : [],
           saved, model ? (models?.length ? 'Select model' : 'No model catalog') :
