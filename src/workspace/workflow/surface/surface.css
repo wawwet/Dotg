@@ -3244,3 +3244,32 @@ html.wk svg.dim .node:not(.hl) foreignObject {
     animation:none
   }
 }
+
+/* Creative output gesture; only the Workflow presentation adds this control. */
+.workflow-output-handle {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  border: 1px solid var(--text-2);
+  background: transparent;
+  color: var(--text-2);
+  cursor: crosshair;
+  touch-action: none;
+}
+.workflow-output-handle:hover,
+.workflow-output-handle:focus-visible {
+  background: currentColor;
+  outline: 2px solid var(--text-2);
+  outline-offset: 2px;
+}
+.workflow-drag-wire {
+  position: fixed;
+  height: 2px;
+  background: var(--text-2);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  z-index: 1000;
+}

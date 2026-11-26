@@ -30,6 +30,9 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(js).toContain('New element');
     expect(js).toContain('/amb/api/library/assets?');
     expect(js).not.toContain('creativeProjection(');
+    expect(js).toContain('/inputs?');
+    expect(js).toContain('data-workflow-output');
+    expect(readFileSync(join(output, 'surface/cards.js'), 'utf8')).toContain('workflow-output-handle');
     for (const name of ['ast', 'creative', 'extract', 'markup', 'styles', 'resolve', 'common', 'names'])
       expect(existsSync(join(root, 'src/workspace/workflow/core', name + '.ts')), name).toBe(false);
     const offline=readFileSync(join(output,'offline-template.txt'),'utf8');

@@ -41,7 +41,8 @@ export function libraryPreviewUrl(file: MediaPreview): string {
 
 export function mediaPresentation(
   graph: () => GraphProjection,
-  resolvePreview: PreviewUrl = libraryPreviewUrl
+  resolvePreview: PreviewUrl = libraryPreviewUrl,
+  canConnect: (node: BoardNode) => boolean = () => false
 ): BoardPresentation {
   const preview = (node: BoardNode) => cardPreview(graph(), node);
   const styled = (node: BoardNode) => {
@@ -61,6 +62,19 @@ export function mediaPresentation(
     render(node, placement, delay) {
       const card = sourcePresentation.render(styled(node), placement, delay),
         file = preview(node);
+      if (canConnect(node)) {
+        const head = card.querySelector('.head');
+        if (head) {
+          const output = document.createElement('button');
+          output.type = 'button';
+          output.className = 'workflow-output-handle';
+          output.dataset.workflowOutput = node.id;
+          output.dataset.boardControl = '';
+          output.title = 'Drag to connect, or click to create a dependent element';
+          output.setAttribute('aria-label', 'Connect output of ' + node.label);
+          head.append(output);
+        }
+      }
       if (!file)
         return card;
       const url = resolvePreview(file);

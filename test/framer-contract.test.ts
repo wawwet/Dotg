@@ -15,7 +15,7 @@ import { CodrawProjects } from "../src/codraw/core/index.js";
 import { browserAssetFile } from "../src/codraw/core/output.js";
 import {MediaWork,mediaEntity,mediaOperation} from "../src/tools/media/work.js";
 import {workIdentity} from "../src/workspace/workflow/core/context.js";
-import {createWorkComponent,LibraryTools} from "../src/tools/library/index.js";
+import {connectWorkComponent,createWorkComponent,LibraryTools} from "../src/tools/library/index.js";
 import {projectWork} from "../src/workspace/workflow/core/source.js";
 import {sessionHistoryRoutes} from "../web/src/routes/session-history.js";
 import type {WebContext} from "../web/src/http.js";
@@ -1038,4 +1038,37 @@ it("creates configured elements and canonical input relationships without source
   expect(() => createWorkComponent(f.library, f.session, bot, f.other.id, work, {
     name: "Other", kind: "image", implementation: "model", dependencyUnitIds: []
   })).toThrow(/unavailable work/);
+});
+
+it("connects existing creative elements through canonical scoped inputs", () => {
+  const f = fixture();
+  const bot = "one";
+  const conversation = f.conversation.id;
+  const work = f.session.current(bot, conversation).id;
+  const create = (name: string) => createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name, kind: "composition", implementation: "composition", dependencyUnitIds: []
+  });
+  const background = create("Background");
+  const character = create("Character");
+  const scene = create("Final scene");
+  const add = (target: string, input: string) => connectWorkComponent(
+    f.library, f.session, bot, conversation, work, target, { inputUnitId: input }
+  );
+  add(scene.unitId, background.unitId);
+  add(scene.unitId, character.unitId);
+  add(scene.unitId, background.unitId);
+  expect(f.library.assetForUnit(bot, scene.unitId)?.dependencyUnitIds?.slice().sort())
+    .toEqual([background.unitId, character.unitId].sort());
+  const view = projectWork(workIdentity(f.session, f.library, bot, conversation, work, "Work"));
+  expect(view.graph.files).toEqual([]);
+  expect(view.semanticLinks.filter(link => link.relation === "depends_on")).toHaveLength(2);
+  expect(view.semanticLinks.every(link => link.from === scene.unitId)).toBe(true);
+  expect(() => add(background.unitId, scene.unitId)).toThrow(/cyclic/);
+  expect(() => add(scene.unitId, scene.unitId)).toThrow(/invalid/);
+  const other = createWorkComponent(f.library, f.session, bot, f.other.id,
+    f.session.current(bot, f.other.id).id, {
+      name: "Other", kind: "image", implementation: "model", dependencyUnitIds: []
+    });
+  expect(() => add(scene.unitId, other.unitId)).toThrow(/unavailable work input/);
+  expect(view.graph.nodes.every(node => !node.resource?.preview)).toBe(true);
 });

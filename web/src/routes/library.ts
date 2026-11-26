@@ -6,7 +6,7 @@ import { mkdir, open, realpath, unlink } from "node:fs/promises";
 import { fileHeaders, sendFile, sendFileRange } from "../files.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import type { AssetInput, AssetPatch } from "../../../src/library/Asset.js";
-import { createWorkComponent } from "../../../src/tools/library/index.js";
+import { connectWorkComponent, createWorkComponent } from "../../../src/tools/library/index.js";
 
 export const MAX_LIBRARY_UPLOAD_BYTES = 200 * 1024 * 1024;
 const mediaTypes: Record<string, string> = {
@@ -179,6 +179,22 @@ export function libraryRoutes(ctx: WebContext): Route {
         catch (error) { throw new HttpError(400, (error as Error).message); }
       }
       const assetId = decodeURIComponent(seg[2] ?? "");
+      if (seg.length === 4 && seg[3] === "inputs" && method === "POST") {
+        const conversationId = url.searchParams.get("conversation");
+        const workId = url.searchParams.get("work");
+        if (!botId || !conversationId || !workId)
+          throw new HttpError(400, "Current bot, conversation and work are required");
+        const body = await readJson(req);
+        try {
+          return send(res, 200, {
+            item: connectWorkComponent(
+              app.library, app.session, botId, conversationId, workId, assetId, body
+            )
+          });
+        } catch (error) {
+          throw new HttpError(400, (error as Error).message);
+        }
+      }
       if (seg.length === 3 && (method === "GET" || method === "PATCH")) {
         const item = app.library.getAsset(assetId, botId || undefined);
         if (!item) throw new HttpError(404, "Asset not found");

@@ -41,3 +41,13 @@ on the element and real depends_on links to selected inputs. It is not an
 automatic execution or a generated result. Media previews use existing saved
 files; a Codraw element can preview an admitted publication for its selected
 revision. Connections to publications are owner-recorded associations.
+
+A live Library card has an output handle. Drag to empty space to configure a
+new element with that input already selected. Drag to another configured
+element to add a canonical `depends_on` link. Dropping on an existing saved
+file or committed frame offers a new element with both inputs instead of
+silently changing the file or source. Click or keyboard activation opens the
+same creation dialog. The temporary wire is only a gesture; no optimistic
+edge or fake output is created. The owner rejects foreign work IDs, self
+connections, cycles, and excessive dependency traversals. The demo remains
+read-only. Connections configure inputs, not execution.

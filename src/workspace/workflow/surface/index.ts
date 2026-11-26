@@ -509,7 +509,7 @@ const screens = mountScreens(root, ext, {
 screens.sync();
 const openWork = exported ? undefined : mountOpenWork(ext, $('modal'), botId);
 /** Configure a canonical Library element. No local graph or execution job is created. */
-function openElement() {
+function openElement(preselected: readonly string[] = []) {
   const activeWork = sourceView?.workId ?? workId;
   if (!botId || !conversationId || !activeWork || exported || !exportView)
     return;
@@ -530,7 +530,8 @@ function openElement() {
     methods.map(method => '<option>' + h(method) + '</option>').join('') +
     '</select></label><h3>Inputs</h3><div class="wf-edit-assets">' +
     inputs.map((item, index) => '<label class="wf-edit-field"><span>' + h(item.label) +
-      '</span><input type="checkbox" data-element-input="' + index + '"></label>').join('') +
+      '</span><input type="checkbox" data-element-input="' + index + '"' +
+      (preselected.includes(item.id) ? ' checked' : '') + '></label>').join('') +
     '</div><p class="xp-err" hidden></p></div><div class="ma">' +
     '<button class="btn soft" data-close>Cancel</button><button class="btn primary" data-create>Create element</button></div>';
   modal.classList.add('open');
@@ -578,7 +579,7 @@ function openElement() {
   };
 }
 if (sourceMode || workMode) {
-  tool('New element', 'M12 5v14M5 12h14', openElement);
+  tool('New element', 'M12 5v14M5 12h14', () => openElement());
 }
 if (sourceMode || workMode)
   tool('Refresh', 'M20 7v5h-5M20 12a8 8 0 1 0-2.3 5.7', () => void refresh());
@@ -656,6 +657,148 @@ const agent = mountAsk(askForm, ask, $('ask-sheet'), $<HTMLButtonElement>('ask-s
   },
 });
 agent.sync();
+
+function connectable(id: string) {
+  if (exported || !exportView || answerView || !botId || !conversationId ||
+      !(sourceView?.workId ?? workId))
+    return;
+  const resource = graph.nodes.find(node => 'n:' + node.id === id)?.resource;
+  return resource?.owner === 'library' && !resource.implementationOnly
+    ? resource
+    : undefined;
+}
+
+function connectionMessage(message: string) {
+  const toast = $('toast');
+  toast.textContent = message;
+  toast.classList.add('on');
+  setTimeout(() => toast.classList.remove('on'), 3500);
+}
+
+let connecting = false;
+async function connectInput(inputId: string, targetId: string) {
+  const input = connectable(inputId);
+  const target = connectable(targetId);
+  const activeWork = sourceView?.workId ?? workId;
+  if (!input || !target || !botId || !conversationId || !activeWork || connecting ||
+      input.unitId === target.unitId)
+    return;
+  if (!target.implementation || target.sourceBacked || target.implementation === 'asset') {
+    // Never silently change a saved file or committed source.
+    openElement([input.unitId, target.unitId]);
+    return;
+  }
+  connecting = true;
+  try {
+    const query = new URLSearchParams({ bot: botId, conversation: conversationId, work: activeWork });
+    const response = await fetch(
+      '/amb/api/library/assets/' + encodeURIComponent(target.unitId) + '/inputs?' + query,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ inputUnitId: input.unitId })
+      }
+    );
+    if (!response.ok)
+      throw Error('Unable to connect elements (' + response.status + ')');
+    if (await refresh())
+      connectionMessage('Input connected');
+  } catch (error) {
+    connectionMessage(error instanceof Error ? error.message : String(error));
+  } finally {
+    connecting = false;
+  }
+}
+
+// A transient gesture only: refresh reads the committed canonical link.
+let wire: {
+  pointer: number;
+  id: string;
+  x: number;
+  y: number;
+  line: HTMLDivElement;
+  moved: boolean;
+} | undefined;
+function clearWire() {
+  wire?.line.remove();
+  wire = undefined;
+}
+function startWire(event: PointerEvent) {
+  const button = event.target instanceof Element
+    ? event.target.closest<HTMLButtonElement>('[data-workflow-output]')
+    : null;
+  if (!button || event.button !== 0 || !connectable(button.dataset.workflowOutput ?? '') || connecting)
+    return;
+  event.preventDefault();
+  event.stopPropagation();
+  clearWire();
+  const rect = button.getBoundingClientRect();
+  const line = document.createElement('div');
+  line.className = 'workflow-drag-wire';
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  line.style.left = x + 'px';
+  line.style.top = y + 'px';
+  root.append(line);
+  wire = { pointer: event.pointerId, id: button.dataset.workflowOutput!, x, y, line, moved: false };
+}
+function moveWire(event: PointerEvent) {
+  if (!wire || wire.pointer !== event.pointerId)
+    return;
+  event.preventDefault();
+  event.stopPropagation();
+  const dx = event.clientX - wire.x;
+  const dy = event.clientY - wire.y;
+  wire.moved ||= Math.hypot(dx, dy) > 5;
+  wire.line.style.width = Math.hypot(dx, dy) + 'px';
+  wire.line.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+}
+function finishWire(event: PointerEvent) {
+  if (!wire || wire.pointer !== event.pointerId)
+    return;
+  event.preventDefault();
+  event.stopPropagation();
+  const id = wire.id;
+  const moved = wire.moved;
+  const input = connectable(id);
+  const hit = document.elementFromPoint(event.clientX, event.clientY);
+  const targetId = hit?.closest<SVGElement>('[data-board-id]')?.dataset.boardId;
+  clearWire();
+  if (!input)
+    return;
+  if (moved && targetId && targetId !== id) {
+    void connectInput(id, targetId);
+  } else if (!moved || (moved && !targetId && hit?.closest('#stage'))) {
+    openElement([input.unitId]);
+  }
+}
+function cancelWire(event: PointerEvent) {
+  if (wire?.pointer === event.pointerId)
+    clearWire();
+}
+function keyboardWire(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    clearWire();
+    return;
+  }
+  const button = event.target instanceof Element
+    ? event.target.closest<HTMLButtonElement>('[data-workflow-output]')
+    : null;
+  if (button && (event.key === 'Enter' || event.key === ' ')) {
+    const input = connectable(button.dataset.workflowOutput ?? '');
+    if (input) {
+      event.preventDefault();
+      event.stopPropagation();
+      openElement([input.unitId]);
+    }
+  }
+}
+root.addEventListener('pointerdown', startWire, true);
+window.addEventListener('pointermove', moveWire, { capture: true, passive: false });
+window.addEventListener('pointerup', finishWire, true);
+window.addEventListener('pointercancel', cancelWire, true);
+root.addEventListener('keydown', keyboardWire, true);
+window.addEventListener('blur', clearWire);
 const engineConstructor = (globalThis as unknown as {
   ELK?: new () => ElkEngine
 }).ELK;
@@ -663,7 +806,7 @@ if (engineConstructor) {
   const elk = new engineConstructor();
   const fontsReady = document.fonts?.ready ? Promise.race([document.fonts.ready, new Promise<void>(resolve => setTimeout(resolve, 1500))]) : Promise.resolve();
   handle = mountBoard(root, board, {
-    presentation: mediaPresentation(() => graph, previewUrl),
+    presentation: mediaPresentation(() => graph, previewUrl, node => !!connectable(node.id)),
     arrange: async (ns, es, m) => {
       await fontsReady;
       return arrangeWorkflow(elk, ns, es, m);
@@ -891,6 +1034,13 @@ if (exported) {
 }
 window.addEventListener('pagehide', () => {
   ++refreshGeneration;
+  clearWire();
+  root.removeEventListener('pointerdown', startWire, true);
+  window.removeEventListener('pointermove', moveWire, true);
+  window.removeEventListener('pointerup', finishWire, true);
+  window.removeEventListener('pointercancel', cancelWire, true);
+  root.removeEventListener('keydown', keyboardWire, true);
+  window.removeEventListener('blur', clearWire);
   headerObserver.disconnect();
   phone.removeEventListener('change', adaptPhone);
   window.removeEventListener('resize', syncHeader);
