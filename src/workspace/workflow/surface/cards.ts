@@ -173,6 +173,10 @@ function field(label: string, control: HTMLElement) {
   return row;
 }
 
+function referenceText(label: string): string {
+  return label.startsWith('@') ? label : '@' + label;
+}
+
 function attached(graph: GraphProjection, nodeId: string, portId: string) {
   return graph.links.filter(link => link.metaLinkId && link.b === nodeId &&
     link.targetHandle === portId && !!link.sourceHandle).map(link => ({
@@ -411,7 +415,7 @@ export function mediaPresentation(
           if (row.port) {
             const connected = attached(view, node.id, row.port.id);
             if (connected.length) {
-              promptText.value = connected.map(link => '@' + link.label).join(', ');
+              promptText.value = connected.map(link => referenceText(link.label)).join(', ');
               promptText.disabled = true;
             }
           }
@@ -426,14 +430,14 @@ export function mediaPresentation(
           const values = el('select', 'creative-control');
           values.dataset.boardControl = '';
           values.setAttribute('aria-label', port.id);
-          choice(values, '', connections.length ? connections.map(link => '@' + link.label).join(', ') : 'Connect @' + port.type);
+          choice(values, '', connections.length ? connections.map(link => referenceText(link.label)).join(', ') : 'Connect @' + port.type);
           const candidates = view.nodes.flatMap(candidate => {
             if ('n:' + candidate.id === node.id || candidate.resource?.implementationOnly ||
                 !['files', 'library'].includes(candidate.resource?.owner ?? '')) return [];
             return (candidate.resource?.ports?.outputs ?? []).filter(output =>
               output.type === port.type && !connections.some(link =>
                 link.nodeId === 'n:' + candidate.id && link.handle === output.id)).map(output => ({
-                id: 'n:' + candidate.id, handle: output.id, label: '@' + candidate.label + ' · ' + output.id
+                id: 'n:' + candidate.id, handle: output.id, label: referenceText(candidate.label) + ' · ' + output.id
               }));
           });
           candidates.forEach((candidate, index) => choice(values, String(index), candidate.label));

@@ -3,7 +3,7 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../meta/Store.js";
 import type { DotgSynapse } from "../synapse/Integration.js";
-import { codrawWorkspaceFile, resourceNodeId, synapseActor } from "../synapse/Integration.js";
+import { codrawWorkspaceFile, isLocalReference, resourceNodeId, synapseActor } from "../synapse/Integration.js";
 import { createResourceUnit, resourceOf } from "../meta/Resource.js";
 import { createUnit, changeFacet, type Unit } from "../meta/Unit.js";
 import { assertToken } from "../meta/Contract.js";
@@ -433,7 +433,7 @@ export class Library {
       // names containing spaces or non-Latin characters.
       this.synapse.synapse.alias(actor.scopes[0], id, id, actor);
       if (/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.name) &&
-          !["constructor", "prototype"].includes(data.name))
+          !["constructor", "prototype"].includes(data.name) && !isLocalReference(data.name))
         this.synapse.synapse.alias(actor.scopes[0], data.name, id, actor);
       if (input.sourceUnitId) {
         const linkId = "l:" + createHash("sha256")

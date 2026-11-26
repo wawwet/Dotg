@@ -47,7 +47,7 @@ function resourceProjection(
   const nodes: GraphNode[] = visible.map(ref => {
     const resource = details.get(ref.unitId);
     const method = resource?.implementation;
-    const label = labels.get(ref.unitId) ?? (
+    const label = ref.label.startsWith('@') ? ref.label : labels.get(ref.unitId) ?? (
       resource?.operation ? resource.operation.kind + ' · ' + resource.operation.model : ref.label
     );
     return {

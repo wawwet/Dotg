@@ -33,6 +33,7 @@ export function codrawWorkspaceFile(relative: string): boolean {
 const MAX_REFS = 16;
 // Numbered card references are reserved for the active Session, never global aliases.
 const LOCAL_REFERENCE = /^(?:img|video|audio|text|number|frame|object|style|moodboard|asset)-[1-9][0-9]*$/i;
+export const isLocalReference = (name: string): boolean => LOCAL_REFERENCE.test(name);
 
 export function synapseActor(botId: string): AccessContext {
   if (!token.test(botId)) throw new Error("Synapse: invalid bot ID");
@@ -169,7 +170,8 @@ export class DotgSynapse {
     } else {
       this.synapse.registerResource(id, SCOPE(botId), ref, actor);
     }
-    if (alias && token.test(alias)) this.synapse.alias(SCOPE(botId), alias, id, actor);
+    if (alias && token.test(alias) && !isLocalReference(alias))
+      this.synapse.alias(SCOPE(botId), alias, id, actor);
     return id;
   }
 
@@ -250,7 +252,9 @@ export class DotgSynapse {
     for (const item of this.synapse.discover("library", actor, query.slice(0, 128), 40)) {
       // The existing picker already registers aliases. Preserve that behavior
       // for old Library Units without inventing a new identity.
-      const label = item.label.startsWith("@") ? item.label : "@" + item.label;
+      if (localIds.has(item.unitId)) continue;
+      const candidate = item.label.startsWith("@") ? item.label : "@" + item.label;
+      const label = isLocalReference(candidate.slice(1)) ? "@" + item.unitId : candidate;
       this.synapse.alias(SCOPE(botId), item.unitId, item.unitId, actor);
       if (token.test(label.slice(1)))
         this.synapse.alias(SCOPE(botId), label.slice(1), item.unitId, actor);
@@ -311,9 +315,8 @@ export class DotgSynapse {
       items.push({ unitId: unit, label: "@" + id, owner: "tasks", kind: "task" });
     }
     const normalized = query.toLowerCase().replace(/^@/, "");
-    return Object.freeze(items.filter(x =>
-      (!localIds.has(x.unitId) || local.some(item => item.unitId === x.unitId && item.label === x.label)) &&
-      (!LOCAL_REFERENCE.test(x.label.slice(1)) || localIds.has(x.unitId)) &&
+    return Object.freeze(items.filter((x, index) =>
+      (index < local.length || (!localIds.has(x.unitId) && !isLocalReference(x.label.slice(1)))) &&
       (!normalized || x.label.toLowerCase().includes(normalized) ||
         x.display?.toLowerCase().includes(normalized))).slice(0, 60));
   }

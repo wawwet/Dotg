@@ -7,6 +7,8 @@ import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
+import { Session } from "../src/session/session.js";
+import { Library } from "../src/library/Library.js";
 import type { InboundEvent } from "../src/core/types.js";
 
 const cleanup: Array<() => void> = [];
@@ -25,13 +27,14 @@ function fixture() {
   const skills = new UserSkills(dir, store);
   const meta = new Meta(store);
   const synapse = new Synapse(meta);
-  const dotg = new DotgSynapse(synapse, store, skills, workspace);
+  const session = new Session(store, synapse);
+  const dotg = new DotgSynapse(synapse, store, skills, workspace, session);
   const event = (references: InboundEvent["references"], text: string): InboundEvent => ({
     id: "event1", channel: "web", botId: "ibrim", conversation: { kind: "dm", id: "console" },
     sender: { id: "owner" }, parts: [{ type: "text", text }], replyHandle: {},
     receivedAt: Date.now(), ...(references === undefined ? {} : { references }),
   });
-  return { dir, store, meta, synapse, dotg, workspace, event };
+  return { dir, store, meta, synapse, dotg, workspace, event, session };
 }
 
 describe("Dotg Synapse integration over canonical Meta Store", () => {
@@ -129,6 +132,35 @@ describe("Dotg Synapse integration over canonical Meta Store", () => {
     const items = dotg.options("ibrim");
     expect(items.some(x => x.kind === "project" || x.kind === "skill")).toBe(false);
     expect(() => dotg.prepare(event([{ unitId: "project1", label: "@project1" }], "Use @project1"))).toThrow();
+  });
+
+  it("keeps numbered card references local to the Session without renaming Library assets", () => {
+    const { store, synapse, dotg, workspace, session, event } = fixture();
+    const library = new Library(store, dotg, workspace);
+    const a = store.ensureConversation("ibrim", "web", "console", "First work", "dm");
+    const b = store.ensureConversation("ibrim", "web", "second", "Second work", "dm");
+    const first = library.createAsset("ibrim", { name: "Original artwork", kind: "image" });
+    const second = library.createAsset("ibrim", { name: "Another artwork", kind: "image" });
+    session.attach("ibrim", a.id, { unitId: first.unitId, label: first.name });
+    session.attach("ibrim", a.id, { unitId: second.unitId, label: second.name });
+    session.attach("ibrim", b.id, { unitId: second.unitId, label: second.name });
+    session.attach("ibrim", b.id, { unitId: first.unitId, label: first.name });
+
+    expect(session.referenceLabel("ibrim", a.id, first.unitId)).toBe("@img-1");
+    expect(session.referenceLabel("ibrim", b.id, first.unitId)).toBe("@img-2");
+    expect(dotg.options("ibrim", "img-1", a.id).map(x => x.unitId)).toEqual([first.unitId]);
+    expect(dotg.prepare(event(undefined, "Use @img-1"), a.id).unitIds).toEqual([first.unitId]);
+    expect(dotg.prepare(event(undefined, "Use @img-1"), b.id).unitIds).toEqual([second.unitId]);
+    expect(() => dotg.prepare(event([{ unitId: first.unitId, label: "@img-1" }], "Use @img-1"), b.id))
+      .toThrow("stale work reference");
+    expect(() => dotg.prepare(event(undefined, "Use @img-1"))).toThrow("unavailable work reference");
+    expect(() => synapse.resolveAlias("bot:ibrim", "img-1", synapseActor("ibrim"))).toThrow("unavailable");
+    expect(library.assetForUnit("ibrim", first.unitId)?.name).toBe("Original artwork");
+
+    store.archiveSegment(a.id, "previous", "manual", "new work", 2000);
+    expect(() => session.resolveReference("ibrim", a.id, "img-1")).toThrow("unavailable");
+    session.attach("ibrim", a.id, { unitId: second.unitId, label: second.name });
+    expect(session.referenceLabel("ibrim", a.id, second.unitId)).toBe("@img-1");
   });
 
   it("rejects invalid mention writes atomically", () => {

@@ -22,12 +22,16 @@ import type { Unit } from "../meta/Unit.js";
 import type { Synapse } from "../synapse/Synapse.js";
 import { synapseActor } from "../synapse/Integration.js";
 import type { SelectedReference } from "../synapse/References.js";
-import { creativeLinkId } from "../synapse/ports.js";
+import { creativeLinkId, resourcePorts } from "../synapse/ports.js";
 
 /** Local labels describe content format, not the subject of the artwork. */
-function referencePrefix(ref: ResourceRef): string | undefined {
+function referencePrefix(ref: ResourceRef, unit?: Unit): string | undefined {
   if (ref.owner !== "library" && ref.owner !== "files") return undefined;
-  switch (ref.kind) {
+  // Legacy file identities use "file" for audio. Read the owner's existing port.
+  const kind = ref.kind === "file" && unit
+    ? resourcePorts(unit)?.outputs.find(port => port.id === "result")?.type ?? ref.kind
+    : ref.kind;
+  switch (kind) {
     case "image": return "img";
     case "video": return "video";
     case "audio": return "audio";
@@ -172,7 +176,7 @@ export class Session {
                  prior.relation !== SESSION_RELATIONS.resource) {
         throw new Error("Session: Link ID collision");
       }
-      const prefix = referencePrefix(resolved.resource);
+      const prefix = referencePrefix(resolved.resource, target);
       if (prefix) {
         this.synapse.numberedAlias(session.id, prefix, resolved.unitId, {
           actorId: actor.actorId,
@@ -203,8 +207,9 @@ export class Session {
 
   /** Backfill older attached resources through the same idempotent attachment path. */
   referenceOptions(botId: string, conversationId: string) {
+    const actor = synapseActor(botId);
     return this.resources(botId, conversationId, 100).flatMap(resource => {
-      if (!referencePrefix(resource)) return [];
+      if (!referencePrefix(resource, this.store.graph.unit(resource.unitId, actor))) return [];
       let label = this.referenceLabel(botId, conversationId, resource.unitId);
       if (!label) {
         this.attach(botId, conversationId, { unitId: resource.unitId, label: resource.unitId });
