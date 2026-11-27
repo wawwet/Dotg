@@ -488,6 +488,8 @@ export function mediaPresentation(
       const feedback = el('span', 'creative-feedback');
       feedback.setAttribute('role', 'status');
 
+      const plannedModel = item.planned?.model;
+
       function updateSettings() {
         chipsBox.replaceChildren();
         settingsBox.replaceChildren(settingsTitle, implementation);
@@ -495,7 +497,7 @@ export function mediaPresentation(
           chipsBox.append(executor);
         else chipsBox.append(el('span', 'creative-reference-chip', methodNames[draft.implementation]));
         if (draft.implementation !== 'model') return;
-        const modelId = draft.model ?? resource?.operation?.model ?? item.planned?.model;
+        const modelId = draft.model ?? resource?.operation?.model ?? plannedModel;
         const available = modelSettings(models?.find(model => model.id === modelId));
         const primary = new Set(['ratio', 'resolution', 'size', 'seconds']);
         for (const definition of available) {
@@ -520,7 +522,6 @@ export function mediaPresentation(
             settingsBox.append(el('span', 'creative-reference-chip', key + ': ' + String(value)));
       }
 
-      const plannedModel = item.planned?.model;
       function updateExecutor() {
         const model = draft.implementation === 'model';
         const code = draft.implementation === 'code';
