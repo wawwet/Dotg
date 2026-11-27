@@ -1,6 +1,6 @@
 /** Creative card presentation. The Board still owns canvas interaction;
  * Synapse and Library remain the only relationship and content authorities. */
-import { sourcePresentation } from '../../board/cards.js';
+import { GUTTER, sourcePresentation } from '../../board/cards.js';
 import type { BoardPresentation, BoardNode } from '../../board/board.js';
 import type { PlacedNode } from '../../board/layout.js';
 import type { GraphNode, GraphProjection, GraphResource, GraphPort } from '../../../synapse/query.js';
@@ -113,7 +113,13 @@ function creativeIcon(kind: string): SVGSVGElement {
   icon.setAttribute('stroke-linecap', 'round');
   icon.setAttribute('stroke-linejoin', 'round');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = Object.hasOwn(headerIcons, kind) ? headerIcons[kind] : headerIcons.component;
+  if (Object.hasOwn(headerIcons, kind)) icon.innerHTML = headerIcons[kind];
+  else {
+    const template = el('template');
+    template.innerHTML = sourcePresentation.iconMarkup(kind);
+    const existing = template.content.querySelector('svg');
+    icon.innerHTML = existing?.innerHTML ?? headerIcons.component;
+  }
   return icon;
 }
 const creativeKinds = new Set([
@@ -214,6 +220,82 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text?: stri
   if (cls) element.className = cls;
   if (text !== undefined) element.textContent = text;
   return element;
+}
+
+/** One direct Workflow shell; keep the existing SVG gutter and measured bounds. */
+function cardShell(node: BoardNode, placement: PlacedNode, kind: string,
+  status?: string, operationStatus?: string) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const group = document.createElementNS(ns, 'g');
+  group.setAttribute('class', 'node workflow-creative-node');
+  group.setAttribute('transform', 'translate(' + placement.x + ',' + placement.y + ')');
+  group.dataset.boardId = node.id;
+  const fo = document.createElementNS(ns, 'foreignObject');
+  fo.setAttribute('x', String(-GUTTER));
+  fo.setAttribute('y', String(-GUTTER));
+  fo.setAttribute('width', String(placement.width + GUTTER * 2));
+  fo.setAttribute('height', String(placement.height + GUTTER * 2));
+  const pad = el('div', 'fo-pad');
+  const host = el('div', 'card creative-card');
+  host.dataset.creativeKind = kind;
+  host.dataset.creativeStatus = operationStatus ?? '';
+  const header = el('div', 'creative-title');
+  header.append(creativeIcon(kind), el('span', 'creative-name', node.label));
+  if (status) header.append(el('span', 'creative-status', status));
+  const body = el('div', 'creative-body');
+  const brackets = el('span', 'creative-brackets');
+  brackets.setAttribute('aria-hidden', 'true');
+  body.append(brackets);
+  host.append(header, body);
+  pad.append(host);
+  fo.append(pad);
+  group.append(fo);
+  return { group, host, header, body };
+}
+
+/** Render existing technical metadata in the same shell, without imaginary ports. */
+function referenceBody(node: BoardNode, shell: ReturnType<typeof cardShell>) {
+  const { host, header, body } = shell;
+  if (node.type === 'connector') {
+    host.classList.add('creative-compact');
+    const direction = node.connectorSide === 'in' ? 'in' : 'out';
+    const icon = el('span', 'dir-ico');
+    icon.innerHTML = sourcePresentation.iconMarkup(direction);
+    header.append(icon);
+    body.append(header);
+    return;
+  }
+  body.classList.add('creative-reference-body');
+  if (node.method || node.path) {
+    const context = el('div', 'creative-reference-context');
+    if (node.method) context.append(el('span', 'creative-reference-chip', node.method));
+    if (node.path) context.append(el('span', 'creative-reference-path', node.path));
+    body.append(context);
+  }
+  if (node.description)
+    body.append(el('div', 'creative-reference-description', node.description));
+  else if (node.type !== 'symbol')
+    body.append(el('div', 'creative-reference-description', 'No description yet'));
+  if (node.note) {
+    const note = el('div', 'anote');
+    note.append(el('b', '', String(node.note.n)), el('span', '', node.note.text));
+    body.append(note);
+  }
+  const count = node.childrenCount
+    ? node.childrenCount + (node.childrenCount === 1 ? ' module' : ' modules')
+    : node.type === 'module' ? 'this file'
+    : node.type === 'file' && node.endpointCount
+      ? node.endpointCount + (node.endpointCount === 1 ? ' endpoint' : ' endpoints')
+    : (node.type === 'node' && node.kind !== 'external') || node.type === 'dir'
+      ? (node.fileCount ?? 0) + ((node.fileCount ?? 0) === 1 ? ' file' : ' files') : '';
+  const recent = node.recent === 'new' ? 'New' : node.recent === 'changed' ? 'Changed'
+    : node.recentInside ? node.recentInside + ' changed' : '';
+  if (count || recent) {
+    const footer = el('div', 'foot');
+    footer.append(el('span', count ? 'creative-reference-chip' : '', count));
+    if (recent) footer.append(el('span', 'rw', recent));
+    body.append(footer);
+  }
 }
 
 function choice(select: HTMLSelectElement, value: string, label: string) {
@@ -340,42 +422,31 @@ export function mediaPresentation(
       }
         : sourcePresentation.measure(node, degree);
     },
-    render(node, placement, delay) {
-      const group = sourcePresentation.render(node, placement, delay);
+    render(node, placement) {
       const view = graph();
       const item = graphItem(view, node.id);
       const rows = creativeRows(item);
-      const host = group.querySelector<HTMLElement>('.card');
-      if (!rows || !item || !host) return group;
+      const kind = item ? creativeCardKind(item) : node.kind ?? node.type ?? 'component';
+      const status = item?.resource?.owner === 'local-preview' ? item.summary :
+        item?.planned ? 'Planned' : item?.resource?.operation?.status;
+      const shell = cardShell(node, placement, kind, status, item?.resource?.operation?.status);
+      const { group, host, body } = shell;
+      if (!rows || !item) {
+        referenceBody(node, shell);
+        return group;
+      }
 
       const resource = item.resource;
       const configuration = resource?.configuration;
       const editable = !!(resource?.configurable && actions?.editable(node));
       const connectable = canConnect(node);
       let catalog = actions?.catalog() ?? {};
-      const kind = creativeCardKind(item);
       let models = kind === 'image' ? catalog.image : kind === 'video' ? catalog.video : undefined;
       const file = cardPreview(view, node);
       const method = configuration?.implementation ?? resource?.implementation ??
         (item.planned ? 'model' : 'asset');
       let draft: CreativeConfiguration = configuration ?? { implementation: method };
       let settings: Record<string, SettingValue> = { ...draft.settings };
-
-      host.className = 'card creative-card';
-      host.dataset.creativeKind = kind;
-      host.dataset.creativeStatus = resource?.operation?.status ?? '';
-      group.classList.add('workflow-creative-node');
-      host.replaceChildren();
-      const header = el('div', 'creative-title');
-      header.append(creativeIcon(kind), el('span', 'creative-name', node.label));
-      const status = resource?.owner === 'local-preview' ? item.summary :
-        item.planned ? 'Planned' : resource?.operation?.status;
-      if (status) header.append(el('span', 'creative-status', status));
-      const body = el('div', 'creative-body');
-      const brackets = el('span', 'creative-brackets');
-      brackets.setAttribute('aria-hidden', 'true');
-      body.append(brackets);
-      host.append(header, body);
 
       const implementation = el('select', 'creative-control');
       implementation.dataset.boardControl = '';

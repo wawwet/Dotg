@@ -138,7 +138,8 @@ export async function stageWorkflowDemo(root, workflowDir, pageDir, ts) {
           owner: "library",
           kind,
           implementation: "asset",
-          preview
+          preview,
+          ports: { inputs: [], outputs: [{ id: "result", type: kind }] }
         }))
       ],
       links: []

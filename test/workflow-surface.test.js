@@ -67,6 +67,10 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(cardJs).toContain('creative-prompt');
     expect(cardJs).toContain('creativePortPoint');
     expect(cardJs).toContain('creativePortConnections');
+    expect(cardJs).toContain('function cardShell(');
+    expect(cardJs).toContain('function referenceBody(');
+    expect(cardJs).not.toContain('sourcePresentation.render(');
+    expect(cardJs).not.toContain('host.replaceChildren()');
     expect(cardJs).toContain('--socket-y');
     const css = readFileSync(join(output, 'surface/surface.css'), 'utf8');
     expect(css).toBe(readFileSync(join(root,'src/workspace/workflow/surface/surface.css'),'utf8'));
