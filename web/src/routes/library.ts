@@ -88,7 +88,27 @@ export function libraryRoutes(ctx: WebContext): Route {
     if (seg.length === 2 && seg[1] === "upload" && method === "POST") {
       const botId = url.searchParams.get("bot") ?? "";
       if (Number(req.headers["content-length"] ?? 0) > MAX_LIBRARY_UPLOAD_BYTES) throw new HttpError(413, "File exceeds 200 MiB");
-      const item=await saveLibraryUpload(app,botId,url.searchParams.get("name")??"attachment",req);
+      const conversationId = url.searchParams.get("conversation");
+      const workId = url.searchParams.get("work");
+      const scoped = conversationId !== null || workId !== null;
+      const name = url.searchParams.get("name") ?? "attachment";
+      const assertWork = () => {
+        if (!conversationId || !workId)
+          throw new HttpError(400, "Current conversation and work are required");
+        try {
+          if (app.session.current(botId, conversationId).id !== workId)
+            throw Error("Work changed");
+        } catch {
+          throw new HttpError(409, "Current work is unavailable");
+        }
+      };
+      if (scoped) assertWork();
+      const item = await saveLibraryUpload(app, botId, name, req);
+      if (scoped) {
+        // Revalidate after streaming: never attach to a newly opened work.
+        assertWork();
+        app.session.attach(botId, conversationId!, { unitId: item.unitId, label: item.name });
+      }
       return send(res,201,{item});
     }
     // Create a real empty text document in the existing bot workspace.

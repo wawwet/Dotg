@@ -368,7 +368,8 @@ export function mediaPresentation(
       host.replaceChildren();
       const header = el('div', 'creative-title');
       header.append(creativeIcon(kind), el('span', 'creative-name', node.label));
-      const status = item.planned ? 'Planned' : resource?.operation?.status;
+      const status = resource?.owner === 'local-preview' ? item.summary :
+        item.planned ? 'Planned' : resource?.operation?.status;
       if (status) header.append(el('span', 'creative-status', status));
       const body = el('div', 'creative-body');
       const brackets = el('span', 'creative-brackets');

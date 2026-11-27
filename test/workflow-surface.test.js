@@ -34,6 +34,13 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(js).not.toContain('toolbar: false');
     expect(js).toContain('openElement(undefined, type)');
     expect(js).toContain('openWork?.open()');
+    expect(js).toContain('addLocalMedia(kind)');
+    expect(js).toContain('/amb/api/library/upload?');
+    expect(js).toContain('reconcileLocalMedia()');
+    expect(js).toContain('mediaPresentation(displayGraph,');
+    const localMedia = readFileSync(join(output, 'surface/local-media.js'), 'utf8');
+    expect(localMedia).toContain('local-preview');
+    expect(localMedia).not.toContain('web/ui/board');
     expect(js).toContain('!exported && !!dockKinds[kind]');
     const dock = readFileSync(join(output, 'board/ui/dock.js'), 'utf8');
     for (const label of ['Text', 'Image', 'Audio', 'Video', '3D Object', 'Style', 'Moodboard', 'Number'])

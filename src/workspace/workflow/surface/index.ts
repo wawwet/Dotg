@@ -16,6 +16,7 @@ import { mountSourceEditor, type EditorView, type Parameter, type Value, type Pl
 import { createGraphQuery, type GraphProjection, type GraphResource } from '../../../synapse/query.js';
 import { arrangeWorkflow, routeWorkflowConnection, type ElkEngine } from './layout.js';
 import { connectionPath } from '../../board/connections.js';
+import { isMediaKind, pickMedia, validMedia, withLocalMedia, type LocalMedia, type MediaKind } from './local-media.js';
 import { renderDetails, h } from './details.js';
 import { searchItems, searchMarkup, legendMarkup, flowMarkup, type SurfaceFlow } from './ui/controls.js';
 type SourceView = {
@@ -52,7 +53,10 @@ const exportedData = document.getElementById('workflow-export-data');
 const exported = !!exportedData;
 // Only the explicitly staged, detached demo may resolve these public files.
 const demo = exportedData?.dataset.demo === 'true';
+const localMedia = new Map<string, LocalMedia>();
 function previewUrl(file: NonNullable<GraphResource['preview']>): string | undefined {
+  const local = localMedia.get(file.assetId);
+  if (local) return local.url;
   if (demo) {
     if (file.assetId === 'demo-city' && file.kind === 'image')
       return '/amb/static/workflow/demo/city.png';
@@ -148,12 +152,36 @@ const editorView = (): EditorView | undefined => {
 };
 const editor = !sourceMode ? undefined : mountSourceEditor($('modal'), { view: editorView, refresh });
 const askHost = (id: string) => {
+  if (localMedia.has(id.replace(/^n:/, ''))) {
+    connectionMessage('Local previews are not yet available to the agent.');
+    return;
+  }
   selectionContext = id; 
   $('ask-chips').textContent = id === 'root' ? 'Current view' : id;
   ask.focus();
 };
 const glossary = mountGlossary(root, panel, $('context'));
 const details = (id: string | null, edge?: BoardEdge) => {
+  const local = id && localMedia.get(id.replace(/^n:/, ''));
+  if (local) {
+    renderDetails(panel, visibleBoard(), displayGraph(), id, {
+      reveal: revealWork,
+      open: () => {},
+      preview: resource => resource.preview ? previewUrl(resource.preview) : undefined
+    });
+    const remove = document.createElement('button');
+    remove.className = 'btn soft';
+    remove.textContent = 'Remove local preview';
+    remove.disabled = local.status === 'Uploading';
+    remove.onclick = () => {
+      releaseLocalMedia(local.id);
+      selected = null;
+      renderLocalMedia();
+      details(null);
+    };
+    panel.append(remove);
+    return;
+  }
   renderDetails(panel, board, graph, id ?? (current === 'root' ? null : current), {
     reveal: revealWork,
     open: id => {
@@ -332,8 +360,90 @@ document.addEventListener('pointerdown', e => {
     flowmenu.classList.remove('open');
 });
 const connectionVisibility = new Map<string, boolean>();
+function displayGraph(): GraphProjection {
+  return localMedia.size ? withLocalMedia(graph, localMedia.values()) : graph;
+}
+
 function visibleBoard() {
-  return board;
+  return localMedia.size ? projectBoardGraph(displayGraph()) : board;
+}
+
+function releaseLocalMedia(id: string) {
+  const item = localMedia.get(id);
+  if (!item) return;
+  localMedia.delete(id);
+  URL.revokeObjectURL(item.url);
+}
+
+function reconcileLocalMedia() {
+  const committed = new Set(graph.nodes.map(node => node.resource?.unitId));
+  for (const item of localMedia.values())
+    if (item.unitId && committed.has(item.unitId)) releaseLocalMedia(item.id);
+}
+
+function renderLocalMedia() {
+  handle?.setGraph(visibleBoard());
+  buildMenus();
+  if (localMedia.size) $('empty').hidden = true;
+}
+
+let pickingMedia = false;
+async function addLocalMedia(kind: MediaKind) {
+  if (exported || pickingMedia) return;
+  pickingMedia = true;
+  let file: File | undefined;
+  try {
+    file = await pickMedia(kind);
+  } finally {
+    pickingMedia = false;
+  }
+  if (!file) return;
+  if (!validMedia(kind, file)) {
+    connectionMessage('Choose a supported ' + kind + ' file under 200 MiB.');
+    return;
+  }
+
+  const id = 'local:' + crypto.randomUUID();
+  const item: LocalMedia = {
+    id, file, kind, url: URL.createObjectURL(file), status: 'Local preview'
+  };
+  localMedia.set(id, item);
+  renderLocalMedia();
+
+  const activeWork = sourceView?.workId ?? workId;
+  if (!botId || !conversationId || !activeWork || !exportView || answerView) {
+    connectionMessage('Local preview only. Open a connected work to save new files.');
+    return;
+  }
+  item.status = 'Uploading';
+  renderLocalMedia();
+  try {
+    const query = new URLSearchParams({
+      bot: botId, conversation: conversationId, work: activeWork, name: file.name
+    });
+    const response = await fetch('/amb/api/library/upload?' + query, {
+      method: 'POST',
+      headers: { 'content-type': 'application/octet-stream' },
+      body: file
+    });
+    if (!response.ok) throw Error('Library upload failed (' + response.status + ')');
+    const data = await response.json() as { item?: { unitId?: string; kind?: string } };
+    if (!data.item?.unitId || data.item.kind !== kind)
+      throw Error('Library did not confirm a matching media resource');
+    if (!localMedia.has(id)) return;
+    item.unitId = data.item.unitId;
+    item.status = 'Awaiting refresh';
+    await refresh();
+    if (localMedia.has(id)) {
+      renderLocalMedia();
+      connectionMessage('Saved to Library; waiting for the work view to include it.');
+    } else connectionMessage('Media added to the current work');
+  } catch (error) {
+    if (!localMedia.has(id)) return;
+    item.status = 'Upload failed';
+    renderLocalMedia();
+    connectionMessage((error instanceof Error ? error.message : String(error)) + '. Local preview retained.');
+  }
 }
 function buildMenus() {
   const view = legendMarkup(visibleBoard(), connectionVisibility, false);
@@ -1019,7 +1129,7 @@ if (engineConstructor) {
   const elk = new engineConstructor();
   const fontsReady = document.fonts?.ready ? Promise.race([document.fonts.ready, new Promise<void>(resolve => setTimeout(resolve, 1500))]) : Promise.resolve();
   handle = mountBoard(root, board, {
-    presentation: mediaPresentation(() => graph, previewUrl, node => !!connectable(node.id), {
+    presentation: mediaPresentation(displayGraph, previewUrl, node => !!connectable(node.id), {
       catalog: () => cardCatalog,
       catalogReady: loadCardCatalog,
       editable: node => !exported && !answerView && !!exportView &&
@@ -1031,19 +1141,24 @@ if (engineConstructor) {
     arrange: async (ns, es, m) => {
       await fontsReady;
       return arrangeWorkflow(elk, ns, es, m, (id, port, direction, position) =>
-        creativePortPoint(graph, id, port, direction, position));
+        creativePortPoint(displayGraph(), id, port, direction, position));
     },
     readOnlyGeometry: true,
     allowMove: true,
     routeConnection: (edge, positions) =>
       routeWorkflowConnection(edge, positions, (id, port, direction, position) =>
-        creativePortPoint(graph, id, port, direction, position)),
+        creativePortPoint(displayGraph(), id, port, direction, position)),
     // Always expose the existing shared Assets menu, even on the empty
     // Workflow page. A detached export displays it read-only.
     canAdd: (kind: BoardAssetKind) => !exported && !!dockKinds[kind],
     onAdd: (kind: BoardAssetKind) => {
+      if (exported) return;
+      if (isMediaKind(kind)) {
+        void addLocalMedia(kind);
+        return;
+      }
       const type = dockKinds[kind];
-      if (!type || exported) return;
+      if (!type) return;
       if (emptyMode) {
         void openWork?.open();
         return;
@@ -1122,6 +1237,7 @@ async function refresh(): Promise<boolean> {
       lastChanges = undefined;
       undoRevision = undefined;
       graph = view.graph;
+      reconcileLocalMedia();
       board = projectBoardGraph(graph);
       answerView = false;
       recent.sync(undefined);
@@ -1134,7 +1250,7 @@ async function refresh(): Promise<boolean> {
       buildMenus();
       details(selected);
       agent.sync();
-      if (!graph.nodes.length) {
+      if (!graph.nodes.length && !localMedia.size) {
         empty.hidden = false;
         empty.textContent = 'No resources attached to this work yet.';
       }
@@ -1181,6 +1297,7 @@ async function refresh(): Promise<boolean> {
     structured = !!result.result.source;
     committedRevision = result.result.revision;
     graph = lastChanges ? recentProjection(next.graph, lastChanges) : next.graph;
+    reconcileLocalMedia();
     board = projectBoardGraph(graph);
     answerView = false;
     recent.sync(lastChanges);
@@ -1230,7 +1347,7 @@ async function refresh(): Promise<boolean> {
     buildMenus();
     details(null);
     agent.sync();
-    empty.hidden = false;
+    empty.hidden = localMedia.size > 0;
     empty.textContent = e instanceof Error ? e.message : String(e);
     return false;
   }
@@ -1281,6 +1398,7 @@ if (exported) {
 }
 window.addEventListener('pagehide', () => {
   ++refreshGeneration;
+  for (const id of localMedia.keys()) releaseLocalMedia(id);
   clearWire();
   root.removeEventListener('pointerdown', startWire, true);
   window.removeEventListener('pointermove', moveWire, true);
