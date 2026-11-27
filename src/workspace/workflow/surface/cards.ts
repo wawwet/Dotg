@@ -60,8 +60,7 @@ export interface CardActions {
   save(unit: GraphResource, configuration: CreativeConfiguration): Promise<void>;
 }
 
-type RowKind = 'preview' | 'output' | 'implementation' | 'executor' | 'prompt' |
-  'settings-title' | 'input' | 'settings' | 'save';
+type RowKind = 'preview' | 'output' | 'prompt' | 'input' | 'chips' | 'settings' | 'save';
 interface CardRow {
   readonly kind: RowKind;
   readonly height: number;
@@ -71,6 +70,17 @@ interface CardRow {
 
 const TITLE_HEIGHT = 25;
 const BODY_PADDING = 10;
+const ROW_GAP = 8;
+const CHIP_HEIGHT = 24;
+const PROMPT_CAPTION = 18;
+const PROMPT_FIELD = 48;
+
+function bareMedia(item: GraphNode): boolean {
+  const resource = item.resource;
+  return !!resource?.preview && (!resource.implementation || resource.implementation === 'asset') &&
+    !resource.configurable && !resource.configuration && !resource.operation &&
+    !resource.ports?.inputs.length;
+}
 
 export function creativeCardKind(item: GraphNode): string {
   return item.resource?.operation?.kind ?? item.planned?.kind ??
@@ -79,9 +89,7 @@ export function creativeCardKind(item: GraphNode): string {
 
 export function creativeCardWidth(item: GraphNode): number {
   const kind = creativeCardKind(item);
-  if (item.resource?.implementation === 'asset' && !item.resource.configurable &&
-      item.resource.preview && !item.resource.ports?.inputs.length &&
-      kind === 'image') return 148;
+  if (bareMedia(item) && kind === 'image') return 148;
   if (kind === 'image') return 340;
   if (kind === 'text') return 220;
   return 300;
@@ -141,16 +149,19 @@ export function creativeRows(item: GraphNode | undefined): readonly CardRow[] | 
   const kind = creativeCardKind(item);
   const inputs = resource?.ports?.inputs ?? [];
   const outputs = resource?.ports?.outputs ?? [];
-  const file = resource?.implementation === 'asset' && !resource.configurable &&
-    !!resource.preview && !inputs.length;
+  const file = bareMedia(item);
+  const previewKind = resource?.preview?.kind ?? kind;
+  // Reference proportions: source image 4:5, generated image 16:10, video 16:9.
+  // The body reserves 10px on both sides. The same height is rendered and measured.
+  const previewWidth = creativeCardWidth(item) - BODY_PADDING * 2;
+  const previewHeight = previewKind === 'audio' ? 64 : Math.round(previewWidth /
+    (previewKind === 'video' ? 16 / 9 : file ? 4 / 5 : 16 / 10));
   if (file) {
-    // The reference uses a bare image card with its output on the media edge.
     return [
-      { kind: 'preview', height: resource.preview?.kind === 'audio' ? 84 :
-        kind === 'image' ? 160 : 158,
+      { kind: 'preview', height: previewHeight,
         ...(outputs.length === 1 ? { port: outputs[0], direction: 'output' as const } : {}) },
       ...(outputs.length === 1 ? [] : outputs.map(port => ({
-        kind: 'output' as const, height: 30, port, direction: 'output' as const
+        kind: 'output' as const, height: CHIP_HEIGHT, port, direction: 'output' as const
       })))
     ];
   }
@@ -158,31 +169,35 @@ export function creativeRows(item: GraphNode | undefined): readonly CardRow[] | 
   const prompt = inputs.find(port => port.id.toLowerCase() === 'prompt' &&
     (port.type === 'text' || port.type === 'string'));
   const configured = !!resource?.configuration || !!resource?.configurable;
-  const rows: CardRow[] = [
-
-    ...((resource?.preview || resource?.operation || item.planned || ['image', 'video', 'audio'].includes(kind))
-      ? [{ kind: 'preview' as const, height: kind === 'audio' ? 84 : 216 }]
-      : []),
-    ...outputs.map(port => ({ kind: 'output' as const, height: 30, port, direction: 'output' as const }))
-  ];
-  if (configured || item.planned || prompt)
-    rows.push({ kind: 'prompt', height: 126, ...(prompt ? { port: prompt, direction: 'input' as const } : {}) });
-  rows.push({ kind: 'implementation', height: 34 }, { kind: 'executor', height: 34 });
-  if (configured || inputs.length)
-    rows.push({ kind: 'settings-title', height: 28 });
+  const rows: CardRow[] = [];
+  if (resource?.preview || resource?.operation || item.planned || ['image', 'video', 'audio'].includes(kind))
+    rows.push({ kind: 'preview', height: previewHeight });
   for (const port of inputs)
     if (port !== prompt)
-      rows.push({ kind: 'input', height: 34, port, direction: 'input' });
-  if (configured) {
-    rows.push({ kind: 'settings', height: 122 });
-    rows.push({ kind: 'save', height: 42 });
-  }
-  return rows;
+      rows.push({ kind: 'input', height: CHIP_HEIGHT, port, direction: 'input' });
+  if (configured || item.planned || prompt)
+    rows.push({ kind: 'prompt', height: PROMPT_CAPTION + PROMPT_FIELD,
+      ...(prompt ? { port: prompt, direction: 'input' as const } : {}) });
+  for (const port of outputs)
+    rows.push({ kind: 'output', height: CHIP_HEIGHT, port, direction: 'output' });
+  if (configured || item.planned || resource?.operation || resource?.implementation)
+    rows.push({ kind: 'chips', height: CHIP_HEIGHT });
+  if (configured)
+    rows.push({ kind: 'settings', height: 40 });
+  if (resource?.configurable)
+    rows.push({ kind: 'save', height: 30 });
+  return rows.length ? rows : undefined;
 }
 
-/** Center the prompt socket on its actual text field, not its caption. */
+/** Anchor on the field itself, excluding its reference caption. */
 function portRowOffset(row: CardRow): number {
-  return row.kind === 'prompt' ? 30 + 94 / 2 : row.height / 2;
+  return row.kind === 'prompt' ? PROMPT_CAPTION + PROMPT_FIELD / 2 : row.height / 2;
+}
+
+export function creativeRowsHeight(rows: readonly CardRow[]): number {
+  return TITLE_HEIGHT + BODY_PADDING * 2 +
+    rows.reduce((height, row) => height + row.height, 0) +
+    Math.max(0, rows.length - 1) * ROW_GAP;
 }
 
 /** Only persisted links with exact handles count as connected sockets. */
@@ -206,7 +221,7 @@ export function creativePortPoint(graph: GraphProjection, id: string, handle: st
       return { x: placement.x + (direction === 'output' ? placement.width : 0),
         y: placement.y + y + offset, type: row.port.type };
     }
-    y += row.height;
+    y += row.height + ROW_GAP;
   }
 }
 
@@ -312,12 +327,6 @@ function controls(select: HTMLSelectElement, values: readonly string[], saved: s
   select.value = saved;
 }
 
-function field(label: string, control: HTMLElement) {
-  const row = el('label', 'creative-field');
-  row.append(el('span', 'creative-field-label', label), control);
-  return row;
-}
-
 function referenceText(label: string): string {
   return label.startsWith('@') ? label : '@' + label;
 }
@@ -418,7 +427,7 @@ export function mediaPresentation(
       const rows = creativeRows(item);
       return rows && item ? {
         width: creativeCardWidth(item),
-        height: TITLE_HEIGHT + BODY_PADDING * 2 + rows.reduce((height, row) => height + row.height, 0)
+        height: creativeRowsHeight(rows)
       }
         : sourcePresentation.measure(node, degree);
     },
@@ -444,7 +453,7 @@ export function mediaPresentation(
       let models = kind === 'image' ? catalog.image : kind === 'video' ? catalog.video : undefined;
       const file = cardPreview(view, node);
       const method = configuration?.implementation ?? resource?.implementation ??
-        (item.planned ? 'model' : 'asset');
+        (item.planned || resource?.operation ? 'model' : 'asset');
       let draft: CreativeConfiguration = configuration ?? { implementation: method };
       let settings: Record<string, SettingValue> = { ...draft.settings };
 
@@ -456,9 +465,9 @@ export function mediaPresentation(
       implementation.disabled = !editable;
       const executor = el('select', 'creative-control');
       executor.dataset.boardControl = '';
-      const executorLabel = el('span', 'creative-field-label');
-      const executorField = el('label', 'creative-field');
-      executorField.append(executorLabel, executor);
+      const chipsBox = el('div', 'creative-chips');
+      chipsBox.dataset.boardControl = '';
+      chipsBox.addEventListener('wheel', event => event.stopPropagation());
       const promptText = el('textarea', 'creative-prompt');
       promptText.dataset.boardControl = '';
       promptText.setAttribute('aria-label', 'Prompt');
@@ -468,7 +477,8 @@ export function mediaPresentation(
       promptText.disabled = !editable;
       const settingsBox = el('div', 'creative-settings');
       settingsBox.dataset.boardControl = '';
-      // Scroll in the input area without zooming the underlying Board.
+      const settingsTitle = el('span', 'creative-settings-title', 'Settings');
+      // Scroll in the chip area without zooming the underlying canvas.
       settingsBox.addEventListener('wheel', event => event.stopPropagation());
       promptText.addEventListener('wheel', event => event.stopPropagation());
       const save = el('button', 'creative-save', 'Save');
@@ -479,22 +489,21 @@ export function mediaPresentation(
       feedback.setAttribute('role', 'status');
 
       function updateSettings() {
-        settingsBox.replaceChildren();
-        if (draft.implementation !== 'model') {
-          settingsBox.append(el('span', 'creative-muted', draft.implementation === 'code'
-            ? 'Use the declared scene inputs and Codraw source parameters.' : 'No model settings'));
-          return;
-        }
-        const available = modelSettings(models?.find(model => model.id === draft.model));
-        if (!available.length) {
-          settingsBox.append(el('span', 'creative-muted', !draft.model
-            ? 'Choose a model to view its settings.' : 'No declared choices in the model catalog.'));
-          return;
-        }
+        chipsBox.replaceChildren();
+        settingsBox.replaceChildren(settingsTitle, implementation);
+        if (draft.implementation === 'model' || draft.implementation === 'code')
+          chipsBox.append(executor);
+        else chipsBox.append(el('span', 'creative-reference-chip', methodNames[draft.implementation]));
+        if (draft.implementation !== 'model') return;
+        const modelId = draft.model ?? resource?.operation?.model ?? item.planned?.model;
+        const available = modelSettings(models?.find(model => model.id === modelId));
+        const primary = new Set(['ratio', 'resolution', 'size', 'seconds']);
         for (const definition of available) {
           const select = el('select', 'creative-control');
           select.dataset.boardControl = '';
-          choice(select, '', 'Default');
+          select.setAttribute('aria-label', definition.label);
+          select.title = definition.label;
+          choice(select, '', definition.label);
           definition.options.forEach((option, index) => choice(select, String(index), String(option)));
           const selected = definition.options.findIndex(option => option === settings[definition.key]);
           select.value = selected < 0 ? '' : String(selected);
@@ -503,16 +512,21 @@ export function mediaPresentation(
             if (select.value === '') delete settings[definition.key];
             else settings[definition.key] = definition.options[Number(select.value)];
           };
-          settingsBox.append(field(definition.label, select));
+          (primary.has(definition.key) ? chipsBox : settingsBox).append(select);
         }
+        // Saved values are still visible when their catalog is unavailable.
+        for (const [key, value] of Object.entries(settings))
+          if (!available.some(definition => definition.key === key))
+            settingsBox.append(el('span', 'creative-reference-chip', key + ': ' + String(value)));
       }
 
       const plannedModel = item.planned?.model;
       function updateExecutor() {
         const model = draft.implementation === 'model';
         const code = draft.implementation === 'code';
-        executorLabel.textContent = model ? 'Model' : code ? 'Runtime' : 'Executor';
-        executor.setAttribute('aria-label', executorLabel.textContent);
+        const label = model ? 'Model' : code ? 'Runtime' : 'Executor';
+        executor.setAttribute('aria-label', label);
+        executor.title = label;
         const saved = model ? draft.model ?? resource?.operation?.model ?? plannedModel ?? ''
           : code ? draft.runtime ?? '' : '';
         controls(executor, model ? models?.map(item => item.id) ?? [] : code ? catalog.runtimes ?? [] : [],
@@ -565,12 +579,14 @@ export function mediaPresentation(
       for (const row of rows) {
         const wrapper = el('div', 'creative-row creative-row-' + row.kind);
         wrapper.style.height = row.height + 'px';
+        wrapper.dataset.rowKind = row.kind;
         if (row.kind === 'preview') {
           wrapper.append(mediaBox(file, file && resolvePreview(file), node.label, kind, resource?.operation?.status));
         } else if (row.kind === 'output') {
-          wrapper.append(el('span', 'creative-output-name', row.port!.id === 'result' ? row.port!.type : row.port!.id));
-        } else if (row.kind === 'implementation') wrapper.append(field('Implementation', implementation));
-        else if (row.kind === 'executor') wrapper.append(executorField);
+          const output = el('span', 'creative-output-name', row.port!.id === 'result' ? row.port!.type : row.port!.id);
+          output.title = row.port!.id + ' · ' + row.port!.type;
+          wrapper.append(output);
+        } else if (row.kind === 'chips') wrapper.append(chipsBox);
         else if (row.kind === 'prompt') {
           const caption = el('div', 'creative-prompt-label', 'Prompt');
           wrapper.append(caption, promptText);
@@ -583,8 +599,7 @@ export function mediaPresentation(
               promptText.disabled = true;
             }
           }
-        } else if (row.kind === 'settings-title') wrapper.append(el('span', 'creative-settings-title', 'Settings'));
-        else if (row.kind === 'settings') wrapper.append(settingsBox);
+        } else if (row.kind === 'settings') wrapper.append(settingsBox);
         else if (row.kind === 'save') wrapper.append(feedback, save);
         else if (row.kind === 'input') {
           const port = row.port!;

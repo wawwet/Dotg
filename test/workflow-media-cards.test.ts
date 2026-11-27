@@ -1,5 +1,5 @@
 import {test,expect,vi} from 'vitest';
-import {operationOutputs,cardPreview,creativeRows,creativePortPoint,creativeCardWidth,creativeCardKind,creativePortConnections,modelSettings,mediaPresentation} from '../src/workspace/workflow/surface/cards.js';
+import {operationOutputs,cardPreview,creativeRows,creativePortPoint,creativeCardWidth,creativeCardKind,creativePortConnections,modelSettings,mediaPresentation,creativeRowsHeight} from '../src/workspace/workflow/surface/cards.js';
 import type {GraphProjection} from '../src/synapse/query.js';
 const image=(id:string)=>({id,label:id,kind:'resource',stats:{files:0,loc:0},resource:{unitId:id,revision:0,owner:'files',kind:'image',preview:{assetId:id+'-asset',kind:'image' as const}}});
 const graph:GraphProjection={project:{name:'Scene'},nodes:[{id:'op',label:'Operation',kind:'resource',stats:{files:0,loc:0},resource:{unitId:'op',revision:0,owner:'media',kind:'image-operation',operation:{kind:'image',model:'model',status:'done',updatedAt:'2026-01-01'}}},image('input'),image('output'),image('fake')],files:[],links:[{a:'n:op',b:'n:input',k:'uses',w:1,metaLinkId:'input-link'},{a:'n:op',b:'n:fake',k:'produces',w:1},{a:'n:op',b:'n:output',k:'produces',w:1,metaLinkId:'output-link'}]};
@@ -19,13 +19,16 @@ test('creative sockets use declared row positions and model fields use only cata
         outputs:[{id:'result',type:'video'}]}}};
   const g:GraphProjection={project:{name:'Film'},nodes:[item],files:[],links:[]};
   const position={id:'n:ref:film',x:400,y:100,width:300,height:800};
-  expect(creativeRows(item)?.find(row=>row.kind==='preview')?.height).toBe(216);
+  const rows = creativeRows(item)!;
+  expect(rows.map(row => row.kind)).toEqual(['preview','input','input','prompt','output','chips','settings','save']);
+  expect(rows.find(row=>row.kind==='preview')?.height).toBe(158);
+  expect(creativeRowsHeight(rows)).toBe(491);
   const start=creativePortPoint(g,position.id,'start','input',position)!;
   const end=creativePortPoint(g,position.id,'end','input',position)!;
   expect(start.x).toBe(400);
   const prompt = creativePortPoint(g, position.id, 'prompt', 'input', position)!;
-  expect(prompt.y).toBe(458);
-  expect(end.y-start.y).toBe(34);
+  expect(prompt.y).toBe(407);
+  expect(end.y-start.y).toBe(32);
   expect(creativePortPoint(g,position.id,'result','output',position)?.x).toBe(700);
   expect(creativePortPoint(g,position.id,'missing','input',position)).toBeUndefined();
   expect(modelSettings({id:'actual',declared:{ratios:['16:9'],seconds:[5,10]}}))
@@ -47,6 +50,7 @@ test('reference card widths and anchors remain tied to actual resource types', (
     ports: { inputs: [], outputs: [{ id: 'text', type: 'text' }] } } };
   expect(creativeCardWidth(text)).toBe(220);
   expect(creativeRows(text)?.some(row => row.kind === 'preview')).toBe(false);
+  expect(creativeRows(text)?.map(row => row.kind)).toEqual(['output','chips']);
 });
 
 

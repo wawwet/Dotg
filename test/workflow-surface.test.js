@@ -68,6 +68,10 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(cardJs).toContain('creativePortPoint');
     expect(cardJs).toContain('creativePortConnections');
     expect(cardJs).toContain('function cardShell(');
+    expect(cardJs).toContain('creativeRowsHeight(rows)');
+    expect(cardJs).toContain('creative-chips');
+    expect(cardJs).not.toContain('creative-row-implementation');
+    expect(cardJs).not.toContain('creative-row-executor');
     expect(cardJs).toContain('function referenceBody(');
     expect(cardJs).not.toContain('sourcePresentation.render(');
     expect(cardJs).not.toContain('host.replaceChildren()');
@@ -80,6 +84,8 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(css).toContain('--socket-hit: var(--wf-socket-hit)');
     expect(css).toContain('--wf-card: #141416');
     expect(css).toContain('--wf-edge-a-hover: .85');
+    expect(css).toContain('.creative-chips { height: 24px; }');
+    expect(css).not.toContain('height: 114px;');
     expect(css).toContain('oklch(0.623 0.214 259.815)');
     expect(css).not.toMatch(/--creative-(?:card|well|chip|text|muted|faint|shadow|selection|target|error)\s*:/);
     expect(css).not.toMatch(/--port-(?:default|image|text|video)\s*:/);
