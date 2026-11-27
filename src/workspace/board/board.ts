@@ -506,7 +506,9 @@ export function mountBoard(
     outline.setAttribute("y", "-1");
     outline.setAttribute("width", String(node.width + 2));
     outline.setAttribute("height", String(node.height + 2));
-    const radius = Math.min(creative() ? 12 : 20, node.width / 2, node.height / 2);
+    const radius = creative()
+      ? Math.min(12, node.width / 2, node.height / 2)
+      : Math.min(20, node.width / 8, node.height / 8);
     outline.setAttribute("rx", String(radius));
     frame.append(outline);
     // Match the outline radius exactly and hug the same corner. The brace

@@ -55,7 +55,8 @@ describe("one Board owner with optional card presentations", () => {
     expect(board).toContain('grip.setAttribute("transform",');
     expect(board).toContain('corner.setAttribute("d", cornerBrace(radius, camera.state.k))');
     expect(board).toContain('hit.setAttribute("d", cornerBrace(radius, camera.state.k))');
-    expect(board).toContain('const radius = Math.min(20, node.width / 8, node.height / 8)');
+    expect(board).toContain('Math.min(20, node.width / 8, node.height / 8)');
+    expect(board).toContain('Math.min(12, node.width / 2, node.height / 2)');
     expect(board).toContain('const center = (1 - radius) * k;');
     expect(board).toContain('const edge = k + 3;');
     expect(board).toContain('const outerRadius = radius * k + 3;');
