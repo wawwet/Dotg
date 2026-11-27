@@ -3,7 +3,7 @@ import type { BoardNode, BoardEdge } from "./board.js";
 import type { Bounds, Point, Rect } from "./viewport.js";
 
 export interface PlacedNode extends Rect { readonly id: string }
-export interface PlacedEdge { readonly id: string; readonly points: readonly Point[] }
+export interface PlacedEdge { readonly id: string; readonly points: readonly Point[]; readonly curve?: "horizontal" }
 export interface GraphLayout {
   readonly nodes: readonly PlacedNode[];
   readonly edges: readonly PlacedEdge[];
@@ -13,7 +13,7 @@ export interface NodeSize { readonly width: number; readonly height: number }
 export type NodeMeasure = (node: BoardNode, degree: number) => NodeSize;
 
 /** Direct corner routing is only for links; node positions never change. */
-export function routeEdge(edge: BoardEdge, byId: ReadonlyMap<string, PlacedNode>): PlacedEdge | null {
+export function routeEdge(edge: BoardEdge, byId: ReadonlyMap<string, PlacedNode>, creative = false): PlacedEdge | null {
   const a = byId.get(edge.source), b = byId.get(edge.target);
   if (!a || !b) return null;
   if (a.id === b.id) {
@@ -22,6 +22,16 @@ export function routeEdge(edge: BoardEdge, byId: ReadonlyMap<string, PlacedNode>
       { x, y }, { x: x + 40, y }, { x: x + 40, y: a.y - 28 },
       { x: a.x + a.width / 2, y: a.y - 28 }, { x: a.x + a.width / 2, y: a.y },
     ] };
+  }
+  if (creative) {
+    return {
+      id: edge.id,
+      curve: "horizontal",
+      points: [
+        { x: a.x + a.width, y: a.y + a.height / 2 },
+        { x: b.x, y: b.y + b.height / 2 },
+      ],
+    };
   }
   const dx = (b.x + b.width / 2) - (a.x + a.width / 2);
   const dy = (b.y + b.height / 2) - (a.y + a.height / 2);
@@ -48,7 +58,7 @@ export function resizedNode(box: PlacedNode, delta: Point): PlacedNode {
 
 /** Placement reads explicit world coordinates. Missing values default to origin (not an arrangement). */
 export function layoutGraph(
-  nodes: readonly BoardNode[], edges: readonly BoardEdge[], measure: NodeMeasure,
+  nodes: readonly BoardNode[], edges: readonly BoardEdge[], measure: NodeMeasure, creative = false,
 ): GraphLayout {
   const degree = new Map<string, number>();
   for (const e of edges) {
@@ -66,7 +76,7 @@ export function layoutGraph(
   });
   const byId = new Map(placed.map(n => [n.id, n] as const));
   const routed = edges.flatMap(e => {
-    const item = routeEdge(e, byId);
+    const item = routeEdge(e, byId, creative);
     return item ? [item] : [];
   });
   if (!placed.length) return { nodes: placed, edges: routed,

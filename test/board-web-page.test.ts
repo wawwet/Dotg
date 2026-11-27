@@ -198,6 +198,17 @@ describe("one Board owner with optional card presentations", () => {
     expect(regularLibrary).toContain("getLang()");
   });
 
+  it("applies the creative card reference only to the existing board presentation", () => {
+    const board = read("src/workspace/board/board.css");
+    const assets = read("web/ui/board/assets.js");
+    expect(board).toContain("--node-card: #141416");
+    expect(board).toContain("--node-card-border: #1d1d1e");
+    expect(board).toContain("--node-radius: 12px");
+    expect(board).toContain("stroke-width: 2.5px");
+    expect(board).toContain(".board-native-header");
+    expect(assets).toContain("wrapper.append(assetHeader(kind, node.label))");
+  });
+
   it("preserves the exact original CSS colors, canvas grid and card rules", () => {
     const board = read("src/workspace/board/board.css");
     const cards = read("src/workspace/board/cards.css");

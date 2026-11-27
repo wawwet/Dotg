@@ -8,7 +8,7 @@ import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H,
   floorplanPresentation } from "../src/workspace/board/cards.js";
 import { MIN_ZOOM, MAX_ZOOM, zoomTransform, pinchPosition, pinchTransform,
   fitTransform, bringIntoView, centerOn, freeArea } from "../src/workspace/board/viewport.js";
-import { roundedPath } from "../src/workspace/board/connections.js";
+import { connectionPath, connectionTone, roundedPath } from "../src/workspace/board/connections.js";
 
 describe("free Board geometry, selection and gestures", () => {
   it("preserves original camera zoom, fit, pinch and visual styling reference", () => {
@@ -104,6 +104,21 @@ describe("free Board geometry, selection and gestures", () => {
     expect(layoutGraph([], [], () => ({ width: 80, height: 40 })).nodes).toHaveLength(0);
     expect(() => layoutGraph([{ id: "a", label: "A", x: Number.POSITIVE_INFINITY }], [],
       () => ({ width: 80, height: 40 }))).toThrow("invalid position/size");
+  });
+
+  it("uses horizontal typed curves for creative links and follows resized bounds", () => {
+    const a = { id: "a", x: 10, y: 20, width: 100, height: 60 };
+    const b = { id: "b", x: 300, y: 140, width: 120, height: 80 };
+    const edge = { id: "e", source: "a", target: "b" };
+    const placed = routeEdge(edge, new Map([["a", a], ["b", b]]), true)!;
+    expect(placed.points).toEqual([{ x: 110, y: 50 }, { x: 300, y: 180 }]);
+    expect(connectionPath(placed)).toBe("M110,50 C205,50 205,180 300,180");
+    const resized = routeEdge(edge, new Map([["a", { ...a, width: 140 }], ["b", b]]), true)!;
+    expect(resized.points[0]).toEqual({ x: 150, y: 50 });
+    expect(connectionTone("image")).toBe("blue");
+    expect(connectionTone("text")).toBe("yellow");
+    expect(connectionTone("video")).toBe("green");
+    expect(connectionTone("audio")).toBe("neutral");
   });
 
   it("keeps the original rounded link drawing formula", () => {

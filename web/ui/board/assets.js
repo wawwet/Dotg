@@ -28,6 +28,30 @@ function element(tag, className, content) {
   return node;
 }
 
+const HEADER_ICONS = Object.freeze({
+  text: '<path d="M4 7V5h16v2M12 5v14M9 19h6"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5a2 2 0 0 0-3 0L6 20"/>',
+  video: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  audio: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  "3d-object": '<path d="m12 3 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/>',
+  style: '<circle cx="9" cy="9" r="6"/><circle cx="15" cy="15" r="6"/>',
+  moodboard: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+  number: '<path d="M10 3 6 21M18 3l-4 18M4 9h16M3 15h16"/>',
+});
+
+function assetHeader(kind, label) {
+  const header = element("div", "board-native-header");
+  const icon = document.createElementNS(SVG_NS, "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("fill", "none");
+  icon.setAttribute("stroke", "currentColor");
+  icon.setAttribute("stroke-width", "1.5");
+  icon.setAttribute("aria-hidden", "true");
+  icon.innerHTML = Object.hasOwn(HEADER_ICONS, kind) ? HEADER_ICONS[kind] : HEADER_ICONS.text;
+  header.append(icon, element("span", "board-native-header-label", label));
+  return header;
+}
+
 function assetImage(src, label) {
   const image = element("img", "board-native-img");
   image.src = safeSource(src);
@@ -52,9 +76,11 @@ export function nativeAssetPresentation(onEdit = () => {}) {
       const outer = document.createElementNS(SVG_NS, "g");
       const frame = document.createElementNS(SVG_NS, "foreignObject");
       frame.setAttribute("x", "0");
-      frame.setAttribute("y", "0");
+      frame.setAttribute("y", "-25");
       frame.setAttribute("width", String(placement.width));
-      frame.setAttribute("height", String(placement.height));
+      frame.setAttribute("height", String(placement.height + 25));
+      const wrapper = element("div", "board-native-card");
+      wrapper.append(assetHeader(kind, node.label));
 
       const shell = element("div", "board-native-asset board-native-" + kind);
       shell.dataset.boardAssetKind = kind;
@@ -74,9 +100,7 @@ export function nativeAssetPresentation(onEdit = () => {}) {
           shell.append(player);
         }
       } else if (kind === "audio") {
-        const header = element("div", "board-native-label", node.label);
         const src = safeSource(data.src);
-        shell.append(header);
         if (src) {
           const player = element("audio", "board-native-audio");
           player.controls = true;
@@ -136,7 +160,8 @@ export function nativeAssetPresentation(onEdit = () => {}) {
       // A visible media name is useful for a file with no browser decoder.
       if ((kind === "image" || kind === "video" || kind === "moodboard") && !shell.children.length)
         shell.append(element("div", "board-native-label", node.label));
-      frame.append(shell);
+      wrapper.append(shell);
+      frame.append(wrapper);
       outer.append(frame);
       return outer;
     },

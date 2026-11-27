@@ -4,7 +4,7 @@ import "./board.css";
  * view projection, render lifecycle and selection. The template viewer.html is
  * the reference; this code does not replace its styling or invent a new UI.
  */
-import { renderConnection, updateConnectionPlacement, markConnectionSelected, type EdgeElements } from "./connections.js";
+import { connectionTone, renderConnection, updateConnectionPlacement, markConnectionSelected, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction, type DragPhase } from "./interaction.js";
 import { layoutGraph, routeEdge, resizedNode, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
 import { BoardNavigation, mountBoardToolbar, readHash, setHash, type BoardAssetKind } from "./navigation.js";
@@ -289,6 +289,8 @@ export function mountBoard(
 
   let graph = initialGraph;
   let presentation = options.presentation;
+  const creative = (): boolean => presentation?.floorplan !== true;
+  container.classList.toggle("board-creative", creative());
   const navigation = new BoardNavigation(graph, presentation?.floorplan === true);
   const initialHash = readHash(new Set(graph.nodes.map(node => node.id)));
   navigation.go(initialHash.v);
@@ -504,7 +506,7 @@ export function mountBoard(
     outline.setAttribute("y", "-1");
     outline.setAttribute("width", String(node.width + 2));
     outline.setAttribute("height", String(node.height + 2));
-    const radius = Math.min(20, node.width / 8, node.height / 8);
+    const radius = Math.min(creative() ? 12 : 20, node.width / 2, node.height / 2);
     outline.setAttribute("rx", String(radius));
     frame.append(outline);
     // Match the outline radius exactly and hug the same corner. The brace
@@ -686,7 +688,7 @@ export function mountBoard(
     for (const path of positioned.edges) {
       const edge = byEdge.get(path.id);
       if (!edge) continue;
-      const elements = renderConnection(edge, path, edgeLayer, portLayer);
+      const elements = renderConnection(edge, path, edgeLayer, portLayer, creative(), byNode.get(edge.source)?.kind);
       elements.g.addEventListener("click", ev => {
         ev.stopPropagation();
         select(edge.id);
@@ -720,6 +722,7 @@ export function mountBoard(
       const element = document.createElementNS(ns, "g");
       element.setAttribute("class", "board-element");
       element.dataset.boardId = node.id;
+      if (creative()) element.dataset.boardTone = connectionTone(node.kind);
       element.setAttribute("transform", `translate(${child.x},${child.y})`);
       const content = document.createElementNS(ns, "g");
       content.setAttribute("class", "board-element-content");
@@ -767,7 +770,7 @@ export function mountBoard(
     }
     try {
       // No ELK or forced rearrangement: graph nodes own their coordinates.
-      layout = layoutGraph(view.nodes, view.edges, presentation.measure);
+      layout = layoutGraph(view.nodes, view.edges, presentation.measure, creative());
       draw(view, layout);
       context.style.removeProperty("display");
       renderContext();
@@ -793,7 +796,7 @@ export function mountBoard(
     positions.set(id, next);
     for (const edge of connections.values()) {
       if (edge.edge.source !== id && edge.edge.target !== id) continue;
-      const route = routeEdge(edge.edge, positions);
+      const route = routeEdge(edge.edge, positions, creative());
       if (route) updateConnectionPlacement(edge, route);
     }
   }
@@ -804,7 +807,7 @@ export function mountBoard(
       : node) };
     navigation.setGraph(graph);
     const view = navigation.project();
-    layout = layoutGraph(view.nodes, view.edges, presentation!.measure);
+    layout = layoutGraph(view.nodes, view.edges, presentation!.measure, creative());
     const committed = graph.nodes.find(node => node.id === id);
     if (!committed) return;
     if (operation === "move") options.onMove?.(committed, { x: next.x, y: next.y });
@@ -933,6 +936,7 @@ export function mountBoard(
       render(); },
     setPresentation(next): void {
       presentation = next;
+      container.classList.toggle("board-creative", creative());
       navigation.setFloorplan(next.floorplan === true);
       render();
     },
@@ -964,6 +968,7 @@ export function mountBoard(
       activeGripHit = null;
       contentLayers.clear();
       naturalSizes.clear();
+      container.classList.remove("board-creative");
       if (!boardHadClass) container.classList.remove("dotg-board");
     },
   };

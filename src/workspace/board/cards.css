@@ -63,3 +63,44 @@ svg.dim .node:not(.hl) .card { box-shadow: none; }
 svg.dim .node:not(.hl) .card > * { opacity: .28; transition: opacity .3s var(--ease); }
 
 }
+
+/* The optional creative card view uses the same tokens as native assets.
+   Preserve the original code-inspection preset and its independent navigation. */
+@scope (.dotg-board.board-creative) {
+  .node .card {
+    background: var(--node-card);
+    border: 1px solid var(--node-card-border);
+    border-radius: var(--node-radius);
+    box-shadow: var(--node-shadow);
+    padding: 10px;
+    gap: 8px;
+    overflow: visible;
+    font-size: 14px;
+    line-height: 1.45;
+    animation: none;
+  }
+  .node:hover .card {
+    background: var(--node-card);
+    transform: none;
+    box-shadow: var(--node-shadow);
+  }
+  .card > .head {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 6px);
+    gap: 6px;
+    color: var(--node-accent, var(--node-text));
+    pointer-events: none;
+  }
+  .card .head .ico {
+    width: 16px;
+    height: 16px;
+    background: transparent;
+    color: inherit;
+  }
+  .card .head .ico svg { width: 16px; height: 16px; stroke-width: 1.5; }
+  .card .head .title { font-size: 13px; font-weight: 500; line-height: 19px; }
+  .card .desc { color: var(--node-text); font-size: 14px; }
+  .card .meta { background: var(--node-chip); color: var(--node-muted); border-radius: 6px; }
+}
