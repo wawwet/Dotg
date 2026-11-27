@@ -837,14 +837,22 @@ let wire: {
   moved: boolean;
 } | undefined;
 let wireTarget: HTMLElement | undefined;
-function markWireTarget(next?: HTMLElement) {
-  if (wireTarget === next) return;
-  wireTarget?.classList.remove('is-connect-target');
-  wireTarget = next;
-  wireTarget?.classList.add('is-connect-target');
+let wireTargetSocket: HTMLElement | undefined;
+function markWireTarget(next?: HTMLElement, socket?: HTMLElement) {
+  if (wireTarget !== next) {
+    wireTarget?.classList.remove('is-connect-target');
+    wireTarget = next;
+    wireTarget?.classList.add('is-connect-target');
+  }
+  if (wireTargetSocket !== socket) {
+    wireTargetSocket?.classList.remove('is-wire-target');
+    wireTargetSocket = socket;
+    wireTargetSocket?.classList.add('is-wire-target');
+  }
 }
 function clearWire() {
   markWireTarget();
+  wire?.source.classList.remove('is-wire-source');
   wire?.line.remove();
   wire = undefined;
 }
@@ -900,6 +908,7 @@ function startWire(event: PointerEvent) {
   line.append(path);
   path.setAttribute('d', 'M' + origin.x + ',' + origin.y);
   viewport.append(line);
+  button.classList.add('is-wire-source');
   wire = {
     pointer: event.pointerId,
     id: button.dataset.workflowOutput!,
@@ -929,7 +938,7 @@ function moveWire(event: PointerEvent) {
   const end = destination
     ? socketPoint(wire.viewport, destination.socket)
     : worldPoint(wire.viewport, event.clientX, event.clientY);
-  markWireTarget(destination?.card);
+  markWireTarget(destination?.card, destination?.socket);
   if (!start || !end) return;
   wire.path.setAttribute('d', connectionPath({
     id: 'pending',

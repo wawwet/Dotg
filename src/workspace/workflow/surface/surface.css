@@ -3568,28 +3568,58 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   cursor: pointer;
 }
 .creative-save:disabled { opacity: .55; cursor: default; }
+/* The visual core matches the reference; a transparent 22px hit area
+   makes its halo usable on touch without enlarging the visible socket. */
 .creative-handle {
   --socket: var(--port-default);
+  --socket-core: 12px;
+  --socket-hit: 22px;
   position: absolute;
   z-index: 2;
-  top: 50%;
-  width: 12px;
-  height: 12px;
+  top: var(--socket-y, 50%);
+  width: var(--socket-hit);
+  height: var(--socket-hit);
   padding: 0;
   border: 0;
   border-radius: 50%;
-  transform: translateY(-50%);
-  background: var(--socket);
+  transform: translate(-50%, -50%);
+  background: transparent;
   color: var(--socket);
-  box-shadow: 0 0 0 5px color-mix(in oklab, var(--socket) 22%, transparent);
+  box-shadow: none;
   cursor: crosshair;
+  touch-action: none;
+  appearance: none;
 }
-.creative-handle.workflow-input-handle { left: -6px; }
-.creative-handle.workflow-output-handle { right: -6px; }
-.creative-prompt-handle { top: 15px; }
+.creative-handle.workflow-input-handle { left: 0; }
+.creative-handle.workflow-output-handle { left: 100%; }
+.creative-handle::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  width: var(--socket-core);
+  height: var(--socket-core);
+  border-radius: 50%;
+  background: var(--socket);
+  box-shadow: 0 0 0 5px color-mix(in oklab, var(--socket) 22%, transparent);
+  pointer-events: none;
+}
+.creative-handle[data-port-state="connected"]::before {
+  box-shadow: 0 0 0 5px color-mix(in oklab, var(--socket) 28%, transparent);
+}
+.creative-handle.workflow-output-handle:hover,
+.creative-handle.workflow-output-handle:focus-visible {
+  background: transparent;
+  outline: none;
+}
 .creative-handle:disabled { cursor: default; opacity: 1; }
-.creative-handle:hover:not(:disabled) { box-shadow: 0 0 0 7px color-mix(in oklab, var(--socket) 32%, transparent); }
-.creative-handle:focus-visible { outline: 1px solid var(--socket); outline-offset: 6px; }
+.creative-handle:hover:not(:disabled)::before,
+.creative-handle:focus-visible::before,
+.creative-handle.is-wire-source::before,
+.creative-handle.is-wire-target::before {
+  box-shadow: 0 0 0 7px color-mix(in oklab, var(--socket) 32%, transparent);
+}
+.creative-handle:focus-visible { outline: none; }
+.creative-handle:focus-visible::before { outline: 1px solid var(--socket); outline-offset: 7px; }
 .creative-handle[data-port-type="image"] { --socket: var(--port-image); }
 .creative-handle[data-port-type="text"], .creative-handle[data-port-type="string"] { --socket: var(--port-text); }
 .creative-handle[data-port-type="video"] { --socket: var(--port-video); }
@@ -3627,7 +3657,7 @@ html.wk .creative-card .creative-body,
 html.wk .creative-card .creative-row { position: relative !important; }
 html.wk .creative-card .creative-handle {
   position: absolute !important;
-  transform: translateY(-50%) !important;
+  transform: translate(-50%, -50%) !important;
 }
 
 /* Host positioning only; visual styling belongs to the shared dock. */

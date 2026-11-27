@@ -174,6 +174,20 @@ export function creativeRows(item: GraphNode | undefined): readonly CardRow[] | 
   return rows;
 }
 
+/** Center the prompt socket on its actual text field, not its caption. */
+function portRowOffset(row: CardRow): number {
+  return row.kind === 'prompt' ? 30 + 94 / 2 : row.height / 2;
+}
+
+/** Only persisted links with exact handles count as connected sockets. */
+export function creativePortConnections(graph: GraphProjection, nodeId: string,
+  portId: string, direction: 'input' | 'output'): number {
+  return graph.links.filter(link => link.metaLinkId && link.sourceHandle && link.targetHandle &&
+    (direction === 'input'
+      ? link.b === nodeId && link.targetHandle === portId
+      : link.a === nodeId && link.sourceHandle === portId)).length;
+}
+
 /** Pure presentation geometry: wires and HTML handles use the very same rows. */
 export function creativePortPoint(graph: GraphProjection, id: string, handle: string,
   direction: 'input' | 'output', placement: PlacedNode) {
@@ -182,7 +196,7 @@ export function creativePortPoint(graph: GraphProjection, id: string, handle: st
   let y = TITLE_HEIGHT + BODY_PADDING;
   for (const row of rows) {
     if (row.port?.id === handle && row.direction === direction) {
-      const offset = row.kind === 'prompt' ? 15 : row.height / 2;
+      const offset = portRowOffset(row);
       return { x: placement.x + (direction === 'output' ? placement.width : 0),
         y: placement.y + y + offset, type: row.port.type };
     }
@@ -233,7 +247,7 @@ function attached(graph: GraphProjection, nodeId: string, portId: string) {
   }));
 }
 
-function handleFor(node: BoardNode, row: CardRow, connectable: boolean) {
+function handleFor(graph: GraphProjection, node: BoardNode, row: CardRow, connectable: boolean) {
   const port = row.port!;
   const direction = row.direction!;
   const button = el('button', 'creative-handle ' +
@@ -241,12 +255,18 @@ function handleFor(node: BoardNode, row: CardRow, connectable: boolean) {
   button.type = 'button';
   button.dataset.portId = port.id;
   button.dataset.portType = port.type;
+  button.dataset.portDirection = direction;
+  const connections = creativePortConnections(graph, node.id, port.id, direction);
+  button.dataset.portState = connections ? 'connected' : 'open';
+  button.dataset.portConnections = String(connections);
   button.dataset.boardControl = '';
+  button.style.setProperty('--socket-y', portRowOffset(row) + 'px');
   if (connectable) {
     if (direction === 'input') button.dataset.workflowInput = node.id;
     else button.dataset.workflowOutput = node.id;
   } else button.disabled = true;
-  button.title = direction + ' · ' + port.id + ' (' + port.type + ')';
+  button.title = direction + ' · ' + port.id + ' (' + port.type + ') · ' +
+    (connections ? connections + (connections === 1 ? ' connection' : ' connections') : 'Not connected');
   button.setAttribute('aria-label', button.title);
   return button;
 }
@@ -542,8 +562,7 @@ export function mediaPresentation(
           wrapper.append(label, sourceField);
         }
         if (row.port) {
-          const handle = handleFor(node, row, connectable);
-          if (row.kind === 'prompt') handle.classList.add('creative-prompt-handle');
+          const handle = handleFor(view, node, row, connectable);
           if (row.direction === 'input' && connectable) {
             wrapper.dataset.workflowInput = node.id;
             wrapper.dataset.portId = row.port.id;

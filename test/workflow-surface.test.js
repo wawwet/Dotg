@@ -46,6 +46,16 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(cardJs).toContain('workflow-output-handle');
     expect(cardJs).toContain('creative-prompt');
     expect(cardJs).toContain('creativePortPoint');
+    expect(cardJs).toContain('creativePortConnections');
+    expect(cardJs).toContain('--socket-y');
+    const css = readFileSync(join(output, 'surface/surface.css'), 'utf8');
+    expect(css).toContain('--socket-core: 12px');
+    expect(css).toContain('--socket-hit: 22px');
+    expect(css).toContain('.creative-handle.workflow-input-handle { left: 0; }');
+    expect(css).toContain('.creative-handle.workflow-output-handle { left: 100%; }');
+    expect(css).toContain('.creative-handle[data-port-state="connected"]::before');
+    expect(js).toContain('is-wire-target');
+    expect(js).toContain('is-wire-source');
     expect(js).toContain('/configuration?');
     expect(existsSync(join(root, 'src/workspace/workflow/core'))).toBe(false);
     const offline=readFileSync(join(output,'offline-template.txt'),'utf8');
