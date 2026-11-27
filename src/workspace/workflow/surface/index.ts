@@ -833,7 +833,15 @@ let wire: {
   path: SVGPathElement;
   moved: boolean;
 } | undefined;
+let wireTarget: HTMLElement | undefined;
+function markWireTarget(next?: HTMLElement) {
+  if (wireTarget === next) return;
+  wireTarget?.classList.remove('is-connect-target');
+  wireTarget = next;
+  wireTarget?.classList.add('is-connect-target');
+}
 function clearWire() {
+  markWireTarget();
   wire?.line.remove();
   wire = undefined;
 }
@@ -870,6 +878,17 @@ function moveWire(event: PointerEvent) {
   wire.moved ||= Math.hypot(dx, dy) > 5;
   const bend = Math.max(44, Math.abs(dx) * .5);
   wire.path.setAttribute('d', `M${wire.x},${wire.y} C${wire.x + bend},${wire.y} ${event.clientX - bend},${event.clientY} ${event.clientX},${event.clientY}`);
+  const hit = document.elementFromPoint(event.clientX, event.clientY);
+  const target = hit?.closest<HTMLElement>('[data-workflow-input]');
+  const targetId = target?.dataset.workflowInput;
+  const destination = targetId && targetId !== wire.id
+    ? connectable(targetId)?.ports?.inputs.find(port => port.id === target?.dataset.portId)
+    : undefined;
+  const output = connectable(wire.id)?.ports?.outputs.find(port => port.id === wire?.handle);
+  const occupied = targetId && destination && !destination.multiple &&
+    graph.links.some(link => link.metaLinkId && link.b === targetId && link.targetHandle === destination.id);
+  markWireTarget(destination && output && destination.type === output.type && !occupied
+    ? target?.closest<HTMLElement>('.creative-card') ?? undefined : undefined);
 }
 function finishWire(event: PointerEvent) {
   if (!wire || wire.pointer !== event.pointerId)

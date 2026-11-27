@@ -3277,7 +3277,8 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 .workflow-drag-wire path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 .workflow-drag-wire[data-port-type="text"], .workflow-drag-wire[data-port-type="string"] { color: var(--port-text); }
 .workflow-drag-wire[data-port-type="number"], .workflow-drag-wire[data-port-type="boolean"], .workflow-drag-wire[data-port-type="resolution"] { color: var(--port-number); }
@@ -3306,26 +3307,58 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 }
 
 
-/* Creative cards: one preview, real owner settings and aligned typed sockets.
-   Scoped to the Workflow adapter; the free Board presentation is unchanged. */
+/* Creative Workflow presentation. Geometry remains owned by the shared row metrics. */
 :root {
-  --k-workflow-flow: var(--n-ui);
-  --port-default: var(--n-ui);
-  --port-text: var(--k-queue);
-  --port-number: var(--k-event);
-  --port-audio: var(--k-call);
-  --port-video: var(--k-data);
+  --creative-card: #141416;
+  --creative-card-border: #1d1d1e;
+  --creative-well: #1c1c20;
+  --creative-well-hover: #232326;
+  --creative-chip: #222224;
+  --creative-text: oklch(98.5% 0 0);
+  --creative-muted: oklch(70.8% 0 0);
+  --creative-faint: #737373;
+  --creative-shadow: 0 8px 24px -8px rgb(0 0 0 / .5);
+  --creative-selection: #0080ff;
+  --creative-target: #fcc800;
+  --creative-error: #d72626;
+  --port-default: #a3a3a3;
+  --port-image: #0080ff;
+  --port-text: #fcc800;
+  --port-video: #29d246;
+  --port-number: var(--port-default);
+  --port-audio: var(--port-default);
+  --k-workflow-flow: var(--port-default);
 }
+:root[data-theme="light"] {
+  --creative-card: var(--surface);
+  --creative-card-border: var(--hair-2);
+  --creative-well: var(--raise);
+  --creative-well-hover: var(--raise-2);
+  --creative-chip: var(--raise);
+  --creative-text: var(--text);
+  --creative-muted: var(--text-2);
+  --creative-faint: var(--text-3);
+  --creative-shadow: var(--shadow-card);
+}
+
+/* The shared SVG renderer always reserves 28px, even on small screens. */
+.workflow-creative-node .fo-pad { padding: 28px; }
 .node .card.creative-card {
+  --creative-accent: var(--port-default);
   padding: 0;
   gap: 0;
   overflow: visible;
   background: transparent;
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: none;
   transform: none;
   animation: none;
+  font-size: 14px;
+  line-height: 1.45;
 }
+.node .creative-card[data-creative-kind="image"] { --creative-accent: var(--port-image); }
+.node .creative-card[data-creative-kind="text"] { --creative-accent: var(--port-text); }
+.node .creative-card[data-creative-kind="video"] { --creative-accent: var(--port-video); }
 .node:hover .creative-card,
 .node.sel .creative-card {
   background: transparent;
@@ -3333,164 +3366,208 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 }
 .creative-title {
   display: flex;
-  height: 26px;
-  padding: 0 5px 7px;
+  height: 25px;
+  padding: 0 0 6px;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  color: var(--text-2);
-  font-size: 12px;
+  gap: 6px;
+  color: var(--creative-accent);
+  font-size: 13px;
   font-weight: 500;
 }
+.creative-title svg { width: 16px; height: 16px; flex: none; }
 .creative-name, .creative-status {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.creative-name { min-width: 0; flex: 1; }
 .creative-status {
-  color: var(--text-3);
-  font-size: 11px;
+  color: var(--creative-muted);
+  font-size: 12px;
+  font-weight: 400;
   flex: none;
+  font-variant-numeric: tabular-nums;
 }
 .creative-body {
-  background: var(--surface);
-  border-radius: 11px;
-  box-shadow: 0 0 0 1px var(--hair);
+  background: var(--creative-card);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--creative-card-border), var(--creative-shadow);
+  padding: 10px 0;
   position: relative;
 }
-.node.sel .creative-body {
-  box-shadow: 0 0 0 1px var(--ring);
+.creative-card[data-creative-status="failed"] .creative-body {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--creative-error) 55%, transparent), var(--creative-shadow);
 }
+.node.sel .creative-body {
+  box-shadow: inset 0 0 0 1px var(--creative-selection), 0 0 0 1px var(--creative-selection), var(--creative-shadow);
+}
+.creative-brackets { display: none; pointer-events: none; }
+.creative-card.is-connect-target .creative-brackets { display: block; }
+.creative-card.is-connect-target .creative-body::before,
+.creative-card.is-connect-target .creative-body::after,
+.creative-card.is-connect-target .creative-brackets::before,
+.creative-card.is-connect-target .creative-brackets::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid var(--creative-target);
+  pointer-events: none;
+  z-index: 3;
+}
+.creative-card.is-connect-target .creative-body::before { top: -4px; left: -4px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
+.creative-card.is-connect-target .creative-body::after { top: -4px; right: -4px; border-left: 0; border-bottom: 0; border-top-right-radius: 6px; }
+.creative-card.is-connect-target .creative-brackets::before { bottom: -4px; left: -4px; border-right: 0; border-top: 0; border-bottom-left-radius: 6px; }
+.creative-card.is-connect-target .creative-brackets::after { bottom: -4px; right: -4px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
+
 .creative-row {
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 13px;
+  padding: 4px 10px;
   box-sizing: border-box;
 }
-.creative-row-preview {
-  padding: 0;
-}
+.creative-row-preview { padding: 0 10px 8px; }
 .creative-preview {
   width: 100%;
   height: 100%;
-  background: var(--surface-hover);
-  border-radius: 11px 11px 0 0;
+  background: var(--creative-well);
+  border-radius: 8px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.creative-row-preview:only-child .creative-preview { border-radius: 11px; }
 .creative-preview img, .creative-preview video {
   width: 100%;
   height: 100%;
   display: block;
-  object-fit: contain;
+  object-fit: cover;
 }
+.creative-preview video { object-fit: contain; }
 .creative-preview audio { width: calc(100% - 20px); }
-.creative-empty-preview {
-  color: var(--text-3);
+.creative-empty-preview, .creative-loading-label {
+  color: var(--creative-muted);
   font-size: 12px;
+}
+.creative-preview.is-loading {
+  background: linear-gradient(100deg, var(--creative-well) 40%, var(--creative-well-hover) 50%, var(--creative-well) 60%);
+  background-size: 200% 100%;
+  animation: creative-shimmer 1.4s linear infinite;
+}
+.creative-loading-label { display: flex; align-items: center; gap: 6px; }
+.creative-spinner {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border: 2px solid rgb(255 255 255 / .15);
+  border-top-color: var(--creative-muted);
+  border-radius: 50%;
+  animation: creative-spin .7s linear infinite;
+}
+.creative-error-label { color: var(--creative-error); font-size: 12px; }
+@keyframes creative-shimmer { to { background-position: -200% 0; } }
+@keyframes creative-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .creative-preview.is-loading, .creative-spinner { animation: none; }
 }
 .creative-row-output { justify-content: flex-end; }
 .creative-output-name {
-  color: var(--text-3);
-  font-size: 12px;
+  color: var(--creative-text);
+  font-size: 14px;
   text-transform: capitalize;
 }
 .creative-field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   min-width: 0;
 }
 .creative-field-label {
-  flex: 0 0 96px;
-  color: var(--text-3);
+  flex: 0 1 96px;
+  color: var(--creative-muted);
   font-size: 12px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .creative-control, .creative-prompt {
-  color: var(--text);
-  background: var(--well);
+  color: var(--creative-text);
+  background: var(--creative-well);
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   min-width: 0;
   outline-offset: 2px;
 }
 .creative-control {
   flex: 1;
   width: 0;
-  height: 25px;
-  padding: 3px 7px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--creative-chip);
+  color: var(--creative-muted);
+  font-size: 12px;
+  font-weight: 450;
+  cursor: pointer;
 }
-.creative-control:disabled, .creative-prompt:disabled {
-  opacity: .8;
-  color: var(--text-2);
-}
-.creative-row-prompt {
-  display: block;
-  padding: 0 13px;
-}
+.creative-control:hover:not(:disabled) { background: var(--creative-well-hover); color: var(--creative-text); }
+.creative-control:disabled, .creative-prompt:disabled { cursor: default; }
+.creative-row-prompt { display: block; padding: 0 10px; }
 .creative-prompt-label {
   height: 30px;
-  display: flex;
-  align-items: center;
-  color: var(--text-3);
+  line-height: 30px;
+  color: var(--creative-faint);
   font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .creative-prompt {
   width: 100%;
   height: 94px;
-  padding: 8px;
+  padding: 8px 10px;
   resize: none;
   line-height: 1.45;
   user-select: text;
   touch-action: auto;
 }
-.creative-settings-title {
-  font-size: 12px;
-  color: var(--text-2);
-}
+.creative-settings-title { font-size: 12px; color: var(--creative-muted); }
 .creative-settings {
   width: 100%;
   height: 114px;
-  padding: 3px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--creative-well);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
 }
 .creative-settings .creative-field { min-height: 30px; }
-.creative-muted {
-  color: var(--text-3);
-  font-size: 11px;
-  line-height: 1.4;
-}
+.creative-muted { color: var(--creative-muted); font-size: 12px; line-height: 1.4; }
 .creative-row-save { justify-content: flex-end; }
 .creative-feedback {
   flex: 1;
   min-width: 0;
-  color: var(--text-3);
-  font-size: 11px;
+  color: var(--creative-muted);
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .creative-save {
-  height: 26px;
+  height: 30px;
   border: 0;
-  padding: 0 13px;
-  border-radius: 6px;
+  padding: 0 14px;
+  border-radius: 999px;
   background: var(--on);
   color: var(--on-text);
-  font-size: 12px;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
 }
 .creative-save:disabled { opacity: .55; cursor: default; }
@@ -3502,31 +3579,41 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   width: 12px;
   height: 12px;
   padding: 0;
+  border: 0;
   border-radius: 50%;
   transform: translateY(-50%);
-  border: 2px solid var(--surface);
   background: var(--socket);
   color: var(--socket);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--socket) 45%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in oklab, var(--socket) 22%, transparent);
+  cursor: crosshair;
 }
 .creative-handle.workflow-input-handle { left: -6px; }
 .creative-handle.workflow-output-handle { right: -6px; }
 .creative-prompt-handle { top: 15px; }
+.creative-handle:disabled { cursor: default; opacity: 1; }
+.creative-handle:hover:not(:disabled) { box-shadow: 0 0 0 7px color-mix(in oklab, var(--socket) 32%, transparent); }
+.creative-handle:focus-visible { outline: 1px solid var(--socket); outline-offset: 6px; }
+.creative-handle[data-port-type="image"] { --socket: var(--port-image); }
 .creative-handle[data-port-type="text"], .creative-handle[data-port-type="string"] { --socket: var(--port-text); }
-.creative-handle[data-port-type="number"], .creative-handle[data-port-type="boolean"], .creative-handle[data-port-type="resolution"] { --socket: var(--port-number); }
-.creative-handle[data-port-type="audio"] { --socket: var(--port-audio); }
 .creative-handle[data-port-type="video"] { --socket: var(--port-video); }
 .edge.k-workflow-flow { color: var(--port-default) !important; }
+.edge.k-workflow-flow[data-port-type="image"] { color: var(--port-image) !important; }
 .edge.k-workflow-flow[data-port-type="text"], .edge.k-workflow-flow[data-port-type="string"] { color: var(--port-text) !important; }
-.edge.k-workflow-flow[data-port-type="number"], .edge.k-workflow-flow[data-port-type="boolean"], .edge.k-workflow-flow[data-port-type="resolution"] { color: var(--port-number) !important; }
-.edge.k-workflow-flow[data-port-type="audio"] { color: var(--port-audio) !important; }
 .edge.k-workflow-flow[data-port-type="video"] { color: var(--port-video) !important; }
-
+.workflow-drag-wire[data-port-type="image"] { color: var(--port-image); }
+.edge.k-workflow-flow .trace {
+  stroke-width: 2.5px;
+  stroke-opacity: .4;
+  stroke-dasharray: none;
+  stroke-linecap: round;
+}
+.edge.k-workflow-flow:hover .trace, .edge.k-workflow-flow.hl .trace { stroke-opacity: .4; }
+.edge.k-workflow-flow .flow { display: none; }
 .creative-source-field {
   flex: 1;
   min-width: 0;
   display: flex;
-  gap: 5px;
+  gap: 6px;
   align-items: center;
 }
 .creative-source-thumb {
@@ -3535,6 +3622,15 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   object-fit: cover;
   border-radius: 4px;
   flex: none;
+}
+
+/* Keep the existing browser workaround for ordinary source cards, but preserve
+   the positioned sockets of creative cards inside their fixed SVG gutter. */
+html.wk .creative-card .creative-body,
+html.wk .creative-card .creative-row { position: relative !important; }
+html.wk .creative-card .creative-handle {
+  position: absolute !important;
+  transform: translateY(-50%) !important;
 }
 
 /* Host positioning only; visual styling belongs to the shared dock. */

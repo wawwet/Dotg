@@ -69,8 +69,53 @@ interface CardRow {
   readonly direction?: 'input' | 'output';
 }
 
-const WIDTH = 300;
-const TITLE_HEIGHT = 26;
+const TITLE_HEIGHT = 25;
+const BODY_PADDING = 10;
+
+export function creativeCardKind(item: GraphNode): string {
+  return item.resource?.operation?.kind ?? item.planned?.kind ??
+    item.resource?.kind ?? item.creative?.kind ?? item.kind;
+}
+
+export function creativeCardWidth(item: GraphNode): number {
+  const kind = creativeCardKind(item);
+  if (item.resource?.implementation === 'asset' && !item.resource.configurable &&
+      item.resource.preview && !item.resource.ports?.inputs.length &&
+      kind === 'image') return 148;
+  if (kind === 'image') return 340;
+  if (kind === 'text') return 220;
+  return 300;
+}
+
+const headerIcons: Readonly<Record<string, string>> = Object.freeze({
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5a2 2 0 0 0-3 0L6 20"/>',
+  video: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  audio: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  text: '<path d="M4 7V5h16v2M12 5v14M9 19h6"/>',
+  geometry: '<path d="m12 3 9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8"/>',
+  material: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a12 12 0 0 1 0 18"/>',
+  camera: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 9 5-3v12l-5-3"/>',
+  motion: '<path d="M3 15h3l4-8 4 10 4-6h3"/>',
+  effect: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/>',
+  character: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+  environment: '<path d="M3 19 9 9l4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/>',
+  scene: '<path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5M3 18l9 5 9-5"/>',
+  composition: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
+  component: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/>'
+});
+
+function creativeIcon(kind: string): SVGSVGElement {
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('fill', 'none');
+  icon.setAttribute('stroke', 'currentColor');
+  icon.setAttribute('stroke-width', '1.5');
+  icon.setAttribute('stroke-linecap', 'round');
+  icon.setAttribute('stroke-linejoin', 'round');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = Object.hasOwn(headerIcons, kind) ? headerIcons[kind] : headerIcons.component;
+  return icon;
+}
 const creativeKinds = new Set([
   'image', 'video', 'audio', 'character', 'environment', 'motion', 'effect',
   'geometry', 'material', 'component', 'text', 'camera', 'scene', 'composition'
@@ -85,8 +130,9 @@ export function creativeRows(item: GraphNode | undefined): readonly CardRow[] | 
   const resource = item.resource;
   if (!resource && !item.planned) return;
   if (!item.planned && !resource?.preview && !resource?.operation &&
-      !resource?.configuration && !resource?.sourceBacked && !creativeKinds.has(resource?.kind ?? ''))
+      !resource?.configuration && !resource?.sourceBacked && !creativeKinds.has(resource?.kind ?? '') && !resource?.ports)
     return;
+  const kind = creativeCardKind(item);
   const inputs = resource?.ports?.inputs ?? [];
   const outputs = resource?.ports?.outputs ?? [];
   const file = resource?.implementation === 'asset' && !resource.configurable &&
@@ -94,7 +140,8 @@ export function creativeRows(item: GraphNode | undefined): readonly CardRow[] | 
   if (file) {
     // The reference uses a bare image card with its output on the media edge.
     return [
-      { kind: 'preview', height: resource.preview?.kind === 'audio' ? 84 : 169,
+      { kind: 'preview', height: resource.preview?.kind === 'audio' ? 84 :
+        kind === 'image' ? 160 : 158,
         ...(outputs.length === 1 ? { port: outputs[0], direction: 'output' as const } : {}) },
       ...(outputs.length === 1 ? [] : outputs.map(port => ({
         kind: 'output' as const, height: 30, port, direction: 'output' as const
@@ -106,13 +153,15 @@ export function creativeRows(item: GraphNode | undefined): readonly CardRow[] | 
     (port.type === 'text' || port.type === 'string'));
   const configured = !!resource?.configuration || !!resource?.configurable;
   const rows: CardRow[] = [
-    { kind: 'preview', height: 216 },
-    ...outputs.map(port => ({ kind: 'output' as const, height: 30, port, direction: 'output' as const })),
-    { kind: 'implementation', height: 34 },
-    { kind: 'executor', height: 34 }
+
+    ...((resource?.preview || resource?.operation || item.planned || ['image', 'video', 'audio'].includes(kind))
+      ? [{ kind: 'preview' as const, height: kind === 'audio' ? 84 : 216 }]
+      : []),
+    ...outputs.map(port => ({ kind: 'output' as const, height: 30, port, direction: 'output' as const }))
   ];
   if (configured || item.planned || prompt)
     rows.push({ kind: 'prompt', height: 126, ...(prompt ? { port: prompt, direction: 'input' as const } : {}) });
+  rows.push({ kind: 'implementation', height: 34 }, { kind: 'executor', height: 34 });
   if (configured || inputs.length)
     rows.push({ kind: 'settings-title', height: 28 });
   for (const port of inputs)
@@ -130,7 +179,7 @@ export function creativePortPoint(graph: GraphProjection, id: string, handle: st
   direction: 'input' | 'output', placement: PlacedNode) {
   const rows = creativeRows(graphItem(graph, id));
   if (!rows) return;
-  let y = TITLE_HEIGHT;
+  let y = TITLE_HEIGHT + BODY_PADDING;
   for (const row of rows) {
     if (row.port?.id === handle && row.direction === direction) {
       const offset = row.kind === 'prompt' ? 15 : row.height / 2;
@@ -202,10 +251,21 @@ function handleFor(node: BoardNode, row: CardRow, connectable: boolean) {
   return button;
 }
 
-function mediaBox(file: MediaPreview | undefined, url: string | undefined, label: string, kind: string) {
+function mediaBox(file: MediaPreview | undefined, url: string | undefined, label: string, kind: string,
+  status?: NonNullable<GraphResource['operation']>['status']) {
   const box = el('div', 'creative-preview');
   if (!file || !url) {
-    box.append(el('span', 'creative-empty-preview', kind === 'audio' ? 'No saved audio' : 'No saved output'));
+    const loading = status === 'submitting' || status === 'pending';
+    if (loading) {
+      box.classList.add('is-loading');
+      const message = el('span', 'creative-loading-label');
+      message.append(el('span', 'creative-spinner'), document.createTextNode('Loading ' + kind + '…'));
+      box.append(message);
+    } else if (status === 'failed') {
+      box.append(el('span', 'creative-error-label', 'Generation failed'));
+    } else {
+      box.append(el('span', 'creative-empty-preview', kind === 'audio' ? 'No saved audio' : 'No saved output'));
+    }
     return box;
   }
   if (file.kind === 'image') {
@@ -252,8 +312,12 @@ export function mediaPresentation(
   return {
     ...sourcePresentation,
     measure(node, degree) {
-      const rows = creativeRows(graphItem(graph(), node.id));
-      return rows ? { width: WIDTH, height: TITLE_HEIGHT + rows.reduce((height, row) => height + row.height, 0) }
+      const item = graphItem(graph(), node.id);
+      const rows = creativeRows(item);
+      return rows && item ? {
+        width: creativeCardWidth(item),
+        height: TITLE_HEIGHT + BODY_PADDING * 2 + rows.reduce((height, row) => height + row.height, 0)
+      }
         : sourcePresentation.measure(node, degree);
     },
     render(node, placement, delay) {
@@ -269,7 +333,7 @@ export function mediaPresentation(
       const editable = !!(resource?.configurable && actions?.editable(node));
       const connectable = canConnect(node);
       let catalog = actions?.catalog() ?? {};
-      const kind = resource?.operation?.kind ?? item.planned?.kind ?? resource?.kind ?? 'component';
+      const kind = creativeCardKind(item);
       let models = kind === 'image' ? catalog.image : kind === 'video' ? catalog.video : undefined;
       const file = cardPreview(view, node);
       const method = configuration?.implementation ?? resource?.implementation ??
@@ -278,12 +342,18 @@ export function mediaPresentation(
       let settings: Record<string, SettingValue> = { ...draft.settings };
 
       host.className = 'card creative-card';
+      host.dataset.creativeKind = kind;
+      host.dataset.creativeStatus = resource?.operation?.status ?? '';
+      group.classList.add('workflow-creative-node');
       host.replaceChildren();
       const header = el('div', 'creative-title');
-      header.append(el('span', 'creative-name', node.label));
+      header.append(creativeIcon(kind), el('span', 'creative-name', node.label));
       const status = item.planned ? 'Planned' : resource?.operation?.status;
       if (status) header.append(el('span', 'creative-status', status));
       const body = el('div', 'creative-body');
+      const brackets = el('span', 'creative-brackets');
+      brackets.setAttribute('aria-hidden', 'true');
+      body.append(brackets);
       host.append(header, body);
 
       const implementation = el('select', 'creative-control');
@@ -404,7 +474,7 @@ export function mediaPresentation(
         const wrapper = el('div', 'creative-row creative-row-' + row.kind);
         wrapper.style.height = row.height + 'px';
         if (row.kind === 'preview') {
-          wrapper.append(mediaBox(file, file && resolvePreview(file), node.label, kind));
+          wrapper.append(mediaBox(file, file && resolvePreview(file), node.label, kind, resource?.operation?.status));
         } else if (row.kind === 'output') {
           wrapper.append(el('span', 'creative-output-name', row.port!.id === 'result' ? row.port!.type : row.port!.id));
         } else if (row.kind === 'implementation') wrapper.append(field('Implementation', implementation));
@@ -415,6 +485,8 @@ export function mediaPresentation(
           if (row.port) {
             const connected = attached(view, node.id, row.port.id);
             if (connected.length) {
+              caption.textContent = 'from: ' + connected.map(link => referenceText(link.label)).join(', ');
+              caption.title = caption.textContent;
               promptText.value = connected.map(link => referenceText(link.label)).join(', ');
               promptText.disabled = true;
             }

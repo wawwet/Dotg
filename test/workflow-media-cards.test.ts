@@ -1,5 +1,5 @@
 import {test,expect} from 'vitest';
-import {operationOutputs,cardPreview,creativeRows,creativePortPoint,modelSettings} from '../src/workspace/workflow/surface/cards.js';
+import {operationOutputs,cardPreview,creativeRows,creativePortPoint,creativeCardWidth,creativeCardKind,modelSettings} from '../src/workspace/workflow/surface/cards.js';
 import type {GraphProjection} from '../src/synapse/query.js';
 const image=(id:string)=>({id,label:id,kind:'resource',stats:{files:0,loc:0},resource:{unitId:id,revision:0,owner:'files',kind:'image',preview:{assetId:id+'-asset',kind:'image' as const}}});
 const graph:GraphProjection={project:{name:'Scene'},nodes:[{id:'op',label:'Operation',kind:'resource',stats:{files:0,loc:0},resource:{unitId:'op',revision:0,owner:'media',kind:'image-operation',operation:{kind:'image',model:'model',status:'done',updatedAt:'2026-01-01'}}},image('input'),image('output'),image('fake')],files:[],links:[{a:'n:op',b:'n:input',k:'uses',w:1,metaLinkId:'input-link'},{a:'n:op',b:'n:fake',k:'produces',w:1},{a:'n:op',b:'n:output',k:'produces',w:1,metaLinkId:'output-link'}]};
@@ -29,4 +29,20 @@ test('creative sockets use declared row positions and model fields use only cata
   expect(modelSettings({id:'actual',declared:{ratios:['16:9'],seconds:[5,10]}}))
     .toEqual([{key:'ratio',label:'Aspect ratio',options:['16:9']},{key:'seconds',label:'Duration',options:[5,10]}]);
   expect(modelSettings(undefined)).toEqual([]);
+});
+
+
+test('reference card widths and anchors remain tied to actual resource types', () => {
+  const input = { ...image('input'), resource: { ...image('input').resource,
+    implementation: 'asset' as const, ports: { inputs: [], outputs: [{ id: 'image', type: 'image' }] } } };
+  const g: GraphProjection = { project: { name: 'Cards' }, nodes: [input], files: [], links: [] };
+  expect(creativeCardKind(input)).toBe('image');
+  expect(creativeCardWidth(input)).toBe(148);
+  const position = { id: 'n:input', x: 100, y: 200, width: 148, height: 205 };
+  expect(creativePortPoint(g, position.id, 'image', 'output', position))
+    .toEqual({ x: 248, y: 315, type: 'image' });
+  const text = { ...input, resource: { ...input.resource, kind: 'text', preview: undefined,
+    ports: { inputs: [], outputs: [{ id: 'text', type: 'text' }] } } };
+  expect(creativeCardWidth(text)).toBe(220);
+  expect(creativeRows(text)?.some(row => row.kind === 'preview')).toBe(false);
 });
