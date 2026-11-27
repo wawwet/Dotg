@@ -16,7 +16,7 @@ import { mountSourceEditor, type EditorView, type Parameter, type Value, type Pl
 import { createGraphQuery, type GraphProjection, type GraphResource } from '../../../synapse/query.js';
 import { arrangeWorkflow, routeWorkflowConnection, type ElkEngine } from './layout.js';
 import { connectionPath } from '../../board/connections.js';
-import { isMediaKind, pickMedia, validMedia, withLocalMedia, type LocalMedia, type MediaKind } from './local-media.js';
+import { canImportMedia, isMediaKind, pickMedia, validMedia, withLocalMedia, type LocalMedia, type MediaKind } from './local-media.js';
 import { renderDetails, h } from './details.js';
 import { searchItems, searchMarkup, legendMarkup, flowMarkup, type SurfaceFlow } from './ui/controls.js';
 type SourceView = {
@@ -387,31 +387,43 @@ function renderLocalMedia() {
   if (localMedia.size) $('empty').hidden = true;
 }
 
-let pickingMedia = false;
+let mediaPicker: AbortController | undefined;
+let nextLocalMediaId = 0;
 async function addLocalMedia(kind: MediaKind) {
-  if (exported || pickingMedia) return;
-  pickingMedia = true;
+  if (!canImportMedia(exported, demo)) return;
+  mediaPicker?.abort();
+  const controller = new AbortController();
+  mediaPicker = controller;
   let file: File | undefined;
   try {
-    file = await pickMedia(kind);
+    file = await pickMedia(kind, controller.signal);
+  } catch (error) {
+    connectionMessage('Unable to open file picker: ' + String(error));
+    return;
   } finally {
-    pickingMedia = false;
+    if (mediaPicker === controller) mediaPicker = undefined;
   }
-  if (!file) return;
+  if (!file || controller.signal.aborted) return;
   if (!validMedia(kind, file)) {
     connectionMessage('Choose a supported ' + kind + ' file under 200 MiB.');
     return;
   }
 
-  const id = 'local:' + crypto.randomUUID();
-  const item: LocalMedia = {
-    id, file, kind, url: URL.createObjectURL(file), status: 'Local preview'
-  };
+  const id = 'local:' + ++nextLocalMediaId;
+  let url: string;
+  try {
+    url = URL.createObjectURL(file);
+  } catch (error) {
+    connectionMessage('Unable to preview the selected file: ' + String(error));
+    return;
+  }
+  const item: LocalMedia = { id, file, kind, url, status: 'Local preview' };
   localMedia.set(id, item);
+  if (current !== 'root') handle?.go('root');
   renderLocalMedia();
 
   const activeWork = sourceView?.workId ?? workId;
-  if (!botId || !conversationId || !activeWork || !exportView || answerView) {
+  if (exported || !botId || !conversationId || !activeWork || !exportView || answerView) {
     connectionMessage('Local preview only. Open a connected work to save new files.');
     return;
   }
@@ -1148,15 +1160,16 @@ if (engineConstructor) {
     routeConnection: (edge, positions) =>
       routeWorkflowConnection(edge, positions, (id, port, direction, position) =>
         creativePortPoint(displayGraph(), id, port, direction, position)),
-    // Always expose the existing shared Assets menu, even on the empty
-    // Workflow page. A detached export displays it read-only.
-    canAdd: (kind: BoardAssetKind) => !exported && !!dockKinds[kind],
+    // Public demo permits page-local previews without modifying its fixture.
+    // Offline exports remain completely read-only.
+    canAdd: (kind: BoardAssetKind) => isMediaKind(kind)
+      ? canImportMedia(exported, demo) : !exported && !!dockKinds[kind],
     onAdd: (kind: BoardAssetKind) => {
-      if (exported) return;
       if (isMediaKind(kind)) {
-        void addLocalMedia(kind);
+        if (canImportMedia(exported, demo)) void addLocalMedia(kind);
         return;
       }
+      if (exported) return;
       const type = dockKinds[kind];
       if (!type) return;
       if (emptyMode) {
@@ -1398,6 +1411,7 @@ if (exported) {
 }
 window.addEventListener('pagehide', () => {
   ++refreshGeneration;
+  mediaPicker?.abort();
   for (const id of localMedia.keys()) releaseLocalMedia(id);
   clearWire();
   root.removeEventListener('pointerdown', startWire, true);

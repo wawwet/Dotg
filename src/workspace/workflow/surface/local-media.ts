@@ -19,27 +19,56 @@ export function validMedia(kind: MediaKind, file: Pick<File, 'name' | 'size' | '
       file.type === 'application/octet-stream' || (kind === 'audio' && file.type === 'video/mp4' && /\.m4a$/i.test(file.name)));
 }
 
-export function pickMedia(kind: MediaKind): Promise<File | undefined> {
-  return new Promise(resolve => {
+/** Do not treat window focus as cancellation: mobile file providers can
+ * return focus before dispatching their change event. A new request aborts
+ * the previous picker, even on browsers without a cancel event.
+ */
+export function pickMedia(kind: MediaKind, signal?: AbortSignal): Promise<File | undefined> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      resolve(undefined);
+      return;
+    }
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = kind + '/*';
-    input.hidden = true;
+    input.tabIndex = -1;
+    input.setAttribute('aria-hidden', 'true');
+    Object.assign(input.style, {
+      position: 'fixed',
+      width: '1px',
+      height: '1px',
+      opacity: '0',
+      pointerEvents: 'none'
+    });
     let settled = false;
+    const cleanup = () => {
+      input.remove();
+      signal?.removeEventListener('abort', onAbort);
+    };
     const finish = (file?: File) => {
       if (settled) return;
       settled = true;
-      input.remove();
-      window.removeEventListener('focus', onFocus);
+      cleanup();
       resolve(file);
     };
-    const onFocus = () => setTimeout(() => finish(input.files?.[0]), 800);
+    const onAbort = () => finish();
     input.addEventListener('change', () => finish(input.files?.[0]), { once: true });
     input.addEventListener('cancel', () => finish(), { once: true });
-    window.addEventListener('focus', onFocus, { once: true });
+    signal?.addEventListener('abort', onAbort, { once: true });
     document.body.append(input);
-    input.click();
+    try {
+      input.click();
+    } catch (error) {
+      settled = true;
+      cleanup();
+      reject(error);
+    }
   });
+}
+
+export function canImportMedia(exported: boolean, demo: boolean): boolean {
+  return !exported || demo;
 }
 
 export interface LocalMedia {

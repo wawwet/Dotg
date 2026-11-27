@@ -42,6 +42,8 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(localMedia).toContain('local-preview');
     expect(localMedia).not.toContain('web/ui/board');
     expect(js).toContain('!exported && !!dockKinds[kind]');
+    expect(js).toContain('canImportMedia(exported, demo)');
+    expect(localMedia).not.toContain('window.addEventListener(\'focus\'');
     const dock = readFileSync(join(output, 'board/ui/dock.js'), 'utf8');
     for (const label of ['Text', 'Image', 'Audio', 'Video', '3D Object', 'Style', 'Moodboard', 'Number'])
       expect(dock).toContain('label: "' + label + '"');

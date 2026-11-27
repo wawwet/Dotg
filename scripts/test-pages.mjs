@@ -30,6 +30,7 @@ const suites = [
   "test/board-pages-routing.test.js",
   "test/workflow-pages-routing.test.js",
   "test/workflow-surface.test.js",
+  "test/workflow-local-media.test.ts",
   "test/workflow-controls.test.ts",
   "test/workflow-details.test.ts",
 ];
