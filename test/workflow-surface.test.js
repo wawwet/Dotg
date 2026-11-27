@@ -17,10 +17,9 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
       expect(html).toContain('id="'+id+'"');
     expect(html).not.toContain('<iframe');
     const baseStyle = '<link rel="stylesheet" href="/amb/static/workflow/surface/surface.css">';
-    const visualStyle = '<link rel="stylesheet" href="/amb/static/workflow/surface/dotg-workflow-visual-style.css">';
-    expect(html).toContain(baseStyle + '\n' + visualStyle);
-    const visualCss = readFileSync(join(output,'surface/dotg-workflow-visual-style.css'),'utf8');
-    expect(visualCss).toBe(readFileSync(join(root,'src/workspace/workflow/surface/dotg-workflow-visual-style.css'),'utf8'));
+    expect(html).toContain(baseStyle);
+    expect(html).not.toContain('dotg-workflow-visual-style.css');
+    expect(existsSync(join(output,'surface/dotg-workflow-visual-style.css'))).toBe(false);
     for(const file of ['surface/index.js','surface/details.js','surface/layout.js','surface/cards.js','surface/ui/theme.js','surface/ui/controls.js','surface/ui/glossary.js','surface/ui/tour.js','surface/ui/ask.js','surface/ui/recent.js','surface/ui/health.js','surface/ui/screens.js','surface/ui/export.js','surface/ui/blueprint.js','surface/ui/open-work.js','surface/query.js','surface/surface.css','vendor/elk.bundled.js','vendor/elk-license.md','offline-template.txt'])
       expect(existsSync(join(output,file)),file).toBe(true);
     const js=readFileSync(join(output,'surface/index.js'),'utf8');
@@ -70,8 +69,17 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(cardJs).toContain('creativePortConnections');
     expect(cardJs).toContain('--socket-y');
     const css = readFileSync(join(output, 'surface/surface.css'), 'utf8');
-    expect(css).toContain('--socket-core: 12px');
-    expect(css).toContain('--socket-hit: 22px');
+    expect(css).toBe(readFileSync(join(root,'src/workspace/workflow/surface/surface.css'),'utf8'));
+    expect(css).toContain('--wf-socket: 12px');
+    expect(css).toContain('--wf-socket-hit: 22px');
+    expect(css).toContain('--socket-core: var(--wf-socket)');
+    expect(css).toContain('--socket-hit: var(--wf-socket-hit)');
+    expect(css).toContain('--wf-card: #141416');
+    expect(css).toContain('--wf-edge-a-hover: .85');
+    expect(css).toContain('oklch(0.623 0.214 259.815)');
+    expect(css).not.toMatch(/--creative-(?:card|well|chip|text|muted|faint|shadow|selection|target|error)\s*:/);
+    expect(css).not.toMatch(/--port-(?:default|image|text|video)\s*:/);
+    expect(css).not.toContain('@keyframes cardIn');
     expect(css).toContain('.creative-handle.workflow-input-handle { left: 0; }');
     expect(css).toContain('.creative-handle.workflow-output-handle { left: 100%; }');
     expect(css).toContain('.creative-handle[data-port-state="connected"]::before');
@@ -85,8 +93,8 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(offline).not.toContain('<script src="/amb/static/');
     expect(offline).toContain('src/workspace/ui/dock.js');
     expect(offline).not.toContain('href="/amb/static/board/ui/dock.css"');
-    expect(offline).not.toContain(visualStyle);
-    expect(offline).toContain('<style>' + css + '</style>\n<style>' + visualCss + '</style>');
+    expect(offline).not.toContain('href="/amb/static/workflow/surface/dotg-workflow-visual-style.css"');
+    expect(offline).toContain('<style>' + css + '</style>');
     expect(offline).not.toContain('<script type="module" src=');
     const vendor=readFileSync(join(output,'vendor/elk.bundled.js'));
     const hash=createHash('sha1').update('blob '+vendor.length+'\0').update(vendor).digest('hex');

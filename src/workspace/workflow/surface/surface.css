@@ -1,9 +1,86 @@
+/* =====================================================================
+   Dotg workflow: unified visual style (Krea node look), integrated visual design.
+   Scope: visual only (cards, previews, elements, ports, edges, canvas).
+   No geometry changes: row heights, widths, ELK layout stay as in
+   cards.ts / layout.ts.
+   Base read: PR #39, workflow/rebuild @ 19d01ddc6b1e08f3ab5ab2a22b0446e9eee89adc
+   Source: dotg-workflow-visual-style.css (dark + [data-theme=light])
+   Tags: [krea] = real Krea CSS value, [measured] = measured on the live
+   Krea project, [dotg] = existing Dotg token kept.
+   ===================================================================== */
+
+/* ---------- 1. tokens (one set for the whole surface) ---------- */
+:root {
+  /* canvas */
+  --wf-canvas: #0b0b0b;              /* [measured] Krea canvas */
+  --wf-dot: #1e1e20;                 /* [measured] dot color */
+  --wf-dot-size: 24px;               /* [measured] */
+  /* card */
+  --wf-card: #141416;                /* [measured] body */
+  --wf-card-line: #1d1d1e;           /* [measured] 1px edge */
+  --wf-well: #1c1c20;                /* [measured] preview / settings well */
+  --wf-well-hover: #232326;
+  --wf-chip: #222224;                /* [measured] chips, controls */
+  --wf-radius-card: 12px;            /* [measured] */
+  --wf-radius-well: 8px;
+  --wf-radius-ctl: 6px;
+  --wf-shadow: 0 8px 24px -8px rgb(0 0 0 / .5);
+  /* text */
+  --wf-text: oklch(98.5% 0 0);       /* [krea] --foreground */
+  --wf-muted: oklch(70.8% 0 0);
+  --wf-faint: #737373;
+  --wf-font: var(--sans);            /* [dotg] Inter kept; Krea's Suisse Intl is licensed */
+  --wf-weight: 450;                  /* [krea] "book" */
+  /* typed accents (ports, edges, card title tint) */
+  --wf-image: #0080ff;               /* [measured] */
+  --wf-text-port: #fcc800;
+  --wf-video: #29d246;
+  --wf-default: #a3a3a3;
+  /* states */
+  --wf-select: #0080ff;
+  --wf-target: #fcc800;
+  --wf-error: #d72626;
+  --wf-ok: #29d246;
+  /* ports */
+  --wf-socket: 12px;                 /* visible core */
+  --wf-socket-hit: 22px;             /* touch hit area, invisible */
+  --wf-halo: 5px;                    /* halo ring, 22% of port color */
+  /* edges */
+  --wf-edge-w: 2.5px;
+  --wf-edge-a: .4;                   /* resting alpha */
+  --wf-edge-a-hover: .85;
+  --wf-edge-a-dim: .12;
+  /* motion */
+  --wf-ease: cubic-bezier(.16, 1, .3, 1);
+  --wf-fast: .15s;
+}
+:root[data-theme="light"] {
+  --wf-canvas: #f3f3f1;
+  --wf-dot: #d2d2ce;
+  --wf-card: #ffffff;
+  --wf-card-line: rgba(0, 0, 0, .1);
+  --wf-well: #ebebe8;
+  --wf-well-hover: #e0e0dc;
+  --wf-chip: #e6e6e2;
+  --wf-text: #161616;
+  --wf-muted: #3f3f3f;
+  --wf-faint: #666;
+  --wf-image: #0066d6;               /* darkened for contrast on white */
+  --wf-text-port: #a87f00;
+  --wf-video: #1a9a33;
+  --wf-default: #666;
+  --wf-select: #0066d6;
+  --wf-target: #b58900;
+  --wf-error: #c42222;
+  --wf-shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 20px -12px rgb(0 0 0 / .3);
+}
+
 :root {
   --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
-  --bg: #0f0f0f;
-  --bg-rgb: 15, 15, 15;
-  --grid: #1f1f1f;
+  --bg: var(--wf-canvas);
+  --bg-rgb: 11, 11, 11;
+  --grid: var(--wf-dot);
   --ink: 255, 255, 255;
   /* the colour the page tints with: white on dark, black on light */
   --surface: #191919;
@@ -46,12 +123,11 @@
   --shadow-deep: 0 24px 64px -24px rgba(0, 0, 0, .9);
   --ring: rgba(var(--ink), .88);
   --focus: rgba(var(--ink), .16);
-  --r-card: 20px;
+  --r-card: var(--wf-radius-card);
   --r-panel: 24px;
   --r-ctl: 12px;
-  --ease: cubic-bezier(.16, 1, .3, 1);
+  --ease: var(--wf-ease);
   --ease-io: cubic-bezier(.65, 0, .35, 1);
-  --shadow-card: 0 1px 0 rgba(var(--ink), .035) inset, 0 12px 32px -20px rgba(0, 0, 0, .95);
   --shadow-float: 0 0 0 1px rgba(var(--ink), .05), 0 24px 64px -24px rgba(0, 0, 0, .9);
   --k-import: #6e6e6e;
   --k-http: #7aa7ff;
@@ -95,9 +171,9 @@
 /* ---------- light theme: same variables, new values. Chosen by the Theme button (see ui/05-theme.js) ---------- */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f3f1;
+  --bg: var(--wf-canvas);
   --bg-rgb: 243, 243, 241;
-  --grid: #d2d2ce;
+  --grid: var(--wf-dot);
   --ink: 0, 0, 0;
   --surface: #ffffff;
   --surface-hover: #fbfbfa;
@@ -135,7 +211,6 @@
   --scrim-2: rgba(20, 20, 20, .38);
   --ring: rgba(0, 0, 0, .85);
   --focus: rgba(0, 0, 0, .14);
-  --shadow-card: 0 0 0 1px rgba(0, 0, 0, .1), 0 1px 2px rgba(0, 0, 0, .06), 0 12px 28px -18px rgba(0, 0, 0, .3);
   --shadow-float: 0 0 0 1px rgba(0, 0, 0, .1), 0 20px 48px -22px rgba(0, 0, 0, .4);
   --shadow-lift: 0 16px 32px -18px rgba(0, 0, 0, .4);
   --shadow-deep: 0 20px 48px -22px rgba(0, 0, 0, .4);
@@ -406,9 +481,9 @@ header > * {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background-color: var(--bg);
-  background-image: radial-gradient(var(--grid) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-color: var(--wf-canvas);
+  background-image: radial-gradient(var(--wf-dot) 1px, transparent 1px);
+  background-size: var(--wf-dot-size) var(--wf-dot-size);
 }
 #svg {
   width: 100%;
@@ -540,48 +615,25 @@ body.in-flow #context {
 .card {
   width: 100%;
   height: 100%;
-  border-radius: var(--r-card);
-  background: var(--surface);
+  border-radius: var(--wf-radius-card);
+  background: var(--wf-card);
+  color: var(--wf-text);
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 7px;
   overflow: hidden;
   position: relative;
-  box-shadow: var(--shadow-card);
-  transition: background .25s var(--ease), box-shadow .25s var(--ease), transform .3s var(--ease);
-  animation: cardIn .55s var(--ease) both;
-  animation-delay: var(--d, 0ms);
-}
-@keyframes cardIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(.985);
-  }
+  box-shadow: inset 0 0 0 1px var(--wf-card-line), var(--wf-shadow);
+  font-family: var(--wf-font);
+  font-weight: var(--wf-weight);
+  transition: box-shadow var(--wf-fast) var(--wf-ease);
 }
 .card > * {
   flex-shrink: 0;
 }
-.node:hover .card {
-  background: var(--surface-hover);
-  transform: translateY(-2px);
-  box-shadow: 0 1px 0 rgba(var(--ink), .05) inset, var(--shadow-lift);
-}
-/* selected: a soft ring that follows the card's radius, plus a faint halo */
-.node.sel .card {
-  background: var(--surface-hover);
-  box-shadow: 0 0 0 1.5px rgba(var(--ink), .5), 0 0 0 6px rgba(var(--ink), .05), var(--shadow-lift);
-}
-.node.sel .card.external {
-  box-shadow: inset 0 0 0 1.5px rgba(var(--ink), .1), 0 0 0 1.5px rgba(var(--ink), .5), 0 0 0 6px rgba(var(--ink), .05);
-}
-.node.flash .card {
-  animation: flash 1.2s var(--ease) 2;
-}
-@keyframes flash {
-  50% {
-    box-shadow: 0 0 0 1.5px rgba(var(--ink), .6), 0 0 0 10px rgba(var(--ink), .08);
-  }
+.node.sel .card:not(.creative-card) {
+  box-shadow: inset 0 0 0 1px var(--wf-select), 0 0 0 1px var(--wf-select), var(--wf-shadow);
 }
 .head {
   display: flex;
@@ -592,12 +644,12 @@ body.in-flow #context {
 .ico {
   width: 30px;
   height: 30px;
-  border-radius: 10px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   flex: none;
   color: var(--c);
-  background: color-mix(in srgb, var(--c) 13%, transparent);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
 }
 .ico svg {
   width: 15px;
@@ -609,9 +661,9 @@ body.in-flow #context {
   stroke-linejoin: round;
 }
 .title {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -.015em;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
   line-height: 1.3;
   overflow: hidden;
   min-width: 0;
@@ -655,7 +707,7 @@ svg.lod-low .foot .meta {
   padding: 2px 8px;
 }
 .desc {
-  color: var(--text-2);
+  color: var(--wf-muted);
   font-size: 13px;
   line-height: 19px;
   display: -webkit-box;
@@ -674,7 +726,7 @@ svg.lod-low .foot .meta {
   -webkit-line-clamp: 3;
 }
 .desc.empty {
-  color: var(--text-4);
+  color: var(--wf-faint);
 }
 .method {
   font-family: var(--mono);
@@ -696,30 +748,7 @@ svg.lod-low .foot .meta {
   text-overflow: ellipsis;
   min-width: 0;
 }
-.card.external {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px rgba(var(--ink), .1);
-}
-.node:hover .card.external {
-  background: rgba(var(--ink), .03);
-}
-.card.dir {
-  background: var(--dir-bg);
-  box-shadow: inset 0 0 0 1px rgba(var(--ink), .05);
-}
-.card.module {
-  background: var(--raise);
-}
-/* recent work: cards Claude just changed (green ring + tag), and the parts that contain them (soft ring + count) */
-.card.recent {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--recent) 62%, transparent), var(--shadow-card);
-}
-.node:hover .card.recent {
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--recent) 85%, transparent), var(--shadow-lift);
-}
-.card.recent-in {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--recent) 30%, transparent), var(--shadow-card);
-}
+/* Recent-work tags remain; all card kinds use the same body and selection. */
 .rw {
   flex: none;
   display: inline-flex;
@@ -747,9 +776,6 @@ svg.lod-low .foot .meta {
 body.no-recent .rw {
   display: none;
 }
-body.no-recent .card.recent, body.no-recent .card.recent-in {
-  box-shadow: var(--shadow-card);
-}
 svg.lod-low .rw {
   font-size: 18px;
   padding: 6px 12px;
@@ -769,19 +795,17 @@ svg.lod-low .rw {
   align-items: center;
   gap: 10px;
   padding: 0 14px 0 10px;
-  border-radius: var(--r-card);
-  background: var(--raise);
 }
 .card.connector .ico {
   width: 26px;
   height: 26px;
-  border-radius: 9px;
+  border-radius: 8px;
 }
 .card.connector .lbl {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text-2);
+  color: var(--wf-muted);
   font-weight: 500;
   font-size: 13px;
   flex: 1;
@@ -879,74 +903,74 @@ svg.dim .node:not(.hl) .card > * {
     opacity: 0;
   }
 }
+/* Typed wires and neutral non-port relations share one visual system. */
 .edge {
-  color: var(--k-import);
+  color: var(--wf-default) !important;
+  transition: opacity .3s var(--wf-ease);
 }
+.edge[data-port-type="image"] { color: var(--wf-image) !important; }
+.edge[data-port-type="text"],
+.edge[data-port-type="string"] { color: var(--wf-text-port) !important; }
+.edge[data-port-type="video"] { color: var(--wf-video) !important; }
 .edge .trace {
   fill: none;
   stroke: currentColor;
-  stroke-opacity: .5;
+  stroke-width: var(--wf-edge-w);
+  stroke-opacity: var(--wf-edge-a);
+  stroke-dasharray: none;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: stroke-opacity .25s var(--ease), stroke-width .25s var(--ease);
+  transition: stroke-opacity var(--wf-fast) var(--wf-ease), stroke-width var(--wf-fast) var(--wf-ease);
 }
-.edge .flow {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-dasharray: 2 10;
-  stroke-linecap: round;
-  opacity: 0;
-  transition: opacity .25s var(--ease);
+.edge:hover .trace,
+.edge.hl .trace {
+  stroke-opacity: var(--wf-edge-a-hover);
+  stroke-width: 3px;
 }
+.edge .flow { display: none; }                 /* data does not flow yet: no moving dots */
 .edge .hit {
   fill: none;
   stroke: transparent;
-  stroke-width: 16;
+  stroke-width: 16;                           /* invisible grab area, keep */
   cursor: pointer;
 }
 .edge .port {
-  fill: var(--bg);
+  fill: var(--wf-canvas);
   stroke: currentColor;
-  stroke-width: 1.5;
-  transition: opacity .25s var(--ease);
+  stroke-width: 2;
+  transition: opacity .25s var(--wf-ease);
 }
-.edge.k-config .trace {
-  stroke-dasharray: 5 5;
-}
-.edge.k-contains .trace {
-  stroke-dasharray: 2 6;
-  stroke-opacity: .9;
-}
-.edge:hover .trace, .edge.hl .trace {
-  stroke-opacity: 1;
-}
-.edge:hover .flow, .edge.hl .flow {
-  opacity: .95;
-  animation: flow 1.1s linear infinite;
-}
-@keyframes flow {
-  to {
-    stroke-dashoffset: -24;
-  }
-}
-svg.dim .edge:not(.hl) {
-  opacity: .1;
-}
-.edge {
-  transition: opacity .3s var(--ease);
+svg.dim .edge:not(.hl) { opacity: var(--wf-edge-a-dim); }
+/* neutral relations that carry no port (config / contains): quiet dashed */
+.edge.k-config:not([data-port-type]) .trace,
+.edge.k-contains:not([data-port-type]) .trace {
+  stroke-dasharray: 4 6;
+  stroke-opacity: .3;
+  stroke-width: 1.5px;
 }
 .pulse {
   fill: var(--on-hover);
   filter: drop-shadow(0 0 6px rgba(var(--ink), .8));
 }
-.flowlink {
+.flowlink,
+.workflow-drag-wire path {
   fill: none;
-  stroke: var(--on);
-  stroke-opacity: .7;
-  stroke-width: 2;
-  stroke-dasharray: 5 7;
-  animation: flow 1.1s linear infinite;
+  stroke: currentColor;
+  stroke-width: var(--wf-edge-w);
+  stroke-opacity: .8;
+  stroke-dasharray: none;
+  stroke-linecap: round;
+  animation: none;
+}
+.workflow-drag-wire,
+.workflow-drag-wire path { pointer-events: none; }
+.workflow-drag-wire { color: var(--wf-default); }
+.workflow-drag-wire[data-port-type="image"] { color: var(--wf-image); }
+.workflow-drag-wire[data-port-type="text"],
+.workflow-drag-wire[data-port-type="string"] { color: var(--wf-text-port); }
+.workflow-drag-wire[data-port-type="video"] { color: var(--wf-video); }
+@media (prefers-reduced-motion: reduce) {
+  .edge .trace { transition: none; }
 }
 /* ---------- floating chrome ---------- */
 #zoom {
@@ -3239,128 +3263,25 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   outline:2px solid var(--ring);
   outline-offset:-2px
 }
-@media(prefers-reduced-motion:reduce) {
-  .flowlink {
-    animation:none
-  }
-}
-
-/* Creative output gesture; only the Workflow presentation adds this control. */
-.workflow-output-handle,
-.workflow-input-handle {
-  flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--text-2);
-  background: transparent;
-  color: var(--text-2);
-  cursor: crosshair;
-  touch-action: none;
-}
-.workflow-output-handle:hover,
-.workflow-output-handle:focus-visible {
-  background: currentColor;
-  outline: 2px solid var(--text-2);
-  outline-offset: 2px;
-}
-.workflow-drag-wire {
-  pointer-events: none;
-  color: var(--port-default);
-}
-.workflow-drag-wire path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-opacity: 1;
-  stroke-linecap: round;
-  pointer-events: none;
-}
-.workflow-drag-wire[data-port-type="text"], .workflow-drag-wire[data-port-type="string"] { color: var(--port-text); }
-.workflow-drag-wire[data-port-type="number"], .workflow-drag-wire[data-port-type="boolean"], .workflow-drag-wire[data-port-type="resolution"] { color: var(--port-number); }
-.workflow-drag-wire[data-port-type="video"] { color: var(--port-video); }
-.workflow-drag-wire[data-port-type="audio"] { color: var(--port-audio); }
-
-.workflow-port-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 27px;
-  color: var(--text-2);
-  font-size: 11px;
-}
-.workflow-port-row.output {
-  justify-content: flex-end;
-}
-.workflow-port-row span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.workflow-input-handle {
-  cursor: default;
-}
-
-
 /* Creative Workflow presentation. Geometry remains owned by the shared row metrics. */
-:root {
-  --creative-card: #141416;
-  --creative-card-border: #1d1d1e;
-  --creative-well: #1c1c20;
-  --creative-well-hover: #232326;
-  --creative-chip: #222224;
-  --creative-text: oklch(98.5% 0 0);
-  --creative-muted: oklch(70.8% 0 0);
-  --creative-faint: #737373;
-  --creative-shadow: 0 8px 24px -8px rgb(0 0 0 / .5);
-  --creative-selection: #0080ff;
-  --creative-target: #fcc800;
-  --creative-error: #d72626;
-  --port-default: #a3a3a3;
-  --port-image: #0080ff;
-  --port-text: #fcc800;
-  --port-video: #29d246;
-  --port-number: var(--port-default);
-  --port-audio: var(--port-default);
-  --k-workflow-flow: var(--port-default);
-}
-:root[data-theme="light"] {
-  --creative-card: var(--surface);
-  --creative-card-border: var(--hair-2);
-  --creative-well: var(--raise);
-  --creative-well-hover: var(--raise-2);
-  --creative-chip: var(--raise);
-  --creative-text: var(--text);
-  --creative-muted: var(--text-2);
-  --creative-faint: var(--text-3);
-  --creative-shadow: var(--shadow-card);
-}
-
 /* The shared SVG renderer always reserves 28px, even on small screens. */
 .workflow-creative-node .fo-pad { padding: 28px; }
 .node .card.creative-card {
-  --creative-accent: var(--port-default);
+  --creative-accent: var(--wf-default);
   padding: 0;
   gap: 0;
   overflow: visible;
   background: transparent;
-  border-radius: 12px;
+  border-radius: var(--wf-radius-card);
   box-shadow: none;
   transform: none;
   animation: none;
   font-size: 14px;
   line-height: 1.45;
 }
-.node .creative-card[data-creative-kind="image"] { --creative-accent: var(--port-image); }
-.node .creative-card[data-creative-kind="text"] { --creative-accent: var(--port-text); }
-.node .creative-card[data-creative-kind="video"] { --creative-accent: var(--port-video); }
-.node:hover .creative-card,
-.node.sel .creative-card {
-  background: transparent;
-  box-shadow: none;
-}
+.node .creative-card[data-creative-kind="image"] { --creative-accent: var(--wf-image); }
+.node .creative-card[data-creative-kind="text"] { --creative-accent: var(--wf-text-port); }
+.node .creative-card[data-creative-kind="video"] { --creative-accent: var(--wf-video); }
 .creative-title {
   display: flex;
   height: 25px;
@@ -3379,24 +3300,25 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 }
 .creative-name { min-width: 0; flex: 1; }
 .creative-status {
-  color: var(--creative-muted);
+  color: var(--wf-muted);
   font-size: 12px;
   font-weight: 400;
   flex: none;
   font-variant-numeric: tabular-nums;
 }
 .creative-body {
-  background: var(--creative-card);
-  border-radius: 12px;
-  box-shadow: inset 0 0 0 1px var(--creative-card-border), var(--creative-shadow);
+  background: var(--wf-card);
+  border-radius: var(--wf-radius-card);
+  box-shadow: inset 0 0 0 1px var(--wf-card-line), var(--wf-shadow);
   padding: 10px 0;
   position: relative;
 }
-.creative-card[data-creative-status="failed"] .creative-body {
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--creative-error) 55%, transparent), var(--creative-shadow);
-}
 .node.sel .creative-body {
-  box-shadow: inset 0 0 0 1px var(--creative-selection), 0 0 0 1px var(--creative-selection), var(--creative-shadow);
+  box-shadow: inset 0 0 0 1px var(--wf-select), 0 0 0 1px var(--wf-select), var(--wf-shadow);
+}
+.creative-card[data-creative-status="failed"] .creative-body {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--wf-error) 55%, transparent), var(--wf-shadow);
+  background: color-mix(in oklab, var(--wf-error) 6%, var(--wf-card));
 }
 .creative-brackets { display: none; pointer-events: none; }
 .creative-card.is-connect-target .creative-brackets { display: block; }
@@ -3408,7 +3330,7 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   position: absolute;
   width: 14px;
   height: 14px;
-  border: 2.5px solid var(--creative-target);
+  border: 2.5px solid var(--wf-target);
   pointer-events: none;
   z-index: 3;
 }
@@ -3429,27 +3351,29 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 .creative-preview {
   width: 100%;
   height: 100%;
-  background: var(--creative-well);
-  border-radius: 8px;
+  background: var(--wf-well);
+  border-radius: var(--wf-radius-well);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .04);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+:root[data-theme="light"] .creative-preview { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .06); }
 .creative-preview img, .creative-preview video {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
 }
-.creative-preview video { object-fit: contain; }
+.creative-preview video { object-fit: contain; background: #000; }
 .creative-preview audio { width: calc(100% - 20px); }
 .creative-empty-preview, .creative-loading-label {
-  color: var(--creative-muted);
+  color: var(--wf-muted);
   font-size: 12px;
 }
 .creative-preview.is-loading {
-  background: linear-gradient(100deg, var(--creative-well) 40%, var(--creative-well-hover) 50%, var(--creative-well) 60%);
+  background: linear-gradient(100deg, var(--wf-well) 40%, var(--wf-well-hover) 50%, var(--wf-well) 60%);
   background-size: 200% 100%;
   animation: creative-shimmer 1.4s linear infinite;
 }
@@ -3458,12 +3382,12 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   width: 12px;
   height: 12px;
   flex: none;
-  border: 2px solid rgb(255 255 255 / .15);
-  border-top-color: var(--creative-muted);
+  border: 2px solid color-mix(in srgb, var(--wf-text) 15%, transparent);  /* was white: invisible in light */
+  border-top-color: var(--wf-muted);
   border-radius: 50%;
   animation: creative-spin .7s linear infinite;
 }
-.creative-error-label { color: var(--creative-error); font-size: 12px; }
+.creative-error-label { color: var(--wf-error); font-size: 12px; }
 @keyframes creative-shimmer { to { background-position: -200% 0; } }
 @keyframes creative-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
@@ -3471,7 +3395,7 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 }
 .creative-row-output { justify-content: flex-end; }
 .creative-output-name {
-  color: var(--creative-text);
+  color: var(--wf-text);
   font-size: 14px;
   text-transform: capitalize;
 }
@@ -3484,47 +3408,46 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 }
 .creative-field-label {
   flex: 0 1 96px;
-  color: var(--creative-muted);
+  color: var(--wf-muted);
   font-size: 12px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .creative-control, .creative-prompt {
-  color: var(--creative-text);
-  background: var(--creative-well);
   border: 0;
-  border-radius: 8px;
   font: inherit;
-  font-size: 14px;
   min-width: 0;
-  outline-offset: 2px;
 }
 .creative-control {
   flex: 1;
   width: 0;
   height: 24px;
   padding: 0 9px;
-  border-radius: 6px;
-  background: var(--creative-chip);
-  color: var(--creative-muted);
+  border-radius: var(--wf-radius-ctl);
+  background: var(--wf-chip);
+  color: var(--wf-muted);
   font-size: 12px;
-  font-weight: 450;
+  font-weight: var(--wf-weight);
   cursor: pointer;
 }
-.creative-control:hover:not(:disabled) { background: var(--creative-well-hover); color: var(--creative-text); }
+.creative-control:hover:not(:disabled) { background: var(--wf-well-hover); color: var(--wf-text); }
 .creative-control:disabled, .creative-prompt:disabled { cursor: default; }
 .creative-row-prompt { display: block; padding: 0 10px; }
 .creative-prompt-label {
   height: 30px;
   line-height: 30px;
-  color: var(--creative-faint);
+  color: var(--wf-faint);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .creative-prompt {
+  background: var(--wf-well);
+  color: var(--wf-text);
+  border-radius: var(--wf-radius-well);
+  font-size: 14px;
   width: 100%;
   height: 94px;
   padding: 8px 10px;
@@ -3533,24 +3456,26 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   user-select: text;
   touch-action: auto;
 }
-.creative-settings-title { font-size: 12px; color: var(--creative-muted); }
+.creative-prompt:focus-visible,
+.creative-control:focus-visible { outline: 1px solid var(--wf-select); outline-offset: 1px; }
+.creative-settings-title { font-size: 12px; color: var(--wf-muted); }
 .creative-settings {
   width: 100%;
   height: 114px;
   padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--creative-well);
+  border-radius: var(--wf-radius-well);
+  background: var(--wf-well);
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
 }
 .creative-settings .creative-field { min-height: 30px; }
-.creative-muted { color: var(--creative-muted); font-size: 12px; line-height: 1.4; }
+.creative-muted { color: var(--wf-muted); font-size: 12px; line-height: 1.4; }
 .creative-row-save { justify-content: flex-end; }
 .creative-feedback {
   flex: 1;
   min-width: 0;
-  color: var(--creative-muted);
+  color: var(--wf-muted);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
@@ -3561,19 +3486,21 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   border: 0;
   padding: 0 14px;
   border-radius: 999px;
-  background: var(--on);
-  color: var(--on-text);
+  background: oklch(0.623 0.214 259.815);   /* [measured] Krea primary pill */
+  color: #fff;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
-.creative-save:disabled { opacity: .55; cursor: default; }
+.creative-save:hover:not(:disabled) { filter: brightness(1.08); }
+.creative-save:active:not(:disabled) { transform: scale(.96); }
+.creative-save:disabled { opacity: .5; cursor: default; }
 /* The visual core matches the reference; a transparent 22px hit area
    makes its halo usable on touch without enlarging the visible socket. */
 .creative-handle {
-  --socket: var(--port-default);
-  --socket-core: 12px;
-  --socket-hit: 22px;
+  --socket: var(--wf-default);
+  --socket-core: var(--wf-socket);
+  --socket-hit: var(--wf-socket-hit);
   position: absolute;
   z-index: 2;
   top: var(--socket-y, 50%);
@@ -3600,11 +3527,12 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   height: var(--socket-core);
   border-radius: 50%;
   background: var(--socket);
-  box-shadow: 0 0 0 5px color-mix(in oklab, var(--socket) 22%, transparent);
+  box-shadow: 0 0 0 var(--wf-halo) color-mix(in oklab, var(--socket) 22%, transparent);
+  transition: box-shadow var(--wf-fast) var(--wf-ease);
   pointer-events: none;
 }
 .creative-handle[data-port-state="connected"]::before {
-  box-shadow: 0 0 0 5px color-mix(in oklab, var(--socket) 28%, transparent);
+  box-shadow: 0 0 0 var(--wf-halo) color-mix(in oklab, var(--socket) 30%, transparent);
 }
 .creative-handle.workflow-output-handle:hover,
 .creative-handle.workflow-output-handle:focus-visible {
@@ -3616,26 +3544,16 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 .creative-handle:focus-visible::before,
 .creative-handle.is-wire-source::before,
 .creative-handle.is-wire-target::before {
-  box-shadow: 0 0 0 7px color-mix(in oklab, var(--socket) 32%, transparent);
+  box-shadow: 0 0 0 7px color-mix(in oklab, var(--socket) 34%, transparent);
 }
 .creative-handle:focus-visible { outline: none; }
 .creative-handle:focus-visible::before { outline: 1px solid var(--socket); outline-offset: 7px; }
-.creative-handle[data-port-type="image"] { --socket: var(--port-image); }
-.creative-handle[data-port-type="text"], .creative-handle[data-port-type="string"] { --socket: var(--port-text); }
-.creative-handle[data-port-type="video"] { --socket: var(--port-video); }
-.edge { color: var(--port-default) !important; }
-.edge[data-port-type="image"] { color: var(--port-image) !important; }
-.edge[data-port-type="text"], .edge[data-port-type="string"] { color: var(--port-text) !important; }
-.edge[data-port-type="video"] { color: var(--port-video) !important; }
-.workflow-drag-wire[data-port-type="image"] { color: var(--port-image); }
-.edge .trace {
-  stroke-width: 2.5px;
-  stroke-opacity: .4;
-  stroke-dasharray: none;
-  stroke-linecap: round;
+.creative-handle[data-port-type="image"] { --socket: var(--wf-image); }
+.creative-handle[data-port-type="text"], .creative-handle[data-port-type="string"] { --socket: var(--wf-text-port); }
+.creative-handle[data-port-type="video"] { --socket: var(--wf-video); }
+@media (prefers-reduced-motion: reduce) {
+  .creative-handle::before { transition: none; }
 }
-.edge:hover .trace, .edge.hl .trace { stroke-opacity: .65; }
-.edge .flow { display: none; }
 .creative-source-field {
   flex: 1;
   min-width: 0;
