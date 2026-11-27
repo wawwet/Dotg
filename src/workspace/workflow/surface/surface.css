@@ -3266,19 +3266,16 @@ html.wk svg.dim .node:not(.hl) foreignObject {
   outline-offset: 2px;
 }
 .workflow-drag-wire {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   pointer-events: none;
-  z-index: 1000;
   color: var(--port-default);
 }
 .workflow-drag-wire path {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.5;
+  stroke-opacity: 1;
   stroke-linecap: round;
+  pointer-events: none;
 }
 .workflow-drag-wire[data-port-type="text"], .workflow-drag-wire[data-port-type="string"] { color: var(--port-text); }
 .workflow-drag-wire[data-port-type="number"], .workflow-drag-wire[data-port-type="boolean"], .workflow-drag-wire[data-port-type="resolution"] { color: var(--port-number); }
@@ -3596,19 +3593,19 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 .creative-handle[data-port-type="image"] { --socket: var(--port-image); }
 .creative-handle[data-port-type="text"], .creative-handle[data-port-type="string"] { --socket: var(--port-text); }
 .creative-handle[data-port-type="video"] { --socket: var(--port-video); }
-.edge.k-workflow-flow { color: var(--port-default) !important; }
-.edge.k-workflow-flow[data-port-type="image"] { color: var(--port-image) !important; }
-.edge.k-workflow-flow[data-port-type="text"], .edge.k-workflow-flow[data-port-type="string"] { color: var(--port-text) !important; }
-.edge.k-workflow-flow[data-port-type="video"] { color: var(--port-video) !important; }
+.edge { color: var(--port-default) !important; }
+.edge[data-port-type="image"] { color: var(--port-image) !important; }
+.edge[data-port-type="text"], .edge[data-port-type="string"] { color: var(--port-text) !important; }
+.edge[data-port-type="video"] { color: var(--port-video) !important; }
 .workflow-drag-wire[data-port-type="image"] { color: var(--port-image); }
-.edge.k-workflow-flow .trace {
+.edge .trace {
   stroke-width: 2.5px;
   stroke-opacity: .4;
   stroke-dasharray: none;
   stroke-linecap: round;
 }
-.edge.k-workflow-flow:hover .trace, .edge.k-workflow-flow.hl .trace { stroke-opacity: .4; }
-.edge.k-workflow-flow .flow { display: none; }
+.edge:hover .trace, .edge.hl .trace { stroke-opacity: .65; }
+.edge .flow { display: none; }
 .creative-source-field {
   flex: 1;
   min-width: 0;

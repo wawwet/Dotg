@@ -14,7 +14,8 @@ import { mountExport, type ExportSnapshot } from './ui/export.js';
 import { mountOpenWork, frameUrl, workUrl } from './ui/open-work.js';
 import { mountSourceEditor, type EditorView, type Parameter, type Value, type PlannedOperation } from './ui/blueprint.js';
 import { createGraphQuery, type GraphProjection, type GraphResource } from '../../../synapse/query.js';
-import { arrangeWorkflow, routeWorkflowPort, type ElkEngine } from './layout.js';
+import { arrangeWorkflow, routeWorkflowConnection, type ElkEngine } from './layout.js';
+import { connectionPath } from '../../board/connections.js';
 import { renderDetails, h } from './details.js';
 import { searchItems, searchMarkup, legendMarkup, flowMarkup, type SurfaceFlow } from './ui/controls.js';
 type SourceView = {
@@ -827,9 +828,11 @@ let wire: {
   pointer: number;
   id: string;
   handle: string;
-  x: number;
-  y: number;
-  line: SVGSVGElement;
+  startX: number;
+  startY: number;
+  source: HTMLButtonElement;
+  viewport: SVGGElement;
+  line: SVGGElement;
   path: SVGPathElement;
   moved: boolean;
 } | undefined;
@@ -845,6 +848,38 @@ function clearWire() {
   wire?.line.remove();
   wire = undefined;
 }
+function worldPoint(viewport: SVGGElement, x: number, y: number) {
+  const matrix = viewport.getScreenCTM();
+  if (!matrix) return;
+  const point = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+  if (Number.isFinite(point.x) && Number.isFinite(point.y))
+    return { x: point.x, y: point.y };
+}
+
+function socketPoint(viewport: SVGGElement, socket: HTMLElement) {
+  const rect = socket.getBoundingClientRect();
+  return worldPoint(viewport, rect.left + rect.width / 2, rect.top + rect.height / 2);
+}
+
+/** Use one compatibility decision for the highlighted target, snap and drop. */
+function wireDestination(hit: Element | null, sourceId: string, sourceHandle: string) {
+  const target = hit?.closest<HTMLElement>('[data-workflow-input]');
+  const targetId = target?.dataset.workflowInput;
+  const targetHandle = target?.dataset.portId;
+  if (!target || !targetId || !targetHandle || targetId === sourceId) return;
+  const input = connectable(targetId)?.ports?.inputs.find(port => port.id === targetHandle);
+  const output = connectable(sourceId)?.ports?.outputs.find(port => port.id === sourceHandle);
+  if (!input || !output || input.type !== output.type) return;
+  const incoming = graph.links.filter(link =>
+    link.metaLinkId && link.b === targetId && link.targetHandle === targetHandle);
+  if ((!input.multiple && incoming.length) ||
+      incoming.some(link => link.a === sourceId && link.sourceHandle === sourceHandle)) return;
+  const socket = target.matches('.creative-handle')
+    ? target : target.querySelector<HTMLElement>('.creative-handle.workflow-input-handle');
+  if (!socket) return;
+  return { targetId, targetHandle, socket, card: target.closest<HTMLElement>('.creative-card') ?? undefined };
+}
+
 function startWire(event: PointerEvent) {
   const button = event.target instanceof Element
     ? event.target.closest<HTMLButtonElement>('[data-workflow-output]')
@@ -854,41 +889,53 @@ function startWire(event: PointerEvent) {
   event.preventDefault();
   event.stopPropagation();
   clearWire();
-  const rect = button.getBoundingClientRect();
+  const viewport = root.querySelector<SVGGElement>('#viewport');
+  const origin = viewport && socketPoint(viewport, button);
+  if (!viewport || !origin) return;
   const ns = 'http://www.w3.org/2000/svg';
-  const line = document.createElementNS(ns, 'svg');
+  const line = document.createElementNS(ns, 'g');
   line.setAttribute('class', 'workflow-drag-wire');
   line.dataset.portType = button.dataset.portType ?? '';
   const path = document.createElementNS(ns, 'path');
   line.append(path);
-  const x = rect.left + rect.width / 2;
-  const y = rect.top + rect.height / 2;
-  path.setAttribute('d', 'M' + x + ',' + y);
-  root.append(line);
-  wire = { pointer: event.pointerId, id: button.dataset.workflowOutput!,
-    handle: button.dataset.portId!, x, y, line, path, moved: false };
+  path.setAttribute('d', 'M' + origin.x + ',' + origin.y);
+  viewport.append(line);
+  wire = {
+    pointer: event.pointerId,
+    id: button.dataset.workflowOutput!,
+    handle: button.dataset.portId!,
+    startX: event.clientX,
+    startY: event.clientY,
+    source: button,
+    viewport,
+    line,
+    path,
+    moved: false
+  };
 }
 function moveWire(event: PointerEvent) {
   if (!wire || wire.pointer !== event.pointerId)
     return;
   event.preventDefault();
   event.stopPropagation();
-  const dx = event.clientX - wire.x;
-  const dy = event.clientY - wire.y;
-  wire.moved ||= Math.hypot(dx, dy) > 5;
-  const bend = Math.max(44, Math.abs(dx) * .5);
-  wire.path.setAttribute('d', `M${wire.x},${wire.y} C${wire.x + bend},${wire.y} ${event.clientX - bend},${event.clientY} ${event.clientX},${event.clientY}`);
+  if (!wire.source.isConnected || !wire.line.isConnected) {
+    clearWire();
+    return;
+  }
+  wire.moved ||= Math.hypot(event.clientX - wire.startX, event.clientY - wire.startY) > 5;
   const hit = document.elementFromPoint(event.clientX, event.clientY);
-  const target = hit?.closest<HTMLElement>('[data-workflow-input]');
-  const targetId = target?.dataset.workflowInput;
-  const destination = targetId && targetId !== wire.id
-    ? connectable(targetId)?.ports?.inputs.find(port => port.id === target?.dataset.portId)
-    : undefined;
-  const output = connectable(wire.id)?.ports?.outputs.find(port => port.id === wire?.handle);
-  const occupied = targetId && destination && !destination.multiple &&
-    graph.links.some(link => link.metaLinkId && link.b === targetId && link.targetHandle === destination.id);
-  markWireTarget(destination && output && destination.type === output.type && !occupied
-    ? target?.closest<HTMLElement>('.creative-card') ?? undefined : undefined);
+  const destination = wireDestination(hit, wire.id, wire.handle);
+  const start = socketPoint(wire.viewport, wire.source);
+  const end = destination
+    ? socketPoint(wire.viewport, destination.socket)
+    : worldPoint(wire.viewport, event.clientX, event.clientY);
+  markWireTarget(destination?.card);
+  if (!start || !end) return;
+  wire.path.setAttribute('d', connectionPath({
+    id: 'pending',
+    points: [start, end],
+    curve: 'cubic'
+  }));
 }
 function finishWire(event: PointerEvent) {
   if (!wire || wire.pointer !== event.pointerId)
@@ -902,12 +949,17 @@ function finishWire(event: PointerEvent) {
   const output = input?.ports?.outputs.find(port => port.id === sourceHandle);
   const hit = document.elementFromPoint(event.clientX, event.clientY);
   const target = hit?.closest<HTMLElement>('[data-workflow-input]');
+  const destination = wireDestination(hit, id, sourceHandle);
   const card = hit?.closest<SVGElement>('[data-board-id]');
+  const active = wire.source.isConnected && wire.line.isConnected;
   clearWire();
+  if (!active) return;
   if (!input || !output)
     return;
-  if (moved && target) {
-    void connectInput(id, sourceHandle, target.dataset.workflowInput!, target.dataset.portId!);
+  if (moved && destination) {
+    void connectInput(id, sourceHandle, destination.targetId, destination.targetHandle);
+  } else if (moved && target) {
+    connectionMessage('Input is incompatible or already connected');
   } else if (!moved || (moved && !card && hit?.closest('#stage'))) {
     openElement({ unitId: input.unitId, handle: output.id, type: output.type, label: id });
   } else if (moved && card) {
@@ -975,7 +1027,7 @@ if (engineConstructor) {
     readOnlyGeometry: true,
     allowMove: true,
     routeConnection: (edge, positions) =>
-      routeWorkflowPort(edge, positions, (id, port, direction, position) =>
+      routeWorkflowConnection(edge, positions, (id, port, direction, position) =>
         creativePortPoint(graph, id, port, direction, position)),
     ...(sourceMode || workMode ? {
       canAdd: (kind: BoardAssetKind) => !!dockKinds[kind],

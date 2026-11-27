@@ -88,6 +88,29 @@ export function routeWorkflowPort(
   return { id: edge.id, points: [from, to], curve: 'cubic', portType: from.type };
 }
 
+/** Untyped relationships use the same curve, without inventing named ports.
+ * Self-links retain the existing loop fallback rather than crossing their own card.
+ */
+export function routeWorkflowConnection(
+  edge: BoardEdge,
+  positions: ReadonlyMap<string, PlacedNode>,
+  anchor?: PortAnchor
+): PlacedEdge | null {
+  const typed = anchor && routeWorkflowPort(edge, positions, anchor);
+  if (typed) return typed;
+  const source = positions.get(edge.source);
+  const target = positions.get(edge.target);
+  if (!source || !target || source.id === target.id) return null;
+  return {
+    id: edge.id,
+    points: [
+      { x: source.x + source.width, y: source.y + source.height / 2 },
+      { x: target.x, y: target.y + target.height / 2 }
+    ],
+    curve: 'cubic'
+  };
+}
+
 export async function arrangeWorkflow(engine: ElkEngine, nodes: readonly BoardNode[],
   edges: readonly BoardEdge[], measure: NodeMeasure, anchor?: PortAnchor): Promise<GraphLayout> {
   const result = await engine.layout(layoutRequest(nodes, edges, measure));
@@ -112,8 +135,8 @@ export async function arrangeWorkflow(engine: ElkEngine, nodes: readonly BoardNo
     nodes: placed,
     edges: result.edges.flatMap<PlacedEdge>(e => {
       const original = originals.get(e.id);
-      const typed = anchor && original && routeWorkflowPort(original, positions, anchor);
-      if (typed) return [typed];
+      const route = original && routeWorkflowConnection(original, positions, anchor);
+      if (route) return [route];
       const section = e.sections?.[0];
       return section ? [{
         id: e.id,

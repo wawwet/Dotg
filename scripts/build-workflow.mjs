@@ -25,7 +25,7 @@ export function stageWorkflow(root,output,ts){
   for(const module of modules){
     const file=join(source,module+'.ts'),code=readFileSync(file,'utf8');
     if(/\/\/\s*@ts-(?:ignore|nocheck)/.test(code))throw Error('Unchecked Workflow source: '+file);
-    const js=ts.transpileModule(code,{fileName:file,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/((?:\.\.\/)+board\/)board\.js/g,'$1engine/board.js')
+    const js=ts.transpileModule(code,{fileName:file,compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText.replace(/((?:\.\.\/)+board\/)(board|connections)\.js/g,'$1engine/$2.js')
       .replace(/(?:\.\.\/)+synapse\/query\.js/g,module.startsWith('surface/ui/')?'../query.js':'./query.js');
     writeFileSync(join(output,module+'.js'),js);
   }

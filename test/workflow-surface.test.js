@@ -20,6 +20,10 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
       expect(existsSync(join(output,file)),file).toBe(true);
     const js=readFileSync(join(output,'surface/index.js'),'utf8');
     expect(js).toContain('../../board/engine/board.js');
+    expect(js).toContain('../../board/engine/connections.js');
+    expect(js).toContain('getScreenCTM()');
+    expect(js).toContain('viewport.append(line)');
+    expect(js).toContain('connectionPath({');
     expect(js).toContain('/amb/api/framer');
     expect(js).not.toContain('new Worker(');
     expect(existsSync(join(output,'starter-preview.json'))).toBe(false);
