@@ -21,6 +21,7 @@ describe('Workflow independent static resources',()=>{
   it.each([
     '/amb/static/workflow/surface/index.js',
     '/amb/static/workflow/surface/surface.css',
+    '/amb/static/workflow/surface/dotg-workflow-visual-style.css',
     '/amb/static/workflow/demo/city.png',
     '/amb/static/workflow/demo/signal.webm',
     '/amb/static/workflow/demo/scene/index.html'

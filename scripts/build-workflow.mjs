@@ -35,6 +35,7 @@ export function stageWorkflow(root,output,ts){
   // Remove stale generated engine projections from earlier builds.
   rmSync(join(output,'starter-preview.json'),{force:true});
   copyFileSync(join(source,'surface/surface.css'),join(output,'surface/surface.css'));
+  copyFileSync(join(source,'surface/dotg-workflow-visual-style.css'),join(output,'surface/dotg-workflow-visual-style.css'));
   for(const file of ['elk.bundled.js','elk-license.md'])copyFileSync(join(source,'surface/vendor',file),join(output,'vendor',file));
   // Offline distribution uses the very same checked modules, not a second renderer.
   const boardModules=['board','cards','connections','interaction','layout','navigation','viewport'].map(name=>'src/workspace/board/'+name);
@@ -48,6 +49,7 @@ export function stageWorkflow(root,output,ts){
   const inline=code=>code.replace(/<\/script/gi,'<\\/script');
   const template=readFileSync(join(source,'surface/index.html'),'utf8')
     .replace('<link rel="stylesheet" href="/amb/static/workflow/surface/surface.css">',()=>'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; worker-src blob:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'"><style>'+readFileSync(join(source,'surface/surface.css'),'utf8')+'</style>')
+    .replace('<link rel="stylesheet" href="/amb/static/workflow/surface/dotg-workflow-visual-style.css">',()=>'<style>'+readFileSync(join(source,'surface/dotg-workflow-visual-style.css'),'utf8')+'</style>')
     .replace('<link rel="stylesheet" href="/amb/static/board/ui/dock.css">',()=>'<style>'+readFileSync(join(root,'src/workspace/ui/dock.css'),'utf8')+'</style>')
     .replace('<script src="/amb/static/workflow/vendor/elk.bundled.js"></script>',()=>'<script>'+inline(readFileSync(join(source,'surface/vendor/elk.bundled.js'),'utf8'))+'</script>')
     .replace('<script type="module" src="/amb/static/workflow/surface/index.js"></script>',()=>'<script id="workflow-export-data" type="application/json">__DOTG_EXPORT_SNAPSHOT__</script><script>'+inline(runtime)+'</script>');

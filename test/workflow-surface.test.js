@@ -16,6 +16,11 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     for(const id of ['stage','svg','viewport','context','zoom','flowbar','ask-form','panel','panel-resize','ctxmenu','modal','toast','palette','results','legend','flowmenu'])
       expect(html).toContain('id="'+id+'"');
     expect(html).not.toContain('<iframe');
+    const baseStyle = '<link rel="stylesheet" href="/amb/static/workflow/surface/surface.css">';
+    const visualStyle = '<link rel="stylesheet" href="/amb/static/workflow/surface/dotg-workflow-visual-style.css">';
+    expect(html).toContain(baseStyle + '\n' + visualStyle);
+    const visualCss = readFileSync(join(output,'surface/dotg-workflow-visual-style.css'),'utf8');
+    expect(visualCss).toBe(readFileSync(join(root,'src/workspace/workflow/surface/dotg-workflow-visual-style.css'),'utf8'));
     for(const file of ['surface/index.js','surface/details.js','surface/layout.js','surface/cards.js','surface/ui/theme.js','surface/ui/controls.js','surface/ui/glossary.js','surface/ui/tour.js','surface/ui/ask.js','surface/ui/recent.js','surface/ui/health.js','surface/ui/screens.js','surface/ui/export.js','surface/ui/blueprint.js','surface/ui/open-work.js','surface/query.js','surface/surface.css','vendor/elk.bundled.js','vendor/elk-license.md','offline-template.txt'])
       expect(existsSync(join(output,file)),file).toBe(true);
     const js=readFileSync(join(output,'surface/index.js'),'utf8');
@@ -80,6 +85,8 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(offline).not.toContain('<script src="/amb/static/');
     expect(offline).toContain('src/workspace/ui/dock.js');
     expect(offline).not.toContain('href="/amb/static/board/ui/dock.css"');
+    expect(offline).not.toContain(visualStyle);
+    expect(offline).toContain('<style>' + css + '</style>\n<style>' + visualCss + '</style>');
     expect(offline).not.toContain('<script type="module" src=');
     const vendor=readFileSync(join(output,'vendor/elk.bundled.js'));
     const hash=createHash('sha1').update('blob '+vendor.length+'\0').update(vendor).digest('hex');
