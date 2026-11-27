@@ -33,6 +33,13 @@ test('stages checked TypeScript, full surface shell and exact original ELK indep
     expect(html).not.toContain('/amb/static/board/main.js');
     expect(js).not.toContain('toolbar: false');
     expect(js).toContain('openElement(undefined, type)');
+    expect(js).toContain('openWork?.open()');
+    expect(js).toContain('!exported && !!dockKinds[kind]');
+    const dock = readFileSync(join(output, 'board/ui/dock.js'), 'utf8');
+    for (const label of ['Text', 'Image', 'Audio', 'Video', '3D Object', 'Style', 'Moodboard', 'Number'])
+      expect(dock).toContain('label: "' + label + '"');
+    expect(dock).toContain('board-asset-menu');
+    expect(readFileSync(join(output, 'board/ui/dock.css'), 'utf8')).toContain('#board-asset-menu');
     expect(js).toContain('New element');
     expect(html).toContain('/amb/static/board/ui/dock.css');
     expect(existsSync(join(output,'board/ui/dock.js'))).toBe(true);

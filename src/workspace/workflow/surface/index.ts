@@ -1038,18 +1038,22 @@ if (engineConstructor) {
     routeConnection: (edge, positions) =>
       routeWorkflowConnection(edge, positions, (id, port, direction, position) =>
         creativePortPoint(graph, id, port, direction, position)),
-    ...(sourceMode || workMode ? {
-      canAdd: (kind: BoardAssetKind) => !!dockKinds[kind],
-      onAdd: (kind: BoardAssetKind) => {
-        const type = dockKinds[kind];
-        if (!type) return;
-        if (!exportView || answerView) {
-          connectionMessage('Open the current work before adding an element');
-          return;
-        }
-        openElement(undefined, type);
+    // Always expose the existing shared Assets menu, even on the empty
+    // Workflow page. A detached export displays it read-only.
+    canAdd: (kind: BoardAssetKind) => !exported && !!dockKinds[kind],
+    onAdd: (kind: BoardAssetKind) => {
+      const type = dockKinds[kind];
+      if (!type || exported) return;
+      if (emptyMode) {
+        void openWork?.open();
+        return;
       }
-    } : {}),
+      if (!exportView || answerView || !(sourceView?.workId ?? workId)) {
+        connectionMessage('Open the current work before adding an element');
+        return;
+      }
+      openElement(undefined, type);
+    },
     ...(sourceMode ? {
       onAgent: () => {
         setPanel(false);

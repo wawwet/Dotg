@@ -43,7 +43,7 @@ export function mountOpenWork(header: HTMLElement, modal: HTMLElement, botHint: 
     controller?.abort();
     modal.classList.remove('open');
   };
-  button.onclick = async () => {
+  const open = async () => {
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
@@ -110,10 +110,12 @@ export function mountOpenWork(header: HTMLElement, modal: HTMLElement, botHint: 
       fail(e);
     }
   };
-  return {    
-dispose() {
+  button.onclick = open;
+  return {
+    open,
+    dispose() {
       controller?.abort();
       button.remove();
-    }  
-};
+    }
+  };
 }
