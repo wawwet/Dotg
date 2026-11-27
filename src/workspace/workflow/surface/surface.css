@@ -3598,13 +3598,13 @@ html.wk svg.dim .node:not(.hl) foreignObject {
 .edge[data-port-type="text"], .edge[data-port-type="string"] { color: var(--port-text) !important; }
 .edge[data-port-type="video"] { color: var(--port-video) !important; }
 .workflow-drag-wire[data-port-type="image"] { color: var(--port-image); }
-.edge .trace {
+.edge[data-edge-id] .trace {
   stroke-width: 2.5px;
   stroke-opacity: .4;
   stroke-dasharray: none;
   stroke-linecap: round;
 }
-.edge:hover .trace, .edge.hl .trace { stroke-opacity: .65; }
+.edge[data-edge-id]:hover .trace, .edge[data-edge-id].hl .trace { stroke-opacity: .65; }
 .edge .flow { display: none; }
 .creative-source-field {
   flex: 1;
