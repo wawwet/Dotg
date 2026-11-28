@@ -89,6 +89,21 @@ describe("unified Meta-backed Library assets", () => {
     expect(library.getAsset(original.id, "two")).toBeUndefined();
   });
 
+  it("keeps reusable component dependencies as canonical links, not a second property store",()=>{
+    const {library,file,store,synapse}=fixture();
+    file("one","media/hero.png");file("two","media/foreign.png");
+    const image=library.index("one","media/hero.png")!,foreign=library.index("two","media/foreign.png")!;
+    const input={name:"Hero",kind:"character",dependencyUnitIds:[image.unitId]};
+    const hero=library.createAsset("one",input);
+    expect(hero.dependencyUnitIds).toEqual([image.unitId]);
+    expect(hero.properties).toEqual({});
+    expect(store.graph.unit(hero.unitId,synapseActor("one"))?.facets[ASSET_FACET].data).not.toHaveProperty("dependencyUnitIds");
+    expect(synapse.linksAmong([hero.unitId,image.unitId],synapseActor("one"))).toEqual([expect.objectContaining({from:hero.unitId,to:image.unitId,relation:"depends_on"})]);
+    const before=store.db.prepare("SELECT COUNT(*) AS n FROM meta_units").get();
+    expect(()=>library.createAsset("one",{...input,dependencyUnitIds:[foreign.unitId]})).toThrow();
+    expect(()=>library.createAsset("one",{...input,dependencyUnitIds:[image.unitId,image.unitId]})).toThrow();
+    expect(store.db.prepare("SELECT COUNT(*) AS n FROM meta_units").get()).toEqual(before);
+  });
   it("persists virtual asset metadata, favorites and folder membership across restarts", () => {
     const { library, make, store } = fixture(true);
     const item = library.createAsset("one", { name: "Frame", kind: "frame", properties: { renderer: "svg" } });

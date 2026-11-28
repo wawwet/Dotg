@@ -14,10 +14,13 @@ import type { FramerRequest } from "../../tools/framer/index.js";
 import type { Formation } from "../../formation/formation.js";
 import type { JsonValue } from "../../meta/Contract.js";
 import { synapseActor } from "../../synapse/Integration.js";
-import { effectiveParameterValues, sourceStore, normalizeSource, type CreativeData } from "./source.js";
+import { effectiveParameterValues, sourceStore, normalizeSource, sourceDigest, applySourcePatch, sourceMediaInputs, type SourcePatch, type CreativeData } from "./source.js";
 import { capturedOutput, sourceResponse, browserPreview } from "./output.js";
 import { processMedia } from "./media.js";
 import { scaffoldProduction } from "./runtime.js";
+import { workIdentity, type MediaOperationReader } from "../../session/resources.js";
+import { projectWork } from "../../session/projection.js";
+import { parseAgentQuery, runAgentQuery } from "./query.js";
 
 export interface CodrawProject {
   readonly project: Asset;
@@ -117,8 +120,28 @@ export class CodrawProjects {
   }
 
   creative(botId: string, conversationId: string, request: FramerRequest,
-    formation: Formation, validate: (input: unknown) => void) {
-    return creative(this.owner, botId, conversationId, request, formation, validate);
+    formation: Formation, validate: (input: unknown) => void, readMedia?:MediaOperationReader) {
+    return creative(this.owner, botId, conversationId, request, formation, validate, readMedia);
+  }
+
+  /** The existing Framer owner admits both work-only and committed-source reads. */
+  async queryWorkflow(botId:string,conversationId:string,input:unknown,formation:Formation,validate:(input:unknown)=>void,readMedia?:MediaOperationReader){
+    const query=parseAgentQuery(input),scope=this.session.current(botId,conversationId);
+    if(query.workId!==undefined&&query.workId!==scope.id)throw Error("Workflow: changed; refresh overview");
+    if(!query.frameUnitId){
+      const title=this.session.currentTitle(botId,conversationId);
+      const view=projectWork(workIdentity(this.session,this.library,botId,conversationId,scope.id,title,this.workspace,readMedia));
+      return runAgentQuery(query,view);
+    }
+    const result=await this.creative(botId,conversationId,{operation:"inspect",frameUnitId:query.frameUnitId},formation,validate,readMedia);
+    if(!("workflow" in result)||!result.workflow||result.workflow.workId!==scope.id||this.session.current(botId,conversationId).id!==scope.id)
+      throw Error("Workflow: changed; refresh overview");
+    const view={...result.workflow,workId:scope.id,revision:result.revision,currentSourceRevision:result.currentSourceRevision};
+    return runAgentQuery(query,view,(file,digest)=>{
+      const content=result.source?result.source.files.find(f=>f.path===file)?.content:file===result.definition.entry?result.sourceHtml:undefined;
+      if(content===undefined||sourceDigest(content)!==digest)throw Error("Workflow: source member integrity failure");
+      return content;
+    });
   }
 
   media(botId: string, conversationId: string, operation: "measure" | "beats" | "mix" | "master",
@@ -127,13 +150,77 @@ export class CodrawProjects {
   }
 }
 
+/** Adopt only an actual completed media output from this work. Generation and
+ * approval stay with Media; this commit never calls a provider. Canonical links
+ * are read, not fabricated, and the previous Source retains its references. */
+function verifyMediaOutputs(
+  owner: CodrawOwner,
+  botId: string,
+  conversationId: string,
+  workId: string,
+  declared: readonly string[],
+  patch: SourcePatch,
+  readMedia?: MediaOperationReader
+) {
+  const actor = synapseActor(botId);
+
+  for (const item of patch.mediaOutputs ?? []) {
+    const { operationUnitId, outputUnitId } = item;
+    const inputUnitIds = sourceMediaInputs(item);
+    const ids = [operationUnitId, outputUnitId, ...inputUnitIds];
+
+    if (!inputUnitIds.every(id => declared.includes(id)) ||
+        !ids.every(id => owner.session.hasResource(botId, conversationId, id)))
+      throw Error("Framer: unavailable media output or source input");
+
+    const operation = owner.session.synapse.resolve({
+      unitId: operationUnitId,
+      label: "Media operation"
+    }, actor);
+    const receipt = operation.resource.owner === "media"
+      ? readMedia?.(owner.workspace, operation.resource.entityId, botId, {
+          conversationId,
+          workId
+        })
+      : undefined;
+
+    const output = owner.library.assetForUnit(botId, outputUnitId);
+    if (receipt?.status !== "done" ||
+        output?.storage !== "file" ||
+        output.kind !== receipt.kind ||
+        !owner.library.resolve(botId, output.path))
+      throw Error("Framer: completed media output required");
+
+    for (const inputUnitId of inputUnitIds) {
+      const input = owner.library.assetForUnit(botId, inputUnitId);
+      if (input?.storage !== "file" ||
+          !["image", "video", "audio"].includes(input.kind) ||
+          !owner.library.resolve(botId, input.path))
+        throw Error("Framer: completed media output required");
+    }
+
+    const links = owner.session.synapse.linksAmong(ids, actor, 2048);
+    if (!links.some(link =>
+          link.from === operationUnitId &&
+          link.to === outputUnitId &&
+          link.relation === "produces"
+        ) ||
+        !inputUnitIds.every(id => links.some(link =>
+          link.from === operationUnitId &&
+          link.to === id &&
+          link.relation === "uses"
+        )))
+      throw Error("Framer: media output lineage is unavailable");
+  }
+}
+
 async function creative(owner: CodrawOwner, botId: string, conversationId: string,
-  request: FramerRequest, formation: Formation, validate: (input: unknown) => void) {
+  request: FramerRequest, formation: Formation, validate: (input: unknown) => void, readMedia?:MediaOperationReader) {
   const scope = owner.session.current(botId, conversationId);
   const store = sourceStore(owner, botId, conversationId, validate);
   const { save, open } = store;
   const response = (asset: Asset, data: CreativeData, revision = data.sourceRevision) =>
-    sourceResponse(owner, botId, store, asset, data, revision);
+    sourceResponse(owner, botId, conversationId, store, asset, data, revision, readMedia);
   const update = async (asset: Asset, data: CreativeData, expectedRevision: number) => {
     await formation.apply({ targetUnitId: asset.unitId, kind: "asset.update", expectedRevision,
       input: { patch: { properties: data as unknown as JsonValue } } }, synapseActor(botId));
@@ -172,14 +259,29 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
   if (request.operation === "inspect") return response(asset, data, request.sourceRevision);
   if (request.operation === "edit") {
     if (asset.revision !== request.expectedRevision) throw new Error("Framer: stale revision");
+    if(request.sourcePatch&&(request.sourcePatch.workId!==scope.id||request.sourcePatch.sourceRevision!==data.sourceRevision))throw Error("Framer: stale source patch revision");
+    if(request.restoreRevision!==undefined){
+      // Verify immutable members and current asset access before the existing Formation commit.
+      open(data,request.restoreRevision);
+      if(request.restoreRevision===data.sourceRevision)return response(asset,data);
+      const restored={...data,sourceRevision:request.restoreRevision};
+      return response(await update(asset,restored,request.expectedRevision),restored);
+    }
     const prior = open(data, data.sourceRevision);
     const composition = request.composition ?? prior.composition, runtime = request.runtime ?? prior.runtime;
     // A legacy HTML edit changes only the entry of an existing bundle; it
     // cannot silently drop sibling files, metadata or effective parameters.
-    if (request.parameterValues !== undefined && !prior.source)
-      throw new Error("Framer: parameter edit requires a structured Source");
-    const input = request.parameterValues !== undefined && prior.source ?
-      { ...prior.source, values:effectiveParameterValues(prior.definition,request.parameterValues) } :
+    const patch=request.parameterValues!==undefined||request.assetReferences!==undefined||request.operations!==undefined;
+    if (patch && !prior.source)
+      throw new Error("Framer: parameter or reference edit requires a structured Source");
+    const targeted=request.sourcePatch;
+    if(targeted&&!prior.source)throw Error("Framer: source patch requires a structured Source");
+    if(targeted)verifyMediaOutputs(owner,botId,conversationId,scope.id,prior.definition.assets??[],targeted,readMedia);
+    const input = targeted&&prior.source?applySourcePatch(prior.source,targeted):patch && prior.source ?
+      { ...prior.source,
+        ...(request.parameterValues!==undefined?{values:effectiveParameterValues(prior.definition,request.parameterValues)}:{}),
+        ...(request.assetReferences!==undefined?{assets:request.assetReferences}:{}),
+        ...(request.operations!==undefined?{operations:request.operations}:{}) } :
       request.source ?? (prior.source && { ...prior.source,
       files: prior.source.files.map(f => f.path === prior.source!.entry && request.sourceHtml !== undefined
         ? { ...f, content:request.sourceHtml } : f) });

@@ -3,12 +3,14 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../meta/Store.js";
 import type { DotgSynapse } from "../synapse/Integration.js";
-import { codrawWorkspaceFile, resourceNodeId, synapseActor } from "../synapse/Integration.js";
+import { codrawWorkspaceFile, isLocalReference, resourceNodeId, synapseActor } from "../synapse/Integration.js";
 import { createResourceUnit, resourceOf } from "../meta/Resource.js";
 import { createUnit, changeFacet, type Unit } from "../meta/Unit.js";
 import { assertToken } from "../meta/Contract.js";
 import { ASSET_FACET, assetData, assetFacet, assetOf, type Asset, type AssetInput, type AssetPatch } from "./Asset.js";
 import type { FormationOwner } from "../formation/contracts.js";
+import { RELATIONS } from "../synapse/Relations.js";
+import { creativeLinkId, portFacet, resourcePorts } from "../synapse/ports.js";
 
 /** One Library catalog of real files and Meta-backed assets.
  * The canonical Meta Graph and SQLite Store remain the sole resource authority. */
@@ -106,6 +108,25 @@ export class Library {
       exists: entityId => !!this.ownedAsset(entityId),
       canRead: (actor, entityId) => this.ownerActor(actor, entityId),
       canWrite: (actor, entityId) => this.ownerActor(actor, entityId),
+      discover: (actor, query, limit) => {
+        if (!actor.startsWith("bot:") || !this.store.getBot(actor.slice(4)))
+          return [];
+        const text = query.trim().replace(/^@/, "").replace(/[\\%_]/g, char => "\\" + char);
+        const pattern = "%" + text + "%";
+        const rows = this.store.db.prepare(
+          "SELECT id, json_extract(facets, '$.\"library-asset\".data.name') AS name " +
+          "FROM meta_units WHERE scope = ? AND json_extract(facets, '$.\"library-asset\".version') = 1 " +
+          "AND (json_extract(facets, '$.\"library-asset\".data.name') LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\') " +
+          "ORDER BY json_extract(facets, '$.\"library-asset\".data.updatedAt') DESC, id LIMIT ?"
+        ).all(actor, pattern, pattern, limit) as { id: string; name: string }[];
+        return rows.flatMap(row => {
+          if (typeof row.name !== "string")
+            return [];
+          const name = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(row.name) &&
+            !["constructor", "prototype"].includes(row.name) ? row.name : row.id;
+          return [{ unitId: row.id, label: "@" + name, display: row.name }];
+        });
+      },
     });
   }
 
@@ -151,13 +172,23 @@ export class Library {
     const id = "a:" + createHash("sha256").update(botId).update("\0").update(relative).digest("hex").slice(0, 40);
     const name = path.basename(relative);
     const kind = kindOf(name);
+    const actor = synapseActor(botId);
+    const mediaOutput = kind === "image" || kind === "video" || kind === "audio";
     const prior = this.store.db.prepare("SELECT * FROM library_files WHERE id = ?").get(id) as Row | undefined;
     if (prior && prior.bytes === file.size && prior.modified_at === file.modifiedAt &&
         prior.name === name && prior.kind === kind &&
-        this.store.graph.unit(prior.unit_id, { actorId: "bot:" + botId, scopes: ["bot:" + botId] }))
-      return itemOf(prior);
+        this.store.graph.unit(prior.unit_id, actor)) {
+      const unit = this.store.graph.unit(prior.unit_id, actor)!;
+      if (!mediaOutput || resourcePorts(unit)?.outputs.some(port => port.id === "result" && port.type === kind))
+        return itemOf(prior);
+    }
     return this.store.transaction(() => {
       const unitId = this.synapse.registerFile(botId, relative);
+      const unit = this.store.graph.unit(unitId, actor)!;
+      if (mediaOutput && !unit.facets["graph-ports"]) {
+        this.store.graph.updateUnit(changeFacet(unit, "graph-ports",
+          portFacet({ inputs: [], outputs: [{ id: "result", type: kind }] })), unit.revision, actor);
+      }
       this.store.db.prepare(
         "INSERT INTO library_files(id, bot_id, relative_path, unit_id, name, kind, bytes, modified_at, created_at) VALUES(?,?,?,?,?,?,?,?,?) " +
         "ON CONFLICT(id) DO UPDATE SET unit_id=excluded.unit_id, name=excluded.name, kind=excluded.kind, bytes=excluded.bytes, modified_at=excluded.modified_at",
@@ -311,7 +342,10 @@ export class Library {
     if (/^a:[0-9a-f]{40}$/.test(id)) {
       const file = this.get(id);
       if (!file || (botId && file.botId !== botId)) return;
+      const unit = this.store.graph.unit(file.unitId, synapseActor(file.botId));
+      const ports = unit && resourcePorts(unit);
       return Object.freeze({ ...file, storage: "file" as const,
+        ...(ports ? { ports } : {}),
         capabilities: Object.freeze([] as string[]), properties: Object.freeze({}) });
     }
     if (!/^r:[0-9a-f]{40}$/.test(id)) return;
@@ -329,12 +363,18 @@ export class Library {
       { relation: "references", direction: "outgoing", maxDepth: 1, maxResults: 16 },
       target => target.id === id || (!!resourceOf(target) &&
         this.synapse.synapse.providers.readable(actor.actorId, resourceOf(target)!)));
+    const dependencies=this.store.graph.traverse(id,actor,
+      {relation:RELATIONS.dependsOn,direction:"outgoing",maxDepth:1,maxResults:65},
+      target=>target.id===id|| (!!resourceOf(target)&&this.synapse.synapse.providers.readable(actor.actorId,resourceOf(target)!)));
+    const dependencyUnitIds=dependencies.filter(match=>match.unit.id!==id).map(match=>match.unit.id);
     return Object.freeze({
       id, unitId: id, botId: owner, name: data.name, kind: data.kind, storage: "meta" as const,
       path: "", size: 0, folderId: data.folderId, favorite: data.favorite,
       createdAt: data.createdAt, modifiedAt: data.updatedAt,
       revision: unit.revision, capabilities: data.capabilities, properties: data.properties,
+      ...(resourcePorts(unit) ? { ports: resourcePorts(unit) } : {}),
       ...(sources.length > 1 ? { sourceUnitId: sources[1].unit.id } : {}),
+      ...(dependencyUnitIds.length?{dependencyUnitIds:Object.freeze(dependencyUnitIds)}:{}),
     });
   }
 
@@ -354,11 +394,32 @@ export class Library {
     if (!this.store.getBot(botId)) throw new Error("Library: unavailable bot");
     const now = Date.now();
     const data = assetData(input, now);
+    const ports = input.ports === undefined ? undefined : portFacet(input.ports);
     const actor = synapseActor(botId);
     if (input.sourceUnitId !== undefined) {
       assertToken(input.sourceUnitId, "source Unit ID");
       // Resolve against the real provider, rather than trusting a graph ID.
       this.synapse.synapse.resolve({ unitId: input.sourceUnitId, label: "source" }, actor);
+    }
+    const dependencies=input.dependencyUnitIds??[];
+    if(!Array.isArray(dependencies)||dependencies.length>64||new Set(dependencies).size!==dependencies.length)
+      throw Error("Library: invalid dependencies");
+    for(const unitId of dependencies){
+      assertToken(unitId,"dependency Unit ID");
+      this.synapse.synapse.resolve({unitId,label:"dependency"},actor);
+      if(!this.assetForUnit(botId,unitId))throw Error("Library: unavailable dependency asset");
+    }
+    const bindings = input.bindings ?? [];
+    if (!Array.isArray(bindings) || bindings.length > 64 || (bindings.length && !ports))
+      throw Error("Library: invalid initial bindings");
+    for (const binding of bindings) {
+      if (!binding || Object.keys(binding).some(key => !["sourceUnitId", "sourceHandle", "targetHandle"].includes(key)))
+        throw Error("Library: invalid initial binding");
+      assertToken(binding.sourceUnitId, "source Unit ID");
+      assertToken(binding.sourceHandle, "source handle");
+      assertToken(binding.targetHandle, "target handle");
+      if (!this.assetForUnit(botId, binding.sourceUnitId))
+        throw Error("Library: unavailable binding asset");
     }
     const entityId = botId + ":" + randomUUID();
     const id = resourceNodeId("library", entityId);
@@ -366,15 +427,80 @@ export class Library {
     this.store.transaction(() => {
       const resource = createResourceUnit(id, actor.scopes[0], ref);
       this.store.graph.createUnit(createUnit(id, actor.scopes[0],
-        { ...resource.facets, [ASSET_FACET]: assetFacet(data) }), actor);
+        { ...resource.facets, [ASSET_FACET]: assetFacet(data),
+          ...(ports ? { "graph-ports": ports } : {}) }), actor);
+      // Names are aliases, not identities. A stable ID alias also supports
+      // names containing spaces or non-Latin characters.
+      this.synapse.synapse.alias(actor.scopes[0], id, id, actor);
+      if (/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.name) &&
+          !["constructor", "prototype"].includes(data.name) && !isLocalReference(data.name))
+        this.synapse.synapse.alias(actor.scopes[0], data.name, id, actor);
       if (input.sourceUnitId) {
         const linkId = "l:" + createHash("sha256")
           .update(id).update("\0").update("references").update("\0")
           .update(input.sourceUnitId).digest("hex").slice(0, 40);
         this.synapse.synapse.link(linkId, id, input.sourceUnitId, "references", actor);
       }
+      for (const binding of bindings) {
+        this.synapse.synapse.connect(
+          creativeLinkId(binding.sourceUnitId, binding.sourceHandle, id, binding.targetHandle),
+          { unitId: binding.sourceUnitId, label: binding.sourceUnitId },
+          binding.sourceHandle,
+          { unitId: id, label: data.name },
+          binding.targetHandle,
+          actor
+        );
+      }
+      for(const dependency of dependencies){
+        const linkId="l:"+createHash("sha256").update(id).update("\0").update(RELATIONS.dependsOn)
+          .update("\0").update(dependency).digest("hex").slice(0,40);
+        this.synapse.synapse.link(linkId,id,dependency,RELATIONS.dependsOn,actor);
+      }
     });
     return this.getAsset(id, botId)!;
+  }
+
+  /** Connect existing authorized Library assets. The scoped tool/route first
+   * verifies that both endpoints belong to the active work. */
+  connectCreativeInput(botId: string, targetUnitId: string, inputUnitId: string): Asset {
+    if (targetUnitId === inputUnitId)
+      throw Error("Library: invalid self connection");
+
+    const target = this.assetForUnit(botId, targetUnitId);
+    const source = this.assetForUnit(botId, inputUnitId);
+    const methods = ["model", "code", "asset", "hybrid", "composition"];
+    if (!target || target.storage !== "meta" || target.properties.engine !== undefined ||
+        typeof target.properties.implementation !== "string" ||
+        !methods.includes(target.properties.implementation) || !source ||
+        (source.storage === "file" && /^codraw\/[^/]+\/[^/]+\/source\//.test(source.path)))
+      throw Error("Library: target must be a configured creative element");
+
+    const actor = synapseActor(botId);
+    const existing = this.synapse.synapse.linksAmong([targetUnitId, inputUnitId], actor)
+      .some(link => link.from === targetUnitId && link.to === inputUnitId &&
+        link.relation === RELATIONS.dependsOn);
+    if (existing)
+      return target;
+    if ((target.dependencyUnitIds?.length ?? 0) >= 64)
+      throw Error("Library: creative input limit");
+
+    // Fail closed if the bounded traversal cannot establish acyclicity.
+    const lineage = this.store.graph.traverse(inputUnitId, actor, {
+      relation: RELATIONS.dependsOn,
+      direction: "outgoing",
+      maxDepth: 8,
+      maxResults: 1024
+    });
+    if (lineage.some(match => match.unit.id === targetUnitId))
+      throw Error("Library: cyclic creative dependency");
+    if (lineage.length >= 1024 || lineage.some(match => match.depth === 8))
+      throw Error("Library: dependency traversal limit");
+
+    const id = "l:" + createHash("sha256")
+      .update(targetUnitId).update("\0").update(RELATIONS.dependsOn)
+      .update("\0").update(inputUnitId).digest("hex").slice(0, 40);
+    this.synapse.synapse.link(id, targetUnitId, inputUnitId, RELATIONS.dependsOn, actor);
+    return this.assetForUnit(botId, targetUnitId)!;
   }
 
   /** Optimistic revision guard, using Meta Graph.updateUnit for the only asset record. */

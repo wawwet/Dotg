@@ -6,6 +6,7 @@ import { mkdir, open, realpath, unlink } from "node:fs/promises";
 import { fileHeaders, sendFile, sendFileRange } from "../files.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import type { AssetInput, AssetPatch } from "../../../src/library/Asset.js";
+import { configureWorkComponent, connectWorkComponent, createWorkComponent } from "../../../src/tools/library/index.js";
 
 export const MAX_LIBRARY_UPLOAD_BYTES = 200 * 1024 * 1024;
 const mediaTypes: Record<string, string> = {
@@ -87,7 +88,27 @@ export function libraryRoutes(ctx: WebContext): Route {
     if (seg.length === 2 && seg[1] === "upload" && method === "POST") {
       const botId = url.searchParams.get("bot") ?? "";
       if (Number(req.headers["content-length"] ?? 0) > MAX_LIBRARY_UPLOAD_BYTES) throw new HttpError(413, "File exceeds 200 MiB");
-      const item=await saveLibraryUpload(app,botId,url.searchParams.get("name")??"attachment",req);
+      const conversationId = url.searchParams.get("conversation");
+      const workId = url.searchParams.get("work");
+      const scoped = conversationId !== null || workId !== null;
+      const name = url.searchParams.get("name") ?? "attachment";
+      const assertWork = () => {
+        if (!conversationId || !workId)
+          throw new HttpError(400, "Current conversation and work are required");
+        try {
+          if (app.session.current(botId, conversationId).id !== workId)
+            throw Error("Work changed");
+        } catch {
+          throw new HttpError(409, "Current work is unavailable");
+        }
+      };
+      if (scoped) assertWork();
+      const item = await saveLibraryUpload(app, botId, name, req);
+      if (scoped) {
+        // Revalidate after streaming: never attach to a newly opened work.
+        assertWork();
+        app.session.attach(botId, conversationId!, { unitId: item.unitId, label: item.name });
+      }
       return send(res,201,{item});
     }
     // Create a real empty text document in the existing bot workspace.
@@ -166,12 +187,48 @@ export function libraryRoutes(ctx: WebContext): Route {
       if (seg.length === 2 && method === "POST") {
         if (!app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
         const body = await readJson(req);
+        const conversationId=url.searchParams.get("conversation"),workId=url.searchParams.get("work");
+        if(conversationId!==null||workId!==null||Object.hasOwn(body,"dependencyUnitIds")){
+          if(!conversationId||!workId)throw new HttpError(400,"Current conversation and work are required");
+          try{return send(res,201,{item:createWorkComponent(app.library,app.session,botId,conversationId,workId,body)});}
+          catch(error){throw new HttpError(400,(error as Error).message);}
+        }
         if (Object.keys(body).some(key => !["name", "kind", "capabilities", "properties", "sourceUnitId"].includes(key)))
           throw new HttpError(400, "Invalid asset fields");
         try { return send(res, 201, { item: app.library.createAsset(botId, body as unknown as AssetInput) }); }
         catch (error) { throw new HttpError(400, (error as Error).message); }
       }
       const assetId = decodeURIComponent(seg[2] ?? "");
+      if (seg.length === 4 && seg[3] === "configuration" && method === "PATCH") {
+        const conversationId = url.searchParams.get("conversation");
+        const workId = url.searchParams.get("work");
+        if (!botId || !conversationId || !workId)
+          throw new HttpError(400, "Current bot, conversation and work are required");
+        const body = await readJson(req);
+        try {
+          return send(res, 200, { item: configureWorkComponent(
+            app.library, app.session, botId, conversationId, workId, assetId, body
+          ) });
+        } catch (error) {
+          throw new HttpError(/stale/.test((error as Error).message) ? 409 : 400, (error as Error).message);
+        }
+      }
+      if (seg.length === 4 && seg[3] === "inputs" && method === "POST") {
+        const conversationId = url.searchParams.get("conversation");
+        const workId = url.searchParams.get("work");
+        if (!botId || !conversationId || !workId)
+          throw new HttpError(400, "Current bot, conversation and work are required");
+        const body = await readJson(req);
+        try {
+          return send(res, 200, {
+            item: connectWorkComponent(
+              app.library, app.session, botId, conversationId, workId, assetId, body
+            )
+          });
+        } catch (error) {
+          throw new HttpError(400, (error as Error).message);
+        }
+      }
       if (seg.length === 3 && (method === "GET" || method === "PATCH")) {
         const item = app.library.getAsset(assetId, botId || undefined);
         if (!item) throw new HttpError(404, "Asset not found");

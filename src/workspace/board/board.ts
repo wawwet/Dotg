@@ -4,12 +4,16 @@ import "./board.css";
  * view projection, render lifecycle and selection. The template viewer.html is
  * the reference; this code does not replace its styling or invent a new UI.
  */
-import { renderConnection, updateConnectionPlacement, markConnectionSelected, type EdgeElements } from "./connections.js";
+import { renderConnection, updateConnectionPlacement, markConnectionSelected, roundedPath, type EdgeElements } from "./connections.js";
 import { attachBoardInteraction, type DragPhase } from "./interaction.js";
-import { layoutGraph, routeEdge, resizedNode, type GraphLayout, type PlacedNode, type NodeMeasure } from "./layout.js";
-import { BoardNavigation, mountBoardToolbar, readHash, setHash, type BoardAssetKind } from "./navigation.js";
 import {
-  BoardViewport, freeArea as calculateFreeArea,
+  applyPositions, layoutGraph, routeEdge, resizedNode,
+  type ConnectionRouter, type GraphLayout, type PlacedNode, type NodeMeasure,
+} from "./layout.js";
+import { BoardNavigation, readHash, setHash } from "./navigation.js";
+import { mountDock, type BoardAssetKind } from "../ui/dock.js";
+import {
+  BoardViewport, freeArea as calculateFreeArea, bringIntoView,
   type FreeArea, type Point,
 } from "./viewport.js";
 
@@ -59,6 +63,10 @@ export interface BoardEdge {
   readonly weight?: number;
   readonly names?: readonly string[];
   readonly calls?: ReadonlyArray<readonly [number | null, number?]>;
+  readonly metaLinkId?:string;
+  readonly sourceHandle?:string;
+  readonly targetHandle?:string;
+  readonly order?:string;
 }
 export interface BoardGraph {
   readonly nodes: readonly BoardNode[];
@@ -77,6 +85,17 @@ export interface BoardPresentation {
 }
 export interface BoardOptions {
   readonly presentation?: BoardPresentation;
+  /** Optional asynchronous view-only geometry; free placement remains the default. */
+  readonly arrange?: (nodes:readonly BoardNode[],edges:readonly BoardEdge[],measure:NodeMeasure)=>Promise<GraphLayout>;
+  readonly readOnlyGeometry?: boolean;
+  /** Allow placement edits without enabling card resizing or semantic writes. */
+  readonly allowMove?: boolean;
+  /** Optional visual routing for typed sockets, shared by layout and drag. */
+  readonly routeConnection?: ConnectionRouter;
+  readonly toolbar?: boolean;
+  readonly onEdgeSelect?: (edge:BoardEdge)=>void;
+  readonly onAsk?: (id:string)=>void;
+  readonly onSearch?: ()=>void;
   /** Host persists only committed positions, via its existing Formation layer. */
   readonly onMove?: (node: BoardNode, position: Point) => void;
   /** Called once on drop, with the committed world-space dimensions. */
@@ -85,6 +104,7 @@ export interface BoardOptions {
   readonly onNavigate?: (containerId: string) => void;
   /** Host receives the selected asset kind and creates it through Formation. */
   readonly onAdd?: (kind: BoardAssetKind, position: Point) => void;
+  readonly canAdd?: (kind: BoardAssetKind) => boolean;
   /** The existing agent and preset surfaces belong to the host. */
   readonly onAgent?: () => void;
   readonly onPresets?: () => void;
@@ -94,9 +114,15 @@ export interface BoardHandle {
   /** Switch only visual presentation: no new graph, resource or execution owner. */
   setPresentation(presentation: BoardPresentation): void;
   select(id: string | null): void;
+  reveal(id:string):void;
+  setTechnical(on:boolean):void;
+  setConnectionVisible(kind:string,on:boolean):void;
   go(id: string): void;
   up(): void;
   fit(animate?: boolean): void;
+  focusSelection():void;
+  showFlowStep(from:string,to?:string):void;
+  clearFlow():void;
   dispose(): void;
 }
 interface FileData {
@@ -123,7 +149,7 @@ interface FloorplanData {
   files?: FileData[];
   routes?: RouteData[];
   links?: Array<{ a: string; b: string; k: string; w?: number;
-    names?: string[]; calls?: Array<[number | null, number?]> }>;
+    names?: string[]; calls?: Array<[number | null, number?]>; metaLinkId?:string; sourceHandle?:string; targetHandle?:string; order?:string }>;
   recent?: { items?: Array<{ id: string; change?: string }> };
 }
 
@@ -250,7 +276,8 @@ export function fromFloorplan(input: unknown): BoardGraph {
     ...(inside.has(node.id) ? { recentInside: inside.get(node.id)! } : {}),
   }));
   const edges: BoardEdge[] = (g.links ?? []).map((link, i) => ({
-    id: "l:" + i, source: link.a, target: link.b,
+    id: link.metaLinkId?"meta:"+link.metaLinkId:"l:" + i, source: link.a, target: link.b,
+    ...(link.metaLinkId?{metaLinkId:link.metaLinkId,sourceHandle:link.sourceHandle,targetHandle:link.targetHandle,order:link.order}:{}),
     kind: link.k, weight: link.w ?? 1,
     ...(link.names ? { names: link.names } : {}),
     ...(link.calls ? { calls: link.calls } : {}),
@@ -288,6 +315,10 @@ export function mountBoard(
   const header = container.querySelector<HTMLElement>("header");
 
   let graph = initialGraph;
+  // View-local coordinates only. Neither resources nor Synapse links are changed.
+  const manualPositions = new Map<string, Point>();
+  const routeConnection: ConnectionRouter = (edge, positions) =>
+    options.routeConnection?.(edge, positions) ?? routeEdge(edge, positions);
   let presentation = options.presentation;
   const navigation = new BoardNavigation(graph, presentation?.floorplan === true);
   const initialHash = readHash(new Set(graph.nodes.map(node => node.id)));
@@ -314,11 +345,14 @@ export function mountBoard(
   let layout: GraphLayout | null = null;
   let selection: string | null = initialHash.s;
   let disposed = false;
+  let renderGeneration = 0;
   const cards = new Map<string, SVGGElement>();
   const contentLayers = new Map<string, SVGGElement>();
   const naturalSizes = new Map<string, { width: number; height: number }>();
   const connections = new Map<string, EdgeElements>();
   let selectionLayer: SVGGElement | null = null;
+  let effectsLayer:SVGGElement|null=null;
+  let flowPair:{from:string;to?:string}|undefined;
 
   // viewer.html 1228–1246: mouse-only tooltips, 420ms card delay,
   // clamped placement and no injected HTML.
@@ -399,17 +433,21 @@ export function mountBoard(
       items.push({ label: "Up one level", icon: "left", hint: "⌫", run: up });
       items.push({ label: "Back to overview", icon: "home", run: () => go("root") });
     }
+    if(options.onAsk)items.push({label:"Ask about this view",icon:"feature",run:()=>options.onAsk?.(navigation.current)});
+    if(options.onSearch)items.push({label:"Search",icon:"search",run:options.onSearch});
     openMenu(ev, items);
   }
 
   function cardMenu(ev: MouseEvent, node: BoardNode): void {
-    const options: MenuOption[] = [{ title: node.label }];
+    const items: MenuOption[] = [{ title: node.label }];
     if (graph.nodes.some(item => item.parentId === node.id)) {
-      options.push({ label: "Open", icon: "drill", hint: "2×click", run: () => open(node.id) });
+      items.push({ label: "Open", icon: "drill", hint: "2×click", run: () => open(node.id) });
     }
-    if (node.path) options.push({ label: "Copy path", icon: "copy", run: () => copy(node.path!) });
-    options.push({ label: "Copy name", icon: "copy", run: () => copy(node.label) });
-    openMenu(ev, options);
+    if (node.path) items.push({ label: "Copy path", icon: "copy", run: () => copy(node.path!) });
+    items.push({ label: "Copy name", icon: "copy", run: () => copy(node.label) });
+    if(options.onAsk)items.push({label:"Ask about this",icon:"feature",run:()=>options.onAsk?.(node.id)});
+    items.push({label:"Show details",icon:"feature",run:()=>select(node.id)});
+    openMenu(ev, items);
   }
 
   function edgeMenu(ev: MouseEvent, edge: BoardEdge, source: string, target: string): void {
@@ -486,12 +524,58 @@ export function mountBoard(
     if (layout) camera.fit(layout.bounds, area(), animate);
   }
 
+  function focusSelection():void{
+    const node=layout?.nodes.find(n=>n.id===selection);
+    if(node)camera.set(bringIntoView(camera.state,node,area()),true);
+  }
+  function flowChain(id:string):string[]{
+    const chain:string[]=[];const seen=new Set<string>();
+    while(id!=="root"&&!seen.has(id)){seen.add(id);chain.push(id);id=graph.nodes.find(n=>n.id===id)?.parentId??"root";}
+    return [...chain,"root"];
+  }
+  function flowCard(id:string){return flowChain(id).find(x=>cards.has(x)||cards.has("m:"+x.slice(2)))??[...cards.keys()].find(x=>x==="x:in:"+id||x==="x:out:"+id);}
+  function highlightFlow():void{
+    effectsLayer?.replaceChildren();
+    if(!flowPair||!effectsLayer||!layout)return;
+    const visible=(id:string)=>{const key=flowCard(id);return key&&(!cards.has(key)&&cards.has("m:"+key.slice(2))?"m:"+key.slice(2):key);};
+    const a=visible(flowPair.from),b=flowPair.to?visible(flowPair.to):undefined;
+    svg.classList.toggle("dim",!!a);
+    for(const [id,g] of cards){const card=g.querySelector(".node");card?.classList.toggle("hl",id===a||id===b);card?.classList.toggle("sel",id===a);}
+    for(const e of connections.values())markConnectionSelected(e,false);
+    if(!a||!b||a===b)return;
+    const link=[...connections.values()].find(e=>(e.edge.source===a&&e.edge.target===b)||(e.edge.source===b&&e.edge.target===a));
+    let d=link?.d;const reverse=link?.edge.source===b;
+    const ns="http://www.w3.org/2000/svg";
+    if(link)markConnectionSelected(link,true);
+    if(!d){
+      const A=layout.nodes.find(n=>n.id===a),B=layout.nodes.find(n=>n.id===b);if(!A||!B)return;
+      const x1=A.x+A.width,y1=A.y+A.height/2,x2=B.x,y2=B.y+B.height/2,mx=(x1+x2)/2;
+      d=roundedPath([{x:x1,y:y1},{x:mx,y:y1},{x:mx,y:y2},{x:x2,y:y2}]);
+      const trace=document.createElementNS(ns,"path");trace.setAttribute("class","flowlink flowfx");trace.setAttribute("d",d);effectsLayer.append(trace);
+    }
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const dot=document.createElementNS(ns,"circle");dot.setAttribute("class","pulse flowfx");dot.setAttribute("r","4.5");
+    const anim=document.createElementNS(ns,"animateMotion");for(const [k,v] of Object.entries({dur:"1.5s",repeatCount:"indefinite",path:d,keyPoints:reverse?"1;0":"0;1",keyTimes:"0;1",calcMode:"linear"}))anim.setAttribute(k,v);
+    dot.append(anim);effectsLayer.append(dot);
+  }
+  function showFlowStep(from:string,to?:string):void{
+    if(!options.readOnlyGeometry||!graph.nodes.some(n=>n.id===from))return;
+    const a=flowChain(from),b=to?flowChain(to):[];
+    if(from.startsWith("s:")||to?.startsWith("s:"))navigation.setTechnical(true);
+    const common=a.find(id=>b.includes(id))??a[1]??"root";
+    const target=common===from||common===to?(flowChain(common)[1]??"root"):common;
+    flowPair={from,to};selection=null;
+    if(navigation.go(target))options.onNavigate?.(navigation.current);
+    setHash(navigation.current,null);render();
+  }
+  function clearFlow():void{if(!flowPair)return;flowPair=undefined;effectsLayer?.replaceChildren();updateSelection();}
   function showSelectionFrame(placement?: PlacedNode): void {
     if (!selectionLayer) return;
     activeGrip = null;
     activeGripCorner = null;
     activeGripHit = null;
     selectionLayer.replaceChildren();
+    if(options.readOnlyGeometry) return;
     const node = placement ?? layout?.nodes.find(item => item.id === selection);
     if (!node || !selection || !cards.has(selection)) return;
     const ns = "http://www.w3.org/2000/svg";
@@ -533,7 +617,7 @@ export function mountBoard(
 
   function updateSelection(): void {
     svg.classList.remove("dim");
-    for (const g of cards.values()) g.classList.remove("sel", "hl", "board-selected");
+    for (const g of cards.values()) {g.classList.remove("sel", "hl", "board-selected");g.querySelector(".node")?.classList.remove("sel","hl");}
     for (const e of connections.values()) markConnectionSelected(e, false);
     showSelectionFrame();
     if (!selection) { options.onSelect?.(null); return; }
@@ -543,20 +627,24 @@ export function mountBoard(
     // A card uses the single universal frame, not Floorplan's legacy halo.
     if (card) {
       card.classList.add("board-selected");
+      if(options.readOnlyGeometry) card.querySelector(".node")?.classList.add("sel","hl");
       for (const e of connections.values()) {
         if (e.edge.source === selection || e.edge.target === selection)
           markConnectionSelected(e, true);
       }
     } else if (edge) {
       markConnectionSelected(edge, true);
+      if(options.onEdgeSelect){options.onEdgeSelect(edge.edge);return;}
     }
-    options.onSelect?.(graph.nodes.find(n => n.id === selection) ?? null);
+    const selectedId=selection.replace(/^x:(in|out):/,"").replace(/^m:/,"f:");
+    options.onSelect?.(graph.nodes.find(n => n.id === selectedId) ?? null);
   }
 
   function select(id: string | null): void {
     if (id !== null && !cards.has(id) && !connections.has(id)) return;
     hideTip();
     closeMenu();
+    flowPair=undefined;effectsLayer?.replaceChildren();
     selection = id;
     setHash(navigation.current, id && graph.nodes.some(node => node.id === id) ? id : null);
     updateSelection();
@@ -672,7 +760,7 @@ export function mountBoard(
       }
     }
     const edgeLayer = make("edges");
-    make(); // upstream flow-effects layer
+    effectsLayer=make(); // transient walkthrough effects only
     const cardLayer = make();
     const portLayer = make("edges");
     selectionLayer = make("board-selection-layer");
@@ -738,6 +826,7 @@ export function mountBoard(
 
   function render(): void {
     if (disposed) return;
+    const generation=++renderGeneration;
     const view = navigation.project();
     loading.classList.remove("on");
     if (!view.nodes.length) {
@@ -766,14 +855,25 @@ export function mountBoard(
       return;
     }
     try {
-      // No ELK or forced rearrangement: graph nodes own their coordinates.
-      layout = layoutGraph(view.nodes, view.edges, presentation.measure);
-      draw(view, layout);
-      context.style.removeProperty("display");
-      renderContext();
-      renderCrumbs();
-      empty.hidden = true;
-      updateSelection();
+      const commit=(next:GraphLayout)=>{
+        if(disposed||generation!==renderGeneration)return;
+        const placed = options.arrange && manualPositions.size
+          ? applyPositions(next, view.edges, manualPositions, routeConnection) : next;
+        layout = placed;
+        draw(view, placed);
+        context.style.removeProperty("display");
+        renderContext();
+        renderCrumbs();
+        empty.hidden = true;
+        loading.classList.remove("on");
+        updateSelection();
+        if (options.arrange && !manualPositions.size) fit(false);
+        highlightFlow();
+      };
+      if(options.arrange){loading.classList.add("on");void options.arrange(view.nodes,view.edges,presentation.measure).then(commit).catch(error=>{
+        if(disposed||generation!==renderGeneration)return;
+        loading.classList.remove("on");empty.hidden=false;empty.textContent="Geometry failed: "+String(error);
+      });}else commit(layoutGraph(view.nodes,view.edges,presentation.measure));
     } catch (error) {
       empty.hidden = false;
       empty.textContent = "Geometry failed: " + (error instanceof Error ? error.message : String(error));
@@ -793,12 +893,20 @@ export function mountBoard(
     positions.set(id, next);
     for (const edge of connections.values()) {
       if (edge.edge.source !== id && edge.edge.target !== id) continue;
-      const route = routeEdge(edge.edge, positions);
+      const route = routeConnection(edge.edge, positions);
       if (route) updateConnectionPlacement(edge, route);
     }
   }
 
   function commitGeometry(id: string, next: PlacedNode, operation: "move" | "resize"): void {
+    if (options.arrange && operation === "move" && layout) {
+      const point = { x: next.x, y: next.y };
+      manualPositions.set(id, point);
+      layout = applyPositions(layout, navigation.project().edges, new Map([[id, point]]), routeConnection);
+      const node = graph.nodes.find(item => item.id === id);
+      if (node) options.onMove?.(node, point);
+      return;
+    }
     graph = { ...graph, nodes: graph.nodes.map(node => node.id === id
       ? { ...node, x: next.x, y: next.y, width: next.width, height: next.height }
       : node) };
@@ -823,7 +931,7 @@ export function mountBoard(
   }
 
   function resizeNode(id: string, delta: Point, phase: DragPhase): void {
-    if (!layout || !cards.has(id) || selection !== id) return;
+    if (options.readOnlyGeometry || !layout || !cards.has(id) || selection !== id) return;
     const original = layout.nodes.find(node => node.id === id);
     if (!original) return;
     // A single bottom-right grip keeps the opposite corner anchored.
@@ -839,10 +947,18 @@ export function mountBoard(
     closeMenu();
     const changed = navigation.go(id);
     if (!changed) return;
+    flowPair=undefined;effectsLayer?.replaceChildren();
     selection = null;
     options.onNavigate?.(navigation.current);
     setHash(navigation.current, null);
     render();
+  }
+
+  function reveal(id:string):void {
+    const node=graph.nodes.find(n=>n.id===id);if(!node)return;
+    if(id.startsWith("s:"))navigation.setTechnical(true);
+    navigation.go(node.parentId??"root");selection=id;
+    options.onNavigate?.(navigation.current);setHash(navigation.current,id);render();
   }
 
   function open(id: string): void {
@@ -880,8 +996,8 @@ export function mountBoard(
   };
   window.addEventListener("popstate", popState);
   const onKeyDown = (ev: KeyboardEvent): void => {
-    if (ev.target instanceof HTMLElement &&
-        ev.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (ev.defaultPrevented || (ev.target instanceof HTMLElement &&
+        ev.target.closest("input, textarea, select, [contenteditable]"))) return;
     if (ev.key === "Backspace") { ev.preventDefault(); up(); }
     else if (ev.key === "Escape") { hideTip(); if (!ctxMenu.hidden) closeMenu(); else if (selection) select(null); else up(); }
     else if (ev.key === "f" || ev.key === "F") fit(true);
@@ -894,9 +1010,10 @@ export function mountBoard(
   window.addEventListener("blur", onWindowBlur);
   window.addEventListener("keydown", onKeyDown);
   svg.addEventListener("pointerdown", hideTip);
-  const removeToolbar = mountBoardToolbar(stage, {
+  const removeToolbar = options.toolbar === false ? () => {} : mountDock(stage, {
     select: () => select(null),
-    add: kind => {
+    canAdd: options.canAdd,
+    add: options.onAdd ? kind => {
       const rect = svg.getBoundingClientRect();
       const view = camera.state;
       // New elements appear in the visible world, even after pan or zoom.
@@ -904,14 +1021,15 @@ export function mountBoard(
         x: (rect.width / 2 - view.x) / view.k,
         y: (rect.height / 2 - view.y) / view.k,
       });
-    },
+    } : undefined,
     agent: options.onAgent,
     presets: options.onPresets,
   });
   const detach = attachBoardInteraction(svg, camera, {
     select, open,
     isSelected: id => selection === id,
-    canMove: id => graph.nodes.some(n => n.id === id) && cards.has(id),
+    canMove: id => (!options.readOnlyGeometry || options.allowMove === true) &&
+      graph.nodes.some(n => n.id === id) && cards.has(id),
     move: moveNode,
     resize: resizeNode,
   });
@@ -936,7 +1054,9 @@ export function mountBoard(
       navigation.setFloorplan(next.floorplan === true);
       render();
     },
-    select, go, up, fit,
+    select, go, up, fit, reveal, focusSelection, showFlowStep, clearFlow,
+    setTechnical(on){navigation.setTechnical(on);render();},
+    setConnectionVisible(kind,on){navigation.setConnectionVisible(kind,on);render();},
     dispose(): void {
       if (disposed) return;
       disposed = true;
@@ -968,3 +1088,6 @@ export function mountBoard(
     },
   };
 }
+
+/** Shared source projection alias for feature surfaces. */
+export const projectBoardGraph=fromFloorplan;

@@ -6,10 +6,11 @@ const root = path.resolve(import.meta.dirname, "..");
 const read = (name: string): string => fs.readFileSync(path.join(root, name), "utf8");
 
 describe("one Session package and canonical work identity", () => {
-  it("keeps exactly the five approved Session files and no retired root duplicates", () => {
+  it("keeps the seven Session owner files and no retired root duplicates", () => {
     const folder = path.join(root, "src/session");
     expect(fs.readdirSync(folder).sort()).toEqual([
-      "continuation.ts", "execution.ts", "history.ts", "identity.ts", "session.ts",
+      "continuation.ts", "execution.ts", "history.ts", "identity.ts",
+      "projection.ts", "resources.ts", "session.ts",
     ].sort());
     for (const oldName of [
       "src/session.ts", "src/session-identity.ts", "src/session-execution.ts",

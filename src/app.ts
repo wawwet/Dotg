@@ -66,6 +66,7 @@ import { AccountVault, type LegacySecretBox } from "./account/vault.js";
 import { gatewayModelInfo, loadModelInfo, type ModelInfo, type Rates } from "./account/model-info.js";
 import { loadQualitySnapshot } from "./account/model-quality.js";
 import { MediaService, pickDefault } from "./tools/media/index.js";
+import {MediaWork} from "./tools/media/work.js";
 import { SearchService, loadWebSearch, saveWebSearch, type SearchProvider, type WebSearchSettings, type WebSearchView } from "./tools/search.js";
 import { ConnectionService } from "./tools/accounts/connections.js";
 import { AppService } from "./tools/apps/service.js";
@@ -308,7 +309,7 @@ export class App {
     if (!freshData && (this.store.listBots().length || !this.store.listConversations("default").length)) this.store.setKV("bots.initialized", "1");
     this.userSkills = new UserSkills(config.dataDir, this.store);
     this.synapseDotg = new DotgSynapse(this.synapse, this.store, this.userSkills,
-      (botId) => path.join(config.dataDir, "workspaces", botId));
+      (botId) => path.join(config.dataDir, "workspaces", botId), this.session);
     this.library = new Library(this.store, this.synapseDotg,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.codraw = new CodrawProjects(this.session, this.library,
@@ -372,6 +373,7 @@ export class App {
         return state === "off" ? "loading" : state;
       },
     });
+    const mediaWork=new MediaWork(this.session,this.library,botId=>path.join(config.dataDir,"workspaces",botId));
     this.agent = new AgentManager({
       store: this.store,
       session: this.session,
@@ -419,6 +421,7 @@ export class App {
             keyFor: (botId) => this.botKey(botId),
             headers: () => this.requestHeaders(),
             workspace: (botId) => path.join(config.dataDir, "workspaces", botId),
+            onReceipt:(botId,requestId,receipt,inputs)=>mediaWork.observe(botId,requestId,receipt,inputs),
             onSaved: (botId, _kind, relativePath) => {
               try {
                 this.library.index(botId, relativePath);
@@ -540,7 +543,7 @@ export class App {
     this.runtime = new BotRuntime({
       agent: this.agent,
       session: this.session,
-      synapse: (ev) => this.synapseDotg.prepare(ev),
+      synapse: (ev, conversationId) => this.synapseDotg.prepare(ev, conversationId),
       store: this.store,
       models: this.models,
       defaultModel: () => this.config.llm.defaultModel,

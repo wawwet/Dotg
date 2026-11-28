@@ -44,6 +44,20 @@ export function modelsRoutes(ctx: WebContext): Route {
       throw new HttpError(405, "method not allowed");
     }
     if (p === "/media/models" && m === "GET") return send(res, 200, await app.mediaModels());
+    if (p === "/media/capabilities" && m === "GET") {
+      const botId = url.searchParams.get("bot") ?? "";
+      const kind = url.searchParams.get("kind");
+      if (!app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
+      if (kind !== "image" && kind !== "video") throw new HttpError(400, "Invalid media kind");
+      const media = app.agent.media;
+      if (!media) return send(res, 200, { models: [] });
+      try {
+        return send(res, 200, kind === "image"
+          ? await media.imageCapabilities(botId) : await media.videoCapabilities(botId));
+      } catch (error) {
+        return send(res, 200, { models: [], error: (error as Error).message });
+      }
+    }
     if (p === "/models/info" && m === "GET") {
       if (!app.magpie) return send(res, 200, { models: {} });
       return send(res, 200, { models: await app.modelInfo(url.searchParams.get("refresh") === "1") });

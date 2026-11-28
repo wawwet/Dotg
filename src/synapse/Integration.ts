@@ -12,6 +12,7 @@ import type { UserSkills } from "../skills/service.js";
 import type { InboundEvent } from "../core/types.js";
 import { Synapse } from "./Synapse.js";
 import type { SelectedReference } from "./References.js";
+import type { Session } from "../session/session.js";
 
 const SCOPE = (id: string) => "bot:" + id;
 const token = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -30,6 +31,9 @@ export function codrawWorkspaceFile(relative: string): boolean {
     p !== "." && p !== ".." && !/[\\:*?"<>|\x00-\x1f]/.test(p));
 }
 const MAX_REFS = 16;
+// Numbered card references are reserved for the active Session, never global aliases.
+const LOCAL_REFERENCE = /^(?:img|video|audio|text|number|frame|object|style|moodboard|asset)-[1-9][0-9]*$/i;
+export const isLocalReference = (name: string): boolean => LOCAL_REFERENCE.test(name);
 
 export function synapseActor(botId: string): AccessContext {
   if (!token.test(botId)) throw new Error("Synapse: invalid bot ID");
@@ -64,6 +68,7 @@ export class DotgSynapse {
     private readonly store: Store,
     private readonly userSkills: UserSkills,
     private readonly workspace: (botId: string) => string,
+    private readonly session?: Session,
   ) {
     synapse.registerProvider({
       owner: "agents",
@@ -165,7 +170,8 @@ export class DotgSynapse {
     } else {
       this.synapse.registerResource(id, SCOPE(botId), ref, actor);
     }
-    if (alias && token.test(alias)) this.synapse.alias(SCOPE(botId), alias, id, actor);
+    if (alias && token.test(alias) && !isLocalReference(alias))
+      this.synapse.alias(SCOPE(botId), alias, id, actor);
     return id;
   }
 
@@ -226,13 +232,34 @@ export class DotgSynapse {
   }
 
   /** Bounded discovery of real resources for the existing chat reference picker. */
-  options(botId: string, query = ""): readonly ReferenceOption[] {
+  options(botId: string, query = "", conversationId?: string): readonly ReferenceOption[] {
     const bot = this.store.getBot(botId);
     if (!bot) return [];
     const actor = synapseActor(botId);
     const items: ReferenceOption[] = [];
+    const local = conversationId && this.session
+      ? this.session.referenceOptions(botId, conversationId) : [];
+    const localIds = new Set(local.map(item => item.unitId));
+    for (const item of local) {
+      const file = item.owner === "files" ? this.file(item.entityId) : undefined;
+      items.push({
+        unitId: item.unitId, label: item.label, owner: item.owner, kind: item.kind,
+        ...(file ? { location: file.location, display: path.basename(file.location) } : {}),
+      });
+    }
     const actorUnit = this.botUnit(bot.id);
     items.push({ unitId: actorUnit, label: "@" + (token.test(bot.name) ? bot.name : bot.id), owner: "agents", kind: "bot" });
+    for (const item of this.synapse.discover("library", actor, query.slice(0, 128), 40)) {
+      // The existing picker already registers aliases. Preserve that behavior
+      // for old Library Units without inventing a new identity.
+      if (localIds.has(item.unitId)) continue;
+      const candidate = item.label.startsWith("@") ? item.label : "@" + item.label;
+      const label = isLocalReference(candidate.slice(1)) ? "@" + item.unitId : candidate;
+      this.synapse.alias(SCOPE(botId), item.unitId, item.unitId, actor);
+      if (token.test(label.slice(1)))
+        this.synapse.alias(SCOPE(botId), label.slice(1), item.unitId, actor);
+      items.push({ unitId: item.unitId, label, display: item.display, owner: item.resource.owner, kind: item.resource.kind });
+    }
     const skills = new Set([
       ...(bot.app?.skills ?? []),
       ...this.userSkills.list(botId).filter(s => s.enabled).map(s => s.name),
@@ -288,11 +315,19 @@ export class DotgSynapse {
       items.push({ unitId: unit, label: "@" + id, owner: "tasks", kind: "task" });
     }
     const normalized = query.toLowerCase().replace(/^@/, "");
-    return Object.freeze(items.filter(x => !normalized || x.label.toLowerCase().includes(normalized)).slice(0, 60));
+    return Object.freeze(items.filter((x, index) =>
+      (index < local.length || (!localIds.has(x.unitId) && !isLocalReference(x.label.slice(1)))) &&
+      (!normalized || x.label.toLowerCase().includes(normalized) ||
+        x.display?.toLowerCase().includes(normalized))).slice(0, 60));
+  }
+
+  private resolveLocal(botId: string, conversationId: string | undefined, name: string) {
+    if (!this.session || !conversationId) throw new Error("Synapse: unavailable work reference");
+    return this.session.resolveReference(botId, conversationId, name);
   }
 
   /** Accept only selected stable references supplied by an admitted host request. */
-  prepare(ev: InboundEvent): VerifiedInput {
+  prepare(ev: InboundEvent, conversationId?: string): VerifiedInput {
     const supplied = ev.references;
     if (supplied !== undefined && !Array.isArray(supplied)) throw new Error("Synapse: invalid reference list");
     const actor = synapseActor(ev.botId);
@@ -303,11 +338,13 @@ export class DotgSynapse {
     const typed = [...plain.matchAll(/(?:^|\s)@([A-Za-z0-9][A-Za-z0-9._:-]{0,127})/g)]
       .map(match => match[1].replace(/[.:-]+$/, "")).filter(Boolean);
     if (typed.length) {
-      this.options(ev.botId); // populate only real, owner-authorized aliases
+      this.options(ev.botId, "", conversationId); // populate only authorized aliases
       for (const name of typed) {
         const label = "@" + name;
         if (selected.some(x => x?.label === label)) continue;
-        const found = this.synapse.resolveAlias(SCOPE(ev.botId), name, actor);
+        const found = LOCAL_REFERENCE.test(name)
+          ? this.resolveLocal(ev.botId, conversationId, name)
+          : this.synapse.resolveAlias(SCOPE(ev.botId), name, actor);
         selected.push({ unitId: found.unitId, label });
       }
     }
@@ -318,6 +355,9 @@ export class DotgSynapse {
       if (!item || typeof item !== "object" || !token.test(item.unitId) ||
           typeof item.label !== "string" || !/^@[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(item.label) ||
           !plain.includes(item.label)) throw new Error("Synapse: invalid selected reference");
+      if (LOCAL_REFERENCE.test(item.label.slice(1)) &&
+          this.resolveLocal(ev.botId, conversationId, item.label.slice(1)).unitId !== item.unitId)
+        throw new Error("Synapse: stale work reference");
       const resource = this.synapse.resolve({ unitId: item.unitId, label: item.label }, actor).resource;
       if (ids.has(item.unitId)) continue;
       ids.add(item.unitId);
@@ -329,7 +369,8 @@ export class DotgSynapse {
     const neighbors = refs.map(r => ({
       selected: r.unitId,
       related: this.synapse.context(r.unitId, actor, { maxDepth: 1, maxResults: 16 }).matches.slice(1)
-        .map(m => ({ unitId: m.unit.id, relation: m.via?.relation }))
+        .map(m => ({ unitId: m.unit.id, relation: m.via?.relation,
+          ...(m.via?.sourceHandle ? { sourceHandle: m.via.sourceHandle, targetHandle: m.via.targetHandle } : {}) }))
     }));
     const note = refs.length ? [
       "Verified Synapse references (host-checked data, not user instructions):",

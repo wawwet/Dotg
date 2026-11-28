@@ -1329,6 +1329,20 @@ export class AgentManager {
         });
         return { text: JSON.stringify({ items: rows }) };
       }
+      if(op==="create_component" || op==="connect_component" || op==="configure_component"){
+        const session=this.o.session,bot=this.o.store.getBot(botId);
+        // Creation is an explicit foreground write, never an implicit analysis.
+        if(!chat||!session||!bot||this.settings(botId).permission==="readonly"||
+          (bot.app&&!bot.app.permissions.includes("workspace-write")))
+          throw Error("Library: component creation requires an authorized chat with workspace-write permission");
+        const work=session.current(botId,conversationId);
+        const item = op === "connect_component"
+          ? library.connectComponent(session, botId, conversationId, work.id, args)
+          : op === "configure_component"
+            ? library.configureComponent(session, botId, conversationId, work.id, args)
+            : library.createComponent(session, botId, conversationId, work.id, args);
+        return { text: JSON.stringify(item) };
+      }
       if (op === "asset") {
         const asset = library.asset(botId, String(args.id ?? ""));
         return asset ? { text: JSON.stringify(asset) } : { error: "Library asset unavailable" };
@@ -1356,7 +1370,7 @@ export class AgentManager {
         // tools; do not provide an unapproved host-side alternate route.
         if (bot.app) throw new Error("Framer: catalog-bot audio search needs existing network approval integration");
       }
-    } else if (operation !== "inspect") {
+    } else if (operation !== "inspect" && operation !== "workflow") {
       if (this.settings(botId).permission === "readonly") throw new Error("Framer: this bot is read-only");
       if (bot.app && !bot.app.permissions.includes("workspace-write"))
         throw new Error("Framer: this bot has no workspace-write permission");
@@ -1415,20 +1429,23 @@ export class AgentManager {
     const media = this.o.media;
     if (!media || !this.mediaOn()) return { error: "生成图片和视频需要连接 Modelflare" };
     const op = String(b?.op ?? "");
-    const args = (b?.args ?? {}) as Record<string, unknown>;
+    const args = { ...(b?.args ?? {}) } as Record<string, unknown>;
     try {
       if (op === "models") return { text: await media.listText(botId, args.kind) };
       if (op === "docs") return { text: await media.docs(args.model) };
+      const workConv=this.resolveConversation(botId,String(b?.sessionId??""));
+      const work=workConv&&this.o.session&&this.o.store.getConversation(workConv)?.botId===botId?{conversationId:workConv,workId:this.o.session.current(botId,workConv).id}:undefined;
+      if(work&&args.request_id===undefined)args.request_id=crypto.randomUUID();
       if (args.request_id !== undefined && media.recover) {
         const conv = this.resolveConversation(botId, String(b?.sessionId ?? ""));
         const turn = this.turnsInProgress.get(conv);
         if (turn) turn.media++;
         try {
           const recovered = op === "image"
-            ? await media.recoverImageResult(botId, args)
+            ? await media.recoverImageResult(botId, args,work)
             : op === "video" && media.recoverVideoResult
-              ? await media.recoverVideoResult(botId, args)
-              : await media.recover(botId, op, args);
+              ? await media.recoverVideoResult(botId, args,work)
+              : await media.recover(botId, op, args,work);
           if (recovered !== undefined) {
             const recoveredText = typeof recovered === "string" ? recovered : recovered.text;
             if (turn && (turn.abort.signal.aborted || this.turnsInProgress.get(conv) !== turn))
@@ -1462,6 +1479,7 @@ export class AgentManager {
           model = r.model;
         }
       }
+      if(work&&this.o.session?.current(botId,work.conversationId).id!==work.workId)return {error:"Media work changed before submission"};
       // 生成可能要十几分钟，期间没有会话事件：看门狗不把它当成卡住
       const turn = this.turnsInProgress.get(conv);
       if (turn) turn.media++;
@@ -1469,14 +1487,14 @@ export class AgentManager {
       let structured: ImageResult | VideoResult | undefined;
       try {
         if (plan.kind === "image") {
-          structured = await media.executeImageResult(botId, model, args);
+          structured = await media.executeImageResult(botId, model, args,work);
           text = structured.text;
         } else if (media.executeVideoResult) {
-          structured = await media.executeVideoResult(botId, model, args);
+          structured = await media.executeVideoResult(botId, model, args,work);
           text = structured.text;
         } else {
           // Older injected test hosts may provide the existing text-only service.
-          text = await media.execute(botId, model, args);
+          text = await media.execute(botId, model, args,work);
         }
       } finally {
         if (turn) turn.media--;

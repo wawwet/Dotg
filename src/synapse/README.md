@@ -1,12 +1,12 @@
 # Synapse
 
-Semantic context and relationships **above** Dotg Meta; **not** another graph or scheduler.
+Semantic context and relationships above the existing Meta graph. No second
+graph, storage or execution scheduler.
 
-- Meta owns the one durable SQLite graph, identity and indexed traversal.
-- Synapse owns resource-owner authorization, stable selected references, semantic context, lineage and potential impact.
-- Providers use native Dotg IDs and authority. A link never grants access.
-- Query traversal excludes inaccessible vertices *before* following their edges.
-- Impact is informational; it never executes or reschedules a task.
-- A plain @-alias is not a stable identifier. Conversation input must carry a selected unitId until durable alias lookup is implemented.
-
-Integration with chat UI, skills, projects and media will be added against existing owner APIs, not imaginary services.
+- Stable selected Unit IDs and durable scoped aliases identify resources.
+- Providers authorize references; a link never grants access.
+- The existing Meta `graph-ports` Facet describes typed ports.
+- `connect` creates one canonical producer-output to consumer-input Link
+  using the existing workflow-flow relation and Meta port validation.
+- Context, lineage and impact operate on owner-authorized resources.
+- Impact is informational; it does not execute or schedule a task.

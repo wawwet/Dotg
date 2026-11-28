@@ -5,6 +5,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
+import { stageDock, stageWorkflow } from "./build-workflow.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The Board compiler uses the same JS compiler API as the actual Pages build.
@@ -53,7 +54,7 @@ export function validateBoardTypes() {
 
 export function assembleRuntime() {
   validateBoardTypes();
-  const bundles = sourcePaths.map(path => {
+  const bundles = [...sourcePaths, "src/workspace/ui/dock.ts"].map(path => {
     const source = readFileSync(resolve(root, path), "utf8");
     if (/\/\/\s*@ts-(nocheck|ignore)/.test(source))
       throw new Error("TypeScript checks cannot be disabled: " + path);
@@ -67,7 +68,8 @@ export function assembleRuntime() {
     const id = path.replace(/\.ts$/, ".js");
     return JSON.stringify(id) + ":function(require,module,exports){\n" + js + "\n}";
   });
-  const css = readFileSync(boardCssPath, "utf8");
+  const css = readFileSync(boardCssPath, "utf8") + "\n" +
+    readFileSync(join(root, "src/workspace/ui/dock.css"), "utf8");
   return `(() => {
 "use strict";
 if (!document.querySelector("style[data-dotg-board-css]")) {
@@ -137,6 +139,8 @@ export function stageBrowserBoard() {
   // Keep the single optional Board card stylesheet.
   rmSync(join(engine, "cards.js"), { force: true });
   rmSync(join(staticBoard, "elk.bundled.js"), { force: true });
+  stageDock(root, staticBoard, ts);
+  stageWorkflow(root,retiredWorkflow,ts);
 }
 
 export function assembleViewer() {

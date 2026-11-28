@@ -4,6 +4,7 @@ import { browserDocumentSource, browserAssetFile, validateCapturedPng, validateC
 
 import { type FilePreviews, MAX_SCENE_EXPORT_BYTES, MAX_SCENE_VIDEO_BYTES } from "../file-previews.js";
 import { saveLibraryUpload } from "./library.js";
+import { FRAMER_SERVICE_CAPABILITIES } from "../../../src/tools/framer/index.js";
 export { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml } from "../file-previews.js";
 
 export function framerDocumentUrl(botId:string,conversationId:string,frameUnitId:string,sourceRevision:string,frame=0) {
@@ -15,7 +16,10 @@ export function framerDocumentUrl(botId:string,conversationId:string,frameUnitId
 export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Route {
   return async (req, res, url, _seg, p, method) => {
     if (p === "/framer/capabilities" && method === "GET")
-      return send(res, 200, app.framer.discover(url.searchParams.get("group") ?? undefined));
+      return send(res, 200, {
+        ...app.framer.discover(url.searchParams.get("group") ?? undefined),
+        service: FRAMER_SERVICE_CAPABILITIES
+      });
     if (p === "/framer/document" && method === "GET") {
       const keys=["botId","conversationId","frameUnitId","sourceRevision"];
       const frameValue=url.searchParams.get("frame");

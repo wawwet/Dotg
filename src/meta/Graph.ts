@@ -203,6 +203,35 @@ export class Graph {
     this.db.prepare("INSERT OR IGNORE INTO meta_aliases(scope, alias, unit_id) VALUES(?, ?, ?)").run(scope, alias.toLowerCase(), id);
   }
 
+  /** Read an existing local alias without modifying the resource or its name. */
+  aliasForUnit(scope: string, id: string, context: AccessContext): string | undefined {
+    assertToken(scope, "alias scope");
+    assertToken(id, "alias Unit ID");
+    if (!context.scopes.includes(scope) || !this.unit(id, context)) return undefined;
+    const row = this.db.prepare(
+      "SELECT alias FROM meta_aliases WHERE scope = ? AND unit_id = ? ORDER BY alias LIMIT 1"
+    ).get(scope, id) as { alias: string } | undefined;
+    return row?.alias;
+  }
+
+  /** Called within the Session attachment transaction. Existing names never shift. */
+  numberedAlias(scope: string, prefix: string, id: string, context: AccessContext): string {
+    if (!/^[a-z][a-z-]{0,24}$/.test(prefix)) throw new Error("Meta: invalid alias prefix");
+    const prior = this.aliasForUnit(scope, id, context);
+    if (prior) return prior;
+    if (!context.scopes.includes(scope) || !this.unit(id, context))
+      throw new Error("Meta: alias not authorized");
+    const row = this.db.prepare(
+      "SELECT MAX(CAST(substr(alias, ?) AS INTEGER)) AS n FROM meta_aliases " +
+      "WHERE scope = ? AND alias GLOB ?"
+    ).get(prefix.length + 2, scope, prefix + "-[0-9]*") as { n: number | null };
+    const next = (row.n ?? 0) + 1;
+    if (!Number.isSafeInteger(next)) throw new Error("Meta: alias limit reached");
+    const alias = prefix + "-" + next;
+    this.bindAlias(scope, alias, id, context);
+    return alias;
+  }
+
   aliasCandidates(scope: string, alias: string, context: AccessContext): readonly Unit[] {
     assertToken(scope, "alias scope");
     assertToken(alias, "alias");

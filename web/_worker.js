@@ -124,7 +124,10 @@ export default {
         && !url.searchParams.has("token")
         && (url.pathname === "/board" ||
             url.pathname === "/board/" ||
-            url.pathname === "/board/index.html")) {
+            url.pathname === "/board/index.html" || url.pathname === "/workflow" || url.pathname === "/workflow/" || url.pathname === "/workflow/index.html" ||
+            url.pathname === "/workflow/demo" ||
+            url.pathname === "/workflow/demo/" ||
+            url.pathname === "/workflow/demo/index.html")) {
       return env.ASSETS.fetch(request);
     }
     // A ?token=... visit must reach the original server to establish its

@@ -3,7 +3,13 @@ import type { BoardNode, BoardEdge } from "./board.js";
 import type { Bounds, Point, Rect } from "./viewport.js";
 
 export interface PlacedNode extends Rect { readonly id: string }
-export interface PlacedEdge { readonly id: string; readonly points: readonly Point[] }
+export interface PlacedEdge {
+  readonly id: string;
+  readonly points: readonly Point[];
+  /** Optional presentation hint. Free Board keeps its existing corner routes. */
+  readonly curve?: "cubic";
+  readonly portType?: string;
+}
 export interface GraphLayout {
   readonly nodes: readonly PlacedNode[];
   readonly edges: readonly PlacedEdge[];
@@ -35,6 +41,49 @@ export function routeEdge(edge: BoardEdge, byId: ReadonlyMap<string, PlacedNode>
   const to = { x: b.x + b.width / 2, y: dy >= 0 ? b.y : b.y + b.height };
   const my = (from.y + to.y) / 2;
   return { id: edge.id, points: [from, { x: from.x, y: my }, { x: to.x, y: my }, to] };
+}
+
+export type ConnectionRouter = (
+  edge: BoardEdge,
+  positions: ReadonlyMap<string, PlacedNode>
+) => PlacedEdge | null;
+
+/** Preserve the arrangement and update only edges affected by manual positions. */
+export function applyPositions(
+  current: GraphLayout,
+  edges: readonly BoardEdge[],
+  overrides: ReadonlyMap<string, Point>,
+  router: ConnectionRouter = routeEdge
+): GraphLayout {
+  const changed = new Set<string>();
+  const nodes = current.nodes.map(node => {
+    const point = overrides.get(node.id);
+    if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y) ||
+        (node.x === point.x && node.y === point.y)) return node;
+    changed.add(node.id);
+    return { ...node, x: point.x, y: point.y };
+  });
+  if (!changed.size) return current;
+  const positions = new Map(nodes.map(node => [node.id, node] as const));
+  const routes = new Map(current.edges.map(edge => [edge.id, edge] as const));
+  for (const edge of edges) {
+    if (!changed.has(edge.source) && !changed.has(edge.target)) continue;
+    const route = router(edge, positions);
+    if (route) routes.set(edge.id, route);
+    else routes.delete(edge.id);
+  }
+  const x = Math.min(...nodes.map(node => node.x));
+  const y = Math.min(...nodes.map(node => node.y));
+  return {
+    nodes,
+    edges: [...routes.values()],
+    bounds: {
+      x,
+      y,
+      w: Math.max(...nodes.map(node => node.x + node.width)) - x,
+      h: Math.max(...nodes.map(node => node.y + node.height)) - y
+    }
+  };
 }
 
 /** A single bottom-right handle changes size, preserving the top-left anchor. */

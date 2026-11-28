@@ -5,6 +5,8 @@ import type { FramerRequest } from "../../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
 import { sourceDigest, sourceMemberPath, validateParameterPatch, type ParameterValues, type CreativeData, type StoredOutput, type sourceStore } from "./source.js";
 import { CodrawRuntime } from "./runtime.js";
+import { workflowIdentity, type MediaOperationReader } from "../../session/resources.js";
+import { projectWorkflow } from "../../session/projection.js";
 
 type Store = ReturnType<typeof sourceStore>;
 type Commit = (asset: Asset, data: CreativeData, expectedRevision: number) => Promise<Asset>;
@@ -131,12 +133,14 @@ function lastValidOutput(owner: CodrawOwner, botId: string, store: Store, data: 
   return null;
 }
 
-export function sourceResponse(owner: CodrawOwner, botId: string, store: Store, asset: Asset, data: CreativeData, revision = data.sourceRevision) {
+export function sourceResponse(owner: CodrawOwner, botId: string, conversationId:string, store: Store, asset: Asset, data: CreativeData, revision = data.sourceRevision, readMedia?:MediaOperationReader) {
   const loaded = CodrawRuntime.loadSource(store,data,revision);
   try {
+    const source=loaded.readSource();
+    const workflow=projectWorkflow(source,workflowIdentity(owner.session,owner.library,botId,conversationId,source,asset.unitId,asset.name,owner.workspace,readMedia));
     return {
     frameUnitId: asset.unitId, revision: asset.revision!, title: asset.name,
-    currentSourceRevision: data.sourceRevision, ...loaded.readSource(), executionState:loaded.inspect(),
+    currentSourceRevision: data.sourceRevision, ...source, executionState:loaded.inspect(), workflow,
     outputs: data.outputs.filter(o => o.sourceRevision === revision).filter(o => {
       try {
         return (o.provenance !== "client-reported" || store.hasAsset?.(o.unitId) === true) && registeredOutput(owner,botId,data,o) !== undefined;

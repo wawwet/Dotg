@@ -4,6 +4,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import type { FramerComposition, FramerRuntime } from "../../tools/framer/index.js";
 import type { CodrawOwner } from "./index.js";
+import {validateOperations,type SourceOperation} from "./operations.js";
 
 export const sourceDigest = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
 export const normalizeSource = (composition: FramerComposition, runtime: FramerRuntime, sourceHtml: string) => ({
@@ -49,10 +50,12 @@ export interface SourceDefinition {
   readonly capabilities?: readonly string[];
   readonly dependencies?: readonly { readonly name: string; readonly version: string; readonly url?: string }[];
   readonly assets?: readonly string[];
+  readonly operations?: readonly SourceOperation[];
 }
 type SourceAccess = {
   readonly file?: (assetId: string, digest: string, bytes: number) => boolean;
   readonly asset?: (unitId: string) => boolean;
+  readonly assetKind?: (unitId:string)=>string|undefined;
 };
 function invalid(label: string): never { throw new Error("Codraw Source: invalid " + label); }
 function record(value: unknown, allowed?: readonly string[]): Record<string, unknown> {
@@ -128,7 +131,7 @@ export function effectiveParameterValues(definition: SourceDefinition, patch?: u
 /** Validate data only. References must be checked by the admitted owner, never by declaration. */
 export function validateSourceDefinition(input: unknown, access: SourceAccess = {}): asserts input is SourceDefinition {
   const s = record(input, ["version","entry","files","contentKind","width","height","timeline",
-    "parameters","values","capabilities","dependencies","assets"]);
+    "parameters","values","capabilities","dependencies","assets","operations"]);
   if (s.version !== 1 || !sourceMemberPath(s.entry)) invalid("entry");
   if (!integer(s.width,1,8192) || !integer(s.height,1,8192) || Number(s.width)*Number(s.height)>33_554_432)
     invalid("dimensions");
@@ -206,6 +209,7 @@ export function validateSourceDefinition(input: unknown, access: SourceAccess = 
   const assets = list(s.assets ?? [],64);
   if (new Set(assets).size !== assets.length || assets.some(id =>
       typeof id !== "string" || !/^r:[a-f0-9]{40}$/.test(id) || !access.asset?.(id))) invalid("unauthorized asset");
+  if(s.operations!==undefined)validateOperations(s.operations,assets as string[],access.assetKind);
 }
 
 /** Author input: complete membership, not a patch against mutable files. */
@@ -213,6 +217,97 @@ export type SourceInput = Omit<SourceDefinition, "version" | "files" | "width" |
   readonly files: readonly { readonly path: string; readonly content: string }[];
 };
 type BundleSnapshot = SourceSnapshot & { source: SourceInput; definition: SourceDefinition };
+
+/** A transient edit contract, not another persisted source format. Offsets are
+ * UTF-16, exactly as returned by Workflow read; all ranges refer to the OLD member. */
+export interface SourceSpanEdit {
+  readonly file:string;readonly memberDigest:string;readonly start:number;readonly end:number;
+  readonly expected:string;readonly replacement:string;
+}
+export interface SourceMediaOutput {
+  readonly operationUnitId: string;
+  readonly outputUnitId: string;
+  /** Legacy single source reference; mutually exclusive with inputUnitIds. */
+  readonly inputUnitId?: string;
+  /** Explicit source references to verify, not a claim of complete provider lineage. */
+  readonly inputUnitIds?: readonly string[];
+}
+
+export function sourceMediaInputs(output: SourceMediaOutput): readonly string[] {
+  return output.inputUnitIds ??
+    (output.inputUnitId === undefined ? [] : [output.inputUnitId]);
+}
+export interface SourcePatch {
+  readonly workId:string;readonly sourceRevision:string;readonly edits:readonly SourceSpanEdit[];
+  readonly mediaOutputs?:readonly SourceMediaOutput[];
+}
+export function validateSourcePatch(value:unknown):asserts value is SourcePatch{
+  const p=record(value,["workId","sourceRevision","edits","mediaOutputs"]);
+  if(typeof p.workId!=="string"||!p.workId||p.workId.length>200||/[\x00-\x1f]/.test(p.workId)||
+    typeof p.sourceRevision!=="string"||!/^[a-f0-9]{64}$/.test(p.sourceRevision))invalid("source patch identity");
+  const edits=list(p.edits,32);if(!edits.length)invalid("empty source patch");
+  let budget=0;
+  for(const raw of edits){
+    const e=record(raw,["file","memberDigest","start","end","expected","replacement"]);
+    if(!sourceMemberPath(e.file)||typeof e.memberDigest!=="string"||!/^[a-f0-9]{64}$/.test(e.memberDigest)||
+      !integer(e.start,0,256*1024)||!integer(e.end,e.start,256*1024)||
+      !stringValue(e.expected,256*1024)||!stringValue(e.replacement,256*1024)||
+      e.expected.length!==e.end-e.start||e.expected===e.replacement)invalid("source span edit");
+    budget+=Buffer.byteLength(e.expected)+Buffer.byteLength(e.replacement);
+  }
+  if(budget>512*1024)invalid("source patch budget");
+  const seen = new Set<string>();
+  for (const raw of list(p.mediaOutputs ?? [], 16)) {
+    const m = record(raw, [
+      "operationUnitId",
+      "inputUnitId",
+      "inputUnitIds",
+      "outputUnitId"
+    ]);
+    if (m.inputUnitId !== undefined && m.inputUnitIds !== undefined)
+      invalid("media output reference");
+
+    const inputs = m.inputUnitIds !== undefined
+      ? list(m.inputUnitIds, 16)
+      : m.inputUnitId === undefined
+        ? []
+        : [m.inputUnitId];
+    const ids = [m.operationUnitId, m.outputUnitId, ...inputs];
+    if (ids.some(id => typeof id !== "string" || !/^r:[a-f0-9]{40}$/.test(id)) ||
+        new Set(ids).size !== ids.length ||
+        seen.has(String(m.outputUnitId)))
+      invalid("media output reference");
+    seen.add(String(m.outputUnitId));
+  }
+}
+/** Validate every edit before applying any change. Never resolve arbitrary disk
+ * paths or change source membership, metadata, parameters or old assets. */
+export function applySourcePatch(source:SourceInput,patch:SourcePatch):SourceInput{
+  validateSourcePatch(patch);
+  const groups=new Map<string,SourceSpanEdit[]>();
+  for(const e of patch.edits){const rows=groups.get(e.file)??[];rows.push(e);groups.set(e.file,rows);}
+  for(const [file,rows] of groups){
+    const member=source.files.find(f=>f.path===file);
+    if(!member)invalid("source patch member");
+    const sorted=[...rows].sort((a,b)=>a.start-b.start||a.end-b.end);
+    const digest=sourceDigest(member.content);
+    for(let i=0;i<sorted.length;i++){
+      const e=sorted[i],prior=sorted[i-1];
+      if(e.memberDigest!==digest||e.end>member.content.length||member.content.slice(e.start,e.end)!==e.expected)invalid("stale source span");
+      if(prior&&(e.start<prior.end||e.start===prior.start))invalid("overlapping source spans");
+    }
+  }
+  const files=source.files.map(member=>{
+    const edits=groups.get(member.path);
+    if(!edits)return member;
+    let content=member.content;
+    for(const e of [...edits].sort((a,b)=>b.start-a.start))content=content.slice(0,e.start)+e.replacement+content.slice(e.end);
+    if(!stringValue(content,256*1024)||Buffer.byteLength(content)>256*1024)invalid("patched member");
+    return {...member,content};
+  });
+  const outputs=(patch.mediaOutputs??[]).map(m=>m.outputUnitId);
+  return {...source,files,...(outputs.length?{assets:[...new Set([...(source.assets??[]),...outputs])]}:{})};
+}
 
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
@@ -228,7 +323,7 @@ function canonical(value: unknown): string {
 /** Build a validated revision from content, never from caller-supplied digests. */
 export function normalizeBundle(composition: FramerComposition, runtime: FramerRuntime,
   input: unknown, access: SourceAccess = {}): BundleSnapshot {
-  const raw = record(input, ["entry","files","parameters","values","capabilities","dependencies","assets"]);
+  const raw = record(input, ["entry","files","parameters","values","capabilities","dependencies","assets","operations"]);
   const files = list(raw.files,64).map(item => {
     const f = record(item, ["path","content"]);
     if (!sourceMemberPath(f.path) || !stringValue(f.content,256*1024) ||
@@ -276,7 +371,8 @@ export function validateSourceInput(input: unknown, composition?: FramerComposit
 export function sourceStore(owner: CodrawOwner, botId: string, conversationId: string,
   validate: (input: unknown) => void) {
   const access: SourceAccess = { asset: unitId =>
-    owner.session.hasResource(botId,conversationId,unitId) && !!owner.library.assetForUnit(botId,unitId) };
+    owner.session.hasResource(botId,conversationId,unitId) && !!owner.library.assetForUnit(botId,unitId),
+    assetKind:unitId=>owner.session.hasResource(botId,conversationId,unitId)?owner.library.assetForUnit(botId,unitId)?.kind:undefined };
   const bundle = (composition: FramerComposition, runtime: FramerRuntime, input: unknown) =>
     normalizeBundle(composition,runtime,input,access);
   const hash = sourceDigest;

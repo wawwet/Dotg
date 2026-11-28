@@ -62,7 +62,10 @@ describe("Krea consumer adoption across app surfaces", () => {
     const board = fs.readFileSync(path.resolve(import.meta.dirname, "../src/workspace/board/board.css"), "utf8");
     const cards = fs.readFileSync(path.resolve(import.meta.dirname, "../src/workspace/board/cards.css"), "utf8");
     expect(board).toContain("@scope (.dotg-board)");
-    expect(board).toContain("var(--composer-next-surface-bg");
+    const dock = fs.readFileSync(path.resolve(import.meta.dirname, "../src/workspace/ui/dock.css"), "utf8");
+    expect(dock).toContain("var(--composer-next-surface-bg");
+    expect(board).not.toContain("#board-toolbar");
+    expect(dock).toContain("#board-toolbar");
     expect(cards).toContain("border-radius: var(--r-card)");
     expect(cards).toContain("box-shadow: var(--shadow-card)");
     expect(fs.existsSync(path.resolve(import.meta.dirname, "../web/ui/css/board.css"))).toBe(false);

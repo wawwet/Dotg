@@ -14,7 +14,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { logger } from "../../log.js";
 import { t } from "../../i18n/index.js";
-import { MediaJournal, mediaFingerprint, type MediaReceipt } from "./journal.js";
+import { MediaJournal, mediaFingerprint, type MediaReceipt, type MediaWorkScope } from "./journal.js";
+import {workspaceReferences} from './work.js';
 import { IMAGE_SERVICE_CAPABILITIES, imageModelCapabilities, validateImageRequest, type ImageFileReference, type ImageResult } from "./image.js";
 export { IMAGE_SERVICE_CAPABILITIES, imageModelCapabilities, validateImageRequest } from "./image.js";
 export type { ImageRequest, ImageResult, ImageFileReference, ImageModelCapabilities } from "./image.js";
@@ -36,6 +37,7 @@ export interface MediaOptions {
   workspace: (botId: string) => string;
   /** Trusted notification after the actual file has been written. */
   onSaved?: (botId: string, kind: MediaKind, relativePath: string) => void;
+  onReceipt?: (botId:string,requestId:string,receipt:MediaReceipt,inputs:readonly string[])=>void;
   /** Resolve existing Library/Synapse IDs after a file has been saved; no second catalog. */
   lookupSaved?: (botId: string, relativePath: string) => { libraryId?: string; unitId?: string } | undefined;
   /** 设置里选的默认图片 / 视频模型；空 = 按推荐顺序的第一个 */
@@ -436,7 +438,11 @@ export class MediaService {
   }
 
   /** 用确定下来的模型生成，返回给模型的一段文字 */
-  async execute(botId: string, model: MediaModel, args: Record<string, unknown>): Promise<string> {
+  private observeReceipt(botId:string,requestId:unknown,receipt:MediaReceipt,body:unknown){
+    if(typeof requestId!=='string'||!receipt.work)return;
+    try{this.o.onReceipt?.(botId,requestId,receipt,workspaceReferences(body));}catch(e){log.warn('media receipt graph observation failed',{bot:botId,message:(e as Error).message});}
+  }
+  async execute(botId: string, model: MediaModel, args: Record<string, unknown>, work?:MediaWorkScope): Promise<string> {
     const prompt = String(args.prompt ?? "").trim();
     const body = parseBody(args.body);
     if (model.kind === "image") validateImageRequest(args, model, body);
@@ -445,18 +451,21 @@ export class MediaService {
       if (model.kind === "video") validateVideoRequest(args, model, body);
       return model.kind === "image" ? this.image(botId, model, prompt, resolved, args) : this.video(botId, model, prompt, resolved, args);
     }
-    const resumed = await this.recover(botId, model.kind, { ...args, model: model.id });
+    const resumed = await this.recover(botId, model.kind, { ...args, model: model.id },work);
     if (resumed !== undefined) return resumed; // Old receipts may predate newer catalog constraints.
     if (model.kind === "video") validateVideoRequest(args, model, body);
     const journal = new MediaJournal(this.o.workspace(botId), args.request_id);
     const receipt: MediaReceipt = { fingerprint: this.fingerprint(model.kind, model.id, prompt, resolved, args), kind: model.kind, model: model.id,
-      baseUrl: this.o.baseUrl(), status: "submitting", updatedAt: new Date().toISOString() };
+      baseUrl: this.o.baseUrl(), status: "submitting", updatedAt: new Date().toISOString(),...(work?{work}:{}) };
     if (this.runningRequests.has(journal.file)) throw new MediaError("同一媒体任务正在执行，请等待结果");
     this.runningRequests.add(journal.file);
     try {
       journal.write(receipt); // Persist before POST: an ambiguous submission must never be retried automatically.
+      this.observeReceipt(botId,args.request_id,receipt,body);
       const result = model.kind === "image" ? await this.image(botId, model, prompt, resolved, args) : await this.video(botId, model, prompt, resolved, args, journal, receipt);
-      journal.write({ ...receipt, status: "done", result });
+      const done={...receipt,status:"done" as const,result};
+      journal.write(done);
+      this.observeReceipt(botId,args.request_id,done,body);
       return result;
     } finally {
       this.runningRequests.delete(journal.file);
@@ -488,16 +497,16 @@ export class MediaService {
   }
 
   /** Same execution and paid-work recovery as execute(), but with verified image references. */
-  async executeImageResult(botId: string, model: MediaModel, args: Record<string, unknown>): Promise<ImageResult> {
+  async executeImageResult(botId: string, model: MediaModel, args: Record<string, unknown>, work?:MediaWorkScope): Promise<ImageResult> {
     if (model.kind !== "image") throw new MediaError("这里只接受图片模型");
-    const text = await this.execute(botId, model, args);
+    const text = await this.execute(botId, model, args,work);
     return this.describeImageResult(botId, model.id, text);
   }
 
   /** Resume text-only legacy receipts without making another generation request. */
-  async recoverImageResult(botId: string, args: Record<string, unknown>): Promise<ImageResult | undefined> {
+  async recoverImageResult(botId: string, args: Record<string, unknown>, work?:MediaWorkScope): Promise<ImageResult | undefined> {
     if (args.request_id === undefined) return undefined;
-    const text = await this.recover(botId, "image", args);
+    const text = await this.recover(botId, "image", args,work);
     if (text === undefined) return undefined;
     const receipt = new MediaJournal(this.o.workspace(botId), args.request_id).read();
     return this.describeImageResult(botId, receipt!.model, text);
@@ -532,17 +541,17 @@ export class MediaService {
   }
 
   /** Shared video execution: same provider POST, journal, polling and recovery as execute(). */
-  async executeVideoResult(botId: string, model: MediaModel, args: Record<string, unknown>): Promise<VideoResult> {
+  async executeVideoResult(botId: string, model: MediaModel, args: Record<string, unknown>, work?:MediaWorkScope): Promise<VideoResult> {
     if (model.kind !== "video") throw new MediaError("这里只接受视频模型");
-    const text = await this.execute(botId, model, args);
+    const text = await this.execute(botId, model, args,work);
     const receipt = args.request_id !== undefined ? new MediaJournal(this.o.workspace(botId), args.request_id).read() : undefined;
     return this.describeVideoResult(botId, model.id, text, receipt);
   }
 
   /** Legacy receipts remain text-only on disk; this only enriches the returned projection. */
-  async recoverVideoResult(botId: string, args: Record<string, unknown>): Promise<VideoResult | undefined> {
+  async recoverVideoResult(botId: string, args: Record<string, unknown>, work?:MediaWorkScope): Promise<VideoResult | undefined> {
     if (args.request_id === undefined) return undefined;
-    const text = await this.recover(botId, "video", args);
+    const text = await this.recover(botId, "video", args,work);
     if (text === undefined) return undefined;
     const receipt = new MediaJournal(this.o.workspace(botId), args.request_id).read();
     return this.describeVideoResult(botId, receipt!.model, text, receipt);
@@ -578,12 +587,13 @@ export class MediaService {
   }
 
   /** Only retrieves already submitted work; never starts a billable request. */
-  async recover(botId: string, op: string, args: Record<string, unknown>): Promise<string | undefined> {
+  async recover(botId: string, op: string, args: Record<string, unknown>, work?:MediaWorkScope): Promise<string | undefined> {
     if (args.request_id === undefined || (op !== "image" && op !== "video")) return undefined;
     const journal = new MediaJournal(this.o.workspace(botId), args.request_id);
     if (this.runningRequests.has(journal.file)) throw new MediaError("同一媒体任务正在执行，请等待结果");
     const receipt = journal.read();
     if (!receipt) return undefined;
+    if(receipt.work&&(!work||receipt.work.workId!==work.workId||receipt.work.conversationId!==work.conversationId))throw Error('Media receipt belongs to another work');
     const body = parseBody(args.body);
     const resolved = body ? this.inline(botId, body) : undefined;
     const fingerprint = this.fingerprint(op, receipt.model, String(args.prompt ?? "").trim(), resolved, args);
@@ -598,7 +608,7 @@ export class MediaService {
           return real.startsWith(root + path.sep) && st.isFile() && st.size > 0 && st.nlink === 1;
         } catch { return false; }
       });
-      if (present) return receipt.result;
+      if (present) {this.observeReceipt(botId,args.request_id,receipt,body);return receipt.result;}
       if (op !== "video" || !receipt.taskId) throw new MediaError("已完成任务的本地文件已丢失；没有重新生成或扣费");
       receipt.status = "pending"; // Recover the original content, never POST another job.
     }
@@ -607,7 +617,9 @@ export class MediaService {
     this.runningRequests.add(journal.file);
     try {
       const result = await this.finishVideo(botId, receipt.model, receipt.taskId, journal, receipt);
-      journal.write({ ...receipt, status: "done", result });
+      const done={...receipt,status:"done" as const,result};
+      journal.write(done);
+      this.observeReceipt(botId,args.request_id,done,body);
       return result;
     } finally {
       this.runningRequests.delete(journal.file);

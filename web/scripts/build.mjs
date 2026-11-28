@@ -13,9 +13,9 @@ const src = join(root, "ui");
 const output = join(root, "dist");
 const require = createRequire(import.meta.url);
 
-// Cloudflare Pages is Dotg's automatic CI. Run the existing repository
-// validation before publishing; required suite failures block deployment.
-// Nested builds invoked by tests must not recursively run the suite.
+// Pages validates the published web UI only. Backend and engine logic tests
+// remain available through their independent commands.
+// Nested builds invoked by UI tests must not recursively run the suite.
 if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
   execFileSync(process.execPath, [join(root, "..", "scripts", "test-pages.mjs"), "--install"], {
     cwd: join(root, ".."), stdio: "inherit",
@@ -103,8 +103,28 @@ await writeFile(boardCardsOutput, boardCardsEsm);
 execFileSync(process.execPath, ["--check", boardCardsOutput], { stdio: "pipe" });
 await cp(join(workspaceBoardRoot, "board.css"), join(boardDir, "board.css"));
 await cp(join(workspaceBoardRoot, "cards.css"), join(boardDir, "cards.css"));
-// The old /workflow/ static bundle is retired, including prior generated files.
+// Replace any stale workflow bundle with the current independent Surface.
 await rm(join(output, "amb", "static", "workflow"), { recursive: true, force: true });
+const { stageDock, stageWorkflow } = await import("../../scripts/build-workflow.mjs");
+stageDock(resolve(root, ".."), boardDir, boardTypeScript);
+stageWorkflow(resolve(root,".."),join(output,"amb","static","workflow"),boardTypeScript);
+await mkdir(join(output,"workflow"),{recursive:true});
+await cp(join(output,"amb","static","workflow","index.html"),join(output,"workflow","index.html"));
+const { stageWorkflowDemo } = await import("../../scripts/build-workflow-demo.mjs");
+await stageWorkflowDemo(
+  resolve(root, ".."),
+  join(output, "amb", "static", "workflow"),
+  join(output, "workflow", "demo"),
+  boardTypeScript
+);
+const workflowHtml=await readFile(join(output,"workflow","index.html"),"utf8");
+if(!workflowHtml.includes('id="workflow-app"')||
+   !workflowHtml.includes('/amb/static/workflow/surface/index.js')||
+   !workflowHtml.includes('/amb/static/workflow/surface/surface.css')||
+   workflowHtml.includes('/amb/static/board/main.js')||workflowHtml.includes('<iframe'))
+  throw Error("Workflow must publish the independent reference Surface");
+const workflowAssets=await readdir(join(output,"amb","static","workflow"));
+if(workflowAssets.includes("starter-preview.json"))throw Error("Workflow must not publish engine source projections");
 // ELK is retired. Even stale copied assets must not ship in Pages output.
 await rm(join(boardDir, "elk.bundled.js"), { force: true });
 await mkdir(join(output, "board"), { recursive: true });

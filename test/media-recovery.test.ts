@@ -3,6 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { MediaService, type MediaModel } from "../src/tools/media/index.js";
+import {MediaJournal} from "../src/tools/media/journal.js";
+import {mediaEntity,mediaOperation,workspaceReferences} from "../src/tools/media/work.js";
 
 const model: MediaModel = { id: "video-test", kind: "video", route: "videos", requiresReference: false, price: "", priority: 1 };
 
@@ -78,6 +80,25 @@ describe("media receipts", () => {
     expect(posts).toBe(1);
   });
 
+  it("binds a paid receipt to its original work and does not resubmit on cross-work recovery",async()=>{
+    let posts=0;
+    const fetcher=(async()=>{posts++;return Response.json({data:[{b64_json:Buffer.from("actual image").toString("base64")}]});}) as typeof fetch;
+    const media=service(fetcher),imageModel:MediaModel={...model,id:"image-test",kind:"image",route:"images"};
+    const args={request_id:"scoped-image",prompt:"Private prompt",model:imageModel.id};
+    const work={conversationId:"conversation-a",workId:"work-a"};
+    await media.execute("bot",imageModel,args,work);
+    expect(posts).toBe(1);
+    expect(new MediaJournal(workspace,args.request_id).read()?.work).toEqual(work);
+    await expect(media.recover("bot","image",args,{...work,workId:"work-b"})).rejects.toThrow(/another work/);
+    expect(await media.recover("bot","image",args,work)).toContain("media/image-");
+    expect(posts).toBe(1);
+    const entity=mediaEntity("bot",args.request_id);
+    expect(mediaOperation(()=>workspace,entity,"bot",work)).toMatchObject({kind:"image",model:imageModel.id,status:"done"});
+    expect(mediaOperation(()=>workspace,entity,"other",work)).toBeUndefined();
+    expect(mediaOperation(()=>workspace,entity,"bot",{...work,workId:"work-b"})).toBeUndefined();
+    expect(JSON.stringify(mediaOperation(()=>workspace,entity,"bot",work))).not.toContain("Private prompt");
+    expect(workspaceReferences({nested:["workspace:media/a.png",{data:"workspace-base64:media/a.png"},"https://example.invalid"]})).toEqual(["media/a.png"]);
+  });
   it("does not let task IDs write outside the journal or follow symlinks", async () => {
     const media = service((async () => { throw new Error("must not call provider"); }) as typeof fetch);
     await expect(media.execute("bot", model, { prompt: "x", request_id: "../../escape" })).rejects.toThrow(/格式/);

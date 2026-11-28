@@ -4,10 +4,13 @@
  * Formation own identity, authorization and commits. No Board dependency.
  */
 import { CodrawRuntime, validateSourceInput, validateParameterPatch, type ParameterValues, type CodrawProjects, type SourceInput, type SearchFn } from "../../codraw/core/index.js";
+import { validateOperations, type SourceOperation } from "../../codraw/core/operations.js";
+import { validateSourcePatch, type SourcePatch } from "../../codraw/core/source.js";
 import type { Formation } from "../../formation/formation.js";
 import { assertToken, type JsonValue } from "../../meta/Contract.js";
 import { codrawKit } from "../../skills/codraw.js";
 import { CAPS, UNINTEGRATED, type Capability, type Field, type Parameters } from "./caps.js";
+import { mediaOperation } from "../media/work.js";
 
 export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   kind: "framer" as const,
@@ -18,6 +21,7 @@ export const FRAMER_SERVICE_CAPABILITIES = Object.freeze({
   runtimes: Object.freeze(["canvas2d", "p5", "three", "shader", "svg", "react"] as const),
   production: Object.freeze({ still: "client-reported-library-image", format: "png",
     interactive: "unavailable", preview: "browser-source", video: "client-reported-library-webm" } as const),
+  workflowRead: "workflow" as const,
   storage: "existing-library-and-synapse" as const,
 });
 
@@ -27,16 +31,61 @@ export interface FramerComposition {
   readonly width: number;
   readonly height: number;
   readonly contentKind: FramerContent;
-  readonly timeline?: { readonly durationSeconds: number; readonly fps: number };
+  readonly timeline?: {
+    readonly durationSeconds: number;
+    readonly fps: number
+  };
 }
-interface Target { readonly frameUnitId: string }
-interface Version extends Target { readonly sourceRevision: string }
+interface Target {
+  readonly frameUnitId: string
+}
+
+interface Version extends Target {
+  readonly sourceRevision: string
+}
 export type FramerRequest =
-  | ({ readonly operation: "create"; readonly title: string; readonly composition: FramerComposition; readonly runtime: FramerRuntime } & ({ readonly sourceHtml: string; readonly source?: never } | { readonly source: SourceInput; readonly sourceHtml?: never }))
-  | (Target & { readonly operation: "inspect"; readonly sourceRevision?: string })
-  | (Target & { readonly operation: "edit"; readonly expectedRevision: number; readonly composition?: FramerComposition; readonly runtime?: FramerRuntime; readonly sourceHtml?: string; readonly source?: SourceInput; readonly parameterValues?: ParameterValues })
-  | (Version & { readonly operation: "publish"; readonly frame?: number; readonly outputUnitId:string; readonly format?:"png"|"webm" })
-  | (Version & { readonly operation: "preview"; readonly frame?: number; readonly parameterValues?: ParameterValues });
+  | ({
+    readonly operation: "create";
+    readonly title: string;
+    readonly composition: FramerComposition;
+    readonly runtime: FramerRuntime
+  } & (
+    {
+      readonly sourceHtml: string;
+      readonly source?: never
+    } | {
+      readonly source: SourceInput;
+      readonly sourceHtml?: never
+    }
+  ))
+  | (Target & {
+    readonly operation: "inspect";
+    readonly sourceRevision?: string
+  })
+  | (Target & {
+    readonly operation: "edit";
+    readonly expectedRevision: number;
+    readonly restoreRevision?: string;
+    readonly sourcePatch?: SourcePatch;
+    readonly assetReferences?: readonly string[];
+    readonly operations?: readonly SourceOperation[];
+    readonly composition?: FramerComposition;
+    readonly runtime?: FramerRuntime;
+    readonly sourceHtml?: string;
+    readonly source?: SourceInput;
+    readonly parameterValues?: ParameterValues
+  })
+  | (Version & {
+    readonly operation: "publish";
+    readonly frame?: number;
+    readonly outputUnitId: string;
+    readonly format?: "png" | "webm"
+  })
+  | (Version & {
+    readonly operation: "preview";
+    readonly frame?: number;
+    readonly parameterValues?: ParameterValues
+  });
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value) ||
@@ -86,18 +135,54 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
     member(r.runtime, FRAMER_SERVICE_CAPABILITIES.runtimes, "runtime");
     if (r.source !== undefined) {
       if (r.sourceHtml !== undefined) throw new Error("Framer: choose source or sourceHtml");
-      validateSourceInput(r.source,r.composition);
+      validateSourceInput(r.source, r.composition);
     } else html(r.sourceHtml);
     return;
   }
   assertToken(r.frameUnitId, "frame Unit ID");
   if (r.operation === "edit") {
-    only(r, ["operation", "frameUnitId", "expectedRevision", "composition", "runtime", "sourceHtml", "source", "parameterValues"]);
+    only(r, [
+      "operation",
+      "frameUnitId",
+      "expectedRevision",
+      "composition",
+      "runtime",
+      "sourceHtml",
+      "source",
+      "parameterValues",
+      "restoreRevision",
+      "assetReferences",
+      "operations",
+      "sourcePatch"
+    ]);
     integer(r.expectedRevision, "revision", 0, Number.MAX_SAFE_INTEGER);
-    if (r.parameterValues !== undefined) {
+    if (r.restoreRevision !== undefined) {
+      if (typeof r.restoreRevision !== "string" ||
+          !/^[a-f0-9]{64}$/.test(r.restoreRevision) ||
+          Object.keys(r).some(k => !["operation", "frameUnitId", "expectedRevision", "restoreRevision"].includes(k)))
+        throw Error("Framer: restore requires an exact committed revision without other edits");
+      return;
+    }
+    if (r.sourcePatch !== undefined) {
+      only(r, ["operation", "frameUnitId", "expectedRevision", "sourcePatch"]);
+      validateSourcePatch(r.sourcePatch);
+      return;
+    }
+    if (r.parameterValues !== undefined || r.assetReferences !== undefined || r.operations !== undefined) {
       if (r.composition !== undefined || r.runtime !== undefined || r.sourceHtml !== undefined || r.source !== undefined)
-        throw new Error("Framer: parameter edit cannot include structural changes");
-      validateParameterPatch(r.parameterValues);
+        throw new Error("Framer: parameter or reference edit cannot include structural changes");
+      if (r.parameterValues !== undefined)
+        validateParameterPatch(r.parameterValues);
+      if (r.assetReferences !== undefined) {
+        if (!Array.isArray(r.assetReferences) ||
+            r.assetReferences.length > 64 ||
+            new Set(r.assetReferences).size !== r.assetReferences.length)
+          throw Error("Framer: invalid asset references");
+        for (const id of r.assetReferences)
+          assertToken(id, "asset Unit ID");
+      }
+      if (r.operations !== undefined)
+        validateOperations(r.operations);
       return;
     }
     if (r.composition === undefined && r.runtime === undefined && r.sourceHtml === undefined && r.source === undefined)
@@ -106,19 +191,33 @@ export function validateFramerRequest(input: unknown): asserts input is FramerRe
     if (r.runtime !== undefined) member(r.runtime, FRAMER_SERVICE_CAPABILITIES.runtimes, "runtime");
     if (r.source !== undefined) {
       if (r.sourceHtml !== undefined) throw new Error("Framer: choose source or sourceHtml");
-      validateSourceInput(r.source,r.composition);
+      validateSourceInput(r.source, r.composition);
     }
     if (r.sourceHtml !== undefined) html(r.sourceHtml);
     return;
   }
-  only(r, r.operation === "inspect" ? ["operation", "frameUnitId", "sourceRevision"] :
-    ["operation", "frameUnitId", "sourceRevision", "frame", ...(r.operation==="preview"?["parameterValues"]:r.operation==="publish"?["outputUnitId","format"]:[])]);
-  if(r.operation==="publish") {
-    assertToken(r.outputUnitId,"output Unit ID");
-    if(r.format!==undefined)member(r.format,["png","webm"],"output format");
-    if(r.format==="webm"&&(r.frame??0)!==0)throw Error("Framer: video starts at frame zero");
+  only(r, r.operation === "inspect"
+    ? ["operation", "frameUnitId", "sourceRevision"]
+    : [
+      "operation",
+      "frameUnitId",
+      "sourceRevision",
+      "frame",
+      ...(r.operation === "preview"
+        ? ["parameterValues"]
+        : r.operation === "publish"
+          ? ["outputUnitId", "format"]
+          : [])
+    ]);
+  if (r.operation === "publish") {
+    assertToken(r.outputUnitId, "output Unit ID");
+    if (r.format !== undefined)
+      member(r.format, ["png", "webm"], "output format");
+    if (r.format === "webm" && (r.frame ?? 0) !== 0)
+      throw Error("Framer: video starts at frame zero");
   }
-  if (r.operation==="preview" && r.parameterValues!==undefined) validateParameterPatch(r.parameterValues);
+  if (r.operation === "preview" && r.parameterValues !== undefined)
+    validateParameterPatch(r.parameterValues);
   if ((r.operation !== "inspect" || r.sourceRevision !== undefined) &&
       (typeof r.sourceRevision !== "string" || !/^[a-f0-9]{64}$/.test(r.sourceRevision)))
     throw new Error("Framer: invalid source revision");
@@ -132,7 +231,11 @@ function validate(fields: Readonly<Record<string, Field>>, raw: unknown): Parame
     throw new Error("Framer: unknown parameter " + key);
   for (const [key, field] of Object.entries(fields)) {
     const v = input[key];
-    if (v === undefined) { if (field.required) throw new Error("Framer: missing " + key); continue; }
+    if (v === undefined) {
+      if (field.required)
+        throw new Error("Framer: missing " + key);
+      continue;
+    }
     if (field.type === "array") {
       if (!Array.isArray(v) || v.length < (field.min ?? 0) || v.length > (field.max ?? 16) || !field.items)
         throw new Error("Framer: invalid " + key);
@@ -173,9 +276,15 @@ export function capabilityAccess(input: unknown): "read" | "write" | "network" {
   const r = capabilityRequest(input);
   return r?.operation === "use" ? (CAPS.find(c => c.id === r.capabilityId)?.access ?? "read") : "read";
 }
-export function isNetworkCapability(input: unknown): boolean { return capabilityAccess(input) === "network"; }
+export function isNetworkCapability(input: unknown): boolean {
+  return capabilityAccess(input) === "network";
+}
 
-type Scope = { botId: string; conversationId: string; codraw: CodrawProjects };
+type Scope = {
+  botId: string;
+  conversationId: string;
+  codraw: CodrawProjects
+};
 
 export class FramerCapabilities {
   private readonly runtime: CodrawRuntime;
@@ -246,11 +355,25 @@ export class FramerCapabilities {
 export class Framer {
   constructor(private readonly codraw: CodrawProjects, private readonly formation: Formation,
     private readonly capabilities = new FramerCapabilities()) {}
-  discover(group?: string) { return this.capabilities.discover(group); }
+  discover(group?: string) {
+    return this.capabilities.discover(group);
+  }
   async invoke(botId: string, conversationId: string, input: unknown) {
+    if (input && typeof input === "object" && (input as { operation?: unknown }).operation === "workflow") {
+      const r = record(input);
+      only(r, ["operation", "workflowQuery"]);
+      return this.codraw.queryWorkflow(
+        botId,
+        conversationId,
+        r.workflowQuery,
+        this.formation,
+        validateFramerRequest,
+        mediaOperation
+      );
+    }
     const capability = capabilityRequest(input);
     if (capability) return this.capabilities.invoke(capability, { botId, conversationId, codraw: this.codraw });
     validateFramerRequest(input);
-    return this.codraw.creative(botId, conversationId, input, this.formation, validateFramerRequest);
+    return this.codraw.creative(botId, conversationId, input, this.formation, validateFramerRequest, mediaOperation);
   }
 }

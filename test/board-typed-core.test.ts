@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fromFloorplan } from "../src/workspace/board/board.js";
 import { BoardNavigation } from "../src/workspace/board/navigation.js";
-import { layoutGraph, routeEdge, resizedNode } from "../src/workspace/board/layout.js";
+import { applyPositions, layoutGraph, routeEdge, resizedNode } from "../src/workspace/board/layout.js";
 import { worldDelta, DRAG_THRESHOLD_PX } from "../src/workspace/board/interaction.js";
 import { SIZES, GUTTER, NOTE_H, FOOT_H, TITLE2_H,
   floorplanPresentation } from "../src/workspace/board/cards.js";
@@ -138,4 +138,26 @@ describe("free Board geometry, selection and gestures", () => {
       expect.objectContaining({ id: "f:src/api.ts", parentId: "n:api" }),
     ]));
   });
+});
+
+
+it("moves one arranged card without shifting neighbors or rewriting unrelated routes", () => {
+  const nodes = [
+    { id: "a", label: "A", x: 0, y: 0 },
+    { id: "b", label: "B", x: 400, y: 100 },
+    { id: "c", label: "C", x: 800, y: 100 }
+  ];
+  const edges = [
+    { id: "ab", source: "a", target: "b" },
+    { id: "bc", source: "b", target: "c" }
+  ];
+  const before = layoutGraph(nodes, edges, () => ({ width: 300, height: 200 }));
+  const after = applyPositions(before, edges, new Map([["a", { x: -120, y: 80 }]]));
+  expect(after.nodes[0]).toMatchObject({ x: -120, y: 80 });
+  expect(after.nodes[1]).toBe(before.nodes[1]);
+  expect(after.nodes[2]).toBe(before.nodes[2]);
+  expect(after.edges[0].points).not.toEqual(before.edges[0].points);
+  expect(after.edges[1]).toBe(before.edges[1]);
+  expect(after.bounds.x).toBe(-120);
+  expect(nodes[0].x).toBe(0);
 });

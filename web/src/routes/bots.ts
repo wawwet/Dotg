@@ -246,7 +246,15 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
       if (sub === "chat/synapse" && m === "GET") {
         const q = url.searchParams.get("q") ?? "";
         if (q.length > 128) throw new HttpError(400, "Reference query too long");
-        return send(res, 200, { references: app.synapseDotg.options(id, q) });
+        const conversationId = url.searchParams.get("conversation") ?? consoleConvId(id);
+        const conversation = app.store.getConversation(conversationId);
+        if (conversation && conversation.botId !== id)
+          throw new HttpError(404, "Conversation not found");
+        if (!conversation && url.searchParams.has("conversation"))
+          throw new HttpError(404, "Conversation not found");
+        return send(res, 200, {
+          references: app.synapseDotg.options(id, q, conversation?.id)
+        });
       }
       // —— 谁能使用：主人、允许名单、使用请求 ——
       if (sub === "chat" && m === "GET") {

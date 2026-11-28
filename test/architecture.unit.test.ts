@@ -31,7 +31,9 @@ const OWNER_EDGES: Readonly<Record<string, readonly string[]>> = {
   "tools/drawing/index.ts": ["library", "meta", "synapse", "workspace"],
   "tools/framer/caps.ts": ["meta", "codraw"],
   "tools/framer/index.ts": ["codraw", "formation", "meta", "skills"],
-  "tools/library/index.ts": ["library"],
+  "tools/library/index.ts": ["library", "session"], // explicit scoped component admission; type-only Session port
+  // Media Work observes real receipts into existing canonical owners only.
+  "tools/media/work.ts": ["session", "library", "synapse", "meta"],
 };
 
 interface Edge {
@@ -117,6 +119,10 @@ describe("目录之间的依赖方向", () => {
       expect(bad).toEqual([]);
     });
   }
+
+  it("Workflow reads media through a host-supplied port, not the tools runtime", () => {
+    expect(all.filter(e => e.from === "workspace" && e.to === "tools" && !e.typeOnly)).toEqual([]);
+  });
 
   it("模块之间不绕成环", () => {
     const deps = new Map<string, Set<string>>();

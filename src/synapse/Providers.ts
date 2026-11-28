@@ -1,4 +1,5 @@
 import type { ResourceRef } from "../meta/Resource.js";
+import type { SelectedReference } from "./References.js";
 
 /** Each owner continues to own resource lookup and authorization. Never trust graph links as grants. */
 export interface ResourceProvider {
@@ -6,6 +7,7 @@ export interface ResourceProvider {
   exists(entityId: string): boolean;
   canRead(actorId: string, entityId: string): boolean;
   canWrite(actorId: string, entityId: string): boolean;
+  discover?(actorId: string, query: string, limit: number): readonly (SelectedReference & { display?: string })[];
 }
 export class Providers {
   private readonly providers = new Map<string, ResourceProvider>();
@@ -15,6 +17,9 @@ export class Providers {
   }
   get(ref: ResourceRef): ResourceProvider | undefined {
     return this.providers.get(ref.owner);
+  }
+  discover(owner: string, actorId: string, query: string, limit: number) {
+    return this.providers.get(owner)?.discover?.(actorId, query, limit) ?? [];
   }
   readable(actorId: string, ref: ResourceRef): boolean {
     const provider = this.get(ref);

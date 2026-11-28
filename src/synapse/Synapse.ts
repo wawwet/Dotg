@@ -1,13 +1,15 @@
 import type { Meta } from "../meta/Meta.js";
 import type { AccessContext } from "../meta/Policy.js";
 import type { Unit } from "../meta/Unit.js";
+import { createPortLink, type Link } from "../meta/Link.js";
 import type { GraphQuery } from "../meta/Graph.js";
 import { createResourceUnit, resourceOf, type ResourceRef } from "../meta/Resource.js";
 import { contextFromMatches } from "./Context.js";
 import { Providers, type ResourceProvider } from "./Providers.js";
 import { resolvedReference, type SelectedReference } from "./References.js";
 import { semanticClosure } from "./Traversal.js";
-import { IMPACT_DIRECTIONS, LINEAGE_DIRECTIONS } from "./Relations.js";
+import { resourcePorts } from "./ports.js";
+import { IMPACT_DIRECTIONS, LINEAGE_DIRECTIONS, RELATIONS } from "./Relations.js";
 
 /** Semantic layer over Meta. There is no second graph or datastore. */
 export class Synapse {
@@ -35,12 +37,39 @@ export class Synapse {
   }
 
 
+  /** Discover only real resources supplied by their native owner. */
+  discover(owner: string, actor: AccessContext, query = "", limit = 40) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 60 || query.length > 128)
+      throw Error("Synapse: invalid discovery request");
+    return this.providers.discover(owner, actor.actorId, query, limit).slice(0, limit).flatMap(item => {
+      try {
+        const resolved = this.resolve(item, actor);
+        return resolved.resource.owner === owner
+          ? [{ ...resolved, ...(item.display ? { display: item.display } : {}) }]
+          : [];
+      } catch {
+        return [];
+      }
+    });
+  }
+
   /** Bind a scoped alias to a selected Unit through its actual owner. */
   alias(scope: string, label: string, unitId: string, actor: AccessContext): void {
     const unit = this.meta.graph.unit(unitId, actor);
     const ref = unit && resourceOf(unit);
     if (!unit || !ref || !this.providers.writable(actor.actorId, ref)) throw new Error("Synapse: alias not authorized");
     this.meta.graph.bindAlias(scope, label, unitId, actor);
+  }
+
+  /** Session supplies its admitted scope; the original owner still authorizes the Unit. */
+  numberedAlias(scope: string, prefix: string, unitId: string, actor: AccessContext): string {
+    this.resolve({ unitId, label: unitId }, actor);
+    return this.meta.graph.numberedAlias(scope, prefix, unitId, actor);
+  }
+
+  aliasForUnit(scope: string, unitId: string, actor: AccessContext): string | undefined {
+    this.resolve({ unitId, label: unitId }, actor);
+    return this.meta.graph.aliasForUnit(scope, unitId, actor);
   }
 
   /** A manually typed label must have exactly one currently authorized match. */
@@ -58,6 +87,56 @@ export class Synapse {
     if (!first || !second || !this.providers.writable(actor.actorId, first) ||
         !this.providers.readable(actor.actorId, second)) throw new Error("Synapse: link not authorized");
     this.meta.graph.createLink({ id, from, to, relation }, actor);
+  }
+
+  /** One semantic connection API for agents, chat, boards and creative tools.
+   * The existing Meta graph validates the exact declared ports and cardinality.
+   * Direction is producer output -> consumer input, not an untyped dependency. */
+  connect(
+    id: string,
+    from: SelectedReference,
+    sourceHandle: string,
+    to: SelectedReference,
+    targetHandle: string,
+    actor: AccessContext,
+    order?: string
+  ): Link {
+    const source = this.resolve(from, actor);
+    const target = this.resolve(to, actor);
+    // A connection changes the consumer's inputs. Require authority to write
+    // both endpoints because Meta stores an outgoing link on the producer.
+    if (!this.providers.writable(actor.actorId, source.resource) ||
+        !this.providers.writable(actor.actorId, target.resource))
+      throw Error("Synapse: connection not authorized");
+
+    const link = createPortLink(
+      id, source.unitId, sourceHandle, target.unitId, targetHandle, RELATIONS.workflowFlow
+    );
+    const sourceUnit = this.meta.graph.unit(source.unitId, actor)!;
+    const targetUnit = this.meta.graph.unit(target.unitId, actor)!;
+    const output = resourcePorts(sourceUnit)?.outputs.find(port => port.id === sourceHandle);
+    const input = resourcePorts(targetUnit)?.inputs.find(port => port.id === targetHandle);
+    if (!output || !input || output.type !== input.type)
+      throw Error("Synapse: incompatible graph ports");
+    const existing = this.linksAmong([source.unitId, target.unitId], actor)
+      .find(edge => edge.from === link.from && edge.to === link.to &&
+        edge.relation === link.relation &&
+        edge.sourceHandle === sourceHandle && edge.targetHandle === targetHandle);
+    if (existing)
+      return existing;
+
+    // Use the existing semantic closure, including legacy dependencies.
+    // A bounded traversal that cannot establish acyclicity is refused.
+    const impact = semanticClosure(
+      this.meta, this.providers, target.unitId, actor, IMPACT_DIRECTIONS, 8, 1024
+    );
+    if (impact.some(match => match.unit.id === source.unitId))
+      throw Error("Synapse: cyclic creative connection");
+    if (impact.length >= 1024 || impact.some(match => match.depth === 8))
+      throw Error("Synapse: connection traversal limit");
+    return this.meta.graph.createLink(
+      { ...link, ...(order === undefined ? {} : { order }) }, actor
+    );
   }
 
   /** Re-authorize every selected resource before returning any graph edge. */

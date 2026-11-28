@@ -20,9 +20,10 @@ export function apply(ctx) {
 
   ctx.tools.register(defineTool({
     name: 'framer',
-    description: 'Discover and use Framer creative capabilities (styles, fonts, sounds, motion, effects, references). Call discover first and use capabilityId and parameters from the shared catalog. Authoring selections are not applied effects; incorporate them in the scene source. Author editable creative scenes (2D, 3D, motion and shaders) with Codraw. Create or edit HTML/JS source, inspect a saved revision, or request data-only preview. The agent writes code; the browser renders it. Never run server capture scripts for Framer. Commit parameterValues with edit and expectedRevision. Publish only an existing authorized Library PNG or WebM using outputUnitId and optional format. Never claim a render before it exists. Inspect before editing; reuse frameUnitId and expectedRevision. Browser execution and explicit user-side export are outside the agent tool.',
+    description: 'Discover and use Framer creative capabilities (styles, fonts, sounds, motion, effects, references). Call discover first and use capabilityId and parameters from the shared catalog. Authoring selections are not applied effects; incorporate them in the scene source. Author editable creative scenes (2D, 3D, motion and shaders) with Codraw. Create or edit HTML/JS source, inspect a saved revision, or request data-only preview. The agent writes code; the browser renders it. Never run server capture scripts for Framer. Commit parameterValues with edit and expectedRevision. Publish only an existing authorized Library PNG or WebM using outputUnitId and optional format. Never claim a render before it exists. Use operation workflow to discover scoped resources, find creative elements, trace actual relationships and explicitly read committed source members without dumping the entire source. Inspect before editing; reuse frameUnitId and expectedRevision. Browser execution and explicit user-side export are outside the agent tool.',
     parameters: {
-      operation: { type: 'string', enum: ['discover', 'describe', 'use', 'create', 'inspect', 'edit', 'preview', 'publish'], required: true },
+      operation: { type: 'string', enum: ['discover', 'describe', 'use', 'create', 'inspect', 'edit', 'preview', 'publish', 'workflow'], required: true },
+      workflowQuery: { type: 'object', description: 'Read-only current work/source context. Start {action:"overview"} to discover real resource IDs; use {action:"overview",frameUnitId} for a scene. Follow with action find (search, optional kind), show/impact/lineage (id), path (from,to), or read (id, optional offset,length). Reuse returned workId and for frame queries frameUnitId,sourceRevision,expectedRevision. Overview supports paging offset,length and returns sourceMembers for a selected frame. Read uses id f:<member path> from that manifest and returns exact committed text in chunks up to 8192 characters. Display IDs are not Unit IDs. The graph is creative elements and relationships, not source analysis or runtime proof.', additionalProperties: true },
       group: { type: 'string', description: 'Optional capability group for discover.' },
       capabilityId: { type: 'string', description: 'Capability ID returned by discover, for describe/use.' },
       parameters: { type: 'object', description: 'Use the parameter schema returned by the catalog.', additionalProperties: true },
@@ -34,6 +35,22 @@ export function apply(ctx) {
       runtime: { type: 'string', enum: ['canvas2d', 'p5', 'three', 'shader', 'svg', 'react'], description: 'Source authoring runtime; does not guarantee it is installed.' },
       sourceHtml: { type: 'string', description: 'Legacy complete HTML source (max 256 KiB). Choose this or source for create; optional on edit. Source is stored, not executed by the host.' },
       source: { type: 'object', description: 'Structured Source: entry, files [{path,content}], optional parameters, values, capabilities, dependencies and assets. Use instead of sourceHtml.', additionalProperties: true },
+      sourcePatch: {
+        type: 'object',
+        description: [
+          'Targeted edit of an existing structured Source.',
+          'Use {workId,sourceRevision,edits:[{file,memberDigest,start,end,expected,replacement}],mediaOutputs?:[{operationUnitId,outputUnitId,inputUnitId?,inputUnitIds?}]}.',
+          'Read exact source spans first via workflow; offsets refer to original UTF-16 text.',
+          'Only combine with operation edit, frameUnitId and expectedRevision.',
+          'Use existing generate_image/generate_video and wait for completed results.',
+          'Discover canonical operation and output Unit IDs via workflow.',
+          'For referenced source edits use inputUnitId or inputUnitIds (not both) for the actual declared source assets used by the operation.',
+          'For adding newly generated media, input references may be omitted; this does not assert that the provider had no inputs.',
+          'Multiple completed outputs can be adopted in one source revision.',
+          'This edit verifies current-work output lineage and requested input links, retains original assets, and does not generate or render.'
+        ].join(' '),
+        additionalProperties: true
+      },
       parameterValues: { type: 'object', description: 'Edit or preview: patch declared Source parameter values (number, boolean or string). Edit requires expectedRevision; preview is transient.', additionalProperties: true },
       frame: { type: 'number', description: 'Zero-based timeline frame to preview or publish; defaults to 0.' },
       outputUnitId: { type: 'string', description: 'Publish only: existing session-linked Library PNG or WebM Unit ID.' },

@@ -17,8 +17,8 @@ describe("Codraw relocation", () => {
     }
   });
 
-  it("keeps the five TypeScript implementation files inside core only", () => {
-    const expected = ["index.ts", "media.ts", "output.ts", "runtime.ts", "source.ts"];
+  it("keeps all eight TypeScript implementation files inside core only", () => {
+    const expected = ["index.ts", "media.ts", "operations.ts", "output.ts", "query.ts", "request.ts", "runtime.ts", "source.ts"];
     expect(fs.readdirSync(path.join(root, "core")).filter(name => name.endsWith(".ts")).sort()).toEqual(expected);
     expect(fs.readdirSync(root).filter(name => name.endsWith(".ts"))).toEqual([]);
   });

@@ -22,10 +22,19 @@ export function roundedPath(pts: readonly Point[], r = 10): string {
   return d + `L${z.x},${z.y}`;
 }
 
+export function connectionPath(placement: PlacedEdge): string {
+  if (placement.curve === "cubic" && placement.points.length === 2) {
+    const [a, b] = placement.points;
+    const bend = Math.max(44, Math.abs(b.x - a.x) * .5);
+    return `M${a.x},${a.y} C${a.x + bend},${a.y} ${b.x - bend},${b.y} ${b.x},${b.y}`;
+  }
+  return roundedPath(placement.points, 14);
+}
+
 export interface EdgeElements {
   readonly g: SVGGElement;
   readonly pg: SVGGElement;
-  readonly d: string;
+  d: string;
   readonly edge: BoardEdge;
 }
 function path(parent: SVGElement, cls: string, d: string): SVGPathElement {
@@ -50,11 +59,14 @@ export function renderConnection(
   traces: SVGGElement, ports: SVGGElement,
 ): EdgeElements {
   const kind = edge.kind ?? "import";
-  const d = roundedPath(placement.points, 14);
+  const d = connectionPath(placement);
   const g = document.createElementNS(NS, "g");
   g.setAttribute("class", `edge k-${kind}`);
   g.setAttribute("style", `color:var(--k-${kind}, var(--text-2))`);
   g.dataset.edgeId = edge.id;
+  if (placement.portType) g.dataset.portType = placement.portType;
+  if(edge.metaLinkId)g.dataset.metaLinkId=edge.metaLinkId;
+  if(edge.sourceHandle&&edge.targetHandle){g.dataset.sourceHandle=edge.sourceHandle;g.dataset.targetHandle=edge.targetHandle;}
   traces.appendChild(g);
 
   const width = 1.3 + Math.min(4, Math.log2((edge.weight ?? 1) + 1)) * 0.5;
@@ -65,7 +77,7 @@ export function renderConnection(
   pg.setAttribute("class", `edge k-${kind}`);
   pg.setAttribute("style", `color:var(--k-${kind}, var(--text-2))`);
   ports.appendChild(pg);
-  if (placement.points.length >= 2) {
+  if (placement.points.length >= 2 && placement.curve !== "cubic") {
     circle(pg, placement.points[0]);
     circle(pg, placement.points[placement.points.length - 1]);
   }
@@ -80,7 +92,8 @@ export function markConnectionSelected(elements: EdgeElements, highlighted: bool
 /** Redraw a moved node's connections in place without rebuilding the canvas. */
 export function updateConnectionPlacement(elements: EdgeElements, placement: PlacedEdge): void {
   if (placement.points.length < 2) return;
-  const d = roundedPath(placement.points, 14);
+  const d = connectionPath(placement);
+  elements.d = d;
   for (const trace of elements.g.querySelectorAll("path")) trace.setAttribute("d", d);
   const ports = elements.pg.querySelectorAll("circle.port");
   const first = placement.points[0], last = placement.points[placement.points.length - 1];

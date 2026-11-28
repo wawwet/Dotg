@@ -224,3 +224,6 @@ export const workflowPresentation: BoardPresentation = Object.freeze({
   textWidth: floorplanPresentation.textWidth,
   iconMarkup: floorplanPresentation.iconMarkup,
 });
+
+/** Source card presentation shared by feature surfaces. */
+export const sourcePresentation=floorplanPresentation;

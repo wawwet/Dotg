@@ -6,13 +6,22 @@ import { spawnSync } from "node:child_process";
 import { Store } from "../src/meta/Store.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
-import { DotgSynapse } from "../src/synapse/Integration.js";
+import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
 import { Library, libraryFormationOwner } from "../src/library/Library.js";
 import { Formation } from "../src/formation/formation.js";
 import { Session } from "../src/session/session.js";
 import { UserSkills } from "../src/skills/service.js";
 import { CodrawProjects } from "../src/codraw/core/index.js";
 import { browserAssetFile } from "../src/codraw/core/output.js";
+import {MediaWork,mediaEntity,mediaOperation} from "../src/tools/media/work.js";
+import {workIdentity} from "../src/session/resources.js";
+import {configureWorkComponent,connectWorkComponent,createWorkComponent,LibraryTools} from "../src/tools/library/index.js";
+import {projectWork} from "../src/session/projection.js";
+import {sessionHistoryRoutes} from "../web/src/routes/session-history.js";
+import type {WebContext} from "../web/src/http.js";
+import type {IncomingMessage,ServerResponse} from "node:http";
+import {MediaJournal,type MediaReceipt} from "../src/tools/media/journal.js";
+import {resourceNodeId} from "../src/synapse/Integration.js";
 import { Framer, FramerCapabilities, FRAMER_SERVICE_CAPABILITIES, validateFramerRequest } from "../src/tools/framer/index.js";
 
 const kit = path.resolve("src/codraw");
@@ -86,6 +95,52 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(browserAssetFile(owner,"one",f.conversation.id,item.unitId)).toBeUndefined();
     await expect(f.invoke(input)).rejects.toThrow(/unauthorized asset/);
   });
+  it("projects committed Codraw revisions through real Meta/Synapse identities without storing another graph",async()=>{
+    const f=fixture();
+    const dir=path.join(f.workspace("one"),"inbox","uploads");
+    fs.mkdirSync(dir,{recursive:true});
+    fs.writeFileSync(path.join(dir,"reference.png"),Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9uoAAAAASUVORK5CYII=","base64"));
+    const item=f.library.index("one","inbox/uploads/reference.png")!;
+    f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Reference"});
+    const source={entry:"index.html",files:[
+      {path:"index.html",content:'<script type="module" src="./scene.js"></script>'},
+      {path:"scene.js",content:"export function draw() {}"}],assets:[item.unitId]};
+    const first=await f.invoke({operation:"create",title:"Workflow",composition,runtime:"canvas2d",source}) as any;
+    expect(first.workflow).toMatchObject({frameUnitId:first.frameUnitId,sourceUnitId:first.sourceUnitId,sourceRevision:first.sourceRevision,assets:[item.unitId]});
+    expect(first.workflow.graph.files).toEqual([]);
+    expect(first.workflow.graph.links).toContainEqual(expect.objectContaining({
+      a: "n:ref:" + first.frameUnitId,
+      b: "n:ref:" + item.unitId,
+      k: "source-asset"
+    }));
+    expect(first.workflow.workId).toBe(f.session.current("one",f.conversation.id).id);
+    const otherAsset=f.library.createAsset("one",{name:"Unrelated image",kind:"image"});
+    expect(first.workflow.references.map((r:{unitId:string})=>r.unitId)).not.toContain(otherAsset.unitId);
+    f.session.attach("one",f.conversation.id,{unitId:otherAsset.unitId,label:"Image"});
+    const actor=synapseActor("one");
+    const synapse=f.session.synapse;
+    synapse.link("l:workflow-test",first.frameUnitId,item.unitId,"references",actor);
+    const counts=()=>["meta_units","meta_links"].map(table=>f.store.db.prepare("SELECT COUNT(*) AS n FROM "+table).get());
+    const before=counts();
+    const inspect=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
+    expect(inspect.workflow.semanticLinks).toContainEqual(expect.objectContaining({id:"l:workflow-test",from:first.frameUnitId,to:item.unitId}));
+    expect(counts()).toEqual(before);
+    expect(inspect.workflow.graph.nodes).toContainEqual(expect.objectContaining({id:"ref:"+otherAsset.unitId,resource:expect.objectContaining({unitId:otherAsset.unitId,kind:"image"})}));
+    const edited=await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,source:{...source,files:[{path:"index.html",content:html("blue")} ]}}) as any;
+    expect(edited.workflow.sourceRevision).not.toBe(first.workflow.sourceRevision);
+    expect(edited.workflow.frameUnitId).toBe(first.frameUnitId);
+    expect(edited.workflow.sourceMembers).toHaveLength(1);
+    const prior=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any;
+    expect(prior.workflow.sourceMembers).toHaveLength(2);
+    await expect(f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,restoreRevision:first.sourceRevision})).rejects.toThrow(/stale/);
+    await expect(f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:edited.revision,restoreRevision:"0".repeat(64)})).rejects.toThrow(/unknown committed revision/);
+    const restored=await f.invoke({operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:edited.revision,restoreRevision:first.sourceRevision}) as any;
+    expect(restored.sourceRevision).toBe(first.sourceRevision);
+    expect(restored.frameUnitId).toBe(first.frameUnitId);
+    expect(restored.workflow.sourceMembers).toHaveLength(2);
+    expect(restored.revision).toBeGreaterThan(edited.revision);
+    await expect(f.framer.invoke("one",f.other.id,{operation:"inspect",frameUnitId:first.frameUnitId})).rejects.toThrow(/unauthorized/);
+  });
   it("evolves a legacy HTML scene into a verified nested Source without changing identity", async () => {
     const f = fixture();
     const first = await f.invoke(request) as any;
@@ -135,6 +190,109 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(after.sourceRevision).toBe(first.sourceRevision);
     expect(after.outputs).toEqual([]);
   });
+  it("promotes explicit reusable components through one Library identity and Synapse graph",async()=>{
+    const f=fixture(),bot="one",conv=f.conversation.id,work=f.session.current(bot,conv).id;
+    const read=(conversationId=conv)=>projectWork(workIdentity(f.session,f.library,bot,conversationId,f.session.current(bot,conversationId).id,"Work"));
+    expect(read().graph).toMatchObject({nodes:[],files:[],links:[]});
+    const root=f.workspace(bot);fs.mkdirSync(path.join(root,"media"),{recursive:true});
+    fs.writeFileSync(path.join(root,"media","hero.png"),"image");
+    const image=f.library.index(bot,"media/hero.png")!;
+    const tools=new LibraryTools(f.library);
+    const input={name:"Hero",kind:"character",dependencyUnitIds:[image.unitId]};
+    expect(()=>createWorkComponent(f.library,f.session,bot,conv,work,input)).toThrow(/unavailable work dependency/);
+    f.session.attach(bot,conv,{unitId:image.unitId,label:"Hero image"});
+    const hero=tools.createComponent(f.session,bot,conv,work,input);
+    expect(hero).toMatchObject({kind:"character",storage:"meta",dependencyUnitIds:[image.unitId],revision:0});
+    expect(f.store.graph.unit(hero.unitId,synapseActor(bot))?.id).toBe(hero.unitId);
+    const view=read();
+    expect(view.graph.nodes).toContainEqual(expect.objectContaining({id:"ref:"+hero.unitId,resource:expect.objectContaining({unitId:hero.unitId,kind:"character",revision:0})}));
+    expect(view.semanticLinks).toContainEqual(expect.objectContaining({from:hero.unitId,to:image.unitId,relation:"depends_on"}));
+    expect(f.session.synapse.impact(image.unitId,synapseActor(bot)).some(m=>m.unit.id===hero.unitId)).toBe(true);
+    expect(f.session.synapse.lineage(hero.unitId,synapseActor(bot)).some(m=>m.unit.id===image.unitId)).toBe(true);
+    const scene=await f.invoke({...request,sourceHtml:undefined,source:{entry:"index.html",files:[{path:"index.html",content:html("red")}],assets:[hero.unitId]}}) as any;
+    expect(scene.workflow.graph.nodes).toContainEqual(expect.objectContaining({id:"ref:"+hero.unitId}));
+    expect(scene.workflow.graph.links).toContainEqual(expect.objectContaining({a:"n:ref:"+scene.frameUnitId,b:"n:ref:"+hero.unitId,k:"source-asset"}));
+    expect(read(f.other.id).graph.nodes).toEqual([]);
+    expect(()=>tools.createComponent(f.session,bot,f.other.id,work,input)).toThrow(/unavailable work/);
+    f.session.attach(bot,f.other.id,{unitId:hero.unitId,label:"Hero"});
+    expect(read(f.other.id).graph.nodes.map(n=>n.id)).toEqual(["ref:"+hero.unitId]);
+    expect(read(f.other.id).graph.links).toEqual([]);
+    f.session.attach(bot,f.other.id,{unitId:image.unitId,label:"Hero image"});
+    expect(read(f.other.id).semanticLinks).toContainEqual(expect.objectContaining({from:hero.unitId,to:image.unitId,relation:"depends_on"}));
+    expect(f.store.db.prepare("SELECT COUNT(*) AS n FROM meta_units WHERE id = ?").get(hero.unitId)).toMatchObject({n:1});
+  });
+  it("reads a real media-only work through the same scoped resource and HTTP contract without a frame",async()=>{
+    const f=fixture(),owner=new MediaWork(f.session,f.library,f.workspace);
+    const work={conversationId:f.conversation.id,workId:f.session.current("one",f.conversation.id).id};
+    const root=f.workspace("one");fs.mkdirSync(path.join(root,"media"),{recursive:true});
+    const input="media/input.png",output="media/output.png",hidden="media/hidden.png";
+    for(const name of [input,output,hidden])fs.writeFileSync(path.join(root,name),name);
+    const asset=f.library.index("one",input)!,unattached=f.library.index("one",hidden)!;
+    f.session.attach("one",f.conversation.id,{unitId:asset.unitId,label:"Input"});
+    f.session.attach("one",f.other.id,{unitId:unattached.unitId,label:"Other"});
+    const journal=new MediaJournal(root,"media-only");
+    const receipt:MediaReceipt={kind:"image",model:"actual-model",fingerprint:"fingerprint",baseUrl:"https://private.invalid",status:"done",result:"Saved: "+output,updatedAt:new Date().toISOString(),work};
+    journal.write(receipt);owner.observe("one","media-only",receipt,[input]);
+    const id=resourceNodeId("media",mediaEntity("one","media-only")),saved=f.library.index("one",output)!;
+    const inspect=()=>projectWork(workIdentity(f.session,f.library,"one",f.conversation.id,work.workId,"Media",f.workspace,mediaOperation));
+    const before=f.store.db.prepare("SELECT total_changes() AS n").get();
+    const view=inspect();
+    expect(view.graph.files).toEqual([]);
+    expect(view).not.toHaveProperty("frameUnitId");expect(view).not.toHaveProperty("sourceRevision");
+    expect(view.graph.nodes.map(n=>n.id).sort()).toEqual([asset.unitId,id,saved.unitId].map(x=>"ref:"+x).sort());
+    expect(view.graph.links).toContainEqual(expect.objectContaining({a:"n:ref:"+id,b:"n:ref:"+saved.unitId,k:"produces",metaLinkId:expect.any(String)}));
+    expect(view.graph.nodes.find(n=>n.id==="ref:"+asset.unitId)?.resource?.preview?.assetId).toBe(asset.id);
+    expect(JSON.stringify(view)).not.toContain("private.invalid");
+    expect(f.store.db.prepare("SELECT total_changes() AS n").get()).toEqual(before);
+    expect(()=>workIdentity(f.session,f.library,"one",f.other.id,work.workId,"Other",f.workspace,mediaOperation)).toThrow(/unavailable work/);
+    const route=sessionHistoryRoutes({app:{store:f.store,session:f.session,library:f.library,config:{dataDir:f.root}}} as unknown as WebContext);
+    const requestWork=async(bot:string,conversation:string,workId:string,method="GET")=>{
+      const url=new URL("http://localhost/amb/api/sessions/"+encodeURIComponent(workId)+"/workflow?"+new URLSearchParams({bot,conversation}));
+      let body="",status=0;const res={writeHead(code:number){status=code;return this;},end(value:string){body=value;return this;}} as unknown as ServerResponse;
+      await route({} as IncomingMessage,res,url,["sessions",encodeURIComponent(workId),"workflow"],url.pathname,method);
+      return {status,body:JSON.parse(body)};
+    };
+    const http=await requestWork("one",f.conversation.id,work.workId);
+    expect(http.status).toBe(200);expect(http.body.workflow.graph.nodes).toEqual(view.graph.nodes);
+    await expect(requestWork("two",f.conversation.id,work.workId)).rejects.toMatchObject({status:404});
+    await expect(requestWork("one",f.conversation.id,work.workId,"POST")).rejects.toMatchObject({status:405});
+    journal.write({...receipt,work:{conversationId:f.other.id,workId:f.session.current("one",f.other.id).id}});
+    expect(inspect().graph.nodes.some(n=>n.id==="ref:"+id)).toBe(false);
+    expect(inspect().graph.links.some(l=>l.a==="n:ref:"+id||l.b==="n:ref:"+id)).toBe(false);
+  });
+  it("projects actual media receipt nodes and Library lineage without a new workflow owner",async()=>{
+    const f=fixture(),owner=new MediaWork(f.session,f.library,f.workspace);
+    const first=await f.invoke(request) as any;
+    const work={conversationId:f.conversation.id,workId:f.session.current("one",f.conversation.id).id};
+    const root=f.workspace("one");fs.mkdirSync(path.join(root,"media"),{recursive:true});
+    const input="media/input.png",output="media/output.png";
+    fs.writeFileSync(path.join(root,input),"input");
+    fs.writeFileSync(path.join(root,output),"output");
+    const asset=f.library.index("one",input)!;
+    f.session.attach("one",f.conversation.id,{unitId:asset.unitId,label:"Input"});
+    const journal=new MediaJournal(root,"actual-job");
+    const receipt:MediaReceipt={kind:"image",model:"actual-model",fingerprint:"fingerprint",baseUrl:"https://private.invalid",status:"submitting",updatedAt:new Date().toISOString(),work};
+    journal.write(receipt);owner.observe("one","actual-job",receipt,[input]);
+    const unitId=resourceNodeId("media",mediaEntity("one","actual-job"));
+    const inspect=()=>f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as Promise<any>;
+    const pending=await inspect();
+    expect(pending.workflow.graph.nodes).toContainEqual(expect.objectContaining({id:"ref:"+unitId,resource:expect.objectContaining({operation:expect.objectContaining({status:"submitting",model:"actual-model"})})}));
+    const done:MediaReceipt={...receipt,status:"done",result:"Saved: "+output};
+    journal.write(done);owner.observe("one","actual-job",done,[input]);owner.observe("one","actual-job",done,[input]);
+    const saved=f.library.index("one",output)!;
+    const current=await inspect();
+    expect(current.workflow.semanticLinks.filter((l:any)=>l.from===unitId&&l.relation==="produces")).toEqual([expect.objectContaining({to:saved.unitId})]);
+    expect(current.workflow.semanticLinks).toContainEqual(expect.objectContaining({from:unitId,to:asset.unitId,relation:"uses"}));
+    expect(f.session.hasResource("one",f.conversation.id,saved.unitId)).toBe(true);
+    expect(JSON.stringify(current.workflow)).not.toContain("private.invalid");
+    const other=await f.framer.invoke("one",f.other.id,{...request,title:"Other scene"}) as any;
+    expect(other.workflow.graph.nodes.some((n:any)=>n.id==="ref:"+unitId)).toBe(false);
+    expect(f.session.hasResource("one",f.other.id,saved.unitId)).toBe(false);
+    // Even an attached operation is not projected after its receipt loses the active work binding.
+    journal.write({...done,work:{conversationId:f.other.id,workId:f.session.current("one",f.other.id).id}});
+    const stale=await inspect();
+    expect(stale.workflow.graph.nodes.some((n:any)=>n.id==="ref:"+unitId)).toBe(false);
+  });
   it("commits only declared parameter values through Formation",async()=>{
     const f=fixture();
     const source={entry:"index.html",files:[{path:"index.html",content:html("red")}],
@@ -165,6 +323,44 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(same.sourceRevision).toBe(changed.sourceRevision);
     expect(same.revision).toBe(changed.revision);
     await expect(f.framer.invoke("one",f.other.id,{...edit,parameterValues:{light:1}})).rejects.toThrow(/unauthorized/);
+    const image=f.library.createAsset("one",{name:"Reference",kind:"image"});
+    const refEdit={...edit,expectedRevision:changed.revision,assetReferences:[image.unitId]};
+    await expect(f.invoke(refEdit)).rejects.toThrow(/unauthorized asset/);
+    f.session.attach("one",f.conversation.id,{unitId:image.unitId,label:"Reference"});
+    const linked=await f.invoke({...refEdit,parameterValues:{light:2}}) as any;
+    expect(linked.definition.assets).toEqual([image.unitId]);
+    expect(linked.definition.values).toEqual({light:2,visible:false});
+    expect(linked.definition.files).toEqual(first.definition.files);
+    expect(linked.workflow.graph.links).toContainEqual(expect.objectContaining({a:"n:ref:"+linked.frameUnitId,b:"n:ref:"+image.unitId,k:"source-asset"}));
+    const cleared=await f.invoke({...refEdit,expectedRevision:linked.revision,assetReferences:[]}) as any;
+    expect(cleared.definition.assets??[]).toEqual([]);
+    expect(f.session.hasResource("one",f.conversation.id,image.unitId)).toBe(true);
+    await expect(f.invoke({...refEdit,assetReferences:[image.unitId,image.unitId]})).rejects.toThrow(/invalid asset references/);
+  });
+  it("commits creative operation declarations without executing or duplicating Library identities",async()=>{
+    const f=fixture();
+    const source={entry:"index.html",files:[{path:"index.html",content:html("red")}]};
+    const first=await f.invoke({operation:"create",title:"Planned media",composition,runtime:"canvas2d",source}) as any;
+    const image=f.library.createAsset("one",{name:"Reference",kind:"image"});
+    f.session.attach("one",f.conversation.id,{unitId:image.unitId,label:"Reference"});
+    const operations=[{id:"image",kind:"image",model:"image-model",prompt:"Create",inputs:[{assetUnitId:image.unitId,kind:"image"}]},{id:"video",kind:"video",model:"video-model",prompt:"Animate",inputs:[{operationId:"image"}]}];
+    const edit={operation:"edit",frameUnitId:first.frameUnitId,expectedRevision:first.revision,operations,assetReferences:[image.unitId]};
+    const committed=await f.invoke(edit) as any;
+    expect(committed.definition.operations).toEqual(operations);
+    expect(committed.definition.files).toEqual(first.definition.files);
+    expect(committed.frameUnitId).toBe(first.frameUnitId);
+    expect(committed.sourceRevision).not.toBe(first.sourceRevision);
+    expect(committed.workflow.graph.nodes).toContainEqual(expect.objectContaining({id:"op:image",planned:operations[0]}));
+    expect(committed.workflow.graph.nodes.find((n:any)=>n.id==="op:image").resource).toBeUndefined();
+    expect(committed.workflow.graph.links).toContainEqual(expect.objectContaining({a:"n:op:image",b:"n:op:video",k:"planned-input"}));
+    expect(committed.workflow.graph.links.find((l:any)=>l.k==="planned-input").metaLinkId).toBeUndefined();
+    await expect(f.invoke({...edit,expectedRevision:committed.revision,assetReferences:[]})).rejects.toThrow(/asset reference/);
+    await expect(f.invoke({...edit,expectedRevision:committed.revision,operations:[operations[1]]})).rejects.toThrow(/unknown upstream/);
+    await expect(f.invoke(edit)).rejects.toThrow(/stale/);
+    const previous=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision}) as any;
+    expect(previous.workflow.operations).toEqual([]);
+    expect(previous.workflow.graph.nodes.some((n:any)=>n.id==="op:image")).toBe(false);
+    expect(f.session.resources("one",f.conversation.id,100).some(r=>r.owner==="media")).toBe(false);
   });
   it("validates structured create and rejects unowned references or unsafe membership", async () => {
     const f = fixture();
@@ -247,6 +443,19 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(await f.invoke({...target,outputUnitId:item.unitId})).toMatchObject({reused:true});
     const saved=await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any;
     expect(saved.lastValidOutput).toMatchObject({unitId:item.unitId,current:true});
+    expect(saved.workflow.graph.nodes).toContainEqual(expect.objectContaining({
+      id: "ref:" + first.frameUnitId,
+      resource: expect.objectContaining({
+        implementation: "code",
+        preview: { assetId: item.id, kind: "image" },
+        publishedOutputUnitId: item.unitId
+      })
+    }));
+    expect(saved.workflow.graph.links).toContainEqual(expect.objectContaining({
+      a: "n:ref:" + first.frameUnitId,
+      b: "n:ref:" + item.unitId,
+      k: "published-output"
+    }));
     fs.writeFileSync(file,"changed");
     expect((await f.invoke({operation:"inspect",frameUnitId:first.frameUnitId}) as any).lastValidOutput).toBeNull();
   });
@@ -297,4 +506,627 @@ describe("Framer actual Codraw audio operations", () => {
     expect(master.unitId).not.toBe(mix.unitId);
     await expect(f.framer.invoke("one", f.other.id, request)).rejects.toThrow("input not in active session");
   }, 120_000);
+});
+
+describe("Framer shared Workflow query",()=>{
+  it("discovers current work and reads targeted source evidence without writes",async()=>{
+    const f=fixture();
+    const query=(workflowQuery:Record<string,unknown>)=>f.invoke({operation:"workflow",workflowQuery}) as Promise<any>;
+    const empty=await query({action:"overview"});
+    expect(empty.counts.nodes).toBe(0);
+    expect(empty.workId).toBe(f.session.current("one",f.conversation.id).id);
+    const first=await f.invoke({...request,sourceHtml:undefined,source:{entry:"index.html",files:[{path:"index.html",content:html("red")}]}}) as any;
+    const before=f.store.db.prepare("SELECT total_changes() AS n").get();
+    const work=await query({action:"overview"});
+    expect(work.items.some((i:any)=>i.resource?.unitId===first.frameUnitId)).toBe(true);
+    expect(work).not.toHaveProperty("sourceRevision");
+    const frame=await query({action:"overview",frameUnitId:first.frameUnitId});
+    expect(frame).toMatchObject({workId:work.workId,frameUnitId:first.frameUnitId,sourceRevision:first.sourceRevision,expectedRevision:first.revision});
+    const scope={workId:frame.workId,frameUnitId:frame.frameUnitId,sourceRevision:frame.sourceRevision,expectedRevision:frame.expectedRevision};
+    const id = "n:ref:" + first.frameUnitId;
+    const shown = await query({ action: "show", id, ...scope });
+    expect(shown.element.unitId).toBe(first.frameUnitId);
+    expect(shown.element.implementation).toBe("code");
+    expect(frame.sourceMembers).toHaveLength(1);
+    const memberId = "f:index.html";
+    const part = await query({ action: "read", id: memberId, length: 5, ...scope });
+    const next = await query({ action: "read", id: memberId, offset: part.nextOffset, ...scope });
+    expect(part.content + next.content).toBe(html("red"));
+    expect(next.nextOffset).toBeNull();
+    expect(f.store.db.prepare("SELECT total_changes() AS n").get()).toEqual(before);
+    await expect(query({action:"read",id:"f:outside.html",...scope})).rejects.toThrow(/selection/);
+    await expect(query({action:"show",id,...scope,expectedRevision:first.revision+1})).rejects.toThrow(/changed/);
+    await expect(query({action:"show",id,...scope,workId:"other"})).rejects.toThrow(/changed/);
+    await expect(f.framer.invoke("one",f.other.id,{operation:"workflow",workflowQuery:{action:"overview",frameUnitId:first.frameUnitId}})).rejects.toThrow(/unauthorized/);
+    await expect(query({action:"read",id,frameUnitId:first.frameUnitId})).rejects.toThrow();
+    await expect(query({action:"overview",mutation:true})).rejects.toThrow(/unexpected/);
+  });
+});
+
+describe("Hybrid source edits through existing owners", () => {
+  it("commits exact source spans and a completed model output without dropping the original source or identity", async () => {
+    const f = fixture(),
+      owner = new MediaWork(f.session, f.library, f.workspace);
+    const root = f.workspace("one");
+    fs.mkdirSync(path.join(root, "media"), { recursive: true });
+    for (const file of ["input.png", "output.png", "unrelated.png"])
+      fs.writeFileSync(path.join(root, "media", file), file);
+
+    const input = f.library.index("one", "media/input.png")!,
+      unrelated = f.library.index("one", "media/unrelated.png")!;
+    const work = {
+      conversationId: f.conversation.id,
+      workId: f.session.current("one", f.conversation.id).id
+    };
+    f.session.attach("one", f.conversation.id, { unitId: input.unitId, label: "Input" });
+    f.session.attach("one", f.conversation.id, { unitId: unrelated.unitId, label: "Unrelated" });
+
+    const code = 'const img=new Image(); img.src=window.CODRAW_ASSETS["' + input.unitId + '"];';
+    const files = [
+      { path: "index.html", content: '<script type="module" src="./scene.js"></script>' },
+      { path: "scene.js", content: code },
+      { path: "style.css", content: "body{margin:0}" }
+    ];
+    const first = await f.invoke({
+      ...request,
+      sourceHtml: undefined,
+      source: {
+        entry: "index.html",
+        files,
+        assets: [input.unitId],
+        parameters: {
+          light: { type: "number", default: 1, min: 0, max: 2 }
+        }
+      }
+    }) as any;
+
+    const receipt: MediaReceipt = {
+      kind: "image",
+      model: "actual-model",
+      fingerprint: "fingerprint",
+      baseUrl: "https://private.invalid",
+      status: "done",
+      result: "Saved: media/output.png",
+      updatedAt: new Date().toISOString(),
+      work
+    };
+    const journal = new MediaJournal(root, "hybrid-edit");
+    journal.write(receipt);
+    owner.observe("one", "hybrid-edit", receipt, ["media/input.png"]);
+
+    const operationUnitId = resourceNodeId("media", mediaEntity("one", "hybrid-edit")),
+      output = f.library.index("one", "media/output.png")!;
+    const start = code.indexOf(input.unitId),
+      end = start + input.unitId.length,
+      memberDigest = first.definition.files.find((x: any) => x.path === "scene.js").digest;
+    const span = {
+      file: "scene.js",
+      memberDigest,
+      start,
+      end,
+      expected: input.unitId,
+      replacement: output.unitId
+    };
+    const patch = {
+      workId: work.workId,
+      sourceRevision: first.sourceRevision,
+      edits: [span],
+      mediaOutputs: [{
+        operationUnitId,
+        inputUnitId: input.unitId,
+        outputUnitId: output.unitId
+      }]
+    };
+    const edit = {
+      operation: "edit",
+      frameUnitId: first.frameUnitId,
+      expectedRevision: first.revision,
+      sourcePatch: patch
+    };
+
+    journal.write({ ...receipt, status: "pending" });
+    await expect(f.invoke(edit)).rejects.toThrow(/completed media output/);
+    journal.write(receipt);
+    await expect(f.invoke({
+      ...edit,
+      sourcePatch: { ...patch, edits: [{ ...span, expected: "x".repeat(end - start) }] }
+    })).rejects.toThrow(/stale source span/);
+    await expect(f.invoke({
+      ...edit,
+      sourcePatch: { ...patch, edits: [span, span] }
+    })).rejects.toThrow(/overlapping/);
+    await expect(f.invoke({
+      ...edit,
+      sourcePatch: {
+        ...patch,
+        mediaOutputs: [{ ...patch.mediaOutputs[0], outputUnitId: unrelated.unitId }]
+      }
+    })).rejects.toThrow(/lineage/);
+    await expect(f.invoke({
+      ...edit,
+      sourcePatch: { ...patch, workId: "other" }
+    })).rejects.toThrow(/stale/);
+    expect((await f.invoke({
+      operation: "inspect",
+      frameUnitId: first.frameUnitId
+    }) as any).sourceRevision).toBe(first.sourceRevision);
+
+    const changed = await f.invoke(edit) as any;
+    expect(changed.frameUnitId).toBe(first.frameUnitId);
+    expect(changed.sourceRevision).not.toBe(first.sourceRevision);
+    expect(changed.definition.assets).toEqual(expect.arrayContaining([input.unitId, output.unitId]));
+    expect(changed.definition.parameters).toEqual(first.definition.parameters);
+    expect(changed.source.files.find((x: any) => x.path === "scene.js").content)
+      .toBe(code.replace(input.unitId, output.unitId));
+    expect(changed.source.files.find((x: any) => x.path === "style.css")).toEqual(files[2]);
+    expect(changed.workflow.graph.links.some((l: any) =>
+      l.k === "source-asset" && l.b === "n:ref:" + output.unitId
+    )).toBe(true);
+    expect(changed.workflow.semanticLinks).toContainEqual(expect.objectContaining({
+      from: operationUnitId,
+      to: output.unitId,
+      relation: "produces"
+    }));
+
+    const old = await f.invoke({
+      operation: "inspect",
+      frameUnitId: first.frameUnitId,
+      sourceRevision: first.sourceRevision
+    }) as any;
+    expect(old.source.files.find((x: any) => x.path === "scene.js").content).toBe(code);
+    expect(old.definition.assets).toEqual([input.unitId]);
+    await expect(f.invoke(edit)).rejects.toThrow(/stale/);
+  });
+});
+
+it("uses the same targeted edit contract for code-only changes", async () => {
+  const f = fixture(),
+    code = "const color = 'red'; const size = 10;";
+  const files = [
+    { path: "index.html", content: '<script type="module" src="./scene.js"></script>' },
+    { path: "scene.js", content: code }
+  ];
+  const first = await f.invoke({
+    ...request,
+    sourceHtml: undefined,
+    source: { entry: "index.html", files }
+  }) as any;
+  const memberDigest = first.definition.files.find((x: any) => x.path === "scene.js").digest;
+  const make = (expected: string, replacement: string) => ({
+    file: "scene.js",
+    memberDigest,
+    start: code.indexOf(expected),
+    end: code.indexOf(expected) + expected.length,
+    expected,
+    replacement
+  });
+  const patch = {
+    workId: first.workflow.workId,
+    sourceRevision: first.sourceRevision,
+    edits: [make("red", "blue"), make("10", "200")]
+  };
+  const edit = {
+    operation: "edit",
+    frameUnitId: first.frameUnitId,
+    expectedRevision: first.revision,
+    sourcePatch: patch
+  };
+  await expect(f.invoke({
+    ...edit,
+    sourcePatch: {
+      ...patch,
+      edits: [{ ...patch.edits[0], memberDigest: "a".repeat(64) }]
+    }
+  })).rejects.toThrow(/stale source span/);
+  await expect(f.invoke({ ...edit, sourceHtml: "<html></html>" })).rejects.toThrow(/unexpected/);
+  const changed = await f.invoke(edit) as any;
+  expect(changed.frameUnitId).toBe(first.frameUnitId);
+  expect(changed.source.files.find((x: any) => x.path === "scene.js").content)
+    .toBe("const color = 'blue'; const size = 200;");
+  expect(changed.source.files.find((x: any) => x.path === "index.html")).toEqual(files[0]);
+});
+
+describe("Hybrid media adoption", () => {
+  it("adds new image and video outputs in one source revision without prior source media", async () => {
+    const f = fixture();
+    const owner = new MediaWork(f.session, f.library, f.workspace);
+    const root = f.workspace("one");
+    fs.mkdirSync(path.join(root, "media"), { recursive: true });
+    for (const name of ["new.png", "new.mp4", "unrelated.png"])
+      fs.writeFileSync(path.join(root, "media", name), name);
+
+    const code = "const assets = [];";
+    const first = await f.invoke({
+      ...request,
+      sourceHtml: undefined,
+      source: {
+        entry: "index.html",
+        files: [
+          { path: "index.html", content: '<script src="./scene.js"></script>' },
+          { path: "scene.js", content: code }
+        ]
+      }
+    }) as any;
+    const work = {
+      conversationId: f.conversation.id,
+      workId: first.workflow.workId
+    };
+    const adopt = (requestId: string, kind: "image" | "video", relative: string) => {
+      const receipt: MediaReceipt = {
+        kind,
+        model: "actual-model",
+        fingerprint: requestId,
+        baseUrl: "https://private.invalid",
+        status: "done",
+        result: "Saved: " + relative,
+        updatedAt: new Date().toISOString(),
+        work
+      };
+      new MediaJournal(root, requestId).write(receipt);
+      owner.observe("one", requestId, receipt, []);
+      return {
+        operationUnitId: resourceNodeId("media", mediaEntity("one", requestId)),
+        outputUnitId: f.library.index("one", relative)!.unitId
+      };
+    };
+    const image = adopt("new-image", "image", "media/new.png");
+    const video = adopt("new-video", "video", "media/new.mp4");
+    const unrelated = f.library.index("one", "media/unrelated.png")!;
+    f.session.attach("one", f.conversation.id, {
+      unitId: unrelated.unitId,
+      label: "Unrelated"
+    });
+
+    const replacement = 'const assets = [window.CODRAW_ASSETS["' +
+      image.outputUnitId + '"], window.CODRAW_ASSETS["' +
+      video.outputUnitId + '"]];';
+    const patch = {
+      workId: work.workId,
+      sourceRevision: first.sourceRevision,
+      edits: [{
+        file: "scene.js",
+        memberDigest: first.definition.files.find((file: any) => file.path === "scene.js").digest,
+        start: 0,
+        end: code.length,
+        expected: code,
+        replacement
+      }],
+      mediaOutputs: [image, video]
+    };
+    const edit = {
+      operation: "edit",
+      frameUnitId: first.frameUnitId,
+      expectedRevision: first.revision,
+      sourcePatch: patch
+    };
+    await expect(f.invoke({
+      ...edit,
+      sourcePatch: {
+        ...patch,
+        mediaOutputs: [{ ...image, outputUnitId: unrelated.unitId }, video]
+      }
+    })).rejects.toThrow(/lineage/);
+    expect((await f.invoke({
+      operation: "inspect",
+      frameUnitId: first.frameUnitId
+    }) as any).sourceRevision).toBe(first.sourceRevision);
+
+    const result = await f.invoke(edit) as any;
+    expect(result.frameUnitId).toBe(first.frameUnitId);
+    expect(result.sourceRevision).not.toBe(first.sourceRevision);
+    expect(result.definition.assets).toEqual([image.outputUnitId, video.outputUnitId]);
+    expect(result.source.files.find((file: any) => file.path === "scene.js").content)
+      .toBe(replacement);
+    for (const item of [image, video]) {
+      expect(result.workflow.semanticLinks).toContainEqual(expect.objectContaining({
+        from: item.operationUnitId,
+        to: item.outputUnitId,
+        relation: "produces"
+      }));
+    }
+    const original = await f.invoke({
+      operation: "inspect",
+      frameUnitId: first.frameUnitId,
+      sourceRevision: first.sourceRevision
+    }) as any;
+    expect(original.source.files.find((file: any) => file.path === "scene.js").content)
+      .toBe(code);
+    expect(original.definition.assets ?? []).toEqual([]);
+  });
+
+  it("verifies every requested source reference through canonical uses links", async () => {
+    const f = fixture();
+    const owner = new MediaWork(f.session, f.library, f.workspace);
+    const root = f.workspace("one");
+    fs.mkdirSync(path.join(root, "media"), { recursive: true });
+    const names = ["first.png", "second.png", "third.png", "result.png"];
+    for (const name of names)
+      fs.writeFileSync(path.join(root, "media", name), name);
+    const inputs = names.slice(0, 3).map(name => {
+      const item = f.library.index("one", "media/" + name)!;
+      f.session.attach("one", f.conversation.id, {
+        unitId: item.unitId,
+        label: name
+      });
+      return item.unitId;
+    });
+    const code = 'const img = window.CODRAW_ASSETS["' + inputs[0] + '"];';
+    const first = await f.invoke({
+      ...request,
+      sourceHtml: undefined,
+      source: {
+        entry: "index.html",
+        files: [
+          { path: "index.html", content: '<script src="./scene.js"></script>' },
+          { path: "scene.js", content: code }
+        ],
+        assets: inputs
+      }
+    }) as any;
+    const work = {
+      conversationId: f.conversation.id,
+      workId: first.workflow.workId
+    };
+    const receipt: MediaReceipt = {
+      kind: "image",
+      model: "actual-model",
+      fingerprint: "multi-input",
+      baseUrl: "https://private.invalid",
+      status: "done",
+      result: "Saved: media/result.png",
+      updatedAt: new Date().toISOString(),
+      work
+    };
+    new MediaJournal(root, "multi-input").write(receipt);
+    owner.observe("one", "multi-input", receipt, [
+      "media/first.png",
+      "media/second.png"
+    ]);
+    const outputUnitId = f.library.index("one", "media/result.png")!.unitId;
+    const operationUnitId = resourceNodeId("media", mediaEntity("one", "multi-input"));
+    const start = code.indexOf(inputs[0]);
+    const item = { operationUnitId, outputUnitId, inputUnitIds: inputs.slice(0, 2) };
+    const patch = {
+      workId: work.workId,
+      sourceRevision: first.sourceRevision,
+      edits: [{
+        file: "scene.js",
+        memberDigest: first.definition.files.find((file: any) => file.path === "scene.js").digest,
+        start,
+        end: start + inputs[0].length,
+        expected: inputs[0],
+        replacement: outputUnitId
+      }],
+      mediaOutputs: [item]
+    };
+    const edit = {
+      operation: "edit",
+      frameUnitId: first.frameUnitId,
+      expectedRevision: first.revision,
+      sourcePatch: patch
+    };
+    for (const invalid of [
+      { ...item, inputUnitIds: [inputs[0], inputs[0]] },
+      { ...item, inputUnitId: inputs[0] },
+      { ...item, inputUnitIds: [outputUnitId] }
+    ]) {
+      expect(() => validateFramerRequest({
+        ...edit,
+        sourcePatch: { ...patch, mediaOutputs: [invalid] }
+      })).toThrow(/media output reference/);
+    }
+    await expect(f.invoke({
+      ...edit,
+      sourcePatch: {
+        ...patch,
+        mediaOutputs: [{ ...item, inputUnitIds: [inputs[0], inputs[2]] }]
+      }
+    })).rejects.toThrow(/lineage/);
+
+    const result = await f.invoke(edit) as any;
+    expect(result.definition.assets).toEqual(expect.arrayContaining([...inputs, outputUnitId]));
+    for (const id of inputs.slice(0, 2)) {
+      expect(result.workflow.semanticLinks).toContainEqual(expect.objectContaining({
+        from: operationUnitId,
+        to: id,
+        relation: "uses"
+      }));
+    }
+    expect(result.source.files.find((file: any) => file.path === "scene.js").content)
+      .toBe(code.replace(inputs[0], outputUnitId));
+  });
+});
+
+describe("Codraw orbital city demo through real owners", () => {
+  it("admits real media, commits the complete source and projects its creative relationships", async () => {
+    const f = fixture();
+    const demo = path.join(kit, "demo");
+    const manifest = JSON.parse(fs.readFileSync(path.join(demo, "manifest.json"), "utf8"));
+    const root = f.workspace("one");
+    fs.mkdirSync(path.join(root, "media"), { recursive: true });
+    const replacements = new Map<string, string>();
+
+    for (const asset of manifest.assets) {
+      const bytes = Buffer.from(
+        fs.readFileSync(path.join(demo, asset.file + ".base64"), "utf8").trim(),
+        "base64"
+      );
+      const relative = "media/" + asset.file;
+      fs.writeFileSync(path.join(root, relative), bytes);
+      const item = f.library.index("one", relative)!;
+      expect(item.kind).toBe(asset.kind);
+      f.session.attach("one", f.conversation.id, {
+        unitId: item.unitId,
+        label: asset.name
+      });
+      replacements.set(asset.unitId, item.unitId);
+    }
+    const files = manifest.files.map((file: string) => {
+      let content = fs.readFileSync(path.join(demo, file), "utf8");
+      for (const [fixtureId, realId] of replacements)
+        content = content.replaceAll(fixtureId, realId);
+      return { path: file, content };
+    });
+
+    const result = await f.invoke({
+      operation: "create",
+      title: manifest.title,
+      composition: manifest.composition,
+      runtime: manifest.runtime,
+      source: {
+        entry: manifest.entry,
+        files,
+        dependencies: manifest.dependencies,
+        parameters: manifest.parameters,
+        capabilities: manifest.capabilities,
+        assets: [...replacements.values()]
+      }
+    }) as any;
+    const inspected = await f.invoke({
+      operation: "inspect",
+      frameUnitId: result.frameUnitId
+    }) as any;
+
+    expect(inspected.source.files).toHaveLength(files.length);
+    expect(inspected.workflow.frameUnitId).toBe(result.frameUnitId);
+    expect(inspected.workflow.sourceRevision).toBe(result.sourceRevision);
+    expect(inspected.workflow.timeline).toEqual({ durationSeconds: 18, fps: 30 });
+    const graph = inspected.workflow.graph;
+    expect(graph.files).toEqual([]);
+    expect(inspected.workflow.sourceMembers).toHaveLength(files.length);
+    expect(graph.nodes.map((node: any) => node.id).sort()).toEqual(
+      [result.frameUnitId, ...replacements.values()].map(id => "ref:" + id).sort()
+    );
+    expect(graph.nodes.every((node: any) => !node.creative)).toBe(true);
+    for (const id of replacements.values()) {
+      expect(graph.links.some((link: any) =>
+        link.k === "source-asset" && link.b === "n:ref:" + id
+      ), "Demo missing asset binding: " + id).toBe(true);
+      expect(graph.nodes.some((node: any) =>
+        node.resource?.unitId === id && node.resource.preview
+      )).toBe(true);
+    }
+    expect(graph.links.every((link: any) => link.metaLinkId || link.k === "source-asset")).toBe(true);
+  });
+});
+
+it("creates configured elements and canonical input relationships without source analysis", () => {
+  const f = fixture();
+  const bot = "one";
+  const conversation = f.conversation.id;
+  const work = f.session.current(bot, conversation).id;
+  const background = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "Background", kind: "image", implementation: "model", dependencyUnitIds: []
+  });
+  const character = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "Robot", kind: "character", implementation: "code", dependencyUnitIds: []
+  });
+  const scene = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "Final scene", kind: "composition", implementation: "composition",
+    dependencyUnitIds: [background.unitId, character.unitId]
+  });
+  const view = projectWork(workIdentity(f.session, f.library, bot, conversation, work, "Creative work"));
+  expect(view.graph.files).toEqual([]);
+  expect(view.graph.nodes.map(node => node.resource?.implementation).sort()).toEqual([
+    "code", "composition", "model"
+  ]);
+  expect(view.semanticLinks).toEqual(expect.arrayContaining([
+    expect.objectContaining({ from: scene.unitId, to: background.unitId, relation: "depends_on" }),
+    expect.objectContaining({ from: scene.unitId, to: character.unitId, relation: "depends_on" })
+  ]));
+  expect(view.graph.nodes.every(node => !node.resource?.preview && !node.resource?.operation)).toBe(true);
+  expect(() => createWorkComponent(f.library, f.session, bot, f.other.id, work, {
+    name: "Other", kind: "image", implementation: "model", dependencyUnitIds: []
+  })).toThrow(/unavailable work/);
+});
+
+it("connects existing creative elements through canonical scoped inputs", () => {
+  const f = fixture();
+  const bot = "one";
+  const conversation = f.conversation.id;
+  const work = f.session.current(bot, conversation).id;
+  const create = (name: string) => createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name, kind: "composition", implementation: "composition", dependencyUnitIds: []
+  });
+  const background = create("Background");
+  const character = create("Character");
+  const scene = create("Final scene");
+  const add = (target: string, input: string) => connectWorkComponent(
+    f.library, f.session, bot, conversation, work, target, { inputUnitId: input }
+  );
+  add(scene.unitId, background.unitId);
+  add(scene.unitId, character.unitId);
+  add(scene.unitId, background.unitId);
+  expect(f.library.assetForUnit(bot, scene.unitId)?.dependencyUnitIds?.slice().sort())
+    .toEqual([background.unitId, character.unitId].sort());
+  const view = projectWork(workIdentity(f.session, f.library, bot, conversation, work, "Work"));
+  expect(view.graph.files).toEqual([]);
+  expect(view.semanticLinks.filter(link => link.relation === "depends_on")).toHaveLength(2);
+  expect(view.semanticLinks.every(link => link.from === scene.unitId)).toBe(true);
+  expect(() => add(background.unitId, scene.unitId)).toThrow(/cyclic/);
+  expect(() => add(scene.unitId, scene.unitId)).toThrow(/invalid/);
+  const other = createWorkComponent(f.library, f.session, bot, f.other.id,
+    f.session.current(bot, f.other.id).id, {
+      name: "Other", kind: "image", implementation: "model", dependencyUnitIds: []
+    });
+  expect(() => add(scene.unitId, other.unitId)).toThrow(/unavailable work input/);
+  expect(view.graph.nodes.every(node => !node.resource?.preview)).toBe(true);
+});
+
+it("creates named input bindings and uses the same canonical link from the agent adapter", () => {
+  const f = fixture();
+  const bot = "one";
+  const conversation = f.conversation.id;
+  const work = f.session.current(bot, conversation).id;
+  const root = f.workspace(bot);
+  fs.mkdirSync(path.join(root, "media"), { recursive: true });
+  fs.writeFileSync(path.join(root, "media", "start.png"), "image");
+  const image = f.library.index(bot, "media/start.png")!;
+  f.session.attach(bot, conversation, { unitId: image.unitId, label: "Start image" });
+  const scene = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "film", kind: "video", implementation: "model", dependencyUnitIds: [],
+    inputPorts: [{ id: "start", type: "image" }, { id: "end", type: "image" }],
+    bindings: [{ sourceUnitId: image.unitId, sourceHandle: "result", targetHandle: "start" }]
+  });
+  expect(scene.ports?.outputs).toEqual([{ id: "result", type: "video" }]);
+  expect(f.session.synapse.resolveAlias("bot:one", "film", synapseActor(bot)).unitId).toBe(scene.unitId);
+  const tools = new LibraryTools(f.library);
+  tools.connectComponent(f.session, bot, conversation, work, {
+    inputUnitId: image.unitId, sourceHandle: "result", targetUnitId: scene.unitId, targetHandle: "end"
+  });
+  const view = projectWork(workIdentity(f.session, f.library, bot, conversation, work, "Film"));
+  expect(view.semanticLinks.filter(link => link.relation === "workflow-flow")).toEqual(expect.arrayContaining([
+    expect.objectContaining({ from: image.unitId, to: scene.unitId, sourceHandle: "result", targetHandle: "start" }),
+    expect.objectContaining({ from: image.unitId, to: scene.unitId, sourceHandle: "result", targetHandle: "end" })
+  ]));
+  expect(view.graph.nodes.find(node => node.resource?.unitId === scene.unitId)?.resource?.preview).toBeUndefined();
+});
+
+
+it("saves creative card configuration on the original Library identity", () => {
+  const f = fixture();
+  const bot = "one";
+  const conversation = f.conversation.id;
+  const work = f.session.current(bot, conversation).id;
+  const item = createWorkComponent(f.library, f.session, bot, conversation, work, {
+    name: "artwork", kind: "image", implementation: "model",
+    dependencyUnitIds: [], inputPorts: [{ id: "reference", type: "image" }]
+  });
+  const configuration = {
+    implementation: "model", model: "chosen-model", prompt: "Design a building",
+    settings: { ratio: "16:9" }
+  };
+  const saved = configureWorkComponent(f.library, f.session, bot, conversation, work, item.unitId, {
+    expectedRevision: item.revision, configuration
+  });
+  expect(saved.unitId).toBe(item.unitId);
+  expect(saved.ports).toEqual(item.ports);
+  expect(saved.properties).toMatchObject(configuration);
+  expect(() => configureWorkComponent(f.library, f.session, bot, conversation, work, item.unitId, {
+    expectedRevision: item.revision, configuration
+  })).toThrow(/stale/);
+  const node = projectWork(workIdentity(f.session, f.library, bot, conversation, work, "Artwork"))
+    .graph.nodes.find(node => node.resource?.unitId === item.unitId)!;
+  expect(node.resource?.configuration).toEqual(configuration);
+  expect(node.resource?.preview).toBeUndefined();
 });

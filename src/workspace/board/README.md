@@ -27,7 +27,7 @@ original `viewer.html` is retained intact as a reference; it includes the
 historical upstream ELK implementation but is not part of the active page.
 
 The default `/board/` route deliberately loads an **empty canvas**.
-The four-button navigation toolbar uses the shared Composer glass. Its Plus
+The shared four-button workspace dock (`../ui/dock.ts` and `../ui/dock.css`) uses the original Composer glass. Its Plus
 menu contains Text, Image, Audio, Video, 3D Object, Style, Moodboard and Number.
 
 The page's `web/ui/board/assets.js` supplies a native SVG/HTML presentation
