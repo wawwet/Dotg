@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { html } from "../ui.js";
 import { MainSidNavItem } from "./item.js";
 import { MainSidNavSessions } from "./sessions.js";
+import { MainSidNavIcon } from "./icons.js";
 import { useMainSidNavSlide } from "./motion.js";
 
 // The retired Motion action was the old workspace board; it is removed.
@@ -34,7 +35,7 @@ export function mainsidnav({ actions, selected = "", bots = [], selectedSession 
       <${MainSidNavGroup} items=${mainSidNavPrimary} actions=${actions} selected=${selected} />
       <button type="button" class="mainsidnav-expand" aria-expanded=${expanded}
         aria-controls="mainsidnav-extra" onClick=${() => setExpanded((x) => !x)}>
-        ${expanded ? "Show less" : "Show more"}
+        <${MainSidNavIcon} name="more" />${expanded ? "Show less" : "Show more"}
       </button>
       <div id="mainsidnav-extra" class="mainsidnav-extra" ref=${extraRef}
         data-expanded=${expanded ? "true" : "false"} aria-hidden=${!expanded}
