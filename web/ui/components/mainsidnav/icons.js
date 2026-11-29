@@ -122,16 +122,6 @@ export function MainSidNavIcon({ name }) {
         clip-rule=${path.fillRule || undefined} />`)}
     </svg>`;
   }
-  const referenceName = referenceIconForItem[name] || name;
-  const referencePaths = referenceIcons[referenceName];
-  if (referencePaths) {
-    const viewBox = referenceName === "goals" ? "-10 -10 340 340" : "0 0 24 24";
-    return html`<svg class="mainsidnav-icon" xmlns="http://www.w3.org/2000/svg"
-      width="15" height="15" viewBox=${viewBox} fill="currentColor" aria-hidden="true">
-      ${referencePaths.map((path) => html`<path d=${path.d} fill-rule=${path.fillRule || undefined}
-        clip-rule=${path.fillRule || undefined} />`)}
-    </svg>`;
-  }
   const paths = outline[name];
   if (!paths) return null;
   if (name === "are-na") return html`<svg class="mainsidnav-icon" xmlns="http://www.w3.org/2000/svg"
