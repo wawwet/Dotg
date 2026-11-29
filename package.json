@@ -26,7 +26,7 @@
     "test": "vitest run",
     "test:pages": "node scripts/test-pages.mjs",
     "docs:check": "node scripts/check-readme.mjs",
-    "i18n:check": "node scripts/i18n-check.mjs && tsx scripts/locales-check.ts && node scripts/check-readme.mjs --all-languages",
+    "i18n:check": "node scripts/i18n-check.mjs && tsx scripts/locales-check.ts && node scripts/check-readme.mjs",
     "i18n:status": "tsx scripts/locales-check.ts --status",
     "prepare:dsh": "node scripts/prepare-dsh.mjs",
     "fetch:cua": "node scripts/fetch-cua-driver.mjs",

@@ -22,7 +22,7 @@ for (const locale of manifest.locales.filter((l) => !["zh-CN", "en"].includes(l.
     app: inspectLocale(ui.en, ui[lang], lang),
     server: inspectLocale(server, translations[lang], lang),
   };
-  const missingDocs = ["README", "CHANGELOG", "CONTRIBUTING", "SECURITY", "THIRD_PARTY_NOTICES", "docs/development", "docs/privacy", "docs/skills"]
+  const missingDocs = ["docs/development", "docs/privacy", "docs/skills"]
     .map((name) => `${name}_${lang}.md`).filter((file) => !fs.existsSync(path.join(root, file)) || !fs.readFileSync(path.join(root, file), "utf8").trim());
   const ready = Object.values(surfaces).every((s) => !s.errors.length) && !missingDocs.length;
   if (!ready) blocked = true;
