@@ -1,25 +1,13 @@
 #!/usr/bin/env node
-// Verify app.asar with the packaged Electron, including offline installation of every bot.
+// Verify the built catalog, including offline installation of every bot.
 // For a source build: node scripts/verify-builtin-catalog.mjs --app-root .
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 
-if (process.argv[2] !== "--app-root") {
-  if (!process.argv[2]) throw new Error("Pass the packaged executable or --app-root <build root>");
-  const exe = path.resolve(process.argv[2]);
-  const resources = process.platform === "darwin" ? path.join(path.dirname(exe), "..", "Resources") : path.join(path.dirname(exe), "resources");
-  const result = spawnSync(exe, [fileURLToPath(import.meta.url), "--app-root", path.join(resources, "app.asar")], {
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, stdio: "inherit", timeout: 60_000, windowsHide: true,
-  });
-  if (result.error) console.error(result.error);
-  process.exit(result.status ?? 1);
-}
-
-const root = path.resolve(process.argv[3]);
+const root = path.resolve(process.argv[2] === "--app-root" ? (process.argv[3] ?? ".") : ".");
 const load = (name) => import(pathToFileURL(path.join(root, "dist", "src", name)).href);
 const [{ BotCatalog }, { catalogConfig }, { BotInstaller }, { Store }, { BOT_LANGS }] = await Promise.all([
   load("botkit/catalog.js"), load("botkit/config.js"), load("botkit/installer.js"), load("store/db.js"), load("botkit/format.js"),

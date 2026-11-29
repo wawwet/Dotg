@@ -74,13 +74,4 @@ describe("Dotg SVG avatars", () => {
     for (const fragment of ['.bot-face .bf-figure', '.bf-eyes .e', 'bf-blink', 'bf-breathe', 'bf-done', 'bf-error', 'bf-poke', 'bf-hop', 'bf-snore'])
       expect(style).toContain(fragment);
   });
-  it("keeps the site's SVG shapes synchronized with the app", () => {
-    const site = read("site/src/lib/bots.ts");
-    for (const key of SOFT_KEYS) {
-      expect(site).toContain(JSON.stringify(key));
-      expect(site).toContain(JSON.stringify(SOFT_SHAPES[key].path));
-    }
-    expect(read("site/src/components/BotFace.astro")).toContain('class="bf-figure"');
-    expect(read("site/src/lib/catalog.ts")).toContain("data:image/svg+xml");
-  });
 });

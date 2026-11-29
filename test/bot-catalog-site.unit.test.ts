@@ -1,4 +1,4 @@
-// 上架的 Bot：每种界面语言都要有，官网 /bots 的数据和头像要跟上。忘了在 site/ 运行 npm run sync 时，这里会失败。
+// Every catalog bot must provide localized metadata, UI, samples and its SVG identity.
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,23 +17,9 @@ describe.each(ids)("Bot %s", (id) => {
     expect(Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, "bots", id, `ui/locales/${lang}.json`), "utf8"))).sort()).toEqual(en);
     expect(fs.existsSync(path.join(ROOT, "bots", id, `sample.${lang}.json`))).toBe(true);
   });
-  it("官网可以渲染它的专属 SVG 头像", () => {
+  it("has a valid SVG avatar key", () => {
     const avatar = manifest(id).avatar;
     expect(avatar).toMatch(/^soft-/);
-    expect(fs.readFileSync(path.join(ROOT, "site/src/lib/bots.ts"), "utf8")).toContain(`"${avatar}"`);
-  });
-});
-
-describe("官网的 Bot 目录", () => {
-  it("和 bots/ 一致", () => {
-    const removed = (() => {
-      try {
-        return Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, "catalog.json"), "utf8")).removed ?? {});
-      } catch {
-        return [] as string[];
-      }
-    })();
-    const want = ids.map(manifest).filter((m) => !removed.includes(m.id)).map(({ id, minAppVersion, avatar, name, summary, about, starters }) => ({ id, minAppVersion, avatar, name, summary, about, starters }));
-    expect(JSON.parse(fs.readFileSync(path.join(ROOT, "site/src/data/catalog-bots.json"), "utf8"))).toEqual(want);
+    expect(fs.readFileSync(path.join(ROOT, "web/ui/components/bot-shapes.js"), "utf8")).toContain(`"${avatar}"`);
   });
 });

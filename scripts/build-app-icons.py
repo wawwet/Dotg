@@ -27,7 +27,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "anymodelbot_design", "icon", "1024x1024.png")
 ASSETS = os.path.join(ROOT, "assets")
 UI_ASSETS = os.path.join(ROOT, "web", "ui", "assets")
-SITE_PUBLIC = os.path.join(ROOT, "site", "public")
 
 LANCZOS = Image.Resampling.LANCZOS
 CORNER = 0.225  # 圆角半径 / 方块边长（Apple 824 的方块配 185.4 的圆角）
@@ -127,43 +126,19 @@ def write_ico(src: Image.Image, path: str, sizes: list[int] = WIN_ICO_SIZES) -> 
         f.write(head + b"".join(d for _, d in frames))
 
 
-def site_icons(src: Image.Image) -> None:
-    """官网的标签页、主屏、Web App 清单和结构化数据 logo。大图是毛绒照片质感，不做调色板压缩（背景渐变会出色带）。"""
-    write_ico(src, os.path.join(SITE_PUBLIC, "favicon.ico"), [16, 32, 48])  # 浏览器和搜索引擎默认会请求 /favicon.ico
-    save_png(app_icon(src, 32), os.path.join(SITE_PUBLIC, "favicon-32.png"))
-    save_png(render(src, 180, 0, shape=False), os.path.join(SITE_PUBLIC, "apple-touch-icon.png"))
-    save_png(app_icon(src, 192), os.path.join(SITE_PUBLIC, "icon-192.png"))
-    save_png(app_icon(src, 512), os.path.join(SITE_PUBLIC, "icon-512.png"))
-    save_png(render(src, 512, 0, shape=False), os.path.join(SITE_PUBLIC, "icon-maskable-512.png"))
-
-
 def app_icons(src: Image.Image) -> None:
-    write_icns(src, os.path.join(ASSETS, "icon.icns"))
-    write_ico(src, os.path.join(ASSETS, "icon.ico"))
-    for s in [16, 24, 32, 48, 64, 128, 256, 512]:
-        save_png(app_icon(src, s), os.path.join(ASSETS, "icons", f"{s}x{s}.png"))
-    save_png(app_icon(src, 256), os.path.join(ASSETS, "icon.png"))
-    # 托盘：菜单栏 18pt 高，图形占 16pt（四周各留 1pt）
-    save_png(render(src, 18, 1), os.path.join(ASSETS, "tray.png"))
-    save_png(render(src, 36, 2), os.path.join(ASSETS, "tray@2x.png"))
     save_png(app_icon(src, 32), os.path.join(UI_ASSETS, "favicon-32.png"))
     save_png(app_icon(src, 64), os.path.join(UI_ASSETS, "favicon-64.png"))
     save_png(render(src, 180, 0, shape=False), os.path.join(UI_ASSETS, "apple-touch-icon.png"))
 
 
 def main() -> None:
-    targets = sys.argv[1:] or ["app", "site"]
-    if any(t not in ("app", "site") for t in targets):
-        raise SystemExit("用法：python3 scripts/build-app-icons.py [app] [site]")
     src = Image.open(SRC).convert("RGBA")
     if src.width != src.height or src.width < 1024:
         raise SystemExit(f"原图需要是 ≥1024 的正方形：{SRC} 是 {src.width}×{src.height}")
     if src.width != 1024:
         src = src.resize((1024, 1024), LANCZOS)
-    if "app" in targets:
-        app_icons(src)
-    if "site" in targets:
-        site_icons(src)
+    app_icons(src)
 
 
 if __name__ == "__main__":

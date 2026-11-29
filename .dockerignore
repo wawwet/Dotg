@@ -8,7 +8,7 @@ data
 .git
 vendor/deepseek-harness
 vendor/magpie/.git
-docs
-site
+docs/*
+!docs/third-party.en.md
 web/node_modules
 web/dist
