@@ -15,13 +15,11 @@ RUN CGO_ENABLED=0 go build -tags nogui -trimpath -ldflags "-s -w -X main.version
 # ---- TypeScript 编译 ----
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
-ENV ELECTRON_SKIP_BINARY_DOWNLOAD=1
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
 COPY web/src ./web/src
-COPY electron ./electron
 COPY web/ui/locales/manifest.json ./web/ui/locales/manifest.json
 COPY bots ./bots
 COPY scripts/build-catalog.ts ./scripts/build-catalog.ts
@@ -54,10 +52,8 @@ COPY --from=magpie /out/magpie ./bin/magpie
 COPY --from=dsh /app/dsh-runtime/node_modules ./dsh-runtime/node_modules
 COPY dsh-runtime/package.json ./dsh-runtime/
 COPY dsh-runtime/plugins ./dsh-runtime/plugins
-# 语雀官方 MCP 的固定版本（单文件，scripts/vendor-yuque-mcp.mjs 生成）：连接应用 › 语雀 用它
-COPY vendor/yuque-mcp ./vendor/yuque-mcp
 COPY LICENSE CHANGELOG*.md ./
-COPY site/src/data/third-party.en.md ./site/src/data/third-party.en.md
+COPY docs/third-party.en.md ./docs/third-party.en.md
 RUN mkdir -p /data && chown node:node /data
 USER node
 VOLUME ["/data"]

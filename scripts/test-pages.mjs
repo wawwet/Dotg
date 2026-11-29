@@ -14,7 +14,6 @@ const env = {
   ...process.env,
   CI: "true",
   DOTG_PAGES_TEST_CHILD: "1",
-  ELECTRON_SKIP_BINARY_DOWNLOAD: "1",
   AMB_CATALOG: "off",
 };
 

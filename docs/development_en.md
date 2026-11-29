@@ -2,7 +2,7 @@
 
 [简体中文](./development.md) | English | [日本語](./development_ja.md) | [한국어](./development_ko.md) | [Русский](./development_ru.md) | [Español](./development_es.md) | [Português (Brasil)](./development_pt.md) | [Türkçe](./development_tr.md)
 
-This guide is for people who want to run AnyModelBot from source, package it, or contribute. If you only want to use the app, download an installer from [Releases](https://github.com/modelflare-ai/AnyModelBot/releases); see the [README](../README_en.md#-download-and-run).
+This guide is for people who want to run AnyModelBot from source, package it, or contribute. If you only want to use the app, download an installer from [Releases](https://github.com/modelflare-ai/AnyModelBot/releases); see the [README](../README.md).
 
 - A bot is a persona, a default model and its memory. Accounts are global (Settings › Chat channels) and shared by all bots, with as many per service as you like. Built for personal use by one person.
 - Models come from a Modelflare account or your own official API keys. [Modelflare](https://modelflare.dev/?utm_source=anymodelbot&utm_campaign=amb_readme): on first launch you sign in to (or sign up for) a Modelflare account and the models are listed automatically. Requests go through the bundled [magpie](https://github.com/yetone/magpie) gateway.
@@ -43,7 +43,6 @@ ui/              console UI (Preact + htm, no build step)
 dsh-runtime/     dependency manifest for the DSH agent runtime and AnyModelBot plugins (plugins/)
 scripts/         setup / build-magpie / fetch-cua-driver / prepare-dsh / bundle-dsh / electron-smoke / check-readme and more
 vendor/          git submodules: magpie (compiled at build time), deepseek-harness, kimi-computer-use
-site/            website (Astro static site); see site/README.md
 docs/            development guide, privacy notes, README assets (docs/assets/)
 ```
 
@@ -83,7 +82,7 @@ npm run test:dsh-bundle  # real DSH integration test under Electron against the 
 
 Releases: write this version's entry in `CHANGELOG.md`, `CHANGELOG_en.md`, `CHANGELOG_ja.md`, `CHANGELOG_ko.md`, `CHANGELOG_ru.md`, `CHANGELOG_es.md`, `CHANGELOG_pt.md` and `CHANGELOG_tr.md` (changes users will notice, not the website or internals; the English site page leaves out lines that mention WeChat or Feishu), bump `version` in `package.json`, commit, and push a `v<version>` tag. Without an entry the release workflow fails at the start. With one, it becomes the GitHub Release notes and appears on the site's changelog page. The app's What's new dialog reads it too: `CHANGELOG*.md` ships in the installers and the Docker image (`src/changelog.ts`), and the notes for a version not yet installed are read from that version's tag when the user opens them. `.github/workflows/release.yml` builds on each of the six OS / architecture runners and publishes the installers plus `SHA256SUMS` to a GitHub Release. The repository secrets needed for signing and notarization are described in the comment at the top of that file. The same tag also starts `.github/workflows/docker.yml`, which publishes the x64 + arm64 image to `ghcr.io/modelflare-ai/anymodel-bot` (tagged `<version>` and `latest`). On a tag, macOS installers must be Developer ID signed and notarized: after packaging, the .app and the .app inside the DMG are checked with `spctl` and friends, and the run fails otherwise. Release builds have developer tools turned off; for a debug package use `npm run dist:debug`, or tick `debug_build` when running Release manually (file names carry `-debug-`, it is refused on tags, and `scripts/check-build-flavor.mjs` verifies the packaged result).
 
-Every release must update the website, relevant documentation and README files in every language. Run `npm --prefix site run sync` to synchronize site content. After publishing the GitHub Release and Docker image, follow the [website deployment instructions](../site/README.md) and confirm that the live `/download`, `/changelog` and `/bots` pages show the matching version, download links and descriptions. The release is complete only after the live website is updated too.
+For each release, update README.md, CHANGELOG.md and relevant documentation, and verify the web, CLI or Docker artifacts being published.
 
 In-app updates start with 0.1.29 and use `electron-updater` only in packaged macOS, Windows and Linux AppImage apps. `ui.autoDownloadUpdates` defaults to `true` and is controlled in Settings → General. Downloads only trigger a notification; normal quits do not install updates. Explicit installation checks active chats and background tasks before restarting. Users on 0.1.28 or earlier must manually install an updater-enabled version once. GitHub builds macOS DMGs plus update ZIPs and publishes architecture-specific `latest-${arch}` metadata and blockmaps. Releases become public only after all files upload. CLI, Docker and unpackaged development runs still update manually.
 

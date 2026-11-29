@@ -2,7 +2,7 @@
 
 [简体中文](./development.md) | [English](./development_en.md) | [日本語](./development_ja.md) | [한국어](./development_ko.md) | [Русский](./development_ru.md) | [Español](./development_es.md) | [Português (Brasil)](./development_pt.md) | Türkçe
 
-Bu kılavuz AnyModelBot'u kaynaktan çalıştırmak, paketlemek veya katkıda bulunmak isteyenler içindir. Yalnızca uygulamayı kullanmak istiyorsan [Sürümler](https://github.com/modelflare-ai/AnyModelBot/releases) sayfasından bir kurucu indir; [README](../README_tr.md#-paketi-indir-ve-çalıştır) dosyasına bak.
+Bu kılavuz AnyModelBot'u kaynaktan çalıştırmak, paketlemek veya katkıda bulunmak isteyenler içindir. Yalnızca uygulamayı kullanmak istiyorsan [Sürümler](https://github.com/modelflare-ai/AnyModelBot/releases) sayfasından bir kurucu indir; [README](../README.md) dosyasına bak.
 
 - Bir bot bir kişilik, bir varsayılan model ve belleğidir. Hesaplar geneldir (Ayarlar › Sohbet kanalları) ve tüm botlarca paylaşılır; hizmet başına istediğin kadar. Tek kişinin kişisel kullanımı için yapılmıştır.
 - Modeller bir Modelflare hesabından veya kendi resmi API anahtarlarından gelir. [Modelflare](https://modelflare.dev/?utm_source=anymodelbot&utm_campaign=amb_readme): ilk açılışta bir Modelflare hesabında oturum açarsın (veya kaydolursun) ve modeller kendiliğinden listelenir. İstekler paketlenmiş [magpie](https://github.com/yetone/magpie) ağ geçidinden geçer.
@@ -43,7 +43,6 @@ ui/              konsol arayüzü (Preact + htm, derleme adımı yok)
 dsh-runtime/     DSH ajan çalışma zamanının bağımlılık bildirimi ve AnyModelBot eklentileri (plugins/)
 scripts/         setup / build-magpie / fetch-cua-driver / prepare-dsh / bundle-dsh / electron-smoke / check-readme ve daha fazlası
 vendor/          git alt modülleri: magpie (derleme zamanında derlenir), deepseek-harness, kimi-computer-use
-site/            site (Astro statik sitesi); site/README.md dosyasına bak
 docs/            geliştirme kılavuzu, gizlilik notları, README varlıkları (docs/assets/)
 ```
 
@@ -83,7 +82,7 @@ npm run test:dsh-bundle  # paketlenmiş build/dsh karşısında Electron altınd
 
 Sürümler: bu sürümün girdisini `CHANGELOG.md`, `CHANGELOG_en.md`, `CHANGELOG_ja.md`, `CHANGELOG_ko.md`, `CHANGELOG_ru.md`, `CHANGELOG_es.md`, `CHANGELOG_pt.md` ve `CHANGELOG_tr.md` içine yaz (kullanıcıların fark edeceği değişiklikler, site veya iç ayrıntılar değil; İngilizce site sayfası WeChat veya Feishu'dan söz eden satırları bırakır), `package.json` içindeki `version` değerini yükselt, commit et ve bir `v<version>` etiketi gönder. Girdi yoksa sürüm iş akışı başta başarısız olur. Varsa GitHub Release notları olur ve sitenin değişiklik günlüğü sayfasında görünür. Uygulamanın Yenilikler iletişim kutusu da onu okur: `CHANGELOG*.md` kurucularda ve Docker imajında gelir (`src/changelog.ts`) ve henüz kurulmamış bir sürümün notları kullanıcı onları açınca o sürümün etiketinden okunur. `.github/workflows/release.yml` altı işletim sistemi / mimari çalıştırıcısının her birinde derler ve kurucular ile `SHA256SUMS` dosyasını bir GitHub Release'e yayınlar. İmzalama ve noter onayı için gereken depo gizleri o dosyanın başındaki yorumda anlatılır. Aynı etiket `.github/workflows/docker.yml` dosyasını da başlatır; x64 + arm64 imajını `ghcr.io/modelflare-ai/anymodel-bot` adresine yayınlar (`<version>` ve `latest` etiketleriyle). Bir etikette macOS kurucuları Developer ID ile imzalı ve noter onaylı olmalıdır: paketlemeden sonra .app ve DMG içindeki .app `spctl` ve benzerleriyle denetlenir, yoksa çalışma başarısız olur. Sürüm derlemelerinde geliştirici araçları kapalıdır; bir hata ayıklama paketi için `npm run dist:debug` kullan veya Release'i elle çalıştırırken `debug_build` seç (dosya adları `-debug-` taşır, etiketlerde reddedilir ve `scripts/check-build-flavor.mjs` paketlenmiş sonucu doğrular).
 
-Her sürüm siteyi, ilgili belgeleri ve her dildeki README dosyalarını güncellemelidir. Site içeriğini eşitlemek için `npm --prefix site run sync` çalıştır. GitHub Release ve Docker imajını yayınladıktan sonra [site dağıtım yönergelerini](../site/README.md) izle ve canlı `/download`, `/changelog` ve `/bots` sayfalarının eşleşen sürümü, indirme bağlantılarını ve açıklamaları gösterdiğini doğrula. Sürüm ancak canlı site de güncellenince tamamdır.
+Her sürümde README.md, CHANGELOG.md ve ilgili belgeleri güncelleyin, yayınlanan Web, CLI veya Docker çıktılarını doğrulayın.
 
 Uygulama içi güncellemeler 0.1.29 ile başlar ve `electron-updater` yalnızca paketlenmiş macOS, Windows ve Linux AppImage uygulamalarında kullanılır. `ui.autoDownloadUpdates` varsayılanı `true` olur ve Ayarlar → Genel içinde denetlenir. İndirmeler yalnızca bir bildirim tetikler; olağan çıkışlar güncelleme kurmaz. Açık kurulum, yeniden başlatmadan önce etkin sohbetleri ve arka plan görevlerini denetler. 0.1.28 veya daha eskisinde olanlar güncelleyici içeren bir sürümü bir kez elle kurmalıdır. GitHub macOS DMG'leri artı güncelleme ZIP'leri derler ve mimariye özgü `latest-${arch}` üst verisi ile blok haritaları yayınlar. Sürümler ancak tüm dosyalar yüklenince herkese açık olur. CLI, Docker ve paketlenmemiş geliştirme çalışmaları hâlâ elle güncellenir.
 

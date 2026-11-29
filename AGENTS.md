@@ -1,7 +1,6 @@
-禁止切分支，必须使用 main 分支
+# Dotg repository instructions
 
-## 版本发布
-
-- 每次发布新版本，必须同步更新官网、相关文档和各语言 README；这些更新属于发布任务本身。
-- 官网更新必须实际部署上线，使版本号、下载链接、更新日志和相关功能说明与新版本一致；仅更新仓库文件或通过官网 CI 不算完成。
-- GitHub Release、Docker 镜像及上述内容全部同步完成后，才可宣布本次发布完成；如有未完成项，必须明确说明。
+- Preserve the core runtime, bots, agents, skills and shared source when changing deployment or UI code.
+- Keep README.md, CHANGELOG.md and relevant documentation consistent with the supported web, CLI and Docker workflows.
+- Use a dedicated branch and pull request for requested changes; do not merge without authorization.
+- Run relevant checks and report any verification that could not be completed.

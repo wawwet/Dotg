@@ -4,14 +4,12 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const ui = (p: string) => fs.readFileSync(path.join(root, "web/ui", p), "utf8");
-const site = (p: string) => fs.readFileSync(path.join(root, "site", p), "utf8");
 const tokens = ui("design/tokens/site-visual.css");
 const light = tokens.split(':root, [data-theme="light"] {')[1]?.split('[data-theme="dark"] {')[0] || "";
 const dark = tokens.split('[data-theme="dark"] {')[1]?.split("/* Keep reduced-transparency")[0] || "";
 
 describe("Composer translucent settings-card surface", () => {
   it("uses the same translucent color as Composer and retains the Krea hairline border", () => {
-    const marketing = site("src/styles/tokens.css");
     expect(light).toContain("--composer-next-surface-bg: rgba(255, 255, 255, .36);");
     expect(light).toContain("--site-surface-bg: var(--composer-next-surface-bg);");
     expect(dark).toContain("--composer-next-surface-bg: rgba(33, 33, 33, .28);");
@@ -20,9 +18,6 @@ describe("Composer translucent settings-card surface", () => {
     expect(dark).toContain("--site-card-border: rgba(255, 255, 255, .15);");
     expect(tokens).toContain("--site-card-ring: inset 0 0 0 1px var(--site-card-border);");
     expect(tokens).toContain("--site-card-blur: blur(40px);");
-    expect(marketing).toContain("--glass: rgba(33, 33, 33, .28);");
-    expect(marketing).toContain("--glass: rgba(255, 255, 255, .36);");
-    expect(marketing).toContain("--glass-ring: inset 0 0 0 1px var(--glass-edge);");
   });
 
   it("does not stack the prior double glass outline on cards", () => {

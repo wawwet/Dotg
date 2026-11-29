@@ -175,9 +175,7 @@ describe("这一版要不要弹", () => {
 });
 
 describe("打包", () => {
-  it("安装包和 Docker 镜像里都带上更新日志", () => {
-    const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-    expect(pkg.build.files).toContain("CHANGELOG*.md");
+  it("includes the changelog in the Docker image", () => {
     expect(fs.readFileSync(path.join(root, "Dockerfile"), "utf8")).toMatch(/^COPY .*CHANGELOG\*\.md/m);
   });
 });

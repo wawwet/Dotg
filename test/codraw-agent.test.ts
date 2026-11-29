@@ -102,7 +102,6 @@ describe("Codraw built-in skill", () => {
   it("stages the canonical kit during the existing application build", () => {
     const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
     expect(pkg.scripts.build).toContain("scripts/stage-codraw.mjs");
-    expect(pkg.build.files).toContain("dist/**");
     expect(fs.existsSync("scripts/stage-codraw.mjs")).toBe(true);
   });
   it("documents only one agent/task authority for Dotg and preserves standalone references", () => {

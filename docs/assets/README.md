@@ -1,6 +1,6 @@
 # README 素材
 
-[README.md](../../README.md)（中文）和 [README_en.md](../../README_en.md)（英文）共用这里的素材。应用界面目前只有简体中文，所以截图和录屏没有英文版。
+[README.md](../../README.md) is the single Dotg README and uses these shared assets.
 
 - **脚本生成**：品牌、图表和机器人形象由 [`_src/make-assets.py`](./_src/make-assets.py) 生成，改了规格就重新运行它，不要手工修图。
 - **录制脚本**：应用截图和功能 GIF 由 [`_src/record/`](./_src/record/README.md) 录制：真实的 `ui/` 界面 + 演示数据的模拟后端 + 无头 Chromium，用法见文末。也可以换成实机录屏（录制环境与编码流程见下文），放到对应路径即可。

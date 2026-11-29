@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stage the canonical Codraw kit as a runtime asset. Source files are never
-// edited here; Electron packages dist/** but not src/**.
+// edited here; Node runtime builds use the staged dist assets.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
