@@ -85,6 +85,13 @@ describe("mobile bottom navigation", () => {
     expect(nav).toContain("M21.5 7.13C21.98 7.13");
   });
 
+  it("shows four icon-only items, each with an aria-label", () => {
+    expect((nav.match(/class="mobile-bottom-nav-item"|class=\$\{`mobile-bottom-nav-item/g) || [])).toHaveLength(4);
+    for (const label of ["Menu", "Chat", "Explore", "Account"]) expect(nav).toContain(`aria-label="${label}"`);
+    expect(nav).toContain('href="#/chat"');
+    expect(nav).not.toMatch(/<span>[^<]*<\/span>/);
+  });
+
   it("keeps the 58px bar unboxed and the chat composer above it", () => {
     expect(theme).toContain("--mobile-bottom-nav-h: 58px;");
     expect(theme).toContain("--mobile-bottom-nav-label: 10px;");
