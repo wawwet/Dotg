@@ -4,6 +4,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../web/ui");
 const main = fs.readFileSync(path.join(root, "main.js"), "utf8");
+const nav = fs.readFileSync(path.join(root, "components/mobile-bottom-nav.js"), "utf8");
 const shell = fs.readFileSync(path.join(root, "css/shell.css"), "utf8");
 const chat = fs.readFileSync(path.join(root, "css/chat.css"), "utf8");
 const theme = fs.readFileSync(path.join(root, "design/tokens/site-visual.css"), "utf8");
@@ -12,12 +13,14 @@ const settingsCss = fs.readFileSync(path.join(root, "css/settings.css"), "utf8")
 
 describe("mobile bottom navigation", () => {
   it("reuses Dotg's existing router, Sidebar and settings rather than creating pages", () => {
-    expect(main).toContain("function MobileBottomNav(");
-    expect(main).toContain('href="#/studio"');
-    expect(main).toContain('href="#/settings/general"');
+    expect(main).toContain('import { MobileBottomNav } from "./components/mobile-bottom-nav.js";');
+    expect(main).not.toContain("function MobileBottomNav(");
+    expect(nav).toContain("export function MobileBottomNav(");
+    expect(nav).toContain('href="#/studio"');
+    expect(nav).toContain('href="#/settings/general"');
     expect(main).toContain("onMenu=${toggleSide}");
     expect(main).toContain("onExplore=${() => { closeMobileMenu(); openDiscover(); }}");
-    expect(main).toContain('aria-controls="dotg-mainsidnav-menu"');
+    expect(nav).toContain('aria-controls="dotg-mainsidnav-menu"');
     expect(settings).toContain('<aside id="dotg-sidebar"');
     expect(main).toContain("const sideOff = mobile ? true : sideHidden;");
   });
@@ -65,7 +68,7 @@ describe("mobile bottom navigation", () => {
     expect(main).toContain('onMenu=${toggleSide}');
     expect(main).toContain('<${MenuScreen} open=${mobileMenuOpen}');
     expect(main).toContain('mobile && mobileMenuOpen ? " mobile-menu-open" : ""');
-    expect(main).toContain('M4.293 4.293a1 1 0 011.414 0');
+    expect(nav).toContain('M4.293 4.293a1 1 0 011.414 0');
     expect(main).not.toContain("MainSidNavSheet");
     expect(main).not.toContain('class="mobile-side-scrim"');
     expect(main).not.toContain("mobileSideOpen");
@@ -74,12 +77,12 @@ describe("mobile bottom navigation", () => {
   });
 
   it("uses the exact reference paths, not generated library icons", () => {
-    expect(main).toContain('id="Compass"');
-    expect(main).toContain("M19.834 12C19.834 7.6734");
-    expect(main).toContain('id="UserCircleIcon"');
-    expect(main).toContain("M5.121 17.804A13.937");
-    expect(main).toContain("M21.5 15.13C21.98 15.13");
-    expect(main).toContain("M21.5 7.13C21.98 7.13");
+    expect(nav).toContain('id="Compass"');
+    expect(nav).toContain("M19.834 12C19.834 7.6734");
+    expect(nav).toContain('id="UserCircleIcon"');
+    expect(nav).toContain("M5.121 17.804A13.937");
+    expect(nav).toContain("M21.5 15.13C21.98 15.13");
+    expect(nav).toContain("M21.5 7.13C21.98 7.13");
   });
 
   it("keeps the 58px bar unboxed and the chat composer above it", () => {
@@ -140,8 +143,8 @@ describe("mobile bottom navigation", () => {
     expect(shell).toContain("background: transparent;");
     expect(shell).not.toContain(".mobile-bottom-nav-item:is(:hover, :focus-visible) { background: var(--side-hover);");
     expect(shell).toContain(".mobile-bottom-nav-item.active { color: var(--accent); }");
-    expect(main).toContain('class="mobile-bottom-nav-item"');
-    expect(main).not.toContain('menuOpen ? " active" : ""');
+    expect(nav).toContain('class="mobile-bottom-nav-item"');
+    expect(nav).not.toContain('menuOpen ? " active" : ""');
   });
 
   it("stacks the mobile composer above the soft footer without blurring its controls", () => {
@@ -168,7 +171,7 @@ describe("mobile bottom navigation", () => {
     expect(shell).toContain("-webkit-mask: var(--mobile-bottom-nav-mask);");
     expect(shell).toContain("mask: var(--mobile-bottom-nav-mask);");
     expect(shell).toContain("backdrop-filter: var(--mobile-bottom-nav-blur);");
-    expect(main).toContain('<div class="mobile-bottom-nav-spacer" aria-hidden="true"></div>');
+    expect(nav).toContain('<div class="mobile-bottom-nav-spacer" aria-hidden="true"></div>');
     expect(shell).not.toContain(".app > .main::after");
     expect(chat).not.toContain("--mobile-bottom-nav-fade-height");
     expect(chat).toContain(".chat-scroll { mask-image: none; -webkit-mask-image: none; }");
