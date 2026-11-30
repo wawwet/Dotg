@@ -1,3 +1,13 @@
+/* Home display title: Fraunces Light (Google Fonts, OFL) standing in for the reference's
+   commercial Denton Light (user decision 2026-12-01). Self-hosted latin subset, 34.5 kB;
+   the title copy is English-only, other scripts fall back to the serif stack. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("../../assets/fonts/fraunces-light-latin.woff2") format("woff2");
+}
 /* Home placement only. Card geometry and Composer appearance stay in their own components. */
 :root {
   --home-composer-width: 560px;
@@ -5,4 +15,9 @@
   --home-composer-side-clearance: 278px;
   --home-cards-mobile-tail: 83.1;
   --home-title-gap: 22px;
+  --home-title-font: "Fraunces", Georgia, "Times New Roman", serif;
+  --home-title-width: 690px;
+  --home-title-size: 40px;
+  --home-title-size-desktop: 54px;
+  --home-title-leading: 1.02;
 }

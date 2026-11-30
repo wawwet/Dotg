@@ -1,10 +1,25 @@
 /* Home placement: normal flow on phones, a shared grid row with the card cluster on wide content areas.
-   Narrow desktop content falls back below the cards rather than covering them. */
+   Narrow desktop content falls back below the cards rather than covering them.
+   The display title lives inside the Composer wrapper: the wrapper stays one positioned block, so the
+   title follows the same flow (phones) and the same card anchor (wide screens) with no numbers of its own. */
 @layer app {
   .discover:has(> .home-composer) { position: relative; container: home / inline-size; }
   .home-composer {
+    display: flex; flex-direction: column; gap: var(--home-title-gap);
     width: min(var(--home-composer-width), calc(100% - var(--space-5) * 2));
     margin: var(--space-6) auto 0;
+  }
+  .home-title {
+    margin: 0;
+    font-family: var(--home-title-font);
+    font-weight: 300;
+    font-size: var(--home-title-size);
+    line-height: var(--home-title-leading);
+    /* Reserve two lines so the webfont swap never shifts the Composer below. */
+    min-block-size: calc(2em * var(--home-title-leading));
+    text-align: center;
+    text-wrap: balance;
+    color: var(--fg);
   }
   .discover:has(> .home-composer) > .tilted-cards {
     min-height: calc(var(--space-4) + var(--home-cards-mobile-tail) * var(--tilted-cards-scale));
@@ -13,6 +28,7 @@
     .discover:has(> .home-composer) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; }
     .discover:has(> .home-composer) > .tilted-cards { min-height: 0; }
     .home-composer { margin-top: var(--space-8); }
+    .home-title { font-size: var(--home-title-size-desktop); }
     /* 360px column + twice the measured card clearance. Query the content, not the viewport/sidebar. */
     @supports (anchor-name: --home-person) {
     .discover .tilted-card[data-card="talking-head"] .tilted-card-tilt { anchor-name: --home-person; }
@@ -25,6 +41,11 @@
         align-self: start;
         width: min(var(--home-composer-width), calc(100cqw - var(--home-composer-side-clearance) * 2));
         margin: 0;
+      }
+      /* The wrapper grows upward over the cards: keep the title small enough to stay inside the stage. */
+      .home-title { font-size: var(--home-title-size); }
+      @container home (min-width: 1116px) {
+        .home-title { font-size: var(--home-title-size-desktop); }
       }
     }
     }

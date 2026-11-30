@@ -1,4 +1,4 @@
-// Home: the tilted-card cluster plus the real (open) Composer. Content comes from content/tilted-cards-content.js (placeholder),
+// Home: the tilted-card cluster, the display title, plus the real (open) Composer. Content comes from content/tilted-cards-content.js (placeholder),
 // card design lives in components/tilted-cards, placement lives in css/home.css. No design values here.
 // Sending uses the app's existing generateFromDiscover (opens Chat with the text); Home adds no send logic of its own.
 import { useState } from "preact/hooks";
@@ -11,8 +11,8 @@ export function DiscoverScreen({ bot, models, modelsError, reloadModels, default
   const [text, setText] = useState("");
   return html`<section class="discover" data-screen="discover">
     <${TiltedCards} cards=${tiltedCards} config=${tiltedCardsConfig} />
-    <!-- Future title slot: between the cards and Composer, using the Home title-gap token. -->
     <div class="home-composer">
+      <h1 class="home-title">Make anything you can describe</h1>
       <${Composer} alwaysExpanded bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel}
         text=${text} setText=${setText} label="Prompt" showPerm=${false} onSend=${() => onGenerate?.(text.trim())} />
     </div>
