@@ -177,7 +177,7 @@ function Palette({ commands, onClose }) {
     </div>`;
 }
 
-/** The unified nav (components/nav.js) draws the bottom bar (mobile) and the always-visible rail (desktop; the Sidebar opens as a panel beside it). Set false to bring back the legacy
+/** The unified nav (components/nav.js) draws the bottom bar and the collapsed rail. Set false to bring back the legacy
  *  MobileBottomNav and SideRail; nothing legacy has been deleted. */
 const UNIFIED_NAV = true;
 
@@ -795,7 +795,7 @@ function App() {
   const sideOff = mobile ? true : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
-  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${mobile && mobileMenuOpen ? " mobile-menu-open" : ""}${sideOff ? " side-off" : ""}${UNIFIED_NAV && !mobile ? " has-app-nav" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
+  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${mobile && mobileMenuOpen ? " mobile-menu-open" : ""}${sideOff ? " side-off" : ""}${UNIFIED_NAV && sideOff && !mobile ? " has-app-nav" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
     ${!mobile && (view === "settings"
       ? html`<${SettingsSide} tab=${route.tab} query=${settingsQ} onQuery=${setSettingsQ} onTab=${(t) => openSettings(t)} onBack=${() => openChat()}
           nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openSearch, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
@@ -861,7 +861,7 @@ function App() {
         generations: openDiscover,
         skills: () => openApps(),
       }} />`}
-    ${UNIFIED_NAV && html`<${AppNav} view=${view} menuOpen=${mobile && mobileMenuOpen}
+    ${UNIFIED_NAV && (mobile || sideOff) && html`<${AppNav} view=${view} menuOpen=${mobile && mobileMenuOpen}
       actions=${{ menu: toggleSide, explore: () => { closeMobileMenu(); openDiscover(); }, account: () => { closeMobileMenu(); openSettings("general"); } }} />`}
     ${!UNIFIED_NAV && html`<${MobileBottomNav} view=${view} menuOpen=${mobileMenuOpen}
       onMenu=${toggleSide}

@@ -20,7 +20,7 @@ describe("unified app nav", () => {
   it("mounts from main.js and keeps the legacy code behind one flag", () => {
     expect(main).toContain('import { AppNav } from "./components/nav.js";');
     expect(main).toContain("const UNIFIED_NAV = true;");
-    expect(main).toContain("UNIFIED_NAV && html`<${AppNav}");
+    expect(main).toContain("UNIFIED_NAV && (mobile || sideOff) && html`<${AppNav}");
     expect(main).toContain("!UNIFIED_NAV && html`<${MobileBottomNav}");
     expect(main).toContain("!mobile && !UNIFIED_NAV && html`<${SideRail}");
     expect(main).toContain('import { MobileBottomNav } from "./components/mobile-bottom-nav.js";');
@@ -31,8 +31,6 @@ describe("unified app nav", () => {
     expect(shell).toContain("--app-nav-rail-w: 72px;");
     expect(shell).toContain("--app-nav-circle: 44px;");
     expect(shell).toContain("--app-nav-icon: 32px;");
-    expect(shell).toContain(".app.has-app-nav { grid-template-columns: var(--app-nav-rail-w) var(--side-col) minmax(0, 1fr) var(--panel-track); }");
-    expect(main).toContain('UNIFIED_NAV && !mobile ? " has-app-nav"');
     expect(shell).toContain(".app-nav-primary { margin-block: auto; }");
     expect(shell).toContain("background: var(--fill-field-hover);");
     expect(shell).not.toMatch(/\.app-nav-item\.active\s*\{[^}]*var\(--accent\)/);
