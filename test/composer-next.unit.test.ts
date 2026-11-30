@@ -42,14 +42,12 @@ describe("source-based Composer replacement", () => {
     expect(chat).not.toContain("alwaysExpanded");
     expect(placement).toContain("margin-top: var(--space-8)");
     expect(placement).not.toContain("position: fixed");
-    expect(placement).toContain("@container home (min-width: 916px)");
-    expect(placement).toContain("calc(100cqw - var(--home-composer-side-clearance) * 2)");
     const homeTokens = read("design/tokens/home.css");
-    expect(placement).toContain("position-anchor: --home-person");
-    expect(placement).toContain("var(--space-4)");
+    expect(placement).not.toMatch(/@container|anchor|position: absolute/);
     expect(homeTokens).toContain("--home-composer-width: 560px");
     expect(homeTokens).toContain("--home-title-gap: 22px");
-    expect(home).toContain("Future title slot");
+    expect(home).toContain('<h1 class="home-title">Make anything you can describe</h1>');
+    expect(read("assets/fonts/fraunces-light-latin.woff2").length).toBeGreaterThan(0);
     expect(page).toContain('/amb/static/css/home.css');
   });
 
