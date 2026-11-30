@@ -48,10 +48,12 @@
   --capsule-item-w: 52px;
   --capsule-item-h: 44px;
   --capsule-stroke: 1.75;   /* one stroke for all four icons */
-  --capsule-bg: var(--glass-float);   /* same surface as the Composer in its first (collapsed) state */
+  --capsule-bg: var(--composer-next-surface-bg);   /* the Composer's first (collapsed) state surface */
+  --capsule-blur: var(--site-card-blur);   /* the Composer's backdrop blur: blur(40px), no saturate */
+  --capsule-border: var(--line-strong);
   --capsule-fg: var(--fg);
-  --capsule-indicator: var(--pill);   /* a muted shade, not a button */
-  --capsule-shadow: var(--site-glass-ring), var(--drop-float);   /* the Composer's ring + shadow */
+  --capsule-indicator: color-mix(in oklab, var(--capsule-fg) 8%, transparent);   /* translucent muted shade (--pill is opaque and reads as a white button over the glass) */
+  --capsule-shadow: var(--drop-float);   /* faint lift so the translucent pill stays readable on white pages */
   --mobile-bottom-nav-transition: height .3s ease-out;
   --mobile-bottom-nav-blur: blur(20px);
   --mobile-bottom-nav-mask: linear-gradient(to top,

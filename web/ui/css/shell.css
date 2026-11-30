@@ -933,7 +933,8 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
       position: fixed; z-index: var(--mobile-bottom-nav-z);
       inset-inline: 0; margin-inline: auto; bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
       display: flex; align-items: center; width: max-content; height: var(--capsule-h); padding-inline: var(--capsule-pad);
-      border-radius: var(--r-pill); background: var(--site-grain), var(--capsule-bg); color: var(--capsule-fg);
+      border-radius: var(--r-pill); background: var(--capsule-bg); color: var(--capsule-fg);
+      border: .5px solid var(--capsule-border); /* 描边：Composer glass edge, same as composer-next */ -webkit-backdrop-filter: var(--capsule-blur); backdrop-filter: var(--capsule-blur);
       box-shadow: var(--capsule-shadow); user-select: none; -webkit-user-select: none;
       transition: transform var(--dur-capsule-move) var(--ease-capsule);
     }

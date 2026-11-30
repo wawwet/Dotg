@@ -13,6 +13,12 @@ const motion = fs.readFileSync(path.join(root, "design/tokens/motion.css"), "utf
 const settingsCss = fs.readFileSync(path.join(root, "css/settings.css"), "utf8");
 
 describe("mobile bottom navigation (Capsule)", () => {
+  it("capsule uses the Composer glass: translucent surface + backdrop blur", () => {
+    expect(theme).toContain("--capsule-bg: var(--composer-next-surface-bg);");
+    expect(theme).toContain("--capsule-blur: var(--site-card-blur);");
+    expect(shell).toContain("backdrop-filter: var(--capsule-blur);");
+  });
+
   it("mounts the Capsule once, mobile only, and the old bar is gone", () => {
     expect(main).toContain('import { Capsule } from "./components/capsule.js";');
     expect(main).toContain("${mobile && html`<${Capsule} view=${view}");
@@ -38,7 +44,7 @@ describe("mobile bottom navigation (Capsule)", () => {
     expect(theme).toContain("--capsule-h: 52px;");
     expect(theme).toContain("--capsule-item-w: 52px;");
     expect(theme).toContain("--capsule-item-h: 44px;");
-    expect(shell).toContain("border-radius: var(--r-pill); background: var(--site-grain), var(--capsule-bg);");
+    expect(shell).toContain("border-radius: var(--r-pill); background: var(--capsule-bg);");
     expect(theme).toContain("--r-pill: 999px;");
     expect(shell).toContain("bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));");
     expect(shell).toContain("transform: translateX(calc(var(--tab-i, 0) * var(--capsule-item-w)));");
@@ -73,7 +79,7 @@ describe("mobile bottom navigation (Capsule)", () => {
     expect(shell).not.toMatch(/\.capsule-item[^{]*\{[^}]*opacity/);
     expect(shell).toContain("stroke-width: var(--capsule-stroke);");
     expect(theme).toContain("--capsule-stroke: 1.75;");
-    expect(theme).toContain("--capsule-indicator: var(--pill);");
+    expect(theme).toContain("--capsule-indicator: color-mix(in oklab, var(--capsule-fg) 8%, transparent);");
   });
 
   it("uses one mobile Settings dropdown linked to existing TABS, while keeping the desktop sidebar", () => {
