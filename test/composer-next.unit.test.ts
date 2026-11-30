@@ -43,9 +43,10 @@ describe("source-based Composer replacement", () => {
     expect(placement).toContain("margin-top: var(--space-8)");
     expect(placement).not.toContain("position: fixed");
     expect(placement).toContain("@container home (min-width: 916px)");
-    expect(placement).toContain("var(--home-composer-top)");
     expect(placement).toContain("calc(100cqw - var(--home-composer-side-clearance) * 2)");
     const homeTokens = read("design/tokens/home.css");
+    expect(placement).toContain("position-anchor: --home-person");
+    expect(placement).toContain("var(--space-4)");
     expect(homeTokens).toContain("--home-composer-width: 560px");
     expect(homeTokens).toContain("--home-title-gap: 22px");
     expect(home).toContain("Future title slot");
