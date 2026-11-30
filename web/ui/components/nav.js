@@ -43,6 +43,14 @@ function NavItem({ item, view, menuOpen, actions, dot }) {
     onClick=${act ? (e) => { if (!plainClick(e)) return; e.preventDefault(); act(); } : undefined}>${circle}</a>`;
 }
 
+/** Mobile Menu panel: the items the bar has no room for (desktop: true), drawn with the same NavItem and icons. */
+export function NavPanelItems({ view, actions, needs = 0 }) {
+  const { rules } = useStore(scheduled);
+  const dots = { needs: needs > 0, scheduled: rules.some((r) => r.needsAttention) };
+  return html`<div class="app-nav-panel-items">${NAV_ITEMS.filter((i) => i.desktop).map((item) =>
+    html`<${NavItem} key=${item.id} item=${item} view=${view} menuOpen=${false} actions=${actions} dot=${dots[item.id]} />`)}</div>`;
+}
+
 export function AppNav({ view, menuOpen, actions, needs = 0 }) {
   const { rules } = useStore(scheduled);
   const dots = { needs: needs > 0, scheduled: rules.some((r) => r.needsAttention) };

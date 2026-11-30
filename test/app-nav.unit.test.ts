@@ -18,13 +18,16 @@ describe("unified app nav", () => {
   });
 
   it("is the only navigation: no legacy bottom nav, rail, menu screen or flag", () => {
-    expect(main).toContain('import { AppNav } from "./components/nav.js";');
+    expect(main).toContain('import { AppNav, NavPanelItems } from "./components/nav.js";');
     expect(main).toContain("<${AppNav} view=${view}");
     for (const gone of ["UNIFIED_NAV", "MobileBottomNav", "SideRail", "MenuScreen", "mainsidnav"]) expect(main).not.toContain(gone);
     expect(main).toContain('<aside class="app-nav-panel" id="dotg-nav-panel"');
     expect(main).toContain("(mobile ? mobileMenuOpen : view !== \"settings\" && !sideOff)");
     expect(nav).toContain('"dotg-nav-panel"');
     expect(shell).toContain(".app-nav-panel {");
+    expect(main).toContain("<${NavPanelItems}");
+    expect(nav).toContain("NAV_ITEMS.filter((i) => i.desktop)");
+    expect(shell).toContain(".app-nav-panel-items {");
     for (const f of ["components/mobile-bottom-nav.js", "components/mainsidnav", "screens/menu.js", "css/mainsidnav.css"]) expect(fs.existsSync(path.join(root, f))).toBe(false);
   });
 

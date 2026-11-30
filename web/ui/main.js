@@ -3,7 +3,7 @@
 import { render } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, DialogHost, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
-import { AppNav } from "./components/nav.js";
+import { AppNav, NavPanelItems } from "./components/nav.js";
 import { Sidebar } from "./screens/sidebar.js";
 import { ChatScreen } from "./screens/chat.js";
 import { ScheduledPage, ScheduledSync, NewRuleHost, newRule } from "./screens/scheduled.js";
@@ -778,8 +778,11 @@ function App() {
   const routedBot = view === "bot-settings" && bots ? bots.find((b) => b.id === route.botId) : null;
   const sideOff = mobile ? true : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
+  const navActions = { menu: toggleSide, files: sidebarFiles, generations: () => { closeMobileMenu(); openDiscover(); }, skills: () => openApps(), workflow: () => location.assign("/workflow/"), scheduled: openScheduled, needs: openNeeds, explore: () => { closeMobileMenu(); openDiscover(); }, account: () => { closeMobileMenu(); openSettings("general"); } };
+  // In the mobile Menu panel every pick also closes the panel.
+  const panelActions = Object.fromEntries(Object.entries(navActions).map(([k, fn]) => [k, () => { closeMobileMenu(); fn(); }]));
   return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${!mobile ? " has-app-nav" : ""}${!mobile && view !== "settings" ? " nav-hide-side" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
-    ${(mobile ? mobileMenuOpen : view !== "settings" && !sideOff) && html`<aside class="app-nav-panel" id="dotg-nav-panel" aria-label="Menu panel"></aside>`}
+    ${(mobile ? mobileMenuOpen : view !== "settings" && !sideOff) && html`<aside class="app-nav-panel" id="dotg-nav-panel" aria-label="Menu panel">${mobile && html`<${NavPanelItems} view=${view} needs=${needs.n} actions=${panelActions} />`}</aside>`}
     ${!mobile && (view === "settings"
       ? html`<${SettingsSide} tab=${route.tab} query=${settingsQ} onQuery=${setSettingsQ} onTab=${(t) => openSettings(t)} onBack=${() => openChat()}
           nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openSearch, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
@@ -836,7 +839,7 @@ function App() {
       <${Toasts} />
     </main>
     <${AppNav} view=${view} menuOpen=${mobile && mobileMenuOpen} needs=${needs.n}
-      actions=${{ menu: toggleSide, files: sidebarFiles, generations: () => { closeMobileMenu(); openDiscover(); }, skills: () => openApps(), workflow: () => location.assign("/workflow/"), scheduled: openScheduled, needs: openNeeds, explore: () => { closeMobileMenu(); openDiscover(); }, account: () => { closeMobileMenu(); openSettings("general"); } }} />
+      actions=${navActions} />
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}
     ${shownPanel && html`<div class=${`panel-scrim${panelFx.leaving ? " leaving" : ""}`} onClick=${() => setPanelOpen(false)}></div>`}

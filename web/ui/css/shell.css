@@ -894,7 +894,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
    Mobile: bottom bar, same height/blur/mask tokens as before, so composer offsets stay valid.
    Desktop: 72px vertical rail. Item = 44px circle holding the icon; active = steady fill, no accent colour. */
 @layer app {
-  .app-nav { --app-nav-circle: 44px; }
+  .app-nav, .app-nav-panel { --app-nav-circle: 44px; }
   .app-nav-item {
     display: flex; align-items: center; justify-content: center; flex: none;
     min-width: 0; border: 0; padding: 0; background: transparent; color: var(--mobile-bottom-nav-idle);
@@ -935,14 +935,16 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     /* groups dissolve so all items share one row of equal columns, in array order */
     .app-nav-items { position: relative; z-index: var(--z-raised); display: flex; width: 100%; height: var(--mobile-bottom-nav-h); flex: 0 0 var(--mobile-bottom-nav-h); pointer-events: auto; }
     .app-nav-group { display: contents; }
-    .app-nav-divider, .app-nav-item[data-desktop-only] { display: none; }
+    .app-nav-divider, .app-nav .app-nav-item[data-desktop-only] { display: none; }
     .app-nav-item { flex: 1 1 0; height: 100%; }
     .app.panel-expanded .app-nav { display: none; }
     /* The Menu opens an empty full-screen panel above the page and the composer, ending at the bar. */
     .app-nav-panel {
       position: fixed; inset: 0 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-      z-index: calc(var(--mobile-bottom-nav-z) + 2); background: var(--surface);
+      z-index: calc(var(--mobile-bottom-nav-z) + 2); background: var(--surface); overflow-y: auto;
     }
+    .app-nav-panel-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--app-nav-circle), 1fr)); gap: var(--space-3); padding: var(--space-6) var(--space-4); }
+    .app-nav-panel-items .app-nav-item { min-height: var(--app-nav-circle); }
   }
 
   @media (min-width: 701px) {
