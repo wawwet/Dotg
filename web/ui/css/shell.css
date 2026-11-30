@@ -916,110 +916,41 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   }
 }
 
-/* Mobile footer: one transparent, masked backdrop blur behind the original
-   58px controls. No opaque gradient; preserve the Composer and safe area. */
+/* Capsule: the mobile bottom navigation pill (components/capsule.js). Fixed, centered, ink surface.
+   The old full-width glass bar is gone, but the --mobile-bottom-nav-h token still reserves its space under the Composer. */
 @layer app {
-  .mobile-bottom-nav { display: none; }
+  .capsule { display: none; }
 
   @media (max-width: 700px) {
-    /* The shorter glass layer is fixed and never changes the page grid. */
     .app:not(.panel-expanded) { grid-template-rows: minmax(0, 1fr); }
-
-    .mobile-bottom-nav {
-      position: fixed;
-      inset: auto 0 0;
-      justify-content: flex-end;
-      z-index: var(--mobile-bottom-nav-z);
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      width: 100%;
-      height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      border-radius: var(--r-card-lg) var(--r-card-lg) 0 0;
-      background: transparent;
-      isolation: isolate;
-      pointer-events: none;
-      user-select: none;
-      transition: var(--mobile-bottom-nav-transition);
-    }
-
-    /* Fade the single translucent blur upward with the existing 16-stop mask. */
-    .mobile-bottom-nav::before {
-      content: "";
-      position: absolute;
-      z-index: var(--z-exact-minus-1);
-      inset: 0;
-      pointer-events: none;
-      background: var(--mobile-bottom-nav-glass);
-      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
-      backdrop-filter: var(--mobile-bottom-nav-blur);
-      -webkit-mask: var(--mobile-bottom-nav-mask);
-      mask: var(--mobile-bottom-nav-mask);
-    }
-
-    .mobile-bottom-nav-spacer {
-      flex: 0 0 calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));
-      height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));
-      pointer-events: none;
-    }
-
-    .mobile-bottom-nav-items {
-      position: relative;
-      z-index: var(--z-raised);
-      display: flex;
-      width: 100%;
-      height: var(--mobile-bottom-nav-h);
-      flex: 0 0 var(--mobile-bottom-nav-h);
-      gap: var(--space-1-5);
-      padding: 0 var(--space-3);
-      pointer-events: auto;
-    }
-
-    .mobile-bottom-nav-item {
-      display: flex;
-      flex: 1 1 0;
-      min-width: 0;
-      height: 100%;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: var(--space-0-5);
-      border-radius: var(--r-ctl);
-      background: transparent;
-      color: var(--mobile-bottom-nav-idle);
-      font-size: var(--mobile-bottom-nav-label);
-      font-weight: var(--fw-semibold);
-      line-height: 1.5;
-      text-decoration: none;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-app-region: no-drag;
-      cursor: pointer;
-      transition: color var(--t-fast), background var(--t-fast);
-    }
-
-    .mobile-bottom-nav-item svg {
-      width: var(--space-6);
-      height: var(--space-6);
-      display: block;
-      flex: none;
-    }
-    .mobile-bottom-nav-item span { opacity: .8; }
-    [data-theme="dark"] .mobile-bottom-nav-item:not(.active) span { opacity: .6; }
-    /* The reference uses text-splash for the current route, never a tile. */
-    .mobile-bottom-nav-item:is(:hover, :active, :focus, :focus-visible, .active, [aria-current="page"]) {
-      background: transparent;
-      box-shadow: none;
-      text-decoration: none;
-    }
-    .mobile-bottom-nav-item.active { color: var(--accent); }
-    .mobile-bottom-nav-item.active span { opacity: .9; }
-    .mobile-bottom-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-
-    /* The bottom Menu is the only mobile drawer trigger. */
     .app.side-off > .main .chat-head { padding-left: var(--head-px); }
-    .app.panel-expanded .mobile-bottom-nav { display: none; }
+
+    .capsule {
+      position: fixed; z-index: var(--mobile-bottom-nav-z);
+      inset-inline: 0; margin-inline: auto; bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+      display: flex; align-items: center; width: max-content; height: var(--capsule-h); padding-inline: var(--capsule-pad);
+      border-radius: var(--r-ctl); background: var(--capsule-bg); color: var(--capsule-fg);
+      box-shadow: var(--capsule-shadow); user-select: none; -webkit-user-select: none;
+      transition: transform var(--dur-capsule-move) var(--ease-capsule);
+    }
+    .app.panel-expanded .capsule { transform: translateY(calc(var(--capsule-h) + var(--space-12))); }
+    .capsule-indicator {
+      position: absolute; inset-block: var(--capsule-pad); inset-inline-start: var(--capsule-pad);
+      width: var(--capsule-item-w); border-radius: var(--r-ctl); background: var(--capsule-indicator);
+      transform: translateX(calc(var(--tab-i, 0) * var(--capsule-item-w)));
+      transition: transform var(--dur-capsule-indicator) var(--ease-capsule-spring), opacity var(--dur-capsule-move) var(--ease-capsule);
+    }
+    :dir(rtl) > .capsule-indicator, .capsule:dir(rtl) .capsule-indicator { transform: translateX(calc(var(--tab-i, 0) * var(--capsule-item-w) * -1)); }
+    .capsule-idle .capsule-indicator { opacity: 0; }
+    .capsule-item {
+      position: relative; display: flex; align-items: center; justify-content: center; flex: none;
+      width: var(--capsule-item-w); height: var(--capsule-item-h); color: inherit; opacity: .6;
+      text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      transition: opacity var(--dur-capsule-move) var(--ease-capsule);
+    }
+    .capsule-item[aria-current="page"] { opacity: 1; }
+    .capsule-item svg { width: var(--ic-xl); height: var(--ic-xl); display: block; }
+    .capsule-item:focus-visible { outline: 2px solid var(--capsule-fg); outline-offset: -2px; border-radius: var(--r-ctl); }
   }
 }
 

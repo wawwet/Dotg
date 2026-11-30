@@ -38,11 +38,19 @@
   --mobile-bottom-nav-h: 58px;
   /* Exact gap between Composer outer border and the top edge of nav controls. */
   --mobile-composer-nav-gap: 24px;
-  --mobile-bottom-nav-label: 10px;
   /* Shorter transparent blur coverage; the 58px controls remain fixed. */
   --mobile-bottom-nav-spacer: 48px;
   --mobile-bottom-nav-fade-overlap: var(--space-12);
   --mobile-bottom-nav-z: 7;
+  /* Capsule (components/capsule.js): 52px pill, 52x44 touch targets, ink surface with a faint light indicator. */
+  --capsule-h: 52px;
+  --capsule-pad: 4px;
+  --capsule-item-w: 52px;
+  --capsule-item-h: 44px;
+  --capsule-bg: var(--fg);
+  --capsule-fg: var(--bg);
+  --capsule-indicator: color-mix(in oklab, var(--bg) 12%, transparent);
+  --capsule-shadow: 0 4px 24px color-mix(in oklab, var(--fg) 24%, transparent);
   --mobile-bottom-nav-transition: height .3s ease-out;
   --mobile-bottom-nav-blur: blur(20px);
   --mobile-bottom-nav-mask: linear-gradient(to top,
