@@ -1080,7 +1080,17 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     .app-nav-primary { margin-block: auto; }
     .app-nav-bottom { padding-bottom: var(--space-1); }
     .app-nav-item { width: 100%; min-height: var(--app-nav-circle); padding-block: 5px; }   /* 微调：和 Muse 参考一致，44px 圆加上下各 5px 的行距 */
-    .app.has-app-nav > .main { margin-left: var(--app-nav-rail-w); }
+    /* The rail is always there: it owns the first grid column and the Sidebar becomes the panel beside it
+       (Muse pattern). The Menu icon opens/closes that panel; the legacy Sidebar is reused as is. */
+    .app.has-app-nav { grid-template-columns: var(--app-nav-rail-w) var(--side-col) minmax(0, 1fr) var(--panel-track); }
+    .app.has-app-nav > .side { grid-area: 1 / 2; }
+    .app.has-app-nav > .main { grid-area: 1 / 3; }
+    .app.has-app-nav > .panel { grid-area: 1 / 4; }
+    .app.has-app-nav > .split-side { --split-x: calc(var(--app-nav-rail-w) + var(--side-col) - var(--pane-gap) / 2); }
+    .app.has-app-nav > .split-panel { --split-x: calc(100% - var(--panel-track) - var(--pane-gap) / 2); }
+    .app.has-app-nav.panel-wide { --panel-col: clamp(var(--work-w-min), var(--work-w-user, var(--work-w)), min(var(--work-w-max), var(--work-w-cap), 100vw - var(--app-nav-rail-w) - var(--side-col) - var(--main-w-min))); }
+    /* a collapsed Sidebar slides left; keep it from showing through the rail */
+    .app.has-app-nav.side-off > .side { visibility: hidden; }
     .app.has-app-nav > .main .chat-head { padding-left: var(--head-px); }
     .app.panel-expanded .app-nav { display: none; }
   }
