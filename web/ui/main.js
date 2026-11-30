@@ -186,11 +186,14 @@ function MobileBottomNav({ view, menuOpen, onMenu, onExplore, onAccount }) {
     <div class="mobile-bottom-nav-items">
       <button type="button" draggable="false" class="mobile-bottom-nav-item"
         aria-label="Menu" aria-controls="dotg-mainsidnav-menu" aria-haspopup="dialog" aria-expanded=${menuOpen} onClick=${onMenu}>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" height="24">
-          ${menuOpen
-            ? html`<path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>`
-            : html`<path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"></path>`}
-        </svg>
+        ${menuOpen
+          ? html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" height="24">
+            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+          </svg>`
+          : html`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" height="24">
+            <path d="M21.5 15.13C21.98 15.13 22.38 15.52 22.38 16C22.38 16.48 21.98 16.88 21.5 16.88H2.5C2.02 16.88 1.63 16.48 1.63 16C1.63 15.52 2.02 15.13 2.5 15.13H21.5Z"></path>
+            <path d="M21.5 7.13C21.98 7.13 22.38 7.52 22.38 8C22.38 8.48 21.98 8.88 21.5 8.88H2.5C2.02 8.88 1.63 8.48 1.63 8C1.63 7.52 2.02 7.13 2.5 7.13H21.5Z"></path>
+          </svg>`}
         <span>Menu</span>
       </button>
       <a draggable="false" class=${`mobile-bottom-nav-item${explore ? " active" : ""}`}

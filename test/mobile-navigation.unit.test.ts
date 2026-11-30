@@ -78,7 +78,8 @@ describe("mobile bottom navigation", () => {
     expect(main).toContain("M19.834 12C19.834 7.6734");
     expect(main).toContain('id="UserCircleIcon"');
     expect(main).toContain("M5.121 17.804A13.937");
-    expect(main).toContain("M3 5a1 1 0 011-1h12");
+    expect(main).toContain("M21.5 15.13C21.98 15.13");
+    expect(main).toContain("M21.5 7.13C21.98 7.13");
   });
 
   it("keeps the 58px bar unboxed and the chat composer above it", () => {
