@@ -38,7 +38,8 @@ describe("mobile bottom navigation (Capsule)", () => {
     expect(theme).toContain("--capsule-h: 52px;");
     expect(theme).toContain("--capsule-item-w: 52px;");
     expect(theme).toContain("--capsule-item-h: 44px;");
-    expect(shell).toContain("border-radius: var(--r-ctl);");
+    expect(shell).toContain("border-radius: var(--r-pill); background: var(--site-grain), var(--capsule-bg);");
+    expect(theme).toContain("--r-pill: 999px;");
     expect(shell).toContain("bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));");
     expect(shell).toContain("transform: translateX(calc(var(--tab-i, 0) * var(--capsule-item-w)));");
     expect(shell).toContain(".capsule:dir(rtl) .capsule-indicator");
@@ -56,7 +57,7 @@ describe("mobile bottom navigation (Capsule)", () => {
   });
 
   it("keeps the layout tokens the Composer uses and the Capsule above it", () => {
-    expect(theme).toContain("--mobile-bottom-nav-h: 58px;");
+    expect(theme).toContain("--mobile-bottom-nav-h: calc(var(--capsule-h) + var(--space-3));");
     expect(theme).toContain("--mobile-bottom-nav-z: 7;");
     expect(shell).toContain("z-index: var(--mobile-bottom-nav-z);");
     expect(chat).toContain(".composer-dock {");
@@ -64,6 +65,15 @@ describe("mobile bottom navigation (Capsule)", () => {
     expect(chat).toContain("bottom: calc(var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + env(safe-area-inset-bottom, 0px));");
     expect(chat).toContain("padding-bottom: calc(var(--composer-h) + var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + var(--space-12) + env(safe-area-inset-bottom, 0px));");
     expect(shell).toContain(".app.panel-expanded .capsule { transform:");
+    expect(shell).toContain('.main:is([data-view="library"]');
+    expect(main).toContain("data-view=${view}");
+  });
+
+  it("keeps all four icons fully visible, one stroke, and the indicator a light shade", () => {
+    expect(shell).not.toMatch(/\.capsule-item[^{]*\{[^}]*opacity/);
+    expect(shell).toContain("stroke-width: var(--capsule-stroke);");
+    expect(theme).toContain("--capsule-stroke: 1.75;");
+    expect(theme).toContain("--capsule-indicator: var(--pill);");
   });
 
   it("uses one mobile Settings dropdown linked to existing TABS, while keeping the desktop sidebar", () => {
@@ -101,7 +111,7 @@ describe("mobile bottom navigation (Capsule)", () => {
   });
 
   it("keeps an explicit 24px physical gap between the Composer border and nav row", () => {
-    expect(theme).toContain("--mobile-bottom-nav-h: 58px;");
+    expect(theme).toContain("--mobile-bottom-nav-h: calc(var(--capsule-h) + var(--space-3));");
     expect(theme).toContain("--mobile-composer-nav-gap: 24px;");
     expect(chat).toContain("bottom: calc(var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + env(safe-area-inset-bottom, 0px));");
     expect(chat).toContain("padding: 0 var(--space-3);");

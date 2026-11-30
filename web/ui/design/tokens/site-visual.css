@@ -35,22 +35,23 @@
   --r-bubble: 14px;
   --r-composer: 32px;
   --r-mark: 6px;
-  --mobile-bottom-nav-h: 58px;
+  --mobile-bottom-nav-h: calc(var(--capsule-h) + var(--space-3));   /* the Capsule plus its 12px lift: everything above it clears this */
   /* Exact gap between Composer outer border and the top edge of nav controls. */
   --mobile-composer-nav-gap: 24px;
   /* Shorter transparent blur coverage; the 58px controls remain fixed. */
   --mobile-bottom-nav-spacer: 48px;
   --mobile-bottom-nav-fade-overlap: var(--space-12);
   --mobile-bottom-nav-z: 7;
-  /* Capsule (components/capsule.js): 52px pill, 52x44 touch targets, ink surface with a faint light indicator. */
+  /* Capsule (components/capsule.js): 52px pill, 52x44 touch targets, Composer surface (light glass) with a muted indicator. */
   --capsule-h: 52px;
   --capsule-pad: 4px;
   --capsule-item-w: 52px;
   --capsule-item-h: 44px;
-  --capsule-bg: var(--fg);
-  --capsule-fg: var(--bg);
-  --capsule-indicator: color-mix(in oklab, var(--bg) 12%, transparent);
-  --capsule-shadow: 0 4px 24px color-mix(in oklab, var(--fg) 24%, transparent);
+  --capsule-stroke: 1.75;   /* one stroke for all four icons */
+  --capsule-bg: var(--glass-float);   /* same surface as the Composer in its first (collapsed) state */
+  --capsule-fg: var(--fg);
+  --capsule-indicator: var(--pill);   /* a muted shade, not a button */
+  --capsule-shadow: var(--site-glass-ring), var(--drop-float);   /* the Composer's ring + shadow */
   --mobile-bottom-nav-transition: height .3s ease-out;
   --mobile-bottom-nav-blur: blur(20px);
   --mobile-bottom-nav-mask: linear-gradient(to top,
