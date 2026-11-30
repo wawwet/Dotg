@@ -17,6 +17,7 @@ describe("mobile bottom navigation (Capsule)", () => {
     expect(theme).toContain("--capsule-bg: var(--composer-next-surface-bg);");
     expect(theme).toContain("--capsule-blur: var(--site-card-blur);");
     expect(shell).toContain("backdrop-filter: var(--capsule-blur);");
+    expect(theme).toMatch(/data-glass="off"\]\[data-theme="light"\][^{]*\{\s*--capsule-bg: var\(--glass-float\);/);
   });
 
   it("mounts the Capsule once, mobile only, and the old bar is gone", () => {

@@ -280,6 +280,7 @@
   --glass-filter-sm: none;
 }
 :root[data-glass="off"][data-theme="light"], :root[data-glass="off"] [data-theme="light"] {
+  --capsule-bg: var(--glass-float);   /* no blur, so the Capsule must be opaque */
   --site-surface-bg: #ffffff;
   --glass-chrome: #ffffff;
   --glass-float: #ffffff;
@@ -288,6 +289,7 @@
   --glass-sheet: #ffffff;
 }
 :root[data-glass="off"][data-theme="dark"], :root[data-glass="off"] [data-theme="dark"] {
+  --capsule-bg: var(--glass-float);
   --site-surface-bg: #171717;
   --glass-chrome: #0a0a0a;
   --glass-float: #171717;
