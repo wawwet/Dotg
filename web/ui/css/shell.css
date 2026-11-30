@@ -1075,11 +1075,11 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
       width: var(--app-nav-rail-w); display: flex; flex-direction: column; -webkit-app-region: no-drag;
       --app-nav-icon: 32px;
     }
-    .app-nav-items { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-top: 72px; }
+    .app-nav-items { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-top: var(--app-nav-rail-w); }
     .app-nav-group { display: flex; flex-direction: column; align-items: stretch; flex: none; }
     .app-nav-primary { margin-block: auto; }
     .app-nav-bottom { padding-bottom: var(--space-1); }
-    .app-nav-item { width: 100%; min-height: 44px; padding-block: 5px; }
+    .app-nav-item { width: 100%; min-height: var(--app-nav-circle); padding-block: 5px; }   /* 微调：和 Muse 参考一致，44px 圆加上下各 5px 的行距 */
     .app.has-app-nav > .main { margin-left: var(--app-nav-rail-w); }
     .app.has-app-nav > .main .chat-head { padding-left: var(--head-px); }
     .app.panel-expanded .app-nav { display: none; }
