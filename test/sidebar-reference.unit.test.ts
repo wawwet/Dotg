@@ -61,9 +61,9 @@ describe("reference sidebar replacement", () => {
     expect(main).toContain("onSelectSession=${openSidebarSession}");
     expect(main).toContain('view: "saved-session"');
     expect(main).toContain('tab === "custom" ? "/apps/custom"');
-    expect(main).toContain('kind === "studio" || kind === "discover"');
-    expect(main).toContain('go("/studio")');
-    expect(main).toContain('view === "studio" && html`<${DiscoverScreen}');
+    expect(main).toContain('kind === "home" || kind === "studio" || kind === "discover"');
+    expect(main).toContain('go("/home")');
+    expect(main).toContain('view === "home" && html`<${DiscoverScreen}');
   });
 
   it("retains legacy bot, group, section and account operations", () => {

@@ -1,8 +1,8 @@
 // botapp · zh-CN：目录 Bot（发现页、专属界面容器、侧边栏分组）
 export default {
-  sidebar: { discover: "Studio", mine: "我的", latest: "上新", new: "有新的" },
+  sidebar: { discover: "Home", mine: "我的", latest: "上新", new: "有新的" },
   discover: {
-    title: "Studio",
+    title: "Home",
     lead: "备好的现成小工具，点开就能用，想改直接说。",
     featured: "精选",
     latest: "上新",
@@ -33,10 +33,10 @@ export default {
   tip: { kept: "{name} 留在「我的」了，明天还在" },
   remove: {
     title: "移除 {name}？",
-    body: "它会从侧边栏移除，聊天记录、任务和规则会被删除。之后可以在Studio页重新添加。",
+    body: "它会从侧边栏移除，聊天记录、任务和规则会被删除。之后可以在Home页重新添加。",
     confirm: "移除",
     keep: "保留它的文件和工作台内容，重新添加后接着用",
-    done: "已移除 {name}，可以在Studio页重新添加",
+    done: "已移除 {name}，可以在Home页重新添加",
   },
   errors: {
     catalog_not_found: "找不到这个 Bot。",

@@ -20,7 +20,7 @@ import { openTemplates, mayLeaveTemplate, templateFlow, blankBotDraft } from "./
 import { NewBotScreen } from "./screens/new-bot.js";
 import { NeedsYouScreen } from "./screens/needs-you.js";
 import { BotAppScreen } from "./screens/bot-app.js";
-import { DiscoverScreen } from "./screens/discover.js";
+import { DiscoverScreen } from "./screens/home.js";
 import { AppsScreen } from "./screens/apps.js";
 import { LibraryScreen } from "./screens/library.js";
 import { AppDialogHost } from "./components/app-dialogs.js";
@@ -69,7 +69,7 @@ function parseHash() {
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
   if (kind === "library") return { view: "library" };
-  if (kind === "studio" || kind === "discover") return { view: "studio" };
+  if (kind === "home" || kind === "studio" || kind === "discover") return { view: "home" }; // #/studio and #/discover are old links: they land on Home
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
   if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : a === "custom" ? "custom" : "all" };
   if (kind === "skills") return { view: "apps", tab: "skills" };
@@ -179,7 +179,7 @@ function Palette({ commands, onClose }) {
 /** The three items and SVG paths come from the supplied Midjourney mobile bar.
  *  Menu opens mainsidnav as a full-screen menu; route actions remain in Dotg. */
 function MobileBottomNav({ view, menuOpen, onMenu, onExplore, onAccount }) {
-  const explore = view === "studio";
+  const explore = view === "home";
   const account = view === "settings";
   return html`<nav class="mobile-bottom-nav" aria-label="Mobile navigation">
     <div class="mobile-bottom-nav-spacer" aria-hidden="true"></div>
@@ -194,12 +194,12 @@ function MobileBottomNav({ view, menuOpen, onMenu, onExplore, onAccount }) {
         <span>Menu</span>
       </button>
       <a draggable="false" class=${`mobile-bottom-nav-item${explore ? " active" : ""}`}
-        href="#/studio" aria-current=${explore ? "page" : undefined}
+        href="#/home" aria-current=${explore ? "page" : undefined}
         onClick=${(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); onExplore(); }}>
         <svg xmlns="http://www.w3.org/2000/svg" height="24" width="24" viewBox="0 0 24 24" fill="currentColor" stroke="none" stroke-width="1" aria-hidden="true">
           <g id="Compass"><path d="M16.1011 7.89894C16.3154 8.11321 16.3903 8.43045 16.2944 8.71791L14.5267 14.0212C14.447 14.2598 14.2598 14.447 14.0212 14.5267L8.7179 16.2945C8.43043 16.3903 8.11319 16.3154 7.89893 16.1011C7.68466 15.8868 7.60975 15.5696 7.70558 15.2821L9.47334 9.97883C9.553 9.74028 9.74027 9.55302 9.97882 9.47336L15.2821 7.70559C15.5696 7.60977 15.8868 7.68468 16.1011 7.89894ZM10.8648 10.8648L9.72953 14.2705L13.1352 13.1353L14.2705 9.72955L10.8648 10.8648Z" fill="currentColor"></path><path d="M19.834 12C19.834 7.6734 16.3266 4.16602 12 4.16602C7.6734 4.16602 4.16602 7.6734 4.16602 12C4.16602 16.3266 7.6734 19.834 12 19.834V21.5C6.75329 21.5 2.5 17.2467 2.5 12C2.5 6.75329 6.75329 2.5 12 2.5C17.2467 2.5 21.5 6.75329 21.5 12C21.5 17.2467 17.2467 21.5 12 21.5V19.834C16.3266 19.834 19.834 16.3266 19.834 12Z" fill="currentColor"></path></g>
         </svg>
-        <span>Explore</span>
+        <span>Home</span>
       </a>
       <a draggable="false" class=${`mobile-bottom-nav-item${account ? " active" : ""}`}
         href="#/settings/general" aria-current=${account ? "page" : undefined}
@@ -592,7 +592,7 @@ function App() {
   const openDiscover = () => {
     setSearchOpen(false);
     setFromSearch(false);
-    go("/studio");
+    go("/home");
   };
   const generateFromDiscover = (text) => {
     const prompt = String(text || "").trim();
@@ -759,7 +759,7 @@ function App() {
         else if (route.view === "template-preview" && !document.querySelector(".pop")) go("/templates");
         else if (route.view === "new" && !typing && bots && bots.length) openChat();
         else if (route.view === "settings" && !typing) openChat();
-        else if ((route.view === "needs" || route.view === "studio" || route.view === "apps") && !typing) openChat();
+        else if ((route.view === "needs" || route.view === "home" || route.view === "apps") && !typing) openChat();
         else if (workExpanded && !typing) setExpandedState(null);
         else if (panelOpen && !typing) setPanelOpen(false);
       }
@@ -781,7 +781,7 @@ function App() {
     { label: t("templates.title"), keys: "template role 模板 角色", run: () => openTemplates() }, // i18n-ignore: search aliases
     { label: t("app.cmd.newBot"), kbd: isMac ? "⌘N" : "Ctrl+N", keys: t("app.cmd.newBotKeys"), run: newBot },
     ...(needs.n > 0 ? [{ label: t("app.cmd.needs", { count: needs.n }), keys: t("app.cmd.needsKeys"), run: openNeeds }] : []),
-    { label: t("botapp.sidebar.discover"), keys: "studio", run: openDiscover },
+    { label: t("botapp.sidebar.discover"), keys: "home", run: openDiscover },
     { label: t("apps.menu"), keys: t("apps.commandKeys"), run: () => openApps() },
     ...(panelKind !== "resources" || resources.items.length ? [{ label: panelOpen ? t("app.cmd.closeInfo") : t("app.cmd.openInfo"), kbd: isMac ? "⌘⇧I" : "Ctrl+Shift+I", keys: t("app.cmd.infoKeys"), run: togglePanel }] : []),
     // 任务和规则在当前机器人右侧面板的「任务」标签里
@@ -841,7 +841,7 @@ function App() {
           selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSelectSession=${openSidebarSession}
           onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenApps=${() => openApps()} />`)}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
-    <main class=${`main${view === "studio" ? " discover-edge-to-edge" : ""}`}>
+    <main class=${`main${view === "home" ? " discover-edge-to-edge" : ""}`}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
       <div class="route-content" inert=${searchOpen || undefined}>
       ${view === "chat" && (bot || frontendOnly) && html`<${ChatScreen} key=${bot?.id || "unconnected"} bot=${bot} newSessionRequest=${sidebarSessionRequest} onNewSessionHandled=${() => setSidebarSessionRequest(null)} discoverRun=${discoverRun} onDiscoverRunHandled=${() => setDiscoverRun(null)} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
@@ -849,7 +849,7 @@ function App() {
         defaultModel=${settings && settings.defaultModel} infoOpen=${panelOpen} onToggleInfo=${togglePanel} onOpenSearch=${openSearch}
         onWorking=${onWorking} pending=${bot ? pending[bot.id] || 0 : 0} serverBusy=${!!(bot && agentWorking[bot.id])} onOpenSettings=${openSettings} onOpenBotSettings=${openBotSettings} onBotUpdated=${onBotUpdated}
         account=${managed ? account : null} onAccount=${setAccount} cuBlocked=${!!(bot && cuBlocked.includes(bot.id))} />`}
-      ${view === "studio" && html`<${DiscoverScreen} catalog=${catalog} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
+      ${view === "home" && html`<${DiscoverScreen} catalog=${catalog} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
         onGenerate=${generateFromDiscover} onOpen=${openCatalog} onTemplates=${() => openTemplates("discover")} />`}
       ${view === "templates" && html`<${TemplateGallery} bots=${bots || []} />`}
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
@@ -887,7 +887,7 @@ function App() {
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
     ${mobile && html`<${MenuScreen} open=${mobileMenuOpen} onClose=${closeMobileMenu}
       bots=${bots || []} selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSession=${openSidebarSession}
-      selected=${view === "library" ? "files" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
+      selected=${view === "library" ? "files" : view === "home" ? "generations" : view === "apps" ? "skills" : ""}
       actions=${{
         files: sidebarFiles,
         generations: openDiscover,

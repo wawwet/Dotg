@@ -6,7 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
 const samples = read("web/ui/lib/discover-examples.js");
 const hero = read("web/ui/components/discover-hero.js");
-const discover = read("web/ui/screens/discover.js");
+const discover = read("web/ui/screens/home.js");
 const composer = read("web/ui/components/composer.js");
 const main = read("web/ui/main.js");
 const chat = read("web/ui/screens/chat.js");

@@ -13,8 +13,8 @@ const sharedUI = read("web/ui/components/ui.js");
 
 describe("Studio (formerly Discover) edge-to-edge presentation", () => {
   it("applies the bleed class only on the Studio route", () => {
-    expect(main).toContain('view === "studio" ? " discover-edge-to-edge" : ""');
-    expect(main).toContain('view === "studio" && html');
+    expect(main).toContain('view === "home" ? " discover-edge-to-edge" : ""');
+    expect(main).toContain('view === "home" && html');
   });
 
   it("overrides the shared main-pane gutters without touching other routes", () => {

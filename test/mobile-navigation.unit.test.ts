@@ -13,7 +13,7 @@ const settingsCss = fs.readFileSync(path.join(root, "css/settings.css"), "utf8")
 describe("mobile bottom navigation", () => {
   it("reuses Dotg's existing router, Sidebar and settings rather than creating pages", () => {
     expect(main).toContain("function MobileBottomNav(");
-    expect(main).toContain('href="#/studio"');
+    expect(main).toContain('href="#/home"');
     expect(main).toContain('href="#/settings/general"');
     expect(main).toContain("onMenu=${toggleSide}");
     expect(main).toContain("onExplore=${() => { closeMobileMenu(); openDiscover(); }}");

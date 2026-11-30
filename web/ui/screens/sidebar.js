@@ -515,7 +515,7 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
       <div data-slot="sidebar-content" data-sidebar="content" class="side-reference-content">
         <${mainsidnav}
           bots=${bots || []} selectedSession=${selectedSession} onSession=${onSelectSession}
-          selected=${view === "library" ? "files" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
+          selected=${view === "library" ? "files" : view === "home" ? "generations" : view === "apps" ? "skills" : ""}
           actions=${{
             files: onOpenFiles,
             generations: onDiscover,
