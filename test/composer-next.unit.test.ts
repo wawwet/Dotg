@@ -40,8 +40,16 @@ describe("source-based Composer replacement", () => {
     expect(home).not.toContain('variant=');
     expect(home).toContain("onGenerate?.(text.trim())");
     expect(chat).not.toContain("alwaysExpanded");
-    expect(placement).toContain("margin: var(--space-8) auto 0");
-    expect(placement).toContain("var(--mobile-bottom-nav-h) + var(--space-3)");
+    expect(placement).toContain("margin-top: var(--space-8)");
+    expect(placement).not.toContain("position: fixed");
+    expect(placement).toContain("@container home (min-width: 916px)");
+    expect(placement).toContain("var(--home-composer-top)");
+    expect(placement).toContain("calc(100cqw - var(--home-composer-side-clearance) * 2)");
+    const homeTokens = read("design/tokens/home.css");
+    expect(homeTokens).toContain("--home-composer-width: 560px");
+    expect(homeTokens).toContain("--home-title-gap: 22px");
+    expect(home).toContain("Future title slot");
+    expect(page).toContain('/amb/static/css/home.css');
   });
 
   it("routes an empty hash to Home while keeping explicit Chat and legacy Home links", () => {

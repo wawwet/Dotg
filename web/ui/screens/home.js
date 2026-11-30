@@ -11,6 +11,7 @@ export function DiscoverScreen({ bot, models, modelsError, reloadModels, default
   const [text, setText] = useState("");
   return html`<section class="discover" data-screen="discover">
     <${TiltedCards} cards=${tiltedCards} config=${tiltedCardsConfig} />
+    <!-- Future title slot: between the cards and Composer, using the Home title-gap token. -->
     <div class="home-composer">
       <${Composer} alwaysExpanded bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel}
         text=${text} setText=${setText} label="Prompt" showPerm=${false} onSend=${() => onGenerate?.(text.trim())} />

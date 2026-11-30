@@ -1,0 +1,9 @@
+/* Home placement only. Card geometry and Composer appearance stay in their own components. */
+:root {
+  --home-composer-width: 560px;
+  --home-composer-min-width: 360px;
+  --home-composer-side-clearance: 278px;
+  --home-composer-top: 277.6px;
+  --home-cards-mobile-tail: 83.1;
+  --home-title-gap: 22px;
+}

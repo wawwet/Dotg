@@ -1,12 +1,26 @@
-/* Home: placement of the open Composer. The Composer itself is the shared one (components/composer.js, css/composer-next.css);
-   this file only says where it sits. Desktop: under the cards, centred, space-8 below them. Mobile (the Capsule's breakpoint):
-   fixed above the Capsule with a space-3 gap. */
+/* Home placement: normal flow on phones, a shared grid row with the card cluster on wide content areas.
+   Narrow desktop content falls back below the cards rather than covering them. */
 @layer app {
-  .home-composer { width: 100%; max-width: 768px; margin: var(--space-8) auto 0; }
-  @media (max-width: 700px) {
-    .home-composer {
-      position: fixed; inset-inline: var(--space-3); width: auto; margin: 0 auto; z-index: var(--mobile-bottom-nav-z);
-      bottom: calc(var(--mobile-bottom-nav-h) + var(--space-3) + env(safe-area-inset-bottom, 0px));
+  .discover:has(> .home-composer) { container: home / inline-size; }
+  .home-composer {
+    width: min(var(--home-composer-width), calc(100% - var(--space-5) * 2));
+    margin: var(--space-6) auto 0;
+  }
+  .discover:has(> .home-composer) > .tilted-cards {
+    min-height: calc(var(--space-4) + var(--home-cards-mobile-tail) * var(--tilted-cards-scale));
+  }
+  @media (min-width: 701px) {
+    .discover:has(> .home-composer) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; }
+    .discover:has(> .home-composer) > .tilted-cards { min-height: 0; }
+    .home-composer { margin-top: var(--space-8); }
+    /* 360px column + twice the measured card clearance. Query the content, not the viewport/sidebar. */
+    @container home (min-width: 916px) {
+      .discover > .tilted-cards, .home-composer { grid-area: 1 / 1; }
+      .home-composer {
+        align-self: start;
+        width: min(var(--home-composer-width), calc(100cqw - var(--home-composer-side-clearance) * 2));
+        margin-top: var(--home-composer-top);
+      }
     }
   }
 }
