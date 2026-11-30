@@ -68,15 +68,11 @@ describe("Discover hero reference fidelity", () => {
     expect(chat).toContain("items === null");
   });
 
-  it("preserves Featured, Latest, search, templates and scroll-to-library", () => {
-    expect(discover).toContain('class="discover-grid big"');
-    expect(discover).toContain('class="discover-grid"');
-    expect(discover).toContain('class="discover-catalog"');
-    expect(discover).toContain('id="discover-library"');
-    expect(discover).toContain("discoverScroll");
-    expect(discover).toContain('type="search"');
-    expect(discover).toContain('class="template-entry"');
-    expect(discover).toContain('document.getElementById("studio-bot-definition")?.scrollIntoView');
+  it("Home is an intentionally empty page (content removed, route and export kept)", () => {
+    expect(discover).toContain("export function DiscoverScreen()");
+    expect(discover).toContain('data-screen="discover"');
+    for (const gone of ["DiscoverHero", "StudioBotDefinition", "discover-catalog", "discover-grid", "template-entry", "discoverScroll", 'type="search"'])
+      expect(discover).not.toContain(gone);
   });
 
   it("matches source geometry and mobile breakpoints without overwriting the global composer", () => {

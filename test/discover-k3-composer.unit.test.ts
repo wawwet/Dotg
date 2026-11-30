@@ -56,7 +56,7 @@ describe("Discover Composer Krea 3 variant", () => {
     expect(hero).toContain("setActive(i)");
     expect(hero).toContain("setPrompt(examples[i].prompt)");
     expect(composer).toContain("<${ModelPicker} anchor=${modelRef.current}");
-    expect(discover).toContain("models=${models}");
+    expect(discover).not.toContain("DiscoverHero");   // Home no longer mounts the hero; the component file is kept for reuse
     expect(main).toContain("models=${models}");
     expect(main).toContain("onGenerate=${generateFromDiscover}");
     expect(main).toContain("setDiscoverRun({ botId: target, text: prompt, nonce:");
