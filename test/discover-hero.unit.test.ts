@@ -68,9 +68,11 @@ describe("Discover hero reference fidelity", () => {
     expect(chat).toContain("items === null");
   });
 
-  it("Home is an intentionally empty page (content removed, route and export kept)", () => {
-    expect(discover).toContain("export function DiscoverScreen()");
+  it("Home composes tilted cards and the shared expanded Composer", () => {
+    expect(discover).toContain("export function DiscoverScreen({");
     expect(discover).toContain('data-screen="discover"');
+    expect(discover).toContain("<${TiltedCards}");
+    expect(discover).toContain("<${Composer} alwaysExpanded");
     for (const gone of ["DiscoverHero", "StudioBotDefinition", "discover-catalog", "discover-grid", "template-entry", "discoverScroll", 'type="search"'])
       expect(discover).not.toContain(gone);
   });

@@ -77,6 +77,7 @@ function parseHash() {
   if (kind === "app" && a) return { view: "app", botId: a };
   if (kind === "preview" && a) return { view: "preview", catalogId: a };
   if (kind === "models") return { view: "settings", tab: "modelflare", row: "" }; // 旧链接
+  if (kind === "") return { view: "home" }; // the default page (empty hash) is Home; Chat stays at #/chat
   return { view: "chat", botId: kind === "chat" ? a : "", ...focus };
 }
 const go = (path) => {

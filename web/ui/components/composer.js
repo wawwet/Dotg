@@ -39,12 +39,13 @@ export const useConvModel = (key) => useStore(convModels)[key] || "";
 /**
  * bot：null 时是目录 Bot 的示例（还没有实例）：只能选模型，不显示 ＋ 菜单和文件权限。
  * onSend(raw)：raw 不给时发输入框里的文字。steer：回复进行中可以接着发（并进那一轮）。
+ * alwaysExpanded：true 时输入框始终是展开态（Home 用；Chat 不传，行为不变）。
  * ctl：页面拿到 { openModel, closeSlash }（出错提示里的「换个模型」、引导卡片填入句子）。
  */
 export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeholder, label, generating = false, stopping = false, sent = false, steer = false, onSend, onStop,
   models, modelsError, reloadModels, defaultModel, account, onAccount, onBotUpdated, onOpenBotSettings, showPerm = true, guide = false, ctl, onNewConversation,
   variant = "default", references = [], onAddReferences, onRemoveReference, referenceBusy = false, onSelectReference,
-  onShowOriginal, originalAvailable = false }) {
+  onShowOriginal, originalAvailable = false, alwaysExpanded = false }) {
   const own = useRef(null);
   const ta = taRef || own;
   const plusRef = useRef(null);
@@ -262,7 +263,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
       setFocused(false);
     }
   }, [menu, text, focused]);
-  const expanded = focused || !!(text || "").trim() || !!menu || (hero && references.length > 0);
+  const expanded = alwaysExpanded || focused || !!(text || "").trim() || !!menu || (hero && references.length > 0);
   const editorPlaceholder = expanded ? (hero ? placeholder || "Create anything..." : "Create anything...") : "Create a visual identity";
   useEffect(() => {
     const editor = ta.current;

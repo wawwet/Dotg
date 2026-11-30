@@ -27,9 +27,47 @@ describe("source-based Composer replacement", () => {
     expect(composer).toContain('data-view-composer-microphone="true"');
     expect(composer).toContain('data-view-composer-send="true"');
     expect(composer).not.toContain("<textarea");
-    expect(composer).toContain('const expanded = focused || !!(text || "").trim()');
+    expect(composer).toContain('const expanded = alwaysExpanded || focused || !!(text || "").trim()');
     expect(composer).toContain("setEditorHeight");
     expect(composer).toContain('"--composer-next-extra-height"');
+  });
+
+  it("Home opts into persistent expansion without changing Chat's default", () => {
+    const home = read("screens/home.js");
+    const placement = read("css/home.css");
+    expect(composer).toContain("alwaysExpanded = false");
+    expect(home).toContain("<${Composer} alwaysExpanded bot=${bot}");
+    expect(home).not.toContain('variant=');
+    expect(home).toContain("onGenerate?.(text.trim())");
+    expect(chat).not.toContain("alwaysExpanded");
+    expect(placement).toContain("margin: var(--space-8) auto 0");
+    expect(placement).toContain("var(--mobile-bottom-nav-h) + var(--space-3)");
+  });
+
+  it("routes an empty hash to Home while keeping explicit Chat and legacy Home links", () => {
+    const main = read("main.js");
+    const body = main.slice(main.indexOf("function parseHash()"), main.indexOf("const go ="));
+    const parse = new Function("location", "TABS", body + ";return parseHash();");
+    for (const hash of ["", "#", "#/", "#/home", "#/studio", "#/discover"]) {
+      expect(parse({ hash }, []).view).toBe("home");
+    }
+    expect(parse({hash: "#/chat"}, []).view).toBe("chat");
+    expect(parse({hash: "#/chat/test-bot"}, []).botId).toBe("test-bot");
+    expect(parse({hash: "#/library"}, []).view).toBe("library");
+  });
+
+  it("Home's existing send handler opens Chat with a bot, and errors without one", () => {
+    const main = read("main.js");
+    const body = main.slice(main.indexOf("const generateFromDiscover ="), main.indexOf("/** 应用与技能"));
+    const run = (bots: any[], frontendOnly = false) => {
+      const sent: any[] = [], errors: any[] = [], opened: string[] = [];
+      const handler = new Function("bot", "bots", "frontendOnly", "failed", "setDiscoverRun", "discoverRunNonce", "openChat", body + ";return generateFromDiscover;");
+      handler(bots[0], bots, frontendOnly, (e: Error) => errors.push(e.message), (v: any) => sent.push(v), {current: 0}, (id: string) => opened.push(id))("  hello  ");
+      return {sent, errors, opened};
+    };
+    expect(run([{id: "bot-test"}])).toEqual({sent: [{botId: "bot-test", text: "hello", nonce: 1}], errors: [], opened: ["bot-test"]});
+    expect(run([]).errors).toHaveLength(1);
+    expect(run([], true).opened).toEqual([]);
   });
 
   it("matches user-supplied initial and expanded geometry / surfaces", () => {
