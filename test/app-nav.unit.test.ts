@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+const root = path.resolve(import.meta.dirname, "../web/ui");
+const main = fs.readFileSync(path.join(root, "main.js"), "utf8");
+const nav = fs.readFileSync(path.join(root, "components/nav.js"), "utf8");
+const shell = fs.readFileSync(path.join(root, "css/shell.css"), "utf8");
+
+describe("unified app nav", () => {
+  it("keeps one item list with groups, aria-labels and no text labels", () => {
+    expect(nav).toContain("export const NAV_ITEMS = [");
+    for (const id of ["menu", "chat", "explore", "account"]) expect(nav).toContain(`id: "${id}"`);
+    expect(nav).toContain('group: "primary"');
+    expect(nav).toContain('group: "bottom"');
+    expect(nav).toContain("aria-label=${item.label}");
+    expect(nav).not.toMatch(/<span>[^<]*<\/span>/);
+  });
+
+  it("mounts from main.js and keeps the legacy code behind one flag", () => {
+    expect(main).toContain('import { AppNav } from "./components/nav.js";');
+    expect(main).toContain("const UNIFIED_NAV = true;");
+    expect(main).toContain("UNIFIED_NAV && (mobile || sideOff) && html`<${AppNav}");
+    expect(main).toContain("!UNIFIED_NAV && html`<${MobileBottomNav}");
+    expect(main).toContain("!mobile && !UNIFIED_NAV && html`<${SideRail}");
+    expect(main).toContain('import { MobileBottomNav } from "./components/mobile-bottom-nav.js";');
+  });
+
+  it("draws a bottom bar on mobile and a 72px rail on desktop from the same markup", () => {
+    expect(shell).toContain(".app-nav-group { display: contents; }");
+    expect(shell).toContain("--app-nav-rail-w: 72px;");
+    expect(shell).toContain("--app-nav-circle: 44px;");
+    expect(shell).toContain("--app-nav-icon: 32px;");
+    expect(shell).toContain(".app-nav-primary { margin-block: auto; }");
+    expect(shell).toContain("background: var(--fill-field-hover);");
+    expect(shell).not.toMatch(/\.app-nav-item\.active\s*\{[^}]*var\(--accent\)/);
+  });
+});

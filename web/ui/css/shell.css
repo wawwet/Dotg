@@ -1023,6 +1023,69 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   }
 }
 
+/* Unified navigation (components/nav.js): one markup, two shapes.
+   Mobile: bottom bar, same height/blur/mask tokens as before, so composer offsets stay valid.
+   Desktop: 72px vertical rail. Item = 44px circle holding the icon; active = steady fill, no accent colour. */
+@layer app {
+  .app-nav { --app-nav-circle: 44px; }
+  .app-nav-item {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    min-width: 0; border: 0; padding: 0; background: transparent; color: var(--mobile-bottom-nav-idle);
+    text-decoration: none; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-app-region: no-drag;
+  }
+  .app-nav-icon {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: var(--app-nav-circle); height: var(--app-nav-circle); border-radius: 50%;
+    transition: background var(--t-fast), color var(--t-fast);
+  }
+  .app-nav-icon svg { width: var(--app-nav-icon, 28px); height: var(--app-nav-icon, 28px); display: block; flex: none; }
+  .app-nav-item:is(:hover, :focus-visible) .app-nav-icon { background: var(--fill-field); }
+  .app-nav-item:is(.active, [aria-current="page"]) { color: var(--fg); }
+  .app-nav-item:is(.active, [aria-current="page"]) .app-nav-icon { background: var(--fill-field-hover); }
+  .app-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+  @media (max-width: 700px) {
+    .app-nav {
+      position: fixed; inset: auto 0 0; z-index: var(--mobile-bottom-nav-z);
+      display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; width: 100%;
+      height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background: transparent; isolation: isolate; pointer-events: none; user-select: none;
+      transition: var(--mobile-bottom-nav-transition);
+    }
+    .app-nav::before {
+      content: ""; position: absolute; z-index: var(--z-exact-minus-1); inset: 0; pointer-events: none;
+      background: var(--mobile-bottom-nav-glass);
+      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur); backdrop-filter: var(--mobile-bottom-nav-blur);
+      -webkit-mask: var(--mobile-bottom-nav-mask); mask: var(--mobile-bottom-nav-mask);
+    }
+    .app-nav-spacer { flex: 0 0 calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap)); pointer-events: none; }
+    /* groups dissolve so all items share one row of equal columns, in array order */
+    .app-nav-items { position: relative; z-index: var(--z-raised); display: flex; width: 100%; height: var(--mobile-bottom-nav-h); flex: 0 0 var(--mobile-bottom-nav-h); pointer-events: auto; }
+    .app-nav-group { display: contents; }
+    .app-nav-item { flex: 1 1 0; height: 100%; }
+    .app.panel-expanded .app-nav { display: none; }
+  }
+
+  @media (min-width: 701px) {
+    .app { --app-nav-rail-w: 72px; }
+    .app-nav-spacer { display: none; }
+    .app-nav {
+      position: fixed; z-index: calc(var(--z-float) + 1); inset: 0 auto 0 0;
+      width: var(--app-nav-rail-w); display: flex; flex-direction: column; -webkit-app-region: no-drag;
+      --app-nav-icon: 32px;
+    }
+    .app-nav-items { display: flex; flex-direction: column; flex: 1; min-height: 0; padding-top: 72px; }
+    .app-nav-group { display: flex; flex-direction: column; align-items: stretch; flex: none; }
+    .app-nav-primary { margin-block: auto; }
+    .app-nav-bottom { padding-bottom: var(--space-1); }
+    .app-nav-item { width: 100%; min-height: 44px; padding-block: 5px; }
+    .app.has-app-nav > .main { margin-left: var(--app-nav-rail-w); }
+    .app.has-app-nav > .main .chat-head { padding-left: var(--head-px); }
+    .app.panel-expanded .app-nav { display: none; }
+  }
+}
+
 /* Explicitly enabled page-brush controls. Shared visual tokens; no global mount. */
 [data-dotg-brush-controls] {
   position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: var(--z-brush-controls);
