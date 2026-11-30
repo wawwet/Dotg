@@ -48,7 +48,8 @@ describe("nav icons", () => {
   const icons = fs.readFileSync(path.join(root, "components/nav-icons.js"), "utf8");
   it("nav.js reads icons only from nav-icons.js, all in one 24px stroke style", () => {
     expect(nav).toContain('from "./nav-icons.js"');
-    expect(nav).not.toMatch(/mainsidnav\/icons|from "\.\/ui\.js";[\s\S]*Icon \}/);
+    expect(nav.match(/^import .*$/gm)).toEqual(expect.not.arrayContaining([expect.stringContaining("mainsidnav")]));
+    expect(nav).not.toMatch(/^import .*(Icon|icons).*ui\.js/m);
     expect(icons).toContain('viewBox="0 0 24 24"');
     expect(icons).toContain('stroke-width="1.5"');
     expect((icons.match(/<svg/g) || []).length).toBe(1);
