@@ -610,3 +610,27 @@ button.task-origin:hover { color: var(--fg); }
     }
   }
 }
+
+/* Saved-session page notes and the "load more" row (moved here from the retired mainsidnav sheet). */
+@layer app {
+  .saved-session-note {
+    padding: var(--space-3) var(--space-exact-18);
+    color: var(--muted);
+    font-size: var(--fs-fixed-12px);
+  }
+  .saved-session-more {
+    display: block;
+    width: 100%;
+    padding: var(--space-2-5) var(--space-3);
+    border: 0;
+    border-radius: var(--r-item);
+    color: var(--muted);
+    background: transparent;
+    text-align: left;
+    font: inherit;
+    font-size: var(--fs-fixed-12px);
+    cursor: pointer;
+  }
+  .saved-session-more:hover { color: var(--fg); background: var(--pill-hover); }
+  .saved-session-more:disabled { cursor: default; opacity: .5; }
+}

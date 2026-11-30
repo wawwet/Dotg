@@ -50,9 +50,9 @@ export function SavedSessionScreen({ botId, sessionId, conversationId, onBack })
     </header>
     <div class="chat-tools"><p class="history-channel-note">Saved session history · Exact work boundary · Read-only</p></div>
     <div class="chat-scroll"><div class="chat-col ready">
-      ${state.loading && html`<p class="mainsidnav-sessions-empty" role="status">Loading session…</p>`}
-      ${state.error && html`<p class="mainsidnav-sessions-empty" role="alert">${state.error}</p>`}
-      ${state.session && !state.session.historyAvailable && html`<p class="mainsidnav-sessions-empty" role="status">
+      ${state.loading && html`<p class="saved-session-note" role="status">Loading session…</p>`}
+      ${state.error && html`<p class="saved-session-note" role="alert">${state.error}</p>`}
+      ${state.session && !state.session.historyAvailable && html`<p class="saved-session-note" role="status">
         ${state.session.historyUnavailableReason === "legacy-boundary"
           ? "This older session needs a verified history boundary before it can be opened safely."
           : "This session does not have an independently readable history."}
@@ -65,10 +65,10 @@ export function SavedSessionScreen({ botId, sessionId, conversationId, onBack })
         </div>
         <time class="t-meta">${fmtTime(m.createdAt)}</time>
       </article>`)}
-      ${!state.loading && state.next !== null && html`<button type="button" class="mainsidnav-sessions-more" disabled=${paging} onClick=${loadMore}>
+      ${!state.loading && state.next !== null && html`<button type="button" class="saved-session-more" disabled=${paging} onClick=${loadMore}>
         ${paging ? "Loading…" : "Load more messages"}
       </button>`}
-      ${!state.loading && state.session?.historyAvailable && !state.messages.length && !state.error && html`<p class="mainsidnav-sessions-empty">No messages in this session yet.</p>`}
+      ${!state.loading && state.session?.historyAvailable && !state.messages.length && !state.error && html`<p class="saved-session-note">No messages in this session yet.</p>`}
     </div></div>
   </section>`;
 }

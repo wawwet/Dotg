@@ -40,26 +40,15 @@ describe("reference sidebar replacement", () => {
     expect(sidebar).toContain('<${NeedsRow} count=');
   });
 
-  it("mounts mainsidnav exactly once in the existing sidebar", () => {
+  it("no longer mounts a nav sheet in the sidebar; navigation lives in components/nav.js", () => {
     const nav = sidebar.slice(sidebar.indexOf('data-slot="sidebar-content"'));
-    expect(sidebar).toContain('import { mainsidnav } from "../components/mainsidnav/index.js";');
-    expect(nav).toContain("<${mainsidnav}");
-    expect(nav).toContain('selected=${view === "library" ? "files"');
+    expect(sidebar).not.toContain("mainsidnav");
+    expect(sidebar).not.toContain("export function SideRail");
     expect(nav).not.toContain('<ul data-slot="sidebar-menu" data-sidebar="menu" class="side-reference-menu">');
     expect(nav).toContain('<${ScheduledButton} active=');
     expect(nav).toContain('<${NeedsRow} count=');
     expect(nav).toContain('class="side-list side-reference-history"');
     expect(sidebar).not.toContain('>Custom apps</span>');
-  });
-
-  it("routes mainsidnav entries through existing Dotg handlers, with no parallel router", () => {
-    expect(sidebar).toContain("files: onOpenFiles");
-    expect(sidebar).toContain("generations: onDiscover");
-    expect(sidebar).not.toContain("onOpenBoard");
-    expect(sidebar).toContain("skills: onOpenApps");
-    expect(sidebar).toContain("bots=${bots || []} selectedSession=${selectedSession} onSession=${onSelectSession}");
-    expect(main).toContain("onSelectSession=${openSidebarSession}");
-    expect(main).toContain('view: "saved-session"');
     expect(main).toContain('tab === "custom" ? "/apps/custom"');
     expect(main).toContain('kind === "studio" || kind === "discover"');
     expect(main).toContain('go("/studio")');
@@ -104,7 +93,6 @@ describe("reference sidebar replacement", () => {
     expect(shell).toContain(".side.side-reference");
     expect(shell).toContain(".side-reference .side-reference-content");
     expect(shell).toContain(".side-reference .side-reference-footer");
-    expect(shell).toContain("--rail-w");
     expect(shell).toContain("var(--side-solid)");
   });
 });

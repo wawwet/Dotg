@@ -38,7 +38,6 @@
   --mobile-bottom-nav-h: 58px;
   /* Exact gap between Composer outer border and the top edge of nav controls. */
   --mobile-composer-nav-gap: 24px;
-  --mobile-bottom-nav-label: 10px;
   /* Shorter transparent blur coverage; the 58px controls remain fixed. */
   --mobile-bottom-nav-spacer: 48px;
   --mobile-bottom-nav-fade-overlap: var(--space-12);

@@ -1,6 +1,5 @@
 // 侧栏 280（参考 Grok Bot，宽度可以拖右边的分隔条调整）：顶部收起按钮靠左、搜索和新建靠右（见 SideActions），
 // 机器人行（头像 + 名称 + 时间 + 一行预览；悬停出现"更多"，和右键是同一份菜单），左下角账户（点头像打开菜单，余额在设置 › 模型中的 Modelflare 账户区 中展示）。
-// 侧栏收起后，同样三个按钮浮在主区左上角（SideRail）。
 // 新建在主区的新建页（screens/new-bot.js）；新建页打开时，机器人列表末尾（建好后它就在这）有一行占位，跟着显示头像和名字。
 // 机器人和群聊的增删：新行淡入并定位到它（新机器人的头像打个招呼），删掉的行淡出（design/motion.js 的 useListPresence）。
 // 群聊排在机器人后面（screens/group.js）；有两个以上机器人时，新建按钮是一个菜单（机器人 / 群聊）。
@@ -33,7 +32,6 @@ import { appsStore } from "../lib/apps.js";
 import { openFeedback } from "../lib/feedback.js";
 import { ScheduledButton } from "./scheduled.js";
 import { GroupAvatars } from "./group.js";
-import { mainsidnav } from "../components/mainsidnav/index.js";
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -235,12 +233,7 @@ export function SideActions({ collapsed, bots, onToggleSide, onOpenSearch, onNew
       ]} />`}`;
 }
 
-/** 侧栏收起后：三个按钮浮在主区左上角，保持展开、搜索、新建的顺序。 */
-export function SideRail(props) {
-  return html`<div class="side-rail anim-fade-in"><${SideActions} collapsed ...${props} /></div>`;
-}
-
-export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession, onOpenFiles, onOpenApps, onSelectSession, selectedSession = "" }) {
+export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onDiscover, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession }) {
   const lang = useLang();
   const seen = useStore(catalogSeen);
   const removedNow = useStore(locallyRemoved);
@@ -513,14 +506,6 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
         </div>
       </div>
       <div data-slot="sidebar-content" data-sidebar="content" class="side-reference-content">
-        <${mainsidnav}
-          bots=${bots || []} selectedSession=${selectedSession} onSession=${onSelectSession}
-          selected=${view === "library" ? "files" : view === "studio" ? "generations" : view === "apps" ? "skills" : ""}
-          actions=${{
-            files: onOpenFiles,
-            generations: onDiscover,
-            skills: onOpenApps,
-          }} />
         <div class="side-nav side-reference-extra" data-slot="sidebar-group" data-sidebar="group">
       ${frontendOnly && html`<button type="button" class=${`nav-item${view === "chat" ? " sel" : ""}`} aria-current=${view === "chat" ? "page" : undefined} onClick=${() => onSelect()}>
         <${ReferenceSidebarIcon} kind="chat" /><span class="label">${t("sidebar.chat")}</span>

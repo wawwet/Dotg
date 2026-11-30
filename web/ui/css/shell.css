@@ -55,10 +55,8 @@
   border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden;
   transition: margin-left var(--dur-slow) var(--ease-spring);
 }
-/* 侧栏收起后：主区左边也离窗口 --pane-gap；左上角浮着顶部三个按钮（.side-rail），
-   对话类页面的顶栏从按钮右边开始，设置类页面的大标题落到顶栏那一条下面，都不被盖住 */
+/* 侧栏收起后：主区左边也离窗口 --pane-gap */
 .app.side-off > .main { margin-left: var(--pane-gap); --page-top: var(--head-h); }
-.app.side-off > .main .chat-head { padding-left: calc(var(--rail-l) + var(--rail-w) - var(--pane-gap) + var(--space-2)); }
 .view { animation: fade-in var(--dur-base) var(--ease-out); }
 
 /* —— Sidebar（参考 Grok Bot）：顶部三个按钮（收起 | 搜索 · 新建）| 机器人行 | 账户。
@@ -89,20 +87,12 @@
 .side-back:hover { background: var(--side-hover); color: var(--fg); }
 .side-back:active { background: var(--side-press); }
 /* 收起和搜索保持轻量，新建使用一颗带底色的按钮。 */
-:is(.side-top, .side-rail) .icon-btn { --ib-size: var(--ctl-md); --ib-fg: var(--ctl-fg); }
-:is(.side-top, .side-rail) .side-toggle { --ib-fg: var(--muted); }
-:is(.side-top, .side-rail) .side-toggle { margin-inline-start: calc(var(--side-row-px) - var(--ib-inset)); }
-:is(.side-top, .side-rail) .side-new { --ib-fg: var(--fg); background: var(--pill); }
+.side-top .icon-btn { --ib-size: var(--ctl-md); --ib-fg: var(--ctl-fg); }
+.side-top .side-toggle { --ib-fg: var(--muted); }
+.side-top .side-toggle { margin-inline-start: calc(var(--side-row-px) - var(--ib-inset)); }
+.side-top .side-new { --ib-fg: var(--fg); background: var(--pill); }
 .side-new:hover:not(:disabled) { background: var(--pill-hover); }
 .side-new:is(:active, .on, [aria-expanded="true"]):not(:disabled) { background: var(--pill-press); }
-/* 侧栏收起后，同样三个按钮浮在窗口左上角，仍然连续排列。 */
-.app { --rail-l: var(--side-inset); --rail-w: calc(var(--side-row-px) - var(--ib-inset) + 3 * var(--ctl-md) + 2 * var(--bar-gap)); }
-:root.mac-app .app { --rail-l: var(--titlebar-inset); }
-.side-rail {
-  position: absolute; z-index: calc(var(--z-float) + 1); top: var(--pane-gap); left: var(--rail-l);
-  height: var(--head-h); display: flex; align-items: center; gap: var(--bar-gap);
-  -webkit-app-region: no-drag;
-}
 /* 搜索框（设置页的查找设置、发现页）：和行同宽、和返回按钮同高；搜索图标 14 + 间隙 12 = 导航图标 16 + 间隙 10，搜索文字和导航文字对齐 */
 .side-search {
   flex: none; display: flex; align-items: center; gap: var(--space-3); height: var(--ctl-lg); margin: 0 var(--side-inset) var(--side-inset); padding: 0 var(--side-row-px);
@@ -410,7 +400,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 
 /* 展开工作台：保留对话与 iframe 的挂载和状态，内容占满窗口；退出后恢复原先列宽。 */
 .app.panel-expanded { grid-template-columns: minmax(0, 1fr); transition: none; }
-.app.panel-expanded > :is(.side, .side-rail, .main, .splitter, .panel-scrim) { display: none; }
+.app.panel-expanded > :is(.side, .main, .splitter, .panel-scrim) { display: none; }
 .app.panel-expanded > .panel { grid-area: 1 / 1; position: relative; inset: auto; width: auto; margin: var(--pane-gap); animation: none; }
 .work-expand { flex: none; white-space: nowrap; }
 :root.mac-app .app.panel-expanded .panel-head { padding-left: calc(var(--space-16) + var(--space-6)); }
@@ -527,18 +517,16 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 }
 
 /* Phones: the old side drawer is retired. Main occupies the full width;
-   the Menu button opens the standalone mainsidnav bottom sheet instead. */
+   the Menu button opens the empty .app-nav-panel instead. */
 @layer app {
   @media (max-width: 700px) {
     .app {
       --side-col: 0px;
-      --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-md));
       grid-template-columns: minmax(0, 1fr);
       height: 100dvh;
     }
     .app > .main { grid-area: 1 / 1; margin: var(--pane-gap); }
     .app > .split-side { display: none; }
-    .side-rail :is(.side-search-btn, .side-new) { display: none; }
   }
 }
 
@@ -572,8 +560,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   :root.mac-app .side-reference .side-reference-header {
     padding-left: var(--titlebar-inset);
   }
-  .side-reference .side-ref-toggle,
-  .side-rail .side-ref-toggle {
+  .side-reference .side-ref-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -587,12 +574,9 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     -webkit-app-region: no-drag;
     transition: background var(--t-fast), color var(--t-fast);
   }
-  .side-reference .side-ref-toggle:hover,
-  .side-rail .side-ref-toggle:hover { background: var(--side-hover); color: var(--fg); }
-  .side-reference .side-ref-toggle:active,
-  .side-rail .side-ref-toggle:active { background: var(--side-press); }
-  .side-reference .side-ref-toggle:focus-visible,
-  .side-rail .side-ref-toggle:focus-visible { --focus-offset: -2px; outline: 2px solid var(--accent); }
+  .side-reference .side-ref-toggle:hover { background: var(--side-hover); color: var(--fg); }
+  .side-reference .side-ref-toggle:active { background: var(--side-press); }
+  .side-reference .side-ref-toggle:focus-visible { --focus-offset: -2px; outline: 2px solid var(--accent); }
   .side-ref-toggle-line { transition: transform var(--dur-moderate) var(--ease-out); }
   @media (prefers-reduced-motion: reduce) {
     .side-ref-toggle-line { transition: none; }
@@ -860,16 +844,6 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   }
 }
 
-/* Keep the original collapsible rail geometry aligned to the 36px reference trigger. */
-@layer app {
-  @media (min-width: 701px) {
-    .app.side-off { --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-lg) + 2 * var(--ctl-md) + 2 * var(--bar-gap)); }
-  }
-  @media (max-width: 700px) {
-    .app.side-off { --rail-w: calc(var(--side-row-px) - var(--ib-inset) + var(--ctl-lg)); }
-  }
-}
-
 
 /* Compact unboxed page layout: the old 80px outer top offset doubled the
    page's own 48px title padding and produced a huge empty header band.
@@ -913,113 +887,6 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
      leaving the off-canvas sidebar and other three edges exactly as before. */
   @media (max-width: 700px) {
     .app > .main { margin-top: var(--page-surface-top); }
-  }
-}
-
-/* Mobile footer: one transparent, masked backdrop blur behind the original
-   58px controls. No opaque gradient; preserve the Composer and safe area. */
-@layer app {
-  .mobile-bottom-nav { display: none; }
-
-  @media (max-width: 700px) {
-    /* The shorter glass layer is fixed and never changes the page grid. */
-    .app:not(.panel-expanded) { grid-template-rows: minmax(0, 1fr); }
-
-    .mobile-bottom-nav {
-      position: fixed;
-      inset: auto 0 0;
-      justify-content: flex-end;
-      z-index: var(--mobile-bottom-nav-z);
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      width: 100%;
-      height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      border-radius: var(--r-card-lg) var(--r-card-lg) 0 0;
-      background: transparent;
-      isolation: isolate;
-      pointer-events: none;
-      user-select: none;
-      transition: var(--mobile-bottom-nav-transition);
-    }
-
-    /* Fade the single translucent blur upward with the existing 16-stop mask. */
-    .mobile-bottom-nav::before {
-      content: "";
-      position: absolute;
-      z-index: var(--z-exact-minus-1);
-      inset: 0;
-      pointer-events: none;
-      background: var(--mobile-bottom-nav-glass);
-      -webkit-backdrop-filter: var(--mobile-bottom-nav-blur);
-      backdrop-filter: var(--mobile-bottom-nav-blur);
-      -webkit-mask: var(--mobile-bottom-nav-mask);
-      mask: var(--mobile-bottom-nav-mask);
-    }
-
-    .mobile-bottom-nav-spacer {
-      flex: 0 0 calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));
-      height: calc(var(--mobile-bottom-nav-spacer) + var(--mobile-bottom-nav-fade-overlap));
-      pointer-events: none;
-    }
-
-    .mobile-bottom-nav-items {
-      position: relative;
-      z-index: var(--z-raised);
-      display: flex;
-      width: 100%;
-      height: var(--mobile-bottom-nav-h);
-      flex: 0 0 var(--mobile-bottom-nav-h);
-      gap: var(--space-1-5);
-      padding: 0 var(--space-3);
-      pointer-events: auto;
-    }
-
-    .mobile-bottom-nav-item {
-      display: flex;
-      flex: 1 1 0;
-      min-width: 0;
-      height: 100%;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: var(--space-0-5);
-      border-radius: var(--r-ctl);
-      background: transparent;
-      color: var(--mobile-bottom-nav-idle);
-      font-size: var(--mobile-bottom-nav-label);
-      font-weight: var(--fw-semibold);
-      line-height: 1.5;
-      text-decoration: none;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-app-region: no-drag;
-      cursor: pointer;
-      transition: color var(--t-fast), background var(--t-fast);
-    }
-
-    .mobile-bottom-nav-item svg {
-      width: var(--space-6);
-      height: var(--space-6);
-      display: block;
-      flex: none;
-    }
-    .mobile-bottom-nav-item span { opacity: .8; }
-    [data-theme="dark"] .mobile-bottom-nav-item:not(.active) span { opacity: .6; }
-    /* The reference uses text-splash for the current route, never a tile. */
-    .mobile-bottom-nav-item:is(:hover, :active, :focus, :focus-visible, .active, [aria-current="page"]) {
-      background: transparent;
-      box-shadow: none;
-      text-decoration: none;
-    }
-    .mobile-bottom-nav-item.active { color: var(--accent); }
-    .mobile-bottom-nav-item.active span { opacity: .9; }
-    .mobile-bottom-nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-
-    /* The bottom Menu is the only mobile drawer trigger. */
-    .app.side-off > .main .chat-head { padding-left: var(--head-px); }
-    .app.panel-expanded .mobile-bottom-nav { display: none; }
   }
 }
 
@@ -1071,6 +938,11 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     .app-nav-divider, .app-nav-item[data-desktop-only] { display: none; }
     .app-nav-item { flex: 1 1 0; height: 100%; }
     .app.panel-expanded .app-nav { display: none; }
+    /* The Menu opens an empty full-screen panel above the page and the composer, ending at the bar. */
+    .app-nav-panel {
+      position: fixed; inset: 0 0 calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+      z-index: calc(var(--mobile-bottom-nav-z) + 2); background: var(--surface);
+    }
   }
 
   @media (min-width: 701px) {

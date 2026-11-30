@@ -7,7 +7,6 @@ import { NavIcon } from "./nav-icons.js";
  *  CSS decides the shape: bottom bar (max-width 700px) or vertical 72px rail (wider).
  *  Groups: primary / tools / inbox are stacked in one centered column with dividers; "bottom" is pinned to the end.
  *  Items are placeholders for the structure: Explore and Account are expected to be removed later.
- *  The legacy MobileBottomNav / mainsidnav / SideRail stay in the code, switched off by UNIFIED_NAV in main.js.
  *
  *  id: key in the `actions` prop; label: aria-label and tooltip; href: real link (omit for a button);
  *  view: app view that marks the item active; icon: key in nav-icons.js (the only icon source, never read from other files); desktop: true keeps the item out of the mobile bar (the bar stays 4 items);
@@ -36,7 +35,7 @@ function NavItem({ item, view, menuOpen, actions, dot }) {
   if (!item.href) {
     const isMenu = item.id === "menu";
     return html`<button type="button" ...${common} disabled=${item.disabled || undefined} aria-current=${active ? "page" : undefined}
-      aria-controls=${isMenu ? "dotg-mainsidnav-menu" : undefined} aria-haspopup=${isMenu ? "dialog" : undefined}
+      aria-controls=${isMenu ? "dotg-nav-panel" : undefined} aria-haspopup=${isMenu ? "dialog" : undefined}
       aria-expanded=${isMenu ? menuOpen : undefined} onClick=${item.disabled ? undefined : actions[item.id]}>${circle}</button>`;
   }
   const act = actions[item.id];

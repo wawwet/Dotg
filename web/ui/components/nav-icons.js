@@ -2,9 +2,8 @@ import { html } from "./ui.js";
 
 /** The single icon source for the unified navigation (nav.js reads icons from here only).
  *  Every glyph: viewBox 0 0 24 24, fill none, stroke currentColor, 1.5 stroke, round caps and joins, drawn on the
- *  same 2..22 grid, so they all show at the same visual size. Shapes were ported from mainsidnav/icons.js (outline set),
- *  the shared Icon set (clock, inbox) and the previous bottom bar (menu, explore, account), then redrawn in one style.
- *  The old files stay untouched. */
+ *  same 2..22 grid, so they all show at the same visual size. Shapes were ported from the retired sidebar outline set, the shared Icon set
+ *  (clock, inbox) and the retired bottom bar (menu, explore, account), then redrawn in one style. */
 export const NAV_ICON_PATHS = Object.freeze({
   "menu": [
     "M3 8h18",

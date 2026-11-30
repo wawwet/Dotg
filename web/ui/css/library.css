@@ -72,11 +72,6 @@
   .lib-shell-search-input { width: 288px; }
   .lib-shell-breadcrumb-list { gap: var(--space-2-5); }
 }
-/* The existing SideRail floats over the top band when the sidebar is closed.
-   Reserve its actual width on Files instead of letting its toggle cover the title. */
-.app.side-off .library-page .lib-shell-header {
-  padding-inline-start: max(var(--space-6), calc(var(--rail-l) + var(--rail-w) - var(--pane-gap) + var(--space-3)));
-}
 .lib-shell-breadcrumb-page { display: block; }
 .lib-shell-search:not(.is-open) .lib-shell-search-input {
   visibility: hidden;
