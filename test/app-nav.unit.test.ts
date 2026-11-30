@@ -10,17 +10,17 @@ const shell = fs.readFileSync(path.join(root, "css/shell.css"), "utf8");
 describe("unified app nav", () => {
   it("keeps one item list with groups, aria-labels and no text labels", () => {
     expect(nav).toContain("export const NAV_ITEMS = [");
-    for (const id of ["menu", "chat", "explore", "account"]) expect(nav).toContain(`id: "${id}"`);
+    for (const id of ["menu", "chat", "explore", "files", "generations", "skills", "workflow", "new-side-chat", "scheduled", "needs", "account"]) expect(nav).toContain(`id: "${id}"`);
     expect(nav).toContain('group: "primary"');
     expect(nav).toContain('group: "bottom"');
-    expect(nav).toContain("aria-label=${item.label}");
+    expect(nav).toContain('"aria-label": item.label');
     expect(nav).not.toMatch(/<span>[^<]*<\/span>/);
   });
 
   it("mounts from main.js and keeps the legacy code behind one flag", () => {
     expect(main).toContain('import { AppNav } from "./components/nav.js";');
     expect(main).toContain("const UNIFIED_NAV = true;");
-    expect(main).toContain("UNIFIED_NAV && (mobile || sideOff) && html`<${AppNav}");
+    expect(main).toContain("UNIFIED_NAV && html`<${AppNav}");
     expect(main).toContain("!UNIFIED_NAV && html`<${MobileBottomNav}");
     expect(main).toContain("!mobile && !UNIFIED_NAV && html`<${SideRail}");
     expect(main).toContain('import { MobileBottomNav } from "./components/mobile-bottom-nav.js";');
@@ -31,7 +31,14 @@ describe("unified app nav", () => {
     expect(shell).toContain("--app-nav-rail-w: 72px;");
     expect(shell).toContain("--app-nav-circle: 44px;");
     expect(shell).toContain("--app-nav-icon: 32px;");
-    expect(shell).toContain(".app-nav-primary { margin-block: auto; }");
+    expect(shell).toContain(".app.has-app-nav { grid-template-columns: var(--app-nav-rail-w) var(--side-col) minmax(0, 1fr) var(--panel-track); }");
+    expect(shell).toContain(".app.nav-hide-side > .side { display: none; }");
+    expect(shell).toContain(".app-nav-item[data-desktop-only]");
+    expect(main).toContain('UNIFIED_NAV && !mobile ? " has-app-nav"');
+    expect(main).toContain('class="app-nav-panel"');
+    expect(nav).toContain("disabled: true");
+    expect(nav).not.toContain("M21 11.5a8.38");
+    expect(shell).toContain(".app-nav-primary { margin-block: auto;");
     expect(shell).toContain("background: var(--fill-field-hover);");
     expect(shell).not.toMatch(/\.app-nav-item\.active\s*\{[^}]*var\(--accent\)/);
   });
