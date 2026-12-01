@@ -1,11 +1,11 @@
 // Connectors section for Extensions: the built-in apps and custom connectors from lib/apps.js as ConnectorRow rows.
 // Reads the same store as the Apps page and opens the same dialogs; adds no connection logic of its own.
 import { useEffect } from "preact/hooks";
-import { html } from "./ui.js";
+import { html, IconButton } from "./ui.js";
 import { ConnectorRow, ConnectorList } from "./connector.js";
 import { IntegrationMark } from "./integration-mark.js";
 import { AppMark } from "./app-mark.js";
-import { appsStore, builtinName, loadApps, openConnect, openManage, orderCatalog, stateText, stateTone } from "../lib/apps.js";
+import { appsStore, builtinName, loadApps, openConnect, openCustom, openManage, orderCatalog, stateText, stateTone } from "../lib/apps.js";
 import { useStore } from "../lib/store.js";
 import { has, t, useLang } from "../lib/i18n.js";
 import { frontendOnly } from "../lib/runtime.js";
@@ -46,8 +46,13 @@ export function ConnectorsSection() {
     description=${view.description || ""}
     action=${{ label: t("apps.card.manage"), onClick: () => openManage(view.key), disabled: frontendOnly }}
     accounts=${accountsOf(view, view.name)} />`);
+  const full = s.customCount >= s.maxCustom;
   return html`<section class="connectors-section">
-    <h2 class="connectors-title">Connectors</h2>
+    <div class="connectors-head">
+      <h2 class="connectors-title">Connectors</h2>
+      <${IconButton} icon="plus" iconSize="md" class="connectors-add" label=${full ? t("apps.limit", { max: s.maxCustom }) : t("apps.addCustom")}
+        disabled=${frontendOnly || full} onClick=${() => openCustom()} />
+    </div>
     <${ConnectorList} label="Connectors">${builtin}${custom}<//>
   </section>`;
 }

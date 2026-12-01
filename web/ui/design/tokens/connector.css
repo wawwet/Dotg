@@ -28,6 +28,7 @@
   --connector-btn-t: .12s;
   --connector-ib-size: 32px;
   --connector-ib-scale: .94;
+  --connector-head-h: calc(var(--fs-lg) * var(--lh-normal));   /* the h2 line box (17 x 1.5 = 25.5); the add button must not make the head taller */
   --connector-section-gap: var(--space-16);
   --extensions-pt: var(--space-8);
   --extensions-px: var(--space-6);

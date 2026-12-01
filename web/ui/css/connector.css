@@ -19,6 +19,18 @@
     flex-direction: column;
     gap: var(--connector-list-head-gap);
   }
+  /* Title row with a bare "+" at the end (add custom connector). Position and size are from Ibrahim's Instinct "Logins" screenshot
+     (not from the HTML reference): 32 box, flush to the edge, centered on the title. Negative block margin keeps the row at the title's own height. */
+  .connectors-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .connectors-add {
+    --ib-size: var(--connector-ib-size);
+    margin-block: calc((var(--connector-head-h) - var(--connector-ib-size)) / 2);
+  }
   .connectors-title {
     margin: 0;
     font-size: var(--fs-lg);
