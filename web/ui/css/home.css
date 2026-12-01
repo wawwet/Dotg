@@ -3,14 +3,13 @@
    Nothing is positioned over the card cluster, so the column can never touch a card. */
 @layer app {
   /* Pinned to the top of the Discover scroll pane, like cardboard.ai's fixed bar: sticky keeps it in flow
-     (the content below never needs an offset) while it stays put over the scrolling cards. The negative
-     side margins cancel the Discover column padding so the scrolled backdrop bar is full-bleed. */
+     (the content below never needs an offset) while it stays put over the scrolling cards. Its side inset is
+     --space-5, the same margin token the Composer column uses, so the logo sits exactly on the content edge. */
   .home-header {
     position: sticky; top: 0; z-index: var(--z-float);
     display: flex; align-items: center; gap: var(--home-header-gap);
-    margin-inline: calc(-1 * var(--page-px, 0px));
     block-size: calc(var(--home-header-h) + env(safe-area-inset-top, 0px));
-    padding-block-start: env(safe-area-inset-top, 0px); padding-inline: var(--home-header-px);
+    padding-block-start: env(safe-area-inset-top, 0px); padding-inline: var(--space-5);
     border-bottom: var(--hairline) solid transparent; /* 描边：scrolled bar's bottom edge, transparent until scrolled */
     color: var(--fg); text-decoration: none;
     transition: background-color var(--t-base), border-color var(--t-base);
@@ -93,7 +92,7 @@
     .discover:has(> .home-composer) > .tilted-cards { min-height: 0; }
     .home-composer { margin-top: var(--space-8); }
     .home-title { font-size: var(--home-title-size-desktop); }
-    .home-header { block-size: calc(var(--home-header-h-desktop) + env(safe-area-inset-top, 0px)); padding-inline: var(--home-header-px-desktop); }
+    .home-header { block-size: calc(var(--home-header-h-desktop) + env(safe-area-inset-top, 0px)); }
     .home-header-name { font-size: var(--home-header-size-desktop); }
   }
 }

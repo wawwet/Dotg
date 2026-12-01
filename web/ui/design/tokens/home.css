@@ -23,9 +23,6 @@
   --home-header-h-desktop: 64px;
   --home-header-logo-w: 24px;
   --home-header-gap: 8px;
-  /* Side insets measured on cardboard.ai (2026-12-01): 14px phone, 60px desktop. */
-  --home-header-px: 14px;
-  --home-header-px-desktop: 60px;
   --home-header-font: "Geist Pixel", ui-monospace, monospace;
   /* Name sizes for cardboard.ai's visual balance (their wordmark ≈11.5px phone / 14px desktop), user decision 2026-12-01. */
   --home-header-size: 15px;

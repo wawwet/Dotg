@@ -932,6 +932,9 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     .capsule {
       position: fixed; z-index: var(--mobile-bottom-nav-z);
       inset-inline: 0; margin-inline: auto; bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+      /* Chrome Android anchors fixed bottoms to the large viewport (100vh), so the capsule sinks under the URL bar;
+         lifting it by (100vh - 100dvh) keeps it on the visible, dynamic viewport. Fallback above keeps old engines as-is. */
+      bottom: calc(100vh - 100dvh + var(--space-3) + env(safe-area-inset-bottom, 0px));
       display: flex; align-items: center; width: max-content; height: var(--capsule-h); padding-inline: var(--capsule-pad);
       border-radius: var(--r-pill); background: var(--capsule-bg); color: var(--capsule-fg);
       border: .5px solid var(--capsule-border); /* 描边：Composer glass edge, same as composer-next */ -webkit-backdrop-filter: var(--capsule-blur); backdrop-filter: var(--capsule-blur);
