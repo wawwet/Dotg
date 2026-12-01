@@ -3,15 +3,20 @@
 :root {
   --connector-row-py: var(--space-3);
   --connector-row-gap: var(--space-3);
-  --connector-row-mark: calc(var(--space-10) + var(--space-0-5));   /* same 42px mark as the Apps page (apps.css) */
+  --connector-row-mark: var(--space-8);   /* 32 = Instinct h-8 w-8; bare mark (no tile) per Ibrahim 2026-12-01 */
+  --connector-mark-icon: var(--space-6);  /* 24 = Instinct [&>svg]:h-6 w-6 */
   --connector-row-actions-gap: var(--space-2);
   --connector-row-actions-ms: 0px;
   --connector-account-pb: var(--space-3);
   --connector-account-gap: var(--space-3);
   --connector-account-pe: 1px;   /* Instinct account row: pe-px (md:pe-3 in the media query below) */
   --connector-list-head-gap: var(--space-3);
-  /* Instinct connector text: 14px (text-sizeBody .875rem), line-height 1.5 (leading-normal), letter-spacing -.011em (body rule, app.css L1 C6691). */
-  --connector-tracking: -.011em;
+  /* Instinct connector text: 14px (text-sizeBody .875rem), line-height 1.5 (leading-normal). Their letter-spacing -.011em
+     is tuned for KMR Melange Grotesk; on Google Sans (tighter by design) it read cramped, so 0 here (Ibrahim 2026-12-01). */
+  --connector-tracking: 0;
+  /* Description/account ink: Instinct uses the name ink at 70% opacity (rgb(77 53 51/.7)) so the description sits at ~41%
+     of the name's contrast. On our dark theme var(--fg) at 55% lands on the same ratio (Ibrahim 2026-12-01). */
+  --connector-fg-2: color-mix(in srgb, var(--fg) 55%, transparent);
   /* Literal from the Instinct reference DOM (workspace/connectors): row pe-px and scroll-mt-20;
      buttons m-px + 1px border + 1px ring (secondary) + 120ms transition; account "..." h-8 w-8, active scale .94. */
   --connector-row-pe: 1px;
