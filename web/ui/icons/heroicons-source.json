@@ -402,6 +402,11 @@
       "icon": "banknotes",
       "path": "optimized/24/outline/banknotes.svg",
       "sha256": "ac63f5d5b977cdf15075c29c816392d2b3f9b8392a9b61cf958dfbcde1664a82"
+    },
+    "home": {
+      "icon": "home",
+      "path": "optimized/24/outline/home.svg",
+      "sha256": "bf22818e3638f217e824ff26c8ffaf2ef014803982ca7c430e6c3c20915b185a"
     }
   }
 }

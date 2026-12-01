@@ -81,19 +81,10 @@ describe("Studio What is a bot — source structure", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
   });
 
-  it("mounts exactly once below the existing Hero and before the catalog", () => {
-    expect(screen).toContain('import { StudioBotDefinition } from "../components/studio-bot-definition.js"');
-    const heroPos = screen.indexOf("<${DiscoverHero}");
-    const definitionPos = screen.indexOf("<${StudioBotDefinition}");
-    const catalogPos = screen.indexOf('class="discover-catalog"');
-    expect(heroPos).toBeGreaterThan(-1);
-    expect(definitionPos).toBeGreaterThan(heroPos);
-    expect(catalogPos).toBeGreaterThan(definitionPos);
-    expect(screen.match(/<\$\{StudioBotDefinition\}/g)).toHaveLength(1);
-    expect(screen).toContain('document.getElementById("studio-bot-definition")');
+  it("is no longer mounted on Home (Home is empty); the component and its stylesheet link stay", () => {
+    expect(screen).not.toContain("<${StudioBotDefinition}");
+    expect(screen).not.toContain("<${DiscoverHero}");
     expect(html).toContain('href="/amb/static/css/studio-bot-definition.css"');
-    expect(screen).toContain("cards(featured, true)");
-    expect(screen).toContain("cards(rest, false)");
     expect(hero).toContain('data-slot": "discover-examples"');
   });
 

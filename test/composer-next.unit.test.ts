@@ -27,17 +27,73 @@ describe("source-based Composer replacement", () => {
     expect(composer).toContain('data-view-composer-microphone="true"');
     expect(composer).toContain('data-view-composer-send="true"');
     expect(composer).not.toContain("<textarea");
-    expect(composer).toContain('const expanded = focused || !!(text || "").trim()');
+    expect(composer).toContain('const expanded = alwaysExpanded || focused || !!(text || "").trim()');
     expect(composer).toContain("setEditorHeight");
     expect(composer).toContain('"--composer-next-extra-height"');
+  });
+
+  it("Home opts into persistent expansion without changing Chat's default", () => {
+    const home = read("screens/home.js");
+    const placement = read("css/home.css");
+    expect(composer).toContain("alwaysExpanded = false");
+    expect(home).toContain("<${Composer} alwaysExpanded bot=${bot}");
+    expect(home).not.toContain('variant=');
+    expect(home).toContain("onGenerate?.(text.trim())");
+    expect(chat).not.toContain("alwaysExpanded");
+    expect(placement).toContain("margin-top: var(--space-8)");
+    expect(placement).not.toContain("position: fixed");
+    const homeTokens = read("design/tokens/home.css");
+    expect(placement).not.toMatch(/@container|anchor|position: absolute/);
+    expect(homeTokens).toContain("--home-composer-width: 560px");
+    expect(homeTokens).toContain("--home-title-gap: 22px");
+    expect(home).toContain('<h1 class="home-title">Make anything you can describe</h1>');
+    expect(read("assets/fonts/fraunces-light-latin.woff2").length).toBeGreaterThan(0);
+    expect(page).toContain('/amb/static/css/home.css');
+    const orline = read("components/make-it-in.js");
+    expect(home).toContain("<${MakeItInLine} />");
+    expect(home.indexOf("<${Composer}")).toBeLessThan(home.indexOf("<${MakeItInLine}"));
+    expect(orline).toContain("or make it in");
+    expect(orline).toMatch(/href="https:\/\/chatgpt\.com\/" target="_blank" rel="noopener"/);
+    expect(orline).toMatch(/href="https:\/\/claude\.ai\/" target="_blank" rel="noopener"/);
+    expect(orline).toContain('dir="ltr"');
+    expect(placement).toContain("var(--home-or-line-gap) - var(--home-title-gap)");
+    expect(placement).toContain("var(--fg) 45%");
+    expect(placement).toContain("var(--fg) 80%");
+    expect(homeTokens).toContain("--home-or-line-gap: 18px");
+  });
+
+  it("routes an empty hash to Home while keeping explicit Chat and legacy Home links", () => {
+    const main = read("main.js");
+    const body = main.slice(main.indexOf("function parseHash()"), main.indexOf("const go ="));
+    const parse = new Function("location", "TABS", body + ";return parseHash();");
+    for (const hash of ["", "#", "#/", "#/home", "#/studio", "#/discover"]) {
+      expect(parse({ hash }, []).view).toBe("home");
+    }
+    expect(parse({hash: "#/chat"}, []).view).toBe("chat");
+    expect(parse({hash: "#/chat/test-bot"}, []).botId).toBe("test-bot");
+    expect(parse({hash: "#/library"}, []).view).toBe("library");
+  });
+
+  it("Home's existing send handler opens Chat with a bot, and errors without one", () => {
+    const main = read("main.js");
+    const body = main.slice(main.indexOf("const generateFromDiscover ="), main.indexOf("/** 应用与技能"));
+    const run = (bots: any[], frontendOnly = false) => {
+      const sent: any[] = [], errors: any[] = [], opened: string[] = [];
+      const handler = new Function("bot", "bots", "frontendOnly", "failed", "setDiscoverRun", "discoverRunNonce", "openChat", body + ";return generateFromDiscover;");
+      handler(bots[0], bots, frontendOnly, (e: Error) => errors.push(e.message), (v: any) => sent.push(v), {current: 0}, (id: string) => opened.push(id))("  hello  ");
+      return {sent, errors, opened};
+    };
+    expect(run([{id: "bot-test"}])).toEqual({sent: [{botId: "bot-test", text: "hello", nonce: 1}], errors: [], opened: ["bot-test"]});
+    expect(run([]).errors).toHaveLength(1);
+    expect(run([], true).opened).toEqual([]);
   });
 
   it("matches user-supplied initial and expanded geometry / surfaces", () => {
     for (const value of [
       "max-width: 768px;", "height: 52px;", "height: calc(116px + var(--composer-next-extra-height, 0px));",
       "padding: var(--space-2);", "padding: var(--space-3);",
-      "border-radius: var(--r-composer);", "border: .5px solid var(--composer-next-border);",
-      "backdrop-filter: var(--site-card-blur);", "background: var(--composer-next-expanded-bg);",
+      "border-radius: var(--glass-field-radius);", "border: var(--glass-field-border-w) solid var(--composer-next-border);",
+      "backdrop-filter: var(--glass-field-blur);", "background: var(--composer-next-expanded-bg);",
       "box-shadow: var(--composer-next-expanded-shadow);",
       "--composer-next-ease: var(--ease-out);", "--composer-next-motion: 200ms var(--composer-next-ease);",
       "left: var(--space-exact-52);", "right: var(--space-exact-52);", "top: var(--space-2);",
@@ -55,7 +111,8 @@ describe("source-based Composer replacement", () => {
   });
 
   it("keeps the exact 32px pill in both states and one shared Composer", () => {
-    expect(css).toContain("border-radius: var(--r-composer);");
+    expect(css).toContain("border-radius: var(--glass-field-radius);");
+    expect(midjourneyTokens).toContain("--glass-field-radius: var(--r-composer);");
     expect(midjourneyTokens).toContain("--r-composer: 32px;");
     expect(midjourneyTokens).toContain("--site-card-blur: blur(40px);");
     expect(css).toContain("font-family: var(--font-system);");
@@ -67,12 +124,15 @@ describe("source-based Composer replacement", () => {
   it("keeps the same transparent glass surface in initial and expanded Composer", () => {
     expect(css).toContain('[data-theme="dark"] .composer.composer-next');
     expect(css).toContain("--composer-next-ink: var(--fg);");
-    expect(css).toContain("--composer-next-border: var(--line-strong);");
-    expect(css).toContain("--composer-next-initial-bg: var(--composer-next-surface-bg);");
+    expect(css).toContain("--composer-next-border: var(--glass-field-border);");
+    expect(midjourneyTokens).toContain("--glass-field-border: var(--line-strong);");
+    expect(midjourneyTokens).toContain("--glass-field-border-w: .5px;");
+    expect(css).toContain("--composer-next-initial-bg: var(--glass-field-bg);");
+    expect(midjourneyTokens).toContain("--glass-field-bg: var(--composer-next-surface-bg);");
     expect(midjourneyTokens).toContain("--composer-next-surface-bg: rgba(33, 33, 33, .28);");
     expect(midjourneyTokens).toContain("--composer-next-surface-bg: rgba(255, 255, 255, .36);");
     expect(css).toContain("--composer-next-expanded-bg: var(--composer-next-initial-bg);");
-    expect(css).toContain("--composer-next-expanded-shadow: none;");
+    expect(css).toContain("--composer-next-expanded-shadow: var(--glass-field-shadow);");
     expect(css).toContain("--composer-next-initial-placeholder: var(--placeholder);");
     expect(css).toContain("--composer-next-expanded-placeholder: var(--placeholder);");
     expect(css).toContain("--composer-next-disabled-bg: var(--pill-hover);");
@@ -84,9 +144,9 @@ describe("source-based Composer replacement", () => {
     const expandedSurface = css.split('  .composer.composer-next[data-composer-state="expanded"],')[1]
       ?.split("  /* Reference images")[0];
     expect(expandedSurface).toBeDefined();
-    expect(expandedSurface).toContain("border: .5px solid var(--composer-next-border);");
-    expect(expandedSurface).toContain("-webkit-backdrop-filter: var(--site-card-blur);");
-    expect(expandedSurface).toContain("backdrop-filter: var(--site-card-blur);");
+    expect(expandedSurface).toContain("border: var(--glass-field-border-w) solid var(--composer-next-border);");
+    expect(expandedSurface).toContain("-webkit-backdrop-filter: var(--glass-field-blur);");
+    expect(expandedSurface).toContain("backdrop-filter: var(--glass-field-blur);");
     expect(expandedSurface).toContain("box-shadow: var(--composer-next-expanded-shadow);");
     expect(expandedSurface).not.toContain("backdrop-filter: none;");
     expect(css).not.toContain("--composer-next-expanded-bg: rgb(33, 33, 33);");

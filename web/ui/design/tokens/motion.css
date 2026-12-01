@@ -46,6 +46,10 @@
 
   /* 位移量 */
   --motion: 1;
+  --dur-capsule-move: 350ms;
+  --dur-capsule-indicator: 400ms;
+  --ease-capsule: cubic-bezier(.32, .72, 0, 1);
+  --ease-capsule-spring: cubic-bezier(.34, 1.3, .64, 1);   /* light overshoot for the Capsule indicator */
   --slide: 12px;   /* 窄窗口的信息面板抽屉 */
 }
 /* 动画偏好：<html data-motion> 由 lib/prefs.js 解析（设置 › 外观 › 动画；跟随系统时看 prefers-reduced-motion）。
@@ -53,6 +57,8 @@
    off：在 reduce 之上，出现 / 消失 / 视图切换也瞬时完成；只留表示"正在进行"的循环（转圈、骨架、光标）和定位闪烁。 */
 :root:is([data-motion="reduce"], [data-motion="off"]) {
   --motion: 0;
+  --dur-capsule-move: var(--dur-off);
+  --dur-capsule-indicator: var(--dur-off);
   --dur-spin: 1.6s;
 }
 :root[data-motion="off"] {

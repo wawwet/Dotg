@@ -8,7 +8,10 @@
 @import url("tokens/semantic.css") layer(tokens);
 @import url("tokens/site-visual.css") layer(tokens);
 @import url("tokens/discover.css") layer(tokens);
+@import url("tokens/tilted-cards.css") layer(tokens);
+@import url("tokens/home.css") layer(tokens);
 @import url("tokens/motion.css") layer(tokens);
+@import url("tokens/gallery.css") layer(tokens);
 
 @import url("base/reset.css") layer(base);
 @import url("base/motion.css") layer(base);
@@ -31,6 +34,7 @@
 @import url("components/notice.css") layer(components);
 @import url("components/feedback.css") layer(components);
 @import url("components/avatar.css") layer(components);
+@import url("components/gallery.css") layer(components);
 
 @import url("base/typography.css") layer(utilities);
 @import url("base/utilities.css") layer(utilities);

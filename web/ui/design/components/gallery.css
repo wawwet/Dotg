@@ -1,0 +1,190 @@
+/* Gallery：共享灯箱（图片 / 视频），外观逐值对齐 cardboard.ai 画廊实测（token 见 tokens/gallery.css，规则 G1-G17）。
+   这里只允许 var()，实测值都在 token 文件里。类名用 .gallery-*，与样例页的 .gal-* 无关。 */
+
+@keyframes gallery-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gallery-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* 对话框层（G1）：固定全屏、垂直居中；背景透明，背板是里面的按钮 */
+.gallery-lightbox {
+  position: fixed; inset: 0; z-index: var(--gallery-z);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: var(--gallery-pad);
+}
+/* الفتح / القفل على الأب يوقف backdrop-filter للأبناء (أنيميشن opacity بملء both)، فالـ backdrop يتلاشى بنفسه */
+.gallery-lightbox.leaving { pointer-events: none; }
+
+/* 背板（G3）：铺满的按钮，点击关闭 */
+.gallery-backdrop {
+  position: absolute; inset: 0; padding: 0; border: 0; cursor: default;
+  background: var(--gallery-backdrop);
+  -webkit-backdrop-filter: var(--gallery-blur); backdrop-filter: var(--gallery-blur);
+  animation: gallery-in var(--gallery-dur-open) var(--gallery-ease-open) backwards;
+}
+.gallery-lightbox.leaving .gallery-backdrop { animation: gallery-out var(--gallery-dur-open) var(--gallery-ease-open) both; }
+
+/* 内容层（容器 + 描述一条，G13 的 280ms 作用在它上面）；宽度跟着容器走 */
+.gallery-main {
+  position: relative; width: fit-content; display: flex; flex-direction: column;
+  animation: gallery-in var(--gallery-dur-content) var(--gallery-ease-content) backwards;
+}
+.gallery-lightbox.leaving .gallery-main { animation: gallery-out var(--gallery-dur-content) var(--gallery-ease-content) both; }
+/* 媒体区（Ibrahim 2026-12-01：一切固定，比例不再决定播放区域）：高度固定为上限，容器在其中居中，
+   所以容器、描述、缩略图条在所有宽高比下位置一致。发光仍在 .gallery-stage 里，贴着容器而不是媒体区。 */
+.gallery-media { height: var(--gallery-max-h); display: flex; align-items: center; justify-content: center; }
+
+/* 发光（G6）：在容器后面、超出容器 6% 的模糊 canvas */
+.gallery-stage { position: relative; width: fit-content; }
+.gallery-glow {
+  position: absolute; inset: var(--gallery-glow-inset); z-index: var(--gallery-z-glow);
+  opacity: var(--gallery-glow-opacity); filter: var(--gallery-glow-filter); pointer-events: none;
+}
+
+/* 容器（G4）：宽高各自由上限与宽高比算出（--gallery-ar / --gallery-ar-inv 由 JS 内联），黑底、圆角、实测投影。
+   切换（Ibrahim 2026-12-01）：内容立即交换，宽高用 transition 平滑过渡，不做淡出。 */
+.gallery-frame {
+  position: relative; overflow: hidden;
+  width: min(var(--gallery-max-w), calc(var(--gallery-max-h) * var(--gallery-ar)));
+  height: min(var(--gallery-max-h), calc(var(--gallery-max-w) * var(--gallery-ar-inv)));
+  transition: width var(--gallery-dur-switch) var(--gallery-ease-content), height var(--gallery-dur-switch) var(--gallery-ease-content);
+  border-radius: var(--gallery-frame-r); background: var(--gallery-frame-bg);
+  box-shadow: var(--gallery-frame-shadow);
+}
+.gallery-frame video, .gallery-frame img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
+}
+.gallery-frame.video { cursor: pointer; }
+.gallery-frame.video.playing { cursor: none; }
+.gallery-frame.image { cursor: default; }
+
+/* 播放 / 暂停切换层（G5，仅视频）：盖满容器 */
+.gallery-toggle { position: absolute; inset: 0; z-index: var(--gallery-z-toggle); padding: 0; border: 0; background: none; cursor: inherit; }
+
+/* 播放徽标（G5）：仅暂停时可见 */
+.gallery-play {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  z-index: var(--gallery-z-play); width: var(--gallery-play-size); height: var(--gallery-play-size);
+  border-radius: 50%; display: grid; place-items: center; pointer-events: none;
+  background: var(--gallery-play-bg); -webkit-backdrop-filter: var(--gallery-blur); backdrop-filter: var(--gallery-blur);
+  color: var(--gallery-knob-bg); opacity: 0;
+  transition: opacity var(--gallery-dur-ui) var(--gallery-ease-ui);
+}
+.gallery-play.on { opacity: 1; }
+.gallery-play .gallery-ic { width: var(--gallery-play-ic); height: var(--gallery-play-ic); }
+
+/* 控制条（G7，仅视频）：悬停且暂停时可见；指针离开即隐 */
+.gallery-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: var(--gallery-z-bar);
+  padding: var(--gallery-bar-pt) var(--gallery-bar-px) var(--gallery-bar-pb);
+  background: var(--gallery-bar-bg); opacity: 0; pointer-events: none;
+  transition: opacity var(--gallery-dur-ui) var(--gallery-ease-ui);
+}
+.gallery-bar.on { opacity: 1; pointer-events: auto; }
+
+/* 进度条（G7）：命中区比轨道大，靠正负 padding/margin */
+.gallery-progress { padding: var(--gallery-progress-pad) 0; margin: calc(-1 * var(--gallery-progress-pad)) 0; cursor: pointer; }
+.gallery-progress-track {
+  position: relative; height: var(--gallery-progress-h); border-radius: var(--gallery-pill-r);
+  background: var(--gallery-progress-track);
+  transition: height var(--gallery-dur-ui) var(--gallery-ease-ui);
+}
+.gallery-progress:hover .gallery-progress-track { height: var(--gallery-progress-h-hover); }
+.gallery-progress-fill {
+  position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: var(--gallery-progress, 0%);
+  border-radius: var(--gallery-pill-r); background: var(--gallery-progress-fill);
+}
+.gallery-knob {
+  position: absolute; top: 50%; inset-inline-end: calc(var(--gallery-knob) / -2);
+  width: var(--gallery-knob); height: var(--gallery-knob); border-radius: 50%;
+  background: var(--gallery-knob-bg); transform: translateY(-50%); opacity: 0;
+  transition: opacity var(--gallery-dur-color) var(--gallery-ease-ui);
+}
+.gallery-progress:hover .gallery-knob, .gallery-progress.scrubbing .gallery-knob { opacity: 1; }
+
+/* 按钮行（G7） */
+.gallery-row { display: flex; align-items: center; gap: var(--gallery-bar-gap); }
+.gallery-ctl {
+  width: var(--gallery-ctl-size); height: var(--gallery-ctl-size); padding: var(--gallery-ctl-pad);
+  border: 0; background: none; color: var(--gallery-knob-bg); cursor: pointer;
+  display: grid; place-items: center;
+  transition: opacity var(--gallery-dur-color) var(--gallery-ease-ui), color var(--gallery-dur-color) var(--gallery-ease-ui);
+}
+.gallery-ctl:hover { opacity: .8; }
+.gallery-ctl.dim { color: var(--gallery-dim); }
+.gallery-ctl.dim:hover { color: var(--gallery-knob-bg); opacity: 1; }
+.gallery-ic { width: var(--gallery-ic); height: var(--gallery-ic); display: block; }
+.gallery-time {
+  font-family: var(--gallery-font); font-size: var(--gallery-time-fs); font-weight: 500;
+  color: var(--gallery-time-color); font-variant-numeric: tabular-nums; user-select: none;
+}
+.gallery-spacer { flex: 1; }
+.gallery-speed {
+  width: var(--gallery-speed-w); height: var(--gallery-speed-h); border: 0; cursor: pointer;
+  border-radius: var(--gallery-speed-r); padding: var(--gallery-speed-py) var(--gallery-speed-px);
+  background: none; color: var(--gallery-dim);
+  font-family: var(--gallery-font); font-size: var(--gallery-speed-fs); font-weight: 600;
+  display: grid; place-items: center;
+  transition: color var(--gallery-dur-color) var(--gallery-ease-ui);
+}
+.gallery-speed:hover { color: var(--gallery-knob-bg); }
+
+/* 描述（G10）：宽与容器一致；<640px 居中 */
+.gallery-caption {
+  width: 100%; margin: var(--gallery-caption-mt) 0 0;
+  font-family: var(--gallery-font); font-size: var(--gallery-caption-fs); line-height: var(--gallery-caption-lh);
+  color: var(--gallery-caption-color); text-align: start;
+}
+
+/* 缩略图条（G11/G16） */
+.gallery-strip {
+  position: relative; width: var(--gallery-strip-w); max-width: 100%;
+  height: var(--gallery-strip-h); margin-top: var(--gallery-strip-mt); overflow: hidden;
+  animation: gallery-in var(--gallery-dur-open) var(--gallery-ease-open) backwards;
+}
+.gallery-lightbox.leaving .gallery-strip, .gallery-lightbox.leaving .gallery-round { animation: gallery-out var(--gallery-dur-open) var(--gallery-ease-open) both; }
+.gallery-strip-in { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; }
+.gallery-strip-in.dragging { cursor: grabbing; }
+.gallery-thumb {
+  position: absolute; top: var(--gallery-thumb-top); left: 50%;
+  height: var(--gallery-thumb-h); padding: 0; border: 0; overflow: hidden;
+  border-radius: var(--gallery-thumb-r); background: var(--gallery-thumb-bg);
+  opacity: var(--gallery-thumb-dim); cursor: pointer;
+  transition: opacity var(--gallery-dur-thumb) var(--gallery-ease-ui), box-shadow var(--gallery-dur-thumb) var(--gallery-ease-ui);
+}
+.gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery-thumb.cur { opacity: 1; box-shadow: var(--gallery-thumb-ring); }
+
+/* 圆形按钮（G12）：关闭在右上，前后在两侧（≥640px）；悬停值未实测（U-a），不自定义 hover */
+.gallery-round {
+  position: absolute; z-index: var(--gallery-z-toggle); display: grid; place-items: center;
+  border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--gallery-round-bg); color: var(--gallery-round-color);
+  -webkit-backdrop-filter: var(--gallery-blur); backdrop-filter: var(--gallery-blur);
+  transition: color var(--gallery-dur-thumb) var(--gallery-ease-ui), background-color var(--gallery-dur-thumb) var(--gallery-ease-ui), scale var(--gallery-dur-thumb) var(--gallery-ease-ui);
+  animation: gallery-in var(--gallery-dur-open) var(--gallery-ease-open) backwards;
+}
+.gallery-close { top: var(--gallery-round-inset); right: var(--gallery-round-inset); width: var(--gallery-close-size); height: var(--gallery-close-size); }
+.gallery-prev { left: var(--gallery-round-inset); top: 50%; transform: translateY(-50%); width: var(--gallery-nav-size); height: var(--gallery-nav-size); }
+.gallery-next { right: var(--gallery-round-inset); top: 50%; transform: translateY(-50%); width: var(--gallery-nav-size); height: var(--gallery-nav-size); }
+
+@media (max-width: 639px) {
+  .gallery-lightbox { padding: var(--gallery-pad-sm); }
+  .gallery-prev, .gallery-next { display: none; }
+  .gallery-caption { text-align: center; }
+}
+
+/* 手机（胶囊断点 700px，见 css/shell.css 的 .capsule）：缩略图条锚定在胶囊正上方，媒体区按 svh（浏览器栏显示时的可视高）占满剩余高度，
+   区域固定不随浏览器栏显隐变化，也不会被顶出可视区（Ibrahim 2026-12-01 真机反馈）。
+   胶囊在灯箱背板下面不可见（--gallery-z 高于 --mobile-bottom-nav-z），这里对齐的是它的固定位置。 */
+@media (max-width: 700px) {
+  .gallery-lightbox {
+    --gallery-max-h: calc(81.67svh - 94px);
+    padding-bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--gallery-strip-mt) + var(--gallery-strip-h));
+  }
+  .gallery-media {
+    height: min(var(--gallery-max-h), calc(100svh - var(--gallery-pad-sm) - var(--gallery-caption-mt) - var(--gallery-caption-lh) - var(--gallery-strip-mt) - var(--gallery-strip-h) - var(--mobile-bottom-nav-h) - env(safe-area-inset-bottom, 0px)));
+  }
+  .gallery-strip {
+    position: absolute; inset-inline: 0; margin-inline: auto; margin-top: 0;
+    bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+  }
+}

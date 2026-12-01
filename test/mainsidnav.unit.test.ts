@@ -52,8 +52,8 @@ describe("mainsidnav Sessions replacement in existing UI", () => {
   });
 
   it("reads owner-scoped canonical sessions, not flattened conversations or invented demos", () => {
-    expect(sessions).toContain('import { api } from "../../lib/api.js"');
-    expect(sessions).toContain('api("/sessions?bot="');
+    expect(sessions).toContain('import { fetchSessionsPage } from "../../lib/sessions.js"');
+    expect(sessions).toContain("fetchSessionsPage(bot");
     expect(sessions).toContain("page.nextCursor");
     expect(sessions).toContain("AbortController");
     expect(sessions).toContain("session.conversationId");

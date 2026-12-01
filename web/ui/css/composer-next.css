@@ -9,8 +9,8 @@
     /* Light-theme complements; dark-theme overrides below match the reference. */
     --composer-next-ink: var(--fg);
     --composer-next-control-muted: var(--muted);
-    --composer-next-border: var(--line-strong);
-    --composer-next-initial-bg: var(--composer-next-surface-bg);
+    --composer-next-border: var(--glass-field-border);
+    --composer-next-initial-bg: var(--glass-field-bg);
     --composer-next-expanded-bg: var(--composer-next-initial-bg);
     --composer-next-initial-placeholder: var(--placeholder);
     --composer-next-expanded-placeholder: var(--placeholder);
@@ -21,7 +21,7 @@
     --composer-next-send-fg: var(--on-primary);
     --composer-next-disabled-bg: var(--pill-hover);
     --composer-next-disabled-fg: var(--faint);
-    --composer-next-expanded-shadow: none;
+    --composer-next-expanded-shadow: var(--glass-field-shadow);
     position: relative;
     box-sizing: border-box;
     display: flex;
@@ -33,13 +33,13 @@
     min-height: 52px;
     padding: var(--space-2);
     margin-inline: auto;
-    border: .5px solid var(--composer-next-border); /* 描边：Composer input glass edge */
-    border-radius: var(--r-composer);
+    border: var(--glass-field-border-w) solid var(--composer-next-border); /* 描边：Composer input glass edge */
+    border-radius: var(--glass-field-radius);
     background: var(--composer-next-initial-bg);
     color: var(--composer-next-ink);
-    -webkit-backdrop-filter: var(--site-card-blur);
-    backdrop-filter: var(--site-card-blur);
-    box-shadow: none;
+    -webkit-backdrop-filter: var(--glass-field-blur);
+    backdrop-filter: var(--glass-field-blur);
+    box-shadow: var(--glass-field-shadow);
     isolation: isolate;
     overflow: visible;
     pointer-events: auto;
@@ -60,8 +60,8 @@
   [data-theme="dark"] .discover-hero .composer.discover-composer.composer-next {
     --composer-next-ink: var(--fg);
     --composer-next-control-muted: var(--muted);
-    --composer-next-border: var(--line-strong);
-    --composer-next-initial-bg: var(--composer-next-surface-bg);
+    --composer-next-border: var(--glass-field-border);
+    --composer-next-initial-bg: var(--glass-field-bg);
     --composer-next-initial-placeholder: var(--placeholder);
     --composer-next-expanded-placeholder: var(--placeholder);
     --composer-next-initial-caret: var(--accent);
@@ -78,11 +78,11 @@
     height: calc(116px + var(--composer-next-extra-height, 0px));
     min-height: calc(116px + var(--composer-next-extra-height, 0px));
     padding: var(--space-3);
-    border: .5px solid var(--composer-next-border); /* 描边：Expanded composer input glass edge */
+    border: var(--glass-field-border-w) solid var(--composer-next-border); /* 描边：Expanded composer input glass edge */
     background: var(--composer-next-expanded-bg);
     color: var(--composer-next-ink);
-    -webkit-backdrop-filter: var(--site-card-blur);
-    backdrop-filter: var(--site-card-blur);
+    -webkit-backdrop-filter: var(--glass-field-blur);
+    backdrop-filter: var(--glass-field-blur);
     box-shadow: var(--composer-next-expanded-shadow);
   }
 

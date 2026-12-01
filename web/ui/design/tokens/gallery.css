@@ -1,0 +1,114 @@
+/* Gallery（共享灯箱）token：全部是对 cardboard.ai「Made with Cardboard」画廊的实测值（G1-G17，见评测记录）。
+   组件只读这些变量（D1）；实测之外不加任何值。rem 基准差异：cardboard rem=14px，这里一律用 px 实测值。
+   图片项的规则（发光取自图片、object-fit contain、无控制条）经 Ibrahim 批准，标注「派生」。 */
+@font-face {
+  font-family: "Geist";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../../assets/fonts/geist-latin.woff2") format("woff2");
+}
+
+:root {
+  /* 字体（D2：Geist；字重/字号沿用实测的 Delight 值） */
+  --gallery-font: "Geist", var(--font-system, sans-serif);
+
+  /* 层级（G1：对话框 100；内部 10/20/30；发光在内容后面） */
+  --gallery-z: 100;
+  --gallery-z-glow: -10;
+  --gallery-z-toggle: 10;
+  --gallery-z-play: 20;
+  --gallery-z-bar: 30;
+
+  /* 对话框（G1/G3）：≥640px 内边距 21，<640px 为 14；背板 rgba(0,0,0,.8) + blur(12px) */
+  --gallery-pad: 21px;
+  --gallery-pad-sm: 14px;
+  --gallery-backdrop: rgba(0, 0, 0, .8);
+  --gallery-blur: blur(12px);
+
+  /* 容器（G4）：圆角 14、黑底、一圈 1px 白 10% + 0 2px 0 rgba(51,51,51,.38)（实测全值，无大投影） */
+  --gallery-frame-r: 14px;
+  --gallery-frame-bg: #000;
+  --gallery-frame-shadow: 0 0 0 1px rgba(255, 255, 255, .1), 0 2px 0 0 rgba(51, 51, 51, .38);
+
+  /* 尺寸（G14）：宽上限 min(900px, 92vw)；高上限由两个实测点线性拟合（720→494、600→396），公式未知（U-b） */
+  --gallery-max-w: min(900px, 92vw);
+  --gallery-max-h: calc(81.67vh - 94px);
+
+  /* 播放徽标（G5）：68px 圆、白 12% 底、blur(12px)，仅暂停时显示 */
+  --gallery-play-size: 68px;
+  --gallery-play-bg: rgba(255, 255, 255, .12);
+  --gallery-play-ic: 24px; /* 派生：徽标内图标尺寸未实测 */
+
+  /* 发光（G6）：canvas 在内容后，inset -6%（112% 尺寸）、opacity .3、blur(70px) saturate(1.3) */
+  --gallery-glow-inset: -6%;
+  --gallery-glow-opacity: .3;
+  --gallery-glow-filter: blur(70px) saturate(1.3);
+
+  /* 控制条（G7）：总高 102px；向上渐隐；左右 14、上 49、下 12.25 */
+  --gallery-bar-bg: linear-gradient(to top, rgba(0, 0, 0, .85), rgba(0, 0, 0, .35), transparent);
+  --gallery-bar-pt: 49px;
+  --gallery-bar-pb: 12.25px;
+  --gallery-bar-px: 14px;
+  --gallery-bar-gap: 12px;
+
+  /* 进度条（G7）：命中区纵向 padding 10 + 负 margin；轨道 3px（悬停 5px），白 25%；填充 #0a90f8；手柄 12px 白 */
+  --gallery-progress-pad: 10px;
+  --gallery-progress-h: 3px;
+  --gallery-progress-h-hover: 5px;
+  --gallery-pill-r: 999px;
+  --gallery-progress-track: rgba(255, 255, 255, .25);
+  --gallery-progress-fill: #0a90f8;
+  --gallery-knob: 12px;
+  --gallery-knob-bg: #fff;
+
+  /* 控制条按钮行（G7）：钮 25x25 内距 4、图标 18；时间 11px/500 白 80%；速度 24x20 圆角 5、11px/600 白 70% */
+  --gallery-ctl-size: 25px;
+  --gallery-ctl-pad: 4px;
+  --gallery-ic: 18px;
+  --gallery-time-fs: 11px;
+  --gallery-time-color: rgba(255, 255, 255, .8);
+  --gallery-dim: rgba(255, 255, 255, .7);
+  --gallery-speed-w: 24px;
+  --gallery-speed-h: 20px;
+  --gallery-speed-r: 5px;
+  --gallery-speed-px: 6px;
+  --gallery-speed-py: 2px;
+  --gallery-speed-fs: 11px;
+
+  /* 描述（G10）：12.25px、行高 17.5、白 60%，距容器 16 */
+  --gallery-caption-fs: 12.25px;
+  --gallery-caption-lh: 17.5px;
+  --gallery-caption-color: rgba(255, 255, 255, .6);
+  --gallery-caption-mt: 16px;
+  --gallery-caption-gap: 16px;
+
+  /* 缩略图条（G11）：宽 min(900px,92vw)、高 52、距描述 17；缩略图高 48、top 2、圆角 8、白 5% 底、非当前 opacity .45、当前 2px 白圈 */
+  --gallery-strip-w: min(900px, 92vw);
+  --gallery-strip-h: 52px;
+  --gallery-strip-mt: 17px;
+  --gallery-thumb-top: 2px;
+  --gallery-thumb-h: 48px;
+  --gallery-thumb-r: 8px;
+  --gallery-thumb-bg: rgba(255, 255, 255, .05);
+  --gallery-thumb-dim: .45;
+  --gallery-thumb-ring: 0 0 0 2px #fff;
+
+  /* 圆形按钮（G12）：白 10% 底、白 80% 图标、blur(12px)；关闭 35、前后 39；边距 14 */
+  --gallery-round-bg: rgba(255, 255, 255, .1);
+  --gallery-round-color: rgba(255, 255, 255, .8);
+  --gallery-close-size: 35px;
+  --gallery-nav-size: 39px;
+  --gallery-round-inset: 14px;
+
+  /* 动效（G13）：开 200ms ease-out / 内容 280ms；关同值反向；切换淡出 300ms；控件透明度 300ms；颜色 150ms；缩略图 200ms */
+  --gallery-dur-open: 200ms;
+  --gallery-ease-open: ease-out;
+  --gallery-dur-content: 280ms;
+  --gallery-ease-content: cubic-bezier(.16, 1, .3, 1);
+  --gallery-dur-switch: 300ms;
+  --gallery-dur-ui: 300ms;
+  --gallery-ease-ui: cubic-bezier(.4, 0, .2, 1);
+  --gallery-dur-color: 150ms;
+  --gallery-dur-thumb: 200ms;
+}

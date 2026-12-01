@@ -1,0 +1,62 @@
+/* Home display title: Fraunces Light (Google Fonts, OFL) standing in for the reference's
+   commercial Denton Light (user decision 2026-12-01). Self-hosted latin subset, 34.5 kB;
+   the title copy is English-only, other scripts fall back to the serif stack. */
+@font-face {
+  font-family: "Fraunces";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("../../assets/fonts/fraunces-light-latin.woff2") format("woff2");
+}
+/* Home header name: Geist Pixel (Google Fonts, OFL). Self-hosted latin subset; the name is English-only. */
+@font-face {
+  font-family: "Geist Pixel";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../assets/fonts/geist-pixel-latin.woff2") format("woff2");
+}
+/* Home placement only. Card geometry and Composer appearance stay in their own components. */
+:root {
+  --home-composer-width: 560px;
+  --home-header-h: 56px;
+  --home-header-h-desktop: 64px;
+  --home-header-logo-w: 24px;
+  --home-header-gap: 8px;
+  --home-header-font: "Geist Pixel", ui-monospace, monospace;
+  /* Logo/name inset: one spacing step wider than the Composer margin, user decision 2026-12-01. */
+  --home-header-px: var(--space-6);
+  /* Name sizes for cardboard.ai's visual balance (their wordmark ≈11.5px phone / 14px desktop), user decision 2026-12-01. */
+  --home-header-size: 15px;
+  --home-header-size-desktop: 16px;
+  /* Scrolled bar, measured on cardboard.ai: near-black at 70%, blur(24px) saturate(1.5), 8% bottom edge. */
+  --home-header-scrolled-bg: color-mix(in srgb, var(--bg) 70%, transparent);
+  --home-header-scrolled-blur: blur(24px) saturate(1.5);
+  --home-header-scrolled-edge: color-mix(in srgb, var(--fg) 8%, transparent);
+  --home-cards-mobile-tail: 83.1;
+  --home-title-gap: 22px;
+  --home-title-font: "Fraunces", Georgia, "Times New Roman", serif;
+  --home-title-size: 40px;
+  --home-title-size-desktop: 54px;
+  --home-title-leading: 1.02;
+  --home-or-line-gap: 18px;        /* Composer to the "or make it in" line */
+  --home-or-line-size: calc(13px * var(--fs-scale));
+  --home-or-icon: 14px;
+  --home-or-link-gap: 6px;
+  --home-or-link-radius: 6px;
+  --home-or-link-px: 2px;
+  --home-or-line-gap-inline: 8px;
+  --home-recent-gap: var(--space-8);                   /* or-line to the Recent sessions section */
+  --home-recent-head-h: 32px;
+  --home-recent-head-px: 4px;
+  --home-recent-head-gap: 8px;
+  --home-recent-icon: 18px;
+  --home-recent-list-gap: 12px;                         /* header to list */
+  --home-recent-size: calc(14px * var(--fs-scale));
+  --home-recent-row-h: 40px;
+  --home-recent-row-gap: 12px;
+  --home-recent-row-start: 20px;
+  --home-recent-row-end: 20px;
+  --home-recent-hover: 4%;
+  --home-recent-focus-inset: -2px;
+}

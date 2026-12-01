@@ -1,0 +1,16 @@
+/* Tilted cards (components/tilted-cards): reference values for the cluster geometry live in content/tilted-cards-content.js;
+   these are the visual constants shared by every cluster. */
+:root {
+  --tilted-cards-scale: min(1px, 0.2488vw);   /* mobile numbers in the content file are multiplied by this */
+  --tilted-card-z: 10;
+  --tilted-card-radius: var(--r-sm);
+  --tilted-card-radius-lg: var(--r-lg);
+  --tilted-card-dur: 500ms;
+  --tilted-card-blur-in: 8px;
+  --tilted-card-ring: 2px solid color-mix(in oklab, white 30%, transparent);
+  --tilted-card-label-bg: color-mix(in oklab, black 60%, transparent);
+  --tilted-card-label-fg: white;
+  --tilted-card-label-radius: var(--r-xs);
+  --tilted-card-label-size: calc(11px * var(--fs-scale));
+  --tilted-card-label-ty: 3px;
+}
