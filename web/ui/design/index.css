@@ -7,9 +7,11 @@
 @import url("tokens/primitives.css") layer(tokens);
 @import url("tokens/semantic.css") layer(tokens);
 @import url("tokens/site-visual.css") layer(tokens);
+@import url("tokens/google-sans.css") layer(tokens);
 @import url("tokens/discover.css") layer(tokens);
 @import url("tokens/tilted-cards.css") layer(tokens);
 @import url("tokens/home.css") layer(tokens);
+@import url("tokens/connector.css") layer(tokens);
 @import url("tokens/motion.css") layer(tokens);
 @import url("tokens/gallery.css") layer(tokens);
 

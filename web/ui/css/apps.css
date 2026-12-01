@@ -471,6 +471,12 @@
     [src$="/notion.svg"],
     [src$="/arena.svg"],
     [src$="/github.svg"]
+  ),
+  [data-theme="dark"] .connector-mark .apps-mark.branded img:is(
+    [src$="/linear.svg"],
+    [src$="/notion.svg"],
+    [src$="/arena.svg"],
+    [src$="/github.svg"]
   ) {
     filter: brightness(0) invert(1);
   }

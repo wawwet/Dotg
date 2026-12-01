@@ -7,8 +7,8 @@ import { Icon } from "./ui.js";
 export const CAPSULE_ITEMS = [
   { id: "home", label: "Home", icon: "home", href: "#/home", views: ["home", "needs"] },
   { id: "chat", label: "Chat", icon: "chat", href: "#/chat", views: ["chat", "group", "app", "saved-session", "conversation"] },
-  // Temporary: Customize opens Apps until its own page exists.
-  { id: "customize", label: "Customize", icon: "sliders", href: "#/apps", views: ["apps", "templates", "template-preview", "preview", "new", "scheduled", "settings", "bot-settings"] },
+  // Customize opens Extensions; Apps and the other Customize-area views keep it as the current entrance.
+  { id: "customize", label: "Customize", icon: "sliders", href: "#/extensions", views: ["extensions", "apps", "templates", "template-preview", "preview", "new", "scheduled", "settings", "bot-settings"] },
   { id: "library", label: "Library", icon: "library", href: "#/library", views: ["library"] },
 ];
 

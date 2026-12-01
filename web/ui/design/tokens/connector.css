@@ -1,0 +1,47 @@
+/* Connector row + Extensions page layout. Values follow the Instinct reference measurements (mobile first, md = 701px+);
+   every look value (colors, type, buttons) comes from Dotg tokens. */
+:root {
+  --connector-row-py: var(--space-3);
+  --connector-row-gap: var(--space-3);
+  --connector-row-mark: calc(var(--space-8) - var(--space-1));   /* 28 - Ibrahim 2026-12-01: smaller than Instinct (32), his call */
+  --connector-mark-icon: var(--space-5);  /* 20 - with the 28 box (Instinct: 24 in 32) */
+  --connector-fs: var(--fs-xs);           /* 13 - Ibrahim 2026-12-01: smaller than Instinct text-sizeBody 14, his call */
+  --connector-row-actions-gap: var(--space-2);
+  --connector-row-actions-ms: 0px;
+  --connector-account-pb: var(--space-3);
+  --connector-account-gap: var(--space-3);
+  --connector-account-pe: 1px;   /* Instinct account row: pe-px (md:pe-3 in the media query below) */
+  --connector-list-head-gap: var(--space-3);
+  /* Instinct connector text: 14px (text-sizeBody .875rem), line-height 1.5 (leading-normal). Their letter-spacing -.011em
+     is tuned for KMR Melange Grotesk; on Google Sans (tighter by design) it read cramped, so 0 here (Ibrahim 2026-12-01). */
+  --connector-tracking: 0;
+  /* Description/account ink: Instinct uses the name ink at 70% opacity (rgb(77 53 51/.7)) so the description sits at ~41%
+     of the name's contrast. On our dark theme var(--fg) at 55% lands on the same ratio (Ibrahim 2026-12-01). */
+  --connector-fg-2: color-mix(in srgb, var(--fg) 55%, transparent);
+  /* Literal from the Instinct reference DOM (workspace/connectors): row pe-px and scroll-mt-20;
+     buttons m-px + 1px border + 1px ring (secondary) + 120ms transition; account "..." h-8 w-8, active scale .94. */
+  --connector-row-pe: 1px;
+  --connector-scroll-mt: 80px;
+  --connector-btn-m: 1px;
+  --connector-btn-border: 1px;
+  --connector-btn-ring: 1px;
+  --connector-btn-t: .12s;
+  --connector-ib-size: 32px;
+  --connector-ib-scale: .94;
+  --connector-section-gap: var(--space-16);
+  --extensions-pt: var(--space-8);
+  --extensions-px: var(--space-6);
+  --extensions-pb: calc(var(--space-12) + var(--space-3));
+}
+@media (min-width: 701px) {
+  :root {
+    --connector-row-py: var(--space-4);
+    --connector-row-gap: var(--space-5);
+    --connector-row-actions-ms: var(--space-1);
+    --connector-account-pe: var(--space-3);
+    --connector-list-head-gap: var(--space-2);
+    --extensions-pt: calc(var(--space-12) + var(--space-3));
+    --extensions-px: var(--page-px);
+    --extensions-pb: calc(var(--space-16) + var(--space-4));
+  }
+}

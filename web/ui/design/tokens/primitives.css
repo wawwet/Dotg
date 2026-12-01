@@ -113,11 +113,11 @@
   --fs-xs: calc(13px * var(--fs-scale));   /* 次要说明、元信息、等宽值 */
   --fs-sm: calc(14px * var(--fs-scale));   /* 控件：按钮、菜单项、分段、输入框 */
   --fs-md: calc(14px * var(--fs-scale));     /* 界面正文 */
-  --fs-lg: calc(15px * var(--fs-scale));     /* 列表标题、面板标题 */
+  --fs-lg: calc(17px * var(--fs-scale));     /* 列表标题、面板标题；17 = Instinct text-sizeLg (1.0625rem)，2026-12-01 */
   --fs-xl: calc(16px * var(--fs-scale));     /* 对话正文、对话框标题 */
   --fs-2xl: calc(20px * var(--fs-scale));    /* 空状态标题 */
   --fs-3xl: calc(24px * var(--fs-scale));    /* 引导页标题 */
-  --fs-4xl: calc(30px * var(--fs-scale));    /* 页面大标题（设置、机器人设置、新建页、发现页）：对齐 Krea 字阶 3xl 30px（2026-11-22） */
+  --fs-4xl: calc(33.8px * var(--fs-scale));    /* 页面大标题（设置、机器人设置、新建页、发现页）：对齐 Krea 字阶 3xl 30px（2026-11-22） */
 
   /* —— 字重、行高、字距 —— */
   --fw-regular: 400;
