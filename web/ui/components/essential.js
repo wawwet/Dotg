@@ -8,7 +8,7 @@ import { HEROICONS_SOLID } from "../icons/heroicons-solid.js";
 import { api } from "../lib/api.js";
 import { frontendOnly } from "../lib/runtime.js";
 import { fold } from "../lib/text-fold.js";
-import { OFFLINE_ESSENTIAL_COMMANDS } from "../data/essential-commands.js";
+import { OFFLINE_ESSENTIAL_COMMANDS } from "../lib/essential-commands.js";
 import { fmtAgo, fmtSize } from "../lib/format.js";
 import { t, LANG_NAMES } from "../lib/i18n.js";
 
