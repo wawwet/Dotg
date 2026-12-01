@@ -4,7 +4,7 @@
  * 现有的 Notion 令牌 / 一键授权、飞书扫码还在 routes/connections.ts（应用页的 Notion、飞书卡片用它们）。
  */
 import type http from "node:http";
-import { BUILTIN_APPS, CUSTOM_APP } from "../../../src/tools/apps/catalog.js";
+import { VISIBLE_APPS, CUSTOM_APP } from "../../../src/tools/apps/catalog.js";
 import { AppUserError, type ConnectorDraft } from "../../../src/tools/apps/service.js";
 import { TOOL_CATEGORIES, type ToolCategory } from "../../../src/tools/apps/types.js";
 import { t } from "../../../src/i18n/index.js";
@@ -43,7 +43,7 @@ export function appsRoutes(ctx: WebContext): Route {
         throw new HttpError(500, t("apps.unreachable"));
       }
     };
-    const catalog = () => BUILTIN_APPS.map((b) => ({ id: b.id, name: b.name, region: b.region, keywords: b.keywords, docs: b.docs, ...(b.termsUrl ? { termsUrl: b.termsUrl } : {}), methods: b.methods.map((x) => ({ kind: x.kind, ...("getUrl" in x ? { getUrl: x.getUrl } : {}), ...("variants" in x && x.variants ? { variants: x.variants.map((v) => ({ id: v.id, label: v.label })) } : {}) })) }));
+    const catalog = () => VISIBLE_APPS.map((b) => ({ id: b.id, name: b.name, region: b.region, keywords: b.keywords, docs: b.docs, ...(b.termsUrl ? { termsUrl: b.termsUrl } : {}), methods: b.methods.map((x) => ({ kind: x.kind, ...("getUrl" in x ? { getUrl: x.getUrl } : {}), ...("variants" in x && x.variants ? { variants: x.variants.map((v) => ({ id: v.id, label: v.label })) } : {}) })) }));
     const all = () => ({ catalog: catalog(), ...apps.view() });
     const decode = (s: string) => decodeURIComponent(s ?? "");
 

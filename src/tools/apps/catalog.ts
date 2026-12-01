@@ -157,6 +157,9 @@ export const BUILTIN_APPS: readonly BuiltinApp[] = [
 ];
 
 export const CUSTOM_APP = "custom";
+/** 界面和模型能看到、能连的应用：不含国内（cn）应用。清单本身（BUILTIN_APPS）不动，已连的账号照常能用。 */
+export const VISIBLE_APPS: readonly BuiltinApp[] = BUILTIN_APPS.filter((a) => a.region !== "cn");
+
 /** 自定义连接器最多几个 */
 export const MAX_CUSTOM = 20;
 
