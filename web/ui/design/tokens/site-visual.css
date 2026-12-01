@@ -50,6 +50,7 @@
   --glass-field-blur: var(--site-card-blur);
   --glass-field-radius: var(--r-composer);
   --glass-field-shadow: none;
+  --glass-field-inner-radius: calc(var(--glass-field-radius) - var(--glass-field-border-w) - var(--glass-field-pad-block));   /* concentric corner of a row inside the inset */
   --glass-field-pad-block: 4px;   /* inner top/bottom inset of a multi-row list, so the first and last row clear the rounded corners */
   --capsule-h: 52px;
   --capsule-pad: 4px;

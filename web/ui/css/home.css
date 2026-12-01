@@ -64,8 +64,12 @@
     padding: 0; padding-inline-start: var(--home-recent-row-start); padding-inline-end: var(--home-recent-row-end);
     border: 0; background: none; font: inherit; font-size: var(--home-recent-size); text-align: start; cursor: pointer; color: var(--fg);
   }
-  /* The list clips its children, so the keyboard ring is drawn inside the row. */
-  .home-recent-row:focus-visible { outline-offset: var(--home-recent-focus-inset); }
+  /* The list clips its children and has round corners, so the keyboard ring sits on the item (not the button), drawn inward,
+     and the first and last item take the concentric inner corner: the ring follows it and is never cut by the list. */
+  .home-recent-item:first-child { border-start-start-radius: var(--glass-field-inner-radius); border-start-end-radius: var(--glass-field-inner-radius); }
+  .home-recent-item:last-child { border-end-start-radius: var(--glass-field-inner-radius); border-end-end-radius: var(--glass-field-inner-radius); }
+  .home-recent-row:focus-visible { outline: none; }
+  .home-recent-item:has(.home-recent-row:focus-visible) { outline: 2px solid var(--accent); outline-offset: var(--home-recent-focus-inset); }
   /* dir=auto on name and time: each follows its own script, so mixed rows read correctly in RTL. */
   .home-recent-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: match-parent; }
   .home-recent-time { flex: none; color: var(--muted); }
