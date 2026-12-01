@@ -5,6 +5,7 @@ import { useState } from "preact/hooks";
 import { html } from "../components/ui.js";
 import { TiltedCards } from "../components/tilted-cards/index.js";
 import { Composer } from "../components/composer.js";
+import { HomeHeader } from "../components/home-header.js";
 import { MakeItInLine } from "../components/make-it-in.js";
 import { RecentSessions } from "../components/recent-sessions.js";
 import { tiltedCards, tiltedCardsConfig } from "../content/tilted-cards-content.js";
@@ -12,6 +13,7 @@ import { tiltedCards, tiltedCardsConfig } from "../content/tilted-cards-content.
 export function DiscoverScreen({ bot, models, modelsError, reloadModels, defaultModel, onGenerate, bots, onSession }) {
   const [text, setText] = useState("");
   return html`<section class="discover" data-screen="discover">
+    <${HomeHeader} />
     <${TiltedCards} cards=${tiltedCards} config=${tiltedCardsConfig} />
     <div class="home-composer">
       <h1 class="home-title">Make anything you can describe</h1>

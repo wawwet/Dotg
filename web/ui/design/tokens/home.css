@@ -8,9 +8,25 @@
   font-display: swap;
   src: url("../../assets/fonts/fraunces-light-latin.woff2") format("woff2");
 }
+/* Home header name: Geist Pixel (Google Fonts, OFL). Self-hosted latin subset; the name is English-only. */
+@font-face {
+  font-family: "Geist Pixel";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../assets/fonts/geist-pixel-latin.woff2") format("woff2");
+}
 /* Home placement only. Card geometry and Composer appearance stay in their own components. */
 :root {
   --home-composer-width: 560px;
+  --home-header-h: 64px;
+  --home-header-h-desktop: 72px;
+  --home-header-logo-w: 32px;
+  --home-header-gap: 10px;
+  --home-header-px: var(--space-5);   /* same side inset as the Composer column on a phone */
+  --home-header-font: "Geist Pixel", ui-monospace, monospace;
+  --home-header-size: 26px;
+  --home-header-size-desktop: 30px;
   --home-cards-mobile-tail: 83.1;
   --home-title-gap: 22px;
   --home-title-font: "Fraunces", Georgia, "Times New Roman", serif;

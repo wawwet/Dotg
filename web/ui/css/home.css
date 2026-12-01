@@ -2,6 +2,16 @@
    The title and Composer share one centred column (.home-composer) separated by the Home title-gap token.
    Nothing is positioned over the card cluster, so the column can never touch a card. */
 @layer app {
+  .home-header {
+    display: flex; align-items: center; gap: var(--home-header-gap);
+    block-size: var(--home-header-h); padding-inline: var(--home-header-px);
+    color: var(--fg); text-decoration: none;
+  }
+  .home-header-logo { inline-size: var(--home-header-logo-w); block-size: auto; flex: none; }
+  .home-header-name {
+    font-family: var(--home-header-font); font-weight: 400;
+    font-size: var(--home-header-size); line-height: 1; color: inherit;
+  }
   .home-composer {
     display: flex; flex-direction: column; gap: var(--home-title-gap);
     width: min(var(--home-composer-width), calc(100% - var(--space-5) * 2));
@@ -63,5 +73,7 @@
     .discover:has(> .home-composer) > .tilted-cards { min-height: 0; }
     .home-composer { margin-top: var(--space-8); }
     .home-title { font-size: var(--home-title-size-desktop); }
+    .home-header { block-size: var(--home-header-h-desktop); }
+    .home-header-name { font-size: var(--home-header-size-desktop); }
   }
 }
