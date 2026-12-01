@@ -15,5 +15,10 @@ export default {
   noItems: "표시할 항목이 없습니다",
   tagFile: "파일",
   tagFolder: "폴더",
+  tagLink: "링크",
+  navigate: "이동",
+  switchFilter: "필터 전환",
+  select: "선택",
+  close: "닫기",
   folderCount: "{count}개 항목",
 };

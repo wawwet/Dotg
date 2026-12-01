@@ -15,5 +15,10 @@ export default {
   noItems: "Nenhum item para exibir",
   tagFile: "Arquivo",
   tagFolder: "Pasta",
+  tagLink: "Link",
+  navigate: "Navegar",
+  switchFilter: "Trocar filtro",
+  select: "Selecionar",
+  close: "Fechar",
   folderCount: "{count} itens",
 };

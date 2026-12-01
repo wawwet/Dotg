@@ -15,5 +15,10 @@ export default {
   noItems: "表示する項目がありません",
   tagFile: "ファイル",
   tagFolder: "フォルダ",
+  tagLink: "リンク",
+  navigate: "移動",
+  switchFilter: "フィルター切替",
+  select: "選択",
+  close: "閉じる",
   folderCount: "{count} 件",
 };

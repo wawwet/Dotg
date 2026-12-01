@@ -15,5 +15,10 @@ export default {
   noItems: "暂无内容",
   tagFile: "文件",
   tagFolder: "文件夹",
+  tagLink: "链接",
+  navigate: "导航",
+  switchFilter: "切换筛选",
+  select: "选择",
+  close: "关闭",
   folderCount: "{count} 项",
 };

@@ -15,5 +15,10 @@ export default {
   noItems: "No hay elementos para mostrar",
   tagFile: "Archivo",
   tagFolder: "Carpeta",
+  tagLink: "Enlace",
+  navigate: "Navegar",
+  switchFilter: "Cambiar filtro",
+  select: "Seleccionar",
+  close: "Cerrar",
   folderCount: "{count} elementos",
 };

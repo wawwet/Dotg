@@ -15,5 +15,10 @@ export default {
   noItems: "No items to display",
   tagFile: "File",
   tagFolder: "Folder",
+  tagLink: "Link",
+  navigate: "Navigate",
+  switchFilter: "Switch filter",
+  select: "Select",
+  close: "Close",
   folderCount: "{count} items",
 };

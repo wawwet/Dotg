@@ -15,5 +15,10 @@ export default {
   noItems: "Нет элементов для отображения",
   tagFile: "Файл",
   tagFolder: "Папка",
+  tagLink: "Ссылка",
+  navigate: "Навигация",
+  switchFilter: "Сменить фильтр",
+  select: "Выбрать",
+  close: "Закрыть",
   folderCount: "Элементов: {count}",
 };

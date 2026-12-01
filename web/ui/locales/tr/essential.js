@@ -15,5 +15,10 @@ export default {
   noItems: "Gösterilecek öğe yok",
   tagFile: "Dosya",
   tagFolder: "Klasör",
+  tagLink: "Bağlantı",
+  navigate: "Gezin",
+  switchFilter: "Filtreyi değiştir",
+  select: "Seç",
+  close: "Kapat",
   folderCount: "{count} öğe",
 };
