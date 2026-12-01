@@ -53,7 +53,8 @@
   }
   /* The list clips its children, so the keyboard ring is drawn inside the row. */
   .home-recent-row:focus-visible { outline-offset: var(--home-recent-focus-inset); }
-  .home-recent-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* dir=auto on name and time: each follows its own script, so mixed rows read correctly in RTL. */
+  .home-recent-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: match-parent; }
   .home-recent-time { flex: none; color: var(--muted); }
   .discover:has(> .home-composer) > .tilted-cards {
     min-height: calc(var(--space-4) + var(--home-cards-mobile-tail) * var(--tilted-cards-scale));

@@ -38,8 +38,8 @@ export function RecentSessions({ bots = [], onSession }) {
         const title = String(session.title || botById.get(session.botId)?.name || "Untitled").trim() || "Untitled";
         return html`<li key=${session.id} class="home-recent-item">
           <button type="button" class="home-recent-row" aria-label=${"Open session: " + title} onClick=${() => onSession?.(session)}>
-            <span class="home-recent-name">${title}</span>
-            <span class="home-recent-time">${fmtAgo(session.updatedAt)}</span>
+            <span class="home-recent-name" dir="auto">${title}</span>
+            <span class="home-recent-time" dir="auto">${fmtAgo(session.updatedAt)}</span>
           </button>
         </li>`;
       })}
