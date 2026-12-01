@@ -1,11 +1,6 @@
-/* Essentials section: a row of icon entrances (icon + name + caption), three across on mobile.
-   Look values live in design/tokens/essentials.css; buttons stay unstyled until press behavior lands. */
+/* Essentials section: title + a ConnectorList of icon entrances (Library, Skills, Templates).
+   Row look comes from the connector row styles (css/connector.css); only the section frame lives here. */
 @layer app {
   .essentials-section { min-width: 0; display: flex; flex-direction: column; gap: var(--essentials-head-gap); }
   .essentials-title { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--fg); line-height: var(--lh-normal); letter-spacing: var(--essentials-tracking); }
-  .essentials-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--essentials-gap); }
-  .essential { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--essentials-item-gap); padding: 0; background: none; border: 0; color: inherit; text-align: center; }
-  .essential-icon { flex: none; display: grid; place-items: center; inline-size: var(--essentials-icon-box); block-size: var(--essentials-icon-box); color: var(--fg); }
-  .essential-name { max-width: 100%; font-size: var(--essentials-fs); font-weight: var(--fw-regular); color: var(--fg); line-height: var(--lh-normal); letter-spacing: var(--essentials-tracking); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .essential-cap { max-width: 100%; font-size: var(--essentials-cap-fs); font-weight: var(--fw-regular); color: var(--essentials-cap-fg); line-height: var(--lh-normal); letter-spacing: var(--essentials-tracking); text-wrap: pretty; overflow-wrap: break-word; }
 }
