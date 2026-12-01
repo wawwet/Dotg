@@ -49,6 +49,17 @@ describe("source-based Composer replacement", () => {
     expect(home).toContain('<h1 class="home-title">Make anything you can describe</h1>');
     expect(read("assets/fonts/fraunces-light-latin.woff2").length).toBeGreaterThan(0);
     expect(page).toContain('/amb/static/css/home.css');
+    const orline = read("components/make-it-in.js");
+    expect(home).toContain("<${MakeItInLine} />");
+    expect(home.indexOf("<${Composer}")).toBeLessThan(home.indexOf("<${MakeItInLine}"));
+    expect(orline).toContain("or make it in");
+    expect(orline).toMatch(/href="https:\/\/chatgpt\.com\/" target="_blank" rel="noopener"/);
+    expect(orline).toMatch(/href="https:\/\/claude\.ai\/" target="_blank" rel="noopener"/);
+    expect(orline).toContain('dir="ltr"');
+    expect(placement).toContain("var(--home-or-line-gap) - var(--home-title-gap)");
+    expect(placement).toContain("var(--fg) 45%");
+    expect(placement).toContain("var(--fg) 80%");
+    expect(homeTokens).toContain("--home-or-line-gap: 18px");
   });
 
   it("routes an empty hash to Home while keeping explicit Chat and legacy Home links", () => {

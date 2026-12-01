@@ -5,6 +5,7 @@ import { useState } from "preact/hooks";
 import { html } from "../components/ui.js";
 import { TiltedCards } from "../components/tilted-cards/index.js";
 import { Composer } from "../components/composer.js";
+import { MakeItInLine } from "../components/make-it-in.js";
 import { tiltedCards, tiltedCardsConfig } from "../content/tilted-cards-content.js";
 
 export function DiscoverScreen({ bot, models, modelsError, reloadModels, defaultModel, onGenerate }) {
@@ -15,6 +16,7 @@ export function DiscoverScreen({ bot, models, modelsError, reloadModels, default
       <h1 class="home-title">Make anything you can describe</h1>
       <${Composer} alwaysExpanded bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel}
         text=${text} setText=${setText} label="Prompt" showPerm=${false} onSend=${() => onGenerate?.(text.trim())} />
+      <${MakeItInLine} />
     </div>
   </section>`;
 }

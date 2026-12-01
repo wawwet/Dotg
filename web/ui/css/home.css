@@ -19,6 +19,21 @@
     text-wrap: balance;
     color: var(--fg);
   }
+  /* Composer to line = --home-or-line-gap: the wrapper gap is the title gap, so the line pulls itself up/down by the difference. */
+  .home-orline { margin-top: calc(var(--home-or-line-gap) - var(--home-title-gap)); }
+  .home-orline-text {
+    margin: 0; display: flex; align-items: center; justify-content: center; gap: var(--home-or-line-gap-inline);
+    font-family: var(--font); font-size: var(--home-or-line-size);
+    color: color-mix(in srgb, var(--fg) 45%, transparent);
+  }
+  .home-orline-link {
+    display: inline-flex; align-items: center; gap: var(--home-or-link-gap);
+    padding-inline: var(--home-or-link-px); border-radius: var(--home-or-link-radius);
+    color: color-mix(in srgb, var(--fg) 80%, transparent); text-decoration: none;
+    transition: color var(--dur-base) var(--ease-out);
+  }
+  .home-orline-link:hover { color: var(--fg); }
+  .home-orline-icon { width: var(--home-or-icon); height: var(--home-or-icon); flex: none; }
   .discover:has(> .home-composer) > .tilted-cards {
     min-height: calc(var(--space-4) + var(--home-cards-mobile-tail) * var(--tilted-cards-scale));
   }

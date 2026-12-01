@@ -17,4 +17,11 @@
   --home-title-size: 40px;
   --home-title-size-desktop: 54px;
   --home-title-leading: 1.02;
+  --home-or-line-gap: 18px;        /* Composer to the "or make it in" line */
+  --home-or-line-size: calc(13px * var(--fs-scale));
+  --home-or-icon: 14px;
+  --home-or-link-gap: 6px;
+  --home-or-link-radius: 6px;
+  --home-or-link-px: 2px;
+  --home-or-line-gap-inline: 8px;
 }
