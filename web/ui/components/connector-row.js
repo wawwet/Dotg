@@ -1,0 +1,33 @@
+// Connector: one reusable row for anything the user can connect (connector, later skill/page/channel rows can reuse it).
+// Presentational only: the caller passes the mark, texts, the primary action and the accounts; no data access here.
+// Structure: a flat row (mark, name + description, actions) with the connected accounts listed under it.
+import { html, Button, IconButton } from "./ui.js";
+
+/** @param {{ mark: any, name: string, description?: string, action?: { label: string, variant?: string, onClick: () => void, disabled?: boolean },
+ *   accounts?: Array<{ id: string, label: string, stateText?: string, tone?: "ok" | "warn" | "off", menuLabel?: string, onMenu?: () => void, disabled?: boolean }> }} props */
+export function ConnectorRow({ mark, name, description, action, accounts = [] }) {
+  return html`<li class="connector">
+    <div class="connector-row">
+      <span class="connector-mark">${mark}</span>
+      <span class="connector-text">
+        <span class="connector-name">${name}</span>
+        ${description && html`<span class="connector-desc">${description}</span>`}
+      </span>
+      ${action && html`<span class="connector-actions">
+        <${Button} variant=${action.variant} onClick=${action.onClick} disabled=${action.disabled} aria-label=${`${action.label} ${name}`}>${action.label}<//>
+      </span>`}
+    </div>
+    ${accounts.length > 0 && html`<ul class="connector-accounts">
+      ${accounts.map((a) => html`<li key=${a.id} class="connector-account">
+        <span class="connector-account-name">${a.label}</span>
+        ${a.stateText && html`<span class=${`connector-account-state ${a.tone || ""}`}>${a.stateText}</span>`}
+        ${a.onMenu && html`<${IconButton} icon="more" label=${a.menuLabel || name} onClick=${a.onMenu} disabled=${a.disabled} />`}
+      </li>`)}
+    </ul>`}
+  </li>`;
+}
+
+/** The list wrapper: a flat list of ConnectorRow. */
+export function ConnectorList({ children, label }) {
+  return html`<ul class="connector-list" aria-label=${label}>${children}</ul>`;
+}

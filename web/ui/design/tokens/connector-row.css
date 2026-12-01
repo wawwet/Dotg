@@ -1,0 +1,19 @@
+/* Connector row (components/connector-row.js): flat rows with a hairline divider, accounts under the row.
+   Structure follows the Instinct reference (user decision 2026-12-01); every look value comes from Dotg tokens. */
+:root {
+  --connector-row-py: var(--space-3);
+  --connector-row-gap: var(--space-3);
+  --connector-row-mark: var(--ctl-lg);
+  --connector-row-actions-gap: var(--space-2);
+  --connector-account-pb: var(--space-3);
+  --connector-account-gap: var(--space-3);
+  --connector-list-head-gap: var(--space-3);
+  --connector-section-gap: var(--space-4);
+}
+@media (min-width: 701px) {
+  :root {
+    --connector-row-py: var(--space-4);
+    --connector-row-gap: var(--space-5);
+    --connector-list-head-gap: var(--space-2);
+  }
+}
