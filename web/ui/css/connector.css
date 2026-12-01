@@ -1,0 +1,185 @@
+/* Connector row: a flat list. Each connector is one block (row + its accounts) closed by a dotted hairline.
+   Used by components/connector.js; buttons are the shared .btn / .icon-btn. */
+@layer app {
+  /* Extensions page frame: sections 64 apart; beats the Discover hero reset (.discover { display: block; padding: 0 }). */
+  .discover.extensions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--connector-section-gap);
+    align-content: start;
+    padding: var(--extensions-pt) var(--extensions-px) var(--extensions-pb);
+  }
+  .extensions .discover-head {
+    margin: 0 0 calc(var(--title-gap) - var(--connector-section-gap));
+    padding: 0;
+  }
+  .connectors-section {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--connector-list-head-gap);
+  }
+  .connectors-title {
+    margin: 0;
+    font-size: var(--fs-lg);
+    font-weight: var(--fw-semibold);
+    color: var(--fg);
+    line-height: var(--lh-normal);
+    letter-spacing: var(--connector-tracking);
+  }
+  .connector-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .connector {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    border-bottom: var(--hairline) dotted var(--line);
+    scroll-margin-top: var(--connector-scroll-mt);
+  }
+  .connector:last-child {
+    border-bottom: 0;
+  }
+  .connector-row {
+    display: flex;
+    align-items: center;
+    gap: var(--connector-row-gap);
+    padding-block: var(--connector-row-py);
+    padding-inline-end: var(--connector-row-pe);
+    min-width: 0;
+  }
+  .connector-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: var(--connector-row-mark);
+    block-size: var(--connector-row-mark);
+  }
+  /* Bare mark in connectors (Ibrahim 2026-12-01): no tile - no background, border or radius; just the 24px brand
+     glyph in the 32px box, like the Instinct reference. */
+  .connector-mark .apps-mark {
+    inline-size: var(--connector-row-mark);
+    block-size: var(--connector-row-mark);
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .connector-mark .apps-mark img {
+    inline-size: var(--connector-mark-icon);
+    block-size: var(--connector-mark-icon);
+  }
+  .connector-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .connector-name {
+    font-size: var(--connector-fs);
+    font-weight: var(--fw-regular);
+    color: var(--fg);
+    line-height: var(--lh-normal);
+    letter-spacing: var(--connector-tracking);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .connector-desc {
+    font-size: var(--connector-fs);
+    font-weight: var(--fw-regular);
+    color: var(--connector-fg-2);
+    line-height: var(--lh-normal);
+    letter-spacing: var(--connector-tracking);
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+  .connector-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: var(--connector-row-actions-gap);
+    margin-inline-start: var(--connector-row-actions-ms);
+  }
+  /* Accounts sit under the row, aligned with the text column (mark + gap). */
+  .connector-accounts {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0 var(--connector-account-pe) 0 0;
+    list-style: none;
+    padding-inline-start: calc(var(--connector-row-mark) + var(--connector-row-gap));
+  }
+  .connector-account {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--connector-account-gap);
+    row-gap: var(--space-1-5);
+    padding-block-end: var(--connector-account-pb);
+    min-width: 0;
+  }
+  .connector-account-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--connector-fs);
+    font-weight: var(--fw-regular);
+    color: var(--connector-fg-2);
+    line-height: var(--lh-normal);
+    letter-spacing: var(--connector-tracking);
+  }
+  .connector-account-state {
+    flex: none;
+    font-size: var(--fs-xs);
+    color: var(--muted);
+  }
+  .connector-account-state.warn {
+    color: var(--amber);
+  }
+  .connector-account-state.ok {
+    color: var(--green);
+  }
+  /* Connector buttons, literal from the Instinct reference DOM: m-px, 1px border (transparent; primary uses its fill color),
+     leading-none, 120ms transition; the secondary ring is 1px (not the retina .5px --hairline). Connect is the primary
+     (filled) style; Add account / Disconnect are the secondary ringed style. */
+  .connector-actions .btn {
+    --btn-h: var(--ctl-sm);
+    margin: var(--connector-btn-m);
+    border: var(--connector-btn-border) solid transparent; /* 描边：Instinct 按钮 1px border（次按钮透明+发丝环，主按钮用填充色） */
+    font-size: var(--connector-fs);
+    line-height: 1;
+    letter-spacing: var(--connector-tracking);
+    transition:
+      background-color var(--connector-btn-t),
+      border-color var(--connector-btn-t),
+      color var(--connector-btn-t),
+      transform var(--connector-btn-t);
+  }
+  .connector-actions .btn.primary {
+    border-color: var(--primary);
+  }
+  .connector-actions .btn:not(.primary):not(.danger):not(.ghost):not(.glass) {
+    box-shadow: 0 0 0 var(--connector-btn-ring) var(--line); /* 描边：Instinct 次按钮 1px 发丝环（shadow-[0_0_0_1px]），不是视网膜 .5px */
+  }
+  .connector-account .icon-btn {
+    --ib-size: var(--connector-ib-size);
+    --ib-r: var(--r-btn);
+    transition: background-color var(--connector-btn-t), color var(--connector-btn-t), transform var(--connector-btn-t);
+  }
+  .connector-account .icon-btn .ic {
+    width: calc(var(--ic-md) * 1px);
+    height: calc(var(--ic-md) * 1px);
+  }
+  :root:not([data-motion="off"]):not([data-motion="reduce"]) .connector-account .icon-btn:active:not(:disabled) {
+    transform: scale(var(--connector-ib-scale));
+  }
+}

@@ -2,7 +2,7 @@
 // Reads the same store as the Apps page and opens the same dialogs; adds no connection logic of its own.
 import { useEffect } from "preact/hooks";
 import { html } from "./ui.js";
-import { ConnectorRow, ConnectorList } from "./connector-row.js";
+import { ConnectorRow, ConnectorList } from "./connector.js";
 import { IntegrationMark } from "./integration-mark.js";
 import { AppMark } from "./app-mark.js";
 import { appsStore, builtinName, loadApps, openConnect, openManage, orderCatalog, stateText, stateTone } from "../lib/apps.js";
