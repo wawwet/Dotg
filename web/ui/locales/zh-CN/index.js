@@ -6,6 +6,7 @@ import welcome from "./welcome.js";
 import firstUse from "./firstUse.js";
 import updates from "./updates.js";
 import search from "./search.js";
+import essential from "./essential.js";
 // zh-CN 文案：每个命名空间一个文件，键 = "命名空间.键"（见 ui/lib/i18n.js）。两种语言的键必须一一对应（test/i18n.unit.test.ts 会查）。
 import common from "./common.js";
 import app from "./app.js";
@@ -43,4 +44,4 @@ import collab from "./collab.js";
 import feedback from "./feedback.js";
 import skillItems from "./skillItems.json" with { type: "json" };
 
-export default { routines, routineLibrary, aboutMe, collab, feedback, skills, mySkills, skillItems, templates, scheduled, welcome, apps, firstUse, updates, search, official, botapp, group, common, app, time, settings, account, pwsh, chat, info, markdown, notify, troubleshoot, onboarding, newBot, botSettings, sidebar, avatar, models, ui, guide, activity, perms, access, tasks, needs, rules };
+export default { essential, routines, routineLibrary, aboutMe, collab, feedback, skills, mySkills, skillItems, templates, scheduled, welcome, apps, firstUse, updates, search, official, botapp, group, common, app, time, settings, account, pwsh, chat, info, markdown, notify, troubleshoot, onboarding, newBot, botSettings, sidebar, avatar, models, ui, guide, activity, perms, access, tasks, needs, rules };

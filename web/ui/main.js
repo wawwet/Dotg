@@ -31,6 +31,7 @@ import { setKnownBots } from "./lib/collab.js";
 import { appsStore, loadApps } from "./lib/apps.js";
 import { GroupScreen, GroupSheet } from "./screens/group.js";
 import { MessageSearchScreen, ConversationHistoryScreen } from "./screens/message-search.js";
+import { Essential } from "./components/essential.js";
 import { SavedSessionScreen } from "./screens/saved-session.js";
 import { BotAvatar, MAIN_CHAR } from "./components/avatar.js";
 import { Onboarding } from "./screens/onboarding.js";
@@ -71,6 +72,7 @@ function parseHash() {
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
   if (kind === "library") return { view: "library" };
+  if (kind === "essential") return { view: "essential" }; // Essential 的临时预览入口（正式入口是 Dock 图标）
   if (kind === "extensions") return { view: "extensions" };
   if (kind === "home" || kind === "studio" || kind === "discover") return { view: "home" }; // #/studio and #/discover are old links: they land on Home
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
@@ -741,6 +743,24 @@ function App() {
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("keydown", closeSearchFirst, true); };
   }, [connected, route, panelKind, panelOpen, workExpanded, appCatalogId, searchOpen, bot && bot.id]);
 
+  // Essential 的动作映射：服务端只返回 actionId，执行都在界面（预览期 #/essential 用）
+  const runEssentialAction = (item) => {
+    const a = item.actionId;
+    go("/home"); // Krea：Enter 先关弹层再执行
+    if (a.startsWith("theme:")) return setThemeMode(a.slice(6));
+    if (a.startsWith("lang:")) return setLang(a.slice(5));
+    if (a.startsWith("route:settings")) return openSettings(a === "route:settings-modelflare" ? "modelflare" : a === "route:settings-appearance" ? "appearance" : "general");
+    if (a === "route:scheduled") return openScheduled();
+    if (a === "new-rule") return newRule();
+    if (a === "route:routine-library") return openLibrary();
+    if (a === "route:templates") return openTemplates();
+    if (a === "new-bot") return newBot();
+    if (a === "route:home") return openDiscover();
+    if (a === "route:apps") return openApps();
+    if (a === "open-essential") return go("/essential");
+    if (a === "open-file" || a === "open-folder") return go("/library");
+  };
+
   // keys：搜索用的关键词（不显示），两种语言的词典各有一份
   const setLang = (l) => changeLang(l).then(() => toast(t("common.saved"))).catch(failed);
   const commands = [
@@ -828,6 +848,7 @@ function App() {
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
+      ${view === "essential" && html`<${Essential} onClose=${() => go("/home")} onAction=${runEssentialAction} />`}
       ${view === "extensions" && html`<${ExtensionsScreen} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}

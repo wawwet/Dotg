@@ -6,6 +6,7 @@ import welcome from "./welcome.js";
 import firstUse from "./firstUse.js";
 import updates from "./updates.js";
 import search from "./search.js";
+import essential from "./essential.js";
 import access from "./access.js";
 import account from "./account.js";
 import activity from "./activity.js";
@@ -41,7 +42,7 @@ import tasks from "./tasks.js";
 import time from "./time.js";
 import troubleshoot from "./troubleshoot.js";
 import ui from "./ui.js";
-export default { routines, routineLibrary, aboutMe, collab, feedback, skills, mySkills, skillItems, templates, scheduled, welcome, apps, firstUse, updates, search,
+export default { essential, routines, routineLibrary, aboutMe, collab, feedback, skills, mySkills, skillItems, templates, scheduled, welcome, apps, firstUse, updates, search,
   official,
   access,
   account,

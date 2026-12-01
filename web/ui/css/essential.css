@@ -1,0 +1,82 @@
+/* Essential popup (components/essential.js): Krea's global search layout on Dotg's glass tokens.
+   .essential-scrim > .essential. Desktop = floating panel; mobile = sheet under the top bar. */
+@layer app {
+  .essential-scrim {
+    position: fixed; inset: 0; z-index: var(--z-modal); background: var(--scrim);
+    display: flex; justify-content: center; align-items: flex-start;
+    padding-top: var(--essential-panel-top);
+    animation: fade-in var(--dur-base) var(--ease-out);
+  }
+  .essential {
+    display: flex; flex-direction: column; overflow: hidden;
+    width: var(--essential-panel-width);
+    max-height: calc(100dvh - var(--essential-panel-top) - var(--float-inset));
+    background: var(--site-grain), var(--glass-sheet);
+    -webkit-backdrop-filter: var(--glass-filter-lg); backdrop-filter: var(--glass-filter-lg);
+    border-radius: var(--essential-panel-radius);
+    box-shadow: var(--site-card-ring), var(--shadow-modal);
+  }
+  /* Header: search icon + input + round filter toggle. */
+  .essential-head { display: flex; align-items: center; gap: var(--essential-head-gap); height: var(--essential-head-h); padding-inline: var(--essential-head-px); flex: none; }
+  .essential-head-icon { display: flex; align-items: center; justify-content: center; width: var(--essential-head-btn); height: var(--essential-head-btn); color: var(--muted); flex: none; }
+  .essential-input { flex: 1; min-width: 0; border: 0; background: none; padding: 0; font: inherit; font-size: var(--essential-input-fs); color: var(--fg); outline: none; }
+  .essential-input::placeholder { color: var(--muted); }
+  .essential-filter-btn {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: var(--essential-head-btn); height: var(--essential-head-btn);
+    border: 0; border-radius: var(--r-ctl); background: none; color: var(--muted); cursor: pointer;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .essential-filter-btn:hover, .essential-filter-btn[aria-expanded="true"] { color: var(--fg); }
+  /* Filter chips row (hidden until the toggle opens it, like Krea). */
+  .essential-chips { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; padding: 0 var(--essential-head-px) var(--space-3); flex: none; }
+  .essential-chip {
+    flex: none; height: var(--essential-chip-h); padding-inline: var(--essential-chip-px);
+    border: 0; border-radius: var(--r-ctl); background: none; cursor: pointer;
+    font-size: var(--essential-chip-fs); letter-spacing: var(--essential-chip-tracking);
+    color: var(--muted); transition: color var(--dur-fast) var(--ease-out);
+  }
+  .essential-chip:hover { color: var(--fg); }
+  .essential-chip[aria-selected="true"] { color: var(--fg); background: var(--capsule-indicator); }
+  /* Hairline under the header (Krea: 0.5px, black/10 or white/10). */
+  .essential-sep { height: var(--glass-field-border-w); margin-inline: var(--space-2-5); background: var(--line); flex: none; }
+  /* Result list. */
+  .essential-list { height: var(--essential-list-h); overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1) var(--space-2); }
+  .essential-row {
+    display: flex; align-items: center; gap: var(--essential-row-gap); width: 100%; min-height: var(--essential-row-h);
+    padding: var(--essential-row-py) var(--essential-row-pr) var(--essential-row-py) var(--essential-row-pl);
+    border: 0; border-radius: var(--essential-row-radius); background: none; cursor: pointer; text-align: start;
+    color: var(--fg); font: inherit;
+    transition: background-color var(--essential-row-dur) var(--ease-out);
+  }
+  .essential-row + .essential-row { margin-top: 1px; }
+  .essential-row:hover { background: var(--well-hover); }
+  .essential-row.sel { background: var(--capsule-indicator); }
+  .essential-row-icon {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: var(--essential-row-icon); height: var(--essential-row-icon);
+    border-radius: var(--essential-row-icon-radius);
+    background: var(--well-hover); color: var(--fg-2);
+  }
+  .essential-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .essential-row-title { font-size: var(--essential-row-title-fs); line-height: var(--lh-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .essential-row-desc { font-size: var(--essential-row-desc-fs); line-height: var(--lh-snug); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .essential-row-side { display: none; align-items: center; gap: var(--space-2); flex: none; padding-left: var(--space-2); font-size: var(--essential-row-tag-fs); color: var(--muted); }
+  .essential-row.sel .essential-row-side { display: flex; }
+  .essential-kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: var(--essential-kbd-size); height: var(--essential-kbd-size);
+    border-radius: var(--essential-kbd-radius); background: var(--well-hover);
+    font-size: var(--essential-kbd-fs); color: var(--muted);
+  }
+  .essential-state { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--essential-row-h); padding: var(--space-4); color: var(--muted); font-size: var(--essential-row-desc-fs); }
+  /* Mobile: full-width sheet under the top bar, square bottom corners, list fills the rest. */
+  @media (max-width: 700px) {
+    .essential-scrim { padding-top: var(--essential-sheet-top); }
+    .essential {
+      width: 100%; max-height: none; flex: 1;
+      border-radius: var(--essential-panel-radius) var(--essential-panel-radius) 0 0;
+    }
+    .essential-list { height: auto; flex: 1; }
+  }
+}
