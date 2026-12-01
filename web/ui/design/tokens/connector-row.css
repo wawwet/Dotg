@@ -10,6 +10,8 @@
   --connector-account-gap: var(--space-3);
   --connector-account-pe: 0px;
   --connector-list-head-gap: var(--space-3);
+  /* Instinct connector text: 14px (text-sizeBody .875rem), line-height 1.5 (leading-normal), letter-spacing -.011em (body rule, app.css L1 C6691). */
+  --connector-tracking: -.011em;
   --connector-section-gap: var(--space-16);
   --extensions-pt: var(--space-8);
   --extensions-px: var(--space-6);
