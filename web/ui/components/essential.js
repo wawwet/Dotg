@@ -10,7 +10,7 @@ import { frontendOnly } from "../lib/runtime.js";
 import { fold } from "../lib/text-fold.js";
 import { OFFLINE_ESSENTIAL_COMMANDS } from "../lib/essential-commands.js";
 import { fmtAgo, fmtSize } from "../lib/format.js";
-import { t, LANG_NAMES } from "../lib/i18n.js";
+import { t, LANG_NAMES, getLangPref } from "../lib/i18n.js";
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -43,18 +43,39 @@ const rowDesc = (item) => {
 // Server missing or unreachable (frontend-only build, no network, 502/503/504): list the offline command catalog instead of an error.
 const serverMissing = (e) => frontendOnly || !e.status || [502, 503, 504].includes(e.status);
 const offlineItems = (q, filter) => {
-  if (filter === "files" || filter === "folders") return [];
+  if (filter === "files" || filter === "folders" || filter === "library") return [];
   const needle = fold(q.trim());
   return OFFLINE_ESSENTIAL_COMMANDS.filter((c) => (!needle ? !c.searchOnly : fold(`${c.label} ${c.keywords}`).includes(needle)));
 };
 
-const PLACEHOLDERS = { all: "essential.placeholder", commands: "essential.placeholderCommands", files: "essential.placeholderFiles", folders: "essential.placeholderFolders" };
-const CHIP_LABELS = { all: "essential.chipAll", commands: "essential.chipCommands", files: "essential.chipFiles", folders: "essential.chipFolders" };
+const PLACEHOLDERS = { all: "essential.placeholder", commands: "essential.placeholderCommands", library: "essential.placeholderLibrary", files: "essential.placeholderFiles", folders: "essential.placeholderFolders" };
+const CHIP_LABELS = { all: "essential.chipAll", commands: "essential.chipCommands", library: "essential.chipLibrary", files: "essential.chipFiles", folders: "essential.chipFolders" };
+// Library is one chip over files and folders; the server only knows files and folders, so it is added here and asked twice.
+const withLibrary = (list) => (list.includes("library") || !list.includes("files") ? list : [...list.slice(0, list.indexOf("files")), "library", ...list.slice(list.indexOf("files"))]);
+const fetchItems = (q, filter, signal) => {
+  const get = (f) => api(`/essential?q=${encodeURIComponent(q)}&filter=${f}`, { signal });
+  if (filter !== "library") return get(filter);
+  return Promise.all([get("files"), get("folders")]).then(([a, b]) => ({ filters: a.filters, items: [...(a.items || []), ...(b.items || [])] }));
+};
+// The server matches the English label and keywords; a title shown in the UI language must match too.
+const titleMatches = (items, q, filter) => {
+  const needle = fold(q.trim());
+  if (!needle || (filter !== "all" && filter !== "commands")) return items;
+  const have = new Set(items.map((i) => i.id));
+  const extra = OFFLINE_ESSENTIAL_COMMANDS.filter((c) => !have.has(c.id) && fold(rowTitle(c)).includes(needle));
+  if (!extra.length) return items;
+  const order = OFFLINE_ESSENTIAL_COMMANDS.map((c) => c.id);
+  const cmds = [...items.filter((i) => i.kind === "command"), ...extra].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  return [...cmds, ...items.filter((i) => i.kind !== "command")];
+};
+// The current language is not offered again.
+const notCurrentLang = (items) => items.filter((i) => i.actionId !== `lang:${getLangPref()}`);
+const tagKey = (item) => (item.kind === "file" ? "essential.tagFile" : item.kind === "folder" ? "essential.tagFolder" : item.actionId.startsWith("route:") ? "essential.tagLink" : "essential.tagTool");
 
 export function Essential({ onClose, onAction }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
-  const [filters, setFilters] = useState(["all", "commands", "files", "folders"]);
+  const [filters, setFilters] = useState(["all", "commands", "library", "files", "folders"]);
   const [chipsOpen, setChipsOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [offline, setOffline] = useState(false);
@@ -73,16 +94,16 @@ export function Essential({ onClose, onAction }) {
   useEffect(() => {
     active.current?.abort();
     const ac = new AbortController(); active.current = ac;
-    setItems([]); setSel(0); setError("");
+    setSel(0); setError("");
     setBusy(true);
-    setOffline(false);
-    const timer = setTimeout(() => api(`/essential?q=${encodeURIComponent(q)}&filter=${filter}`, { signal: ac.signal })
-      .then((r) => { if (!ac.signal.aborted) { setItems(r.items || []); if (r.filters) setFilters(r.filters); } })
+    // Rows stay on screen while the next result loads (no empty flash); they cannot be run until it arrives.
+    const timer = setTimeout(() => fetchItems(q, filter, ac.signal)
+      .then((r) => { if (!ac.signal.aborted) { setOffline(false); setItems(notCurrentLang(titleMatches(r.items || [], q, filter))); if (r.filters) setFilters(withLibrary(r.filters)); } })
       .catch((e) => {
         if (ac.signal.aborted) return;
-        if (serverMissing(e)) { setOffline(true); setItems(offlineItems(q, filter)); } else setError(e.message);
+        if (serverMissing(e)) { setOffline(true); setItems(notCurrentLang(titleMatches(offlineItems(q, filter), q, filter))); } else { setItems([]); setError(e.message); }
       })
-      .finally(() => { if (!ac.signal.aborted) setBusy(false); }), 220);
+      .finally(() => { if (!ac.signal.aborted) setBusy(false); }), 120);
     return () => { clearTimeout(timer); ac.abort(); };
   }, [q, filter, retry]);
 
@@ -92,17 +113,22 @@ export function Essential({ onClose, onAction }) {
     setInd(btn ? { x: btn.offsetLeft, w: btn.offsetWidth } : null);
   }, [chipsOpen, filter, filters]);
 
-  const run = (item) => { if (item) onAction(item); };
+  // Escape closes from anywhere, not only when focus is inside the panel.
+  useEffect(() => {
+    const esc = (e) => { if (e.key === "Escape" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); e.stopPropagation(); onClose(); } };
+    window.addEventListener("keydown", esc, true);
+    return () => window.removeEventListener("keydown", esc, true);
+  }, [onClose]);
+  const run = (item) => { if (item && !busy) onAction(item); };
   const onKey = (e) => {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(items.length - 1, s + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
-    else if (e.key === "Enter" && items[sel]) { e.preventDefault(); run(items[sel]); }
+    else if (e.key === "Enter") { e.preventDefault(); run(items[sel]); }
     else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && chipsOpen && !e.currentTarget.querySelector(".essential-input").value) {
       const at = filters.indexOf(filter); const nx = filters[(at + (e.key === "ArrowRight" ? 1 : filters.length - 1)) % filters.length];
       e.preventDefault(); setFilter(nx);
     }
-    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose(); }
     requestAnimationFrame(() => list.current?.querySelector(".essential-row.sel")?.scrollIntoView({ block: "nearest" }));
   };
   const pickFilter = (f) => { setFilter(f); input.current?.focus(); };
@@ -126,7 +152,7 @@ export function Essential({ onClose, onAction }) {
       <div class="essential-list" ref=${list} role="listbox">
         ${error && html`<${Notice} tone="red" action=${html`<button type="button" class="btn sm" onClick=${() => setRetry((n) => n + 1)}>${t("common.retry")}</button>`}>${error}<//>`}
         ${!error && busy && !items.length && html`<div class="essential-state"><${Spinner} /> ${t("essential.searching")}</div>`}
-        ${!error && !busy && !items.length && html`<div class="essential-state">${offline && (filter === "files" || filter === "folders") ? t("essential.needsServer") : q ? t("essential.noResults", { query: q }) : t("essential.noItems")}</div>`}
+        ${!error && !busy && !items.length && html`<div class="essential-state">${offline && (filter === "files" || filter === "folders" || filter === "library") ? t("essential.needsServer") : q ? t("essential.noResults", { query: q }) : t("essential.noItems")}</div>`}
         ${items.map((item, i) => html`<button type="button" key=${item.id} role="option" aria-selected=${i === sel}
           class=${`essential-row${i === sel ? " sel" : ""}`} onClick=${() => run(item)} onPointerMove=${() => setSel(i)}>
           <span class=${`essential-row-icon${item.kind === "file" || item.kind === "folder" ? " thumb" : " cmd"}`}>${item.kind === "file" || item.kind === "folder" ? html`<${Icon} name=${rowIcon(item)} size="lg" />` : html`<${SolidIcon} name=${rowIcon(item)} />`}</span>
@@ -135,7 +161,7 @@ export function Essential({ onClose, onAction }) {
             ${rowDesc(item) && html`<span class="essential-row-desc">${rowDesc(item)}</span>`}
           </span>
           <span class="essential-row-side">
-            <span>${t(item.kind === "file" ? "essential.tagFile" : item.kind === "folder" ? "essential.tagFolder" : "essential.tagLink")}</span>
+            <span>${t(tagKey(item))}</span>
             ${item.kbd && html`<${Kbd}>${isMac ? item.kbd.mac : item.kbd.other}<//>`}
             <${Kbd}><${Icon} name="enterL" size="xs" /><//>
           </span>

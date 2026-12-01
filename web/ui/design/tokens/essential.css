@@ -5,7 +5,7 @@
   /* Panel (desktop): floating, 18vh from the top, 640 capped by the viewport. */
   --essential-panel-top: 18vh;
   --essential-panel-width: min(640px, calc(100vw - 2rem));
-  --essential-panel-radius: 26px;          /* Krea base radius */
+  --essential-panel-radius: 28px;          /* Krea radius (same with or without corner-shape) */
   --essential-panel-radius-squircle: 28px; /* Krea with corner-shape support */
   --essential-squircle: superellipse(1.2);
   /* Header: 64px row, 20px side padding, 12px gaps, 18px input, 32px round filter button. */
@@ -23,7 +23,7 @@
   --essential-list-h: min(26rem, 45vh);
   /* Rows: 52px min height (54 rendered on 390), 18px radius, 32px icon at 23% radius, 75ms hover fade. */
   --essential-row-h: 52px;
-  --essential-row-radius: 16px;
+  --essential-row-radius: 18px;
   --essential-row-radius-squircle: 18px;
   --essential-row-icon: var(--space-8);
   --essential-row-icon-radius: 23%;
