@@ -11,7 +11,6 @@
   .connector:last-child { border-bottom: 0; }
   .connector-row { display: flex; align-items: center; gap: var(--connector-row-gap); padding-block: var(--connector-row-py); min-width: 0; }
   .connector-mark { flex: none; display: grid; place-items: center; inline-size: var(--connector-row-mark); block-size: var(--connector-row-mark); }
-  .connector-mark .apps-mark { inline-size: var(--connector-row-mark); block-size: var(--connector-row-mark); }
   .connector-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .connector-name { font-size: var(--fs-lg); font-weight: var(--fw-regular); color: var(--fg); line-height: var(--lh-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .connector-desc { font-size: var(--fs-lg); font-weight: var(--fw-regular); color: var(--fg-2); line-height: var(--lh-snug); overflow-wrap: anywhere; }

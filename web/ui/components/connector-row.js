@@ -14,7 +14,7 @@ export function ConnectorRow({ mark, name, description, action, accounts = [] })
         ${description && html`<span class="connector-desc">${description}</span>`}
       </span>
       ${action && html`<span class="connector-actions">
-        <${Button} size="sm" onClick=${action.onClick} disabled=${action.disabled} aria-label=${`${action.label} ${name}`}>${action.label}<//>
+        <${Button} onClick=${action.onClick} disabled=${action.disabled} aria-label=${`${action.label} ${name}`}>${action.label}<//>
       </span>`}
     </div>
     ${accounts.length > 0 && html`<ul class="connector-accounts">

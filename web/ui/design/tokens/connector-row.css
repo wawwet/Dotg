@@ -3,7 +3,7 @@
 :root {
   --connector-row-py: var(--space-3);
   --connector-row-gap: var(--space-3);
-  --connector-row-mark: var(--space-8);
+  --connector-row-mark: calc(var(--space-10) + var(--space-0-5));   /* same 42px mark as the Apps page (apps.css) */
   --connector-row-actions-gap: var(--space-2);
   --connector-row-actions-ms: 0px;
   --connector-account-pb: var(--space-3);

@@ -353,7 +353,8 @@
     outline-offset: 2px;
     border-radius: var(--r-ctl);
   }
-  .apps[data-screen="apps"] .apps-krea-grid .apps-mark {
+  .apps[data-screen="apps"] .apps-krea-grid .apps-mark,
+  .connector-mark .apps-mark {
     flex: 0 0 42px;
     width: 42px;
     height: 42px;
@@ -367,8 +368,10 @@
     box-shadow: var(--seg-edge);
     font-size: var(--fs-fixed-18px);
   }
-  .apps[data-screen="apps"] .apps-krea-grid .apps-mark.branded { padding: var(--space-exact-9); }
-  .apps[data-screen="apps"] .apps-krea-grid .apps-mark.branded img {
+  .apps[data-screen="apps"] .apps-krea-grid .apps-mark.branded,
+  .connector-mark .apps-mark.branded { padding: var(--space-exact-9); }
+  .apps[data-screen="apps"] .apps-krea-grid .apps-mark.branded img,
+  .connector-mark .apps-mark.branded img {
     display: block;
     width: 22px;
     height: 22px;
@@ -467,6 +470,12 @@
   /* Four monochrome brand marks from the reference: black in light mode,
      white in dark mode. Leave the multi-color logos unchanged. */
   [data-theme="dark"] .apps[data-screen="apps"] .apps-krea-grid .apps-mark.branded img:is(
+    [src$="/linear.svg"],
+    [src$="/notion.svg"],
+    [src$="/arena.svg"],
+    [src$="/github.svg"]
+  ),
+  [data-theme="dark"] .connector-mark .apps-mark.branded img:is(
     [src$="/linear.svg"],
     [src$="/notion.svg"],
     [src$="/arena.svg"],

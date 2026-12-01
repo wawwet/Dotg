@@ -101,14 +101,19 @@
    Primary/secondary/ghost are flat. Glass is an explicit, opt-in media-overlay
    variant, never the default secondary material. Danger semantics stay intact. */
 .btn {
-  --btn-h: 36px;
-  --btn-px: var(--space-4);
-  --btn-r: 9999px;
+  --btn-h: var(--ctl-md);   /* 32，对齐 Instinct --ds-control-compact */
+  --btn-px: var(--space-2-5);
+  --btn-r: var(--r-btn);
   gap: var(--space-2);
-  font-weight: 450;
+  font-weight: var(--fw-medium);
   line-height: 20px;
   box-shadow: none;
+  transition: background var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
 }
+/* Instinct 的默认按钮：1px 发丝环（box-shadow，不占尺寸）；主按钮、危险、幽灵、玻璃不加环 */
+.btn:not(.primary):not(.danger):not(.ghost):not(.glass) { box-shadow: 0 0 0 var(--hairline) var(--line); }   /* 描边：Instinct default button hairline ring */
+/* 按下缩到 .98；减弱 / 关闭动效时不缩 */
+:root:not([data-motion="off"]):not([data-motion="reduce"]) .btn:active:not(:disabled):not([aria-busy="true"]) { transform: scale(var(--btn-press-scale)); }
 .btn:has(> .ic) { --btn-px: var(--space-3); }
 .btn:not(.primary):not(.danger):not(.ghost):not(.glass) {
   --btn-bg-hover: color-mix(in oklab, var(--btn-bg) 80%, transparent);
@@ -118,7 +123,7 @@
   --btn-bg-hover: color-mix(in oklab, var(--primary) 90%, transparent);
   --btn-bg-press: var(--btn-bg-hover);
 }
-.btn.sm { --btn-h: 32px; --btn-px: var(--space-3); }
+.btn.sm { --btn-h: var(--ctl-md); --btn-px: var(--space-2-5); }
 .btn.lg { --btn-h: 40px; --btn-px: var(--space-10); --btn-fs: 14px; }
 .btn.lg:has(> .ic) { --btn-px: var(--space-8); }
 .btn:disabled, .icon-btn:disabled, .text:disabled { opacity: .5; }
