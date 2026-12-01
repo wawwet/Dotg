@@ -4,8 +4,8 @@ import { html, Icon } from "./ui.js";
 import { ConnectorRow, ConnectorList } from "./connector.js";
 
 const ESSENTIALS = [
-  { id: "library", icon: "library", name: "Library", caption: "Files and folders" },
-  { id: "skills", icon: "bulb", name: "Skills", caption: "Official skills" },
+  { id: "library", icon: "folder", name: "Library", caption: "Files and folders" },
+  { id: "skills", icon: "library", name: "Skills", caption: "Official skills" },
   { id: "templates", icon: "doc", name: "Templates", caption: "Pick a role, add it and start chatting." },
 ];
 
