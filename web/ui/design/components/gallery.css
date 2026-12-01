@@ -9,21 +9,23 @@
   position: fixed; inset: 0; z-index: var(--gallery-z);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: var(--gallery-pad);
-  animation: gallery-in var(--gallery-dur-open) var(--gallery-ease-open) both;
 }
-.gallery-lightbox.leaving { animation: gallery-out var(--gallery-dur-open) var(--gallery-ease-open) both; pointer-events: none; }
+/* الفتح / القفل على الأب يوقف backdrop-filter للأبناء (أنيميشن opacity بملء both)، فالـ backdrop يتلاشى بنفسه */
+.gallery-lightbox.leaving { pointer-events: none; }
 
 /* 背板（G3）：铺满的按钮，点击关闭 */
 .gallery-backdrop {
   position: absolute; inset: 0; padding: 0; border: 0; cursor: default;
   background: var(--gallery-backdrop);
   -webkit-backdrop-filter: var(--gallery-blur); backdrop-filter: var(--gallery-blur);
+  animation: gallery-in var(--gallery-dur-open) var(--gallery-ease-open) backwards;
 }
+.gallery-lightbox.leaving .gallery-backdrop { animation: gallery-out var(--gallery-dur-open) var(--gallery-ease-open) both; }
 
 /* 内容层（容器 + 描述一条，G13 的 280ms 作用在它上面）；宽度跟着容器走 */
 .gallery-main {
   position: relative; width: fit-content; display: flex; flex-direction: column;
-  animation: gallery-in var(--gallery-dur-content) var(--gallery-ease-content) both;
+  animation: gallery-in var(--gallery-dur-content) var(--gallery-ease-content) backwards;
 }
 .gallery-lightbox.leaving .gallery-main { animation: gallery-out var(--gallery-dur-content) var(--gallery-ease-content) both; }
 /* 切换（G13）：只在淡出侧加过渡；换完内容摘掉类，opacity 直接回 1（实测没有淡入） */
@@ -137,7 +139,9 @@
 .gallery-strip {
   position: relative; width: var(--gallery-strip-w); max-width: 100%;
   height: var(--gallery-strip-h); margin-top: var(--gallery-strip-mt); overflow: hidden;
+  animation: gallery-in var(--gallery-dur-open) var(--gallery-ease-open) backwards;
 }
+.gallery-lightbox.leaving .gallery-strip, .gallery-lightbox.leaving .gallery-round { animation: gallery-out var(--gallery-dur-open) var(--gallery-ease-open) both; }
 .gallery-strip-in { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; user-select: none; }
 .gallery-strip-in.dragging { cursor: grabbing; }
 .gallery-thumb {
@@ -157,6 +161,7 @@
   background: var(--gallery-round-bg); color: var(--gallery-round-color);
   -webkit-backdrop-filter: var(--gallery-blur); backdrop-filter: var(--gallery-blur);
   transition: color var(--gallery-dur-thumb) var(--gallery-ease-ui), background-color var(--gallery-dur-thumb) var(--gallery-ease-ui), scale var(--gallery-dur-thumb) var(--gallery-ease-ui);
+  animation: gallery-in var(--gallery-dur-open) var(--gallery-ease-open) backwards;
 }
 .gallery-close { top: var(--gallery-round-inset); right: var(--gallery-round-inset); width: var(--gallery-close-size); height: var(--gallery-close-size); }
 .gallery-prev { left: var(--gallery-round-inset); top: 50%; transform: translateY(-50%); width: var(--gallery-nav-size); height: var(--gallery-nav-size); }
@@ -182,4 +187,3 @@
     bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
   }
 }
-
