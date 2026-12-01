@@ -11,7 +11,7 @@ const command = source("web/ui/components/command-picker.js");
 const upload = source("web/ui/lib/composer-attachments.js");
 const css = source("web/ui/css/discover-hero.css");
 const tokens = source("web/ui/design/tokens/discover.css");
-const discover = source("web/ui/screens/discover.js");
+const discover = source("web/ui/screens/home.js");
 const main = source("web/ui/main.js");
 
 describe("Discover Composer Krea 3 variant", () => {

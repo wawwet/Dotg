@@ -1,8 +1,8 @@
 // botapp · es: bots del catálogo (Descubrir, contenedor de UI dedicada, grupos de la barra lateral)
 export default {
-  sidebar: { discover: "Studio", mine: "Míos", latest: "Nuevos", new: "Nuevo" },
+  sidebar: { discover: "Home", mine: "Míos", latest: "Nuevos", new: "Nuevo" },
   discover: {
-    title: "Studio",
+    title: "Home",
     lead: "Herramientas listas para usar. Abre una, úsala y simplemente di qué quieres cambiar.",
     featured: "Destacados",
     latest: "Nuevos",
@@ -33,10 +33,10 @@ export default {
   tip: { kept: "{name} se queda en Míos. Mañana seguirá aquí." },
   remove: {
     title: "¿Quitar {name}?",
-    body: "Se quitará de la barra lateral y se eliminarán sus chats, tareas y reglas. Puedes volver a añadirlo desde Studio.",
+    body: "Se quitará de la barra lateral y se eliminarán sus chats, tareas y reglas. Puedes volver a añadirlo desde Home.",
     confirm: "Quitar",
     keep: "Conservar sus archivos y su espacio de trabajo para continuar al volver a añadirlo",
-    done: "Se quitó {name}. Puedes volver a añadirlo desde Studio",
+    done: "Se quitó {name}. Puedes volver a añadirlo desde Home",
   },
   errors: {
     catalog_not_found: "No se encontró este bot.",

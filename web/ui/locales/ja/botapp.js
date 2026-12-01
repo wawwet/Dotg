@@ -1,8 +1,8 @@
 // botapp · ja: カタログ Bot（発見ページ、専用画面のコンテナ、サイドバーのグループ）
 export default {
-  sidebar: { discover: "Studio", mine: "マイ", latest: "新着", new: "新着あり" },
+  sidebar: { discover: "Home", mine: "マイ", latest: "新着", new: "新着あり" },
   discover: {
-    title: "Studio",
+    title: "Home",
     lead: "すぐ使えるツールです。開いてそのまま使えて、変えたいことは話すだけ。",
     featured: "おすすめ",
     latest: "新着",
@@ -33,10 +33,10 @@ export default {
   tip: { kept: "{name} は「マイ」に残ります。明日もここにあります。" },
   remove: {
     title: "{name} を削除しますか？",
-    body: "サイドバーから削除され、チャット履歴、タスク、ルールも削除されます。Studioからいつでも追加し直せます。",
+    body: "サイドバーから削除され、チャット履歴、タスク、ルールも削除されます。Homeからいつでも追加し直せます。",
     confirm: "削除",
     keep: "ファイルとワークスペースの内容を残し、追加し直したら続きから使う",
-    done: "{name} を削除しました。Studioから追加し直せます",
+    done: "{name} を削除しました。Homeから追加し直せます",
   },
   errors: {
     catalog_not_found: "この Bot は見つかりません。",

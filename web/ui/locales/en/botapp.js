@@ -1,8 +1,8 @@
 // botapp · en: catalog bots (Studio, dedicated UI container, sidebar groups)
 export default {
-  sidebar: { discover: "Studio", mine: "Mine", latest: "New", new: "New" },
+  sidebar: { discover: "Home", mine: "Mine", latest: "New", new: "New" },
   discover: {
-    title: "Studio",
+    title: "Home",
     lead: "Ready-made tools. Open one and use it, and just say what to change.",
     featured: "Featured",
     latest: "New",
@@ -33,10 +33,10 @@ export default {
   tip: { kept: "{name} stays in Mine. It'll be here tomorrow." },
   remove: {
     title: "Remove {name}?",
-    body: "It will be removed from the sidebar, and its chats, tasks and rules will be deleted. You can add it again from Studio.",
+    body: "It will be removed from the sidebar, and its chats, tasks and rules will be deleted. You can add it again from Home.",
     confirm: "Remove",
     keep: "Keep its files and workspace so you can continue after adding it again",
-    done: "Removed {name}. You can add it again from Studio",
+    done: "Removed {name}. You can add it again from Home",
   },
   errors: {
     catalog_not_found: "This bot wasn't found.",

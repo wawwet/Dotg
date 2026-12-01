@@ -6,7 +6,7 @@ const root = path.resolve(import.meta.dirname, "..");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 
 const definition = read("web/ui/components/studio-bot-definition.js");
-const screen = read("web/ui/screens/discover.js");
+const screen = read("web/ui/screens/home.js");
 const css = read("web/ui/css/studio-bot-definition.css");
 const html = read("web/ui/index.html");
 const hero = read("web/ui/components/discover-hero.js");
