@@ -3,7 +3,7 @@
 // Structure: a flat row (mark, name + description, actions) with the connected accounts listed under it.
 import { html, Button, IconButton } from "./ui.js";
 
-/** @param {{ mark: any, name: string, description?: string, action?: { label: string, variant?: string, onClick: () => void, disabled?: boolean },
+/** @param {{ mark: any, name: string, description?: string, action?: { label: string, onClick: () => void, disabled?: boolean },
  *   accounts?: Array<{ id: string, label: string, stateText?: string, tone?: "ok" | "warn" | "off", menuLabel?: string, onMenu?: () => void, disabled?: boolean }> }} props */
 export function ConnectorRow({ mark, name, description, action, accounts = [] }) {
   return html`<li class="connector">
@@ -14,7 +14,7 @@ export function ConnectorRow({ mark, name, description, action, accounts = [] })
         ${description && html`<span class="connector-desc">${description}</span>`}
       </span>
       ${action && html`<span class="connector-actions">
-        <${Button} variant=${action.variant} onClick=${action.onClick} disabled=${action.disabled} aria-label=${`${action.label} ${name}`}>${action.label}<//>
+        <${Button} size="sm" onClick=${action.onClick} disabled=${action.disabled} aria-label=${`${action.label} ${name}`}>${action.label}<//>
       </span>`}
     </div>
     ${accounts.length > 0 && html`<ul class="connector-accounts">

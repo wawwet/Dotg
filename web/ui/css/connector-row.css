@@ -1,21 +1,25 @@
 /* Connector row: a flat list. Each connector is one block (row + its accounts) closed by a dotted hairline.
    Used by components/connector-row.js; buttons are the shared .btn / .icon-btn. */
 @layer app {
-  .connectors-section { display: flex; flex-direction: column; gap: var(--connector-list-head-gap); }
+  /* Extensions page frame: sections 64 apart; beats the Discover hero reset (.discover { display: block; padding: 0 }). */
+  .discover.extensions { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--connector-section-gap); align-content: start; padding: var(--extensions-pt) var(--extensions-px) var(--extensions-pb); }
+  .extensions .discover-head { margin: 0 0 calc(var(--title-gap) - var(--connector-section-gap)); padding: 0; }
+  .connectors-section { min-width: 0; display: flex; flex-direction: column; gap: var(--connector-list-head-gap); }
   .connectors-title { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--fg); }
   .connector-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-  .connector { display: flex; flex-direction: column; border-bottom: var(--hairline) dotted var(--line-2); }
+  .connector { min-width: 0; display: flex; flex-direction: column; border-bottom: var(--hairline) dotted var(--line); }
   .connector:last-child { border-bottom: 0; }
   .connector-row { display: flex; align-items: center; gap: var(--connector-row-gap); padding-block: var(--connector-row-py); min-width: 0; }
-  .connector-mark { flex: none; display: grid; place-items: center; inline-size: var(--connector-row-mark); }
-  .connector-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-0-5); }
-  .connector-name { font-size: var(--fs-lg); font-weight: var(--fw-medium); color: var(--fg); line-height: var(--lh-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .connector-desc { font-size: var(--fs-sm); color: var(--muted); line-height: var(--lh-snug); overflow-wrap: anywhere; }
-  .connector-actions { flex: none; display: flex; align-items: center; gap: var(--connector-row-actions-gap); }
+  .connector-mark { flex: none; display: grid; place-items: center; inline-size: var(--connector-row-mark); block-size: var(--connector-row-mark); }
+  .connector-mark .apps-mark { inline-size: var(--connector-row-mark); block-size: var(--connector-row-mark); }
+  .connector-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .connector-name { font-size: var(--fs-lg); font-weight: var(--fw-regular); color: var(--fg); line-height: var(--lh-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .connector-desc { font-size: var(--fs-lg); font-weight: var(--fw-regular); color: var(--fg-2); line-height: var(--lh-snug); overflow-wrap: anywhere; }
+  .connector-actions { flex: none; display: flex; align-items: center; gap: var(--connector-row-actions-gap); margin-inline-start: var(--connector-row-actions-ms); }
   /* Accounts sit under the row, aligned with the text column (mark + gap). */
-  .connector-accounts { display: flex; flex-direction: column; margin: 0; padding: 0 0 var(--connector-account-pb); list-style: none; padding-inline-start: calc(var(--connector-row-mark) + var(--connector-row-gap)); }
+  .connector-accounts { min-width: 0; display: flex; flex-direction: column; margin: 0; padding: 0 var(--connector-account-pe) var(--connector-account-pb) 0; list-style: none; padding-inline-start: calc(var(--connector-row-mark) + var(--connector-row-gap)); }
   .connector-account { display: flex; align-items: center; gap: var(--connector-account-gap); min-width: 0; }
-  .connector-account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--fg-2); }
+  .connector-account-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-lg); font-weight: var(--fw-regular); color: var(--fg-2); }
   .connector-account-state { flex: none; font-size: var(--fs-xs); color: var(--muted); }
   .connector-account-state.warn { color: var(--amber); }
   .connector-account-state.ok { color: var(--green); }

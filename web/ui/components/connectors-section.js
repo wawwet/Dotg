@@ -13,7 +13,7 @@ import { frontendOnly } from "../lib/runtime.js";
 const accountsOf = (view, name) => (view?.accounts || []).map((a) => ({
   id: a.id,
   label: a.label,
-  stateText: stateText(a.state, a.tools),
+  stateText: a.state === "connected" ? "" : stateText(a.state, a.tools),
   tone: stateTone(a.state),
   menuLabel: `${t("apps.card.manage")} ${name}`,
   onMenu: () => openManage(view.key),
@@ -37,14 +37,14 @@ export function ConnectorsSection() {
       mark=${html`<${IntegrationMark} app=${entry.id} name=${name} />`}
       name=${name}
       description=${has(`apps.catalog.${entry.id}.desc`) ? t(`apps.catalog.${entry.id}.desc`) : ""}
-      action=${{ label: t(linked ? "apps.manage.addAccount" : "apps.card.connect"), variant: linked ? "ghost" : "primary", onClick: () => openConnect(entry.id), disabled: frontendOnly }}
+      action=${{ label: t(linked ? "apps.manage.addAccount" : "apps.card.connect"), onClick: () => openConnect(entry.id), disabled: frontendOnly }}
       accounts=${accountsOf(view, name)} />`;
   });
   const custom = s.apps.filter((a) => a.custom).map((view) => html`<${ConnectorRow} key=${view.key}
     mark=${view.iconDataUrl ? html`<span class="apps-mark branded" aria-hidden="true"><img src=${view.iconDataUrl} alt="" draggable="false" /></span>` : html`<${AppMark} name=${view.name} />`}
     name=${view.name}
     description=${view.description || ""}
-    action=${{ label: t("apps.card.manage"), variant: "ghost", onClick: () => openManage(view.key), disabled: frontendOnly }}
+    action=${{ label: t("apps.card.manage"), onClick: () => openManage(view.key), disabled: frontendOnly }}
     accounts=${accountsOf(view, view.name)} />`);
   return html`<section class="connectors-section">
     <h2 class="connectors-title">Connectors</h2>
