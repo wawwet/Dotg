@@ -11,7 +11,6 @@ const cx = (...a) => a.filter(Boolean).join(" ");
 
 const RATES = [1, 1.25, 1.5, 2, 0.5]; // G8：点速度钮按这个顺序循环
 const SEEK = 5; // G15：← → 快退 / 快进约 5 秒
-const SWITCH_SWAP = 330; // G13：淡出 300ms，约 330ms 时换掉内容
 const CENTER_MS = 350, CENTER_TAU = 65; // G13：当前缩略图回中，约 350ms 的指数减速（实测时间常数约 65ms）
 const DRAG_GAIN = 1.175; // G16：拖 200px 条带移动 235px
 const GLOW_W = 32, GLOW_H = 18; // G6：发光 canvas 的内部尺寸
@@ -48,7 +47,6 @@ const ratioOf = (item) => (item.width > 0 && item.height > 0 ? item.width / item
 export function Gallery({ items, index = 0, onClose }) {
   const [cur, setCur] = useState(index);
   const [closing, setClosing] = useState(false);
-  const [fading, setFading] = useState(false); // 切换内容的淡出（G13）
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
@@ -89,17 +87,13 @@ export function Gallery({ items, index = 0, onClose }) {
     later(() => onClose?.(), 300);
   };
 
-  // 切换（G13）：淡出 300ms，约 330ms 换内容并立刻回到不透明（实测无淡入）
+  // 切换（Ibrahim 2026-12-01：不再淡出/消失，内容立即交换，容器尺寸由 CSS transition 平滑变化）
   const go = (next) => {
-    if (fading || closing || next === cur) return;
-    setFading(true);
-    later(() => {
-      setCur(next);
-      setFading(false);
-      setTime(0);
-      setPaused(false);
-      setShift(0); // G16：切换后条带 transform 复位
-    }, SWITCH_SWAP);
+    if (closing || next === cur) return;
+    setCur(next);
+    setTime(0);
+    setPaused(false);
+    setShift(0); // G16：切换后条带 transform 复位
   };
   const prev = () => go((cur - 1 + items.length) % items.length);
   const next = () => go((cur + 1) % items.length);
@@ -261,7 +255,7 @@ export function Gallery({ items, index = 0, onClose }) {
 
   return html`<div class=${cx("gallery-lightbox", closing && "leaving")} role="dialog" aria-modal="true" aria-label=${item.caption || ""}>
     <button type="button" class="gallery-backdrop" aria-label="Close" onClick=${requestClose}></button>
-    <div class=${cx("gallery-main", fading && "fading")}>
+    <div class="gallery-main">
       <div class="gallery-media">
       <div class="gallery-stage">
         <canvas class="gallery-glow" ref=${glowRef} width=${GLOW_W} height=${GLOW_H} aria-hidden="true"></canvas>
@@ -295,7 +289,7 @@ export function Gallery({ items, index = 0, onClose }) {
       </div>
       ${item.caption && html`<p class="gallery-caption">${item.caption}</p>`}
     </div>
-    <div class=${cx("gallery-strip", fading && "fading")}>
+    <div class="gallery-strip">
       <div class=${cx("gallery-strip-in", dragging && "dragging")} draggable="false"
         onPointerDown=${onStripDown} onPointerMove=${onStripMove} onPointerUp=${onStripUp} onPointerCancel=${onStripUp}>
         ${items.map((it, i) => html`<button type="button" key=${i} class=${cx("gallery-thumb", i === cur && "cur")}
