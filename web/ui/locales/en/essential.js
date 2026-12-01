@@ -20,5 +20,6 @@ export default {
   switchFilter: "Switch filter",
   select: "Select",
   close: "Close",
+  needsServer: "Files and folders need the Dotg backend.",
   folderCount: "{count} items",
 };

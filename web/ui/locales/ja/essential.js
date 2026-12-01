@@ -20,5 +20,6 @@ export default {
   switchFilter: "フィルター切替",
   select: "選択",
   close: "閉じる",
+  needsServer: "ファイルとフォルダには Dotg バックエンドが必要です。",
   folderCount: "{count} 件",
 };

@@ -6,6 +6,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { html, Icon, Notice, Spinner } from "./ui.js";
 import { HEROICONS_SOLID } from "../icons/heroicons-solid.js";
 import { api } from "../lib/api.js";
+import { frontendOnly } from "../lib/runtime.js";
+import { fold } from "../lib/text-fold.js";
+import { OFFLINE_ESSENTIAL_COMMANDS } from "../data/essential-commands.js";
 import { fmtAgo, fmtSize } from "../lib/format.js";
 import { t, LANG_NAMES } from "../lib/i18n.js";
 
@@ -37,6 +40,14 @@ const rowDesc = (item) => {
   return "";
 };
 
+// Server missing or unreachable (frontend-only build, no network, 502/503/504): list the offline command catalog instead of an error.
+const serverMissing = (e) => frontendOnly || !e.status || [502, 503, 504].includes(e.status);
+const offlineItems = (q, filter) => {
+  if (filter === "files" || filter === "folders") return [];
+  const needle = fold(q.trim());
+  return OFFLINE_ESSENTIAL_COMMANDS.filter((c) => (!needle ? !c.searchOnly : fold(`${c.label} ${c.keywords}`).includes(needle)));
+};
+
 const PLACEHOLDERS = { all: "essential.placeholder", commands: "essential.placeholderCommands", files: "essential.placeholderFiles", folders: "essential.placeholderFolders" };
 const CHIP_LABELS = { all: "essential.chipAll", commands: "essential.chipCommands", files: "essential.chipFiles", folders: "essential.chipFolders" };
 
@@ -46,6 +57,7 @@ export function Essential({ onClose, onAction }) {
   const [filters, setFilters] = useState(["all", "commands", "files", "folders"]);
   const [chipsOpen, setChipsOpen] = useState(false);
   const [items, setItems] = useState([]);
+  const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [sel, setSel] = useState(0);
@@ -63,9 +75,13 @@ export function Essential({ onClose, onAction }) {
     const ac = new AbortController(); active.current = ac;
     setItems([]); setSel(0); setError("");
     setBusy(true);
+    setOffline(false);
     const timer = setTimeout(() => api(`/essential?q=${encodeURIComponent(q)}&filter=${filter}`, { signal: ac.signal })
       .then((r) => { if (!ac.signal.aborted) { setItems(r.items || []); if (r.filters) setFilters(r.filters); } })
-      .catch((e) => { if (!ac.signal.aborted) setError(e.message); })
+      .catch((e) => {
+        if (ac.signal.aborted) return;
+        if (serverMissing(e)) { setOffline(true); setItems(offlineItems(q, filter)); } else setError(e.message);
+      })
       .finally(() => { if (!ac.signal.aborted) setBusy(false); }), 220);
     return () => { clearTimeout(timer); ac.abort(); };
   }, [q, filter, retry]);
@@ -110,7 +126,7 @@ export function Essential({ onClose, onAction }) {
       <div class="essential-list" ref=${list} role="listbox">
         ${error && html`<${Notice} tone="red" action=${html`<button type="button" class="btn sm" onClick=${() => setRetry((n) => n + 1)}>${t("common.retry")}</button>`}>${error}<//>`}
         ${!error && busy && !items.length && html`<div class="essential-state"><${Spinner} /> ${t("essential.searching")}</div>`}
-        ${!error && !busy && !items.length && html`<div class="essential-state">${q ? t("essential.noResults", { query: q }) : t("essential.noItems")}</div>`}
+        ${!error && !busy && !items.length && html`<div class="essential-state">${offline && (filter === "files" || filter === "folders") ? t("essential.needsServer") : q ? t("essential.noResults", { query: q }) : t("essential.noItems")}</div>`}
         ${items.map((item, i) => html`<button type="button" key=${item.id} role="option" aria-selected=${i === sel}
           class=${`essential-row${i === sel ? " sel" : ""}`} onClick=${() => run(item)} onPointerMove=${() => setSel(i)}>
           <span class=${`essential-row-icon${item.kind === "file" || item.kind === "folder" ? " thumb" : " cmd"}`}>${item.kind === "file" || item.kind === "folder" ? html`<${Icon} name=${rowIcon(item)} size="lg" />` : html`<${SolidIcon} name=${rowIcon(item)} />`}</span>

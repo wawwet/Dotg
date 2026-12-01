@@ -20,5 +20,6 @@ export default {
   switchFilter: "Filtreyi değiştir",
   select: "Seç",
   close: "Kapat",
+  needsServer: "Dosyalar ve klasörler için Dotg arka ucu gerekir.",
   folderCount: "{count} öğe",
 };

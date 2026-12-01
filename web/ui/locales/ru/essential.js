@@ -20,5 +20,6 @@ export default {
   switchFilter: "Сменить фильтр",
   select: "Выбрать",
   close: "Закрыть",
+  needsServer: "Для файлов и папок нужен бэкенд Dotg.",
   folderCount: "Элементов: {count}",
 };

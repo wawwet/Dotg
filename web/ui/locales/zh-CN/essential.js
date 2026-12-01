@@ -20,5 +20,6 @@ export default {
   switchFilter: "切换筛选",
   select: "选择",
   close: "关闭",
+  needsServer: "文件和文件夹需要连接 Dotg 后端。",
   folderCount: "{count} 项",
 };
