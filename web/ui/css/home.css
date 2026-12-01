@@ -4,12 +4,12 @@
 @layer app {
   /* Pinned to the top of the Discover scroll pane, like cardboard.ai's fixed bar: sticky keeps it in flow
      (the content below never needs an offset) while it stays put over the scrolling cards. Its side inset is
-     --space-5, the same margin token the Composer column uses, so the logo sits exactly on the content edge. */
+     --home-header-px (one spacing step wider than the Composer margin, per the user's review). */
   .home-header {
     position: sticky; top: 0; z-index: var(--z-float);
     display: flex; align-items: center; gap: var(--home-header-gap);
     block-size: calc(var(--home-header-h) + env(safe-area-inset-top, 0px));
-    padding-block-start: env(safe-area-inset-top, 0px); padding-inline: var(--space-5);
+    padding-block-start: env(safe-area-inset-top, 0px); padding-inline: var(--home-header-px);
     border-bottom: var(--hairline) solid transparent; /* 描边：scrolled bar's bottom edge, transparent until scrolled */
     color: var(--fg); text-decoration: none;
     transition: background-color var(--t-base), border-color var(--t-base);
