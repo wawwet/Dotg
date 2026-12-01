@@ -262,6 +262,7 @@ export function Gallery({ items, index = 0, onClose }) {
   return html`<div class=${cx("gallery-lightbox", closing && "leaving")} role="dialog" aria-modal="true" aria-label=${item.caption || ""}>
     <button type="button" class="gallery-backdrop" aria-label="Close" onClick=${requestClose}></button>
     <div class=${cx("gallery-main", fading && "fading")}>
+      <div class="gallery-media">
       <div class="gallery-stage">
         <canvas class="gallery-glow" ref=${glowRef} width=${GLOW_W} height=${GLOW_H} aria-hidden="true"></canvas>
         <div class=${cx("gallery-frame", isVideo ? "video" : "image", isVideo && !paused && "playing")} ref=${frameRef} tabindex="0"
@@ -290,6 +291,7 @@ export function Gallery({ items, index = 0, onClose }) {
             </div>
           </div>`}
         </div>
+      </div>
       </div>
       ${item.caption && html`<p class="gallery-caption">${item.caption}</p>`}
     </div>

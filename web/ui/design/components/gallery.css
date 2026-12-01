@@ -29,6 +29,10 @@
 /* 切换（G13）：只在淡出侧加过渡；换完内容摘掉类，opacity 直接回 1（实测没有淡入） */
 .gallery-main.fading, .gallery-strip.fading { transition: opacity var(--gallery-dur-switch) var(--gallery-ease-content); opacity: 0; }
 
+/* 媒体区（Ibrahim 2026-12-01：一切固定，比例不再决定播放区域）：高度固定为上限，容器在其中居中，
+   所以容器、描述、缩略图条在所有宽高比下位置一致。发光仍在 .gallery-stage 里，贴着容器而不是媒体区。 */
+.gallery-media { height: var(--gallery-max-h); display: flex; align-items: center; justify-content: center; }
+
 /* 发光（G6）：在容器后面、超出容器 6% 的模糊 canvas */
 .gallery-stage { position: relative; width: fit-content; }
 .gallery-glow {
@@ -163,3 +167,19 @@
   .gallery-prev, .gallery-next { display: none; }
   .gallery-caption { text-align: center; }
 }
+
+/* 手机（胶囊断点 700px，见 css/shell.css 的 .capsule）：缩略图条锚定在胶囊正上方，媒体区占满剩余高度。
+   胶囊在灯箱背板下面不可见（--gallery-z 高于 --mobile-bottom-nav-z），这里对齐的是它的固定位置。 */
+@media (max-width: 700px) {
+  .gallery-lightbox {
+    padding-bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px) + var(--gallery-strip-mt) + var(--gallery-strip-h));
+  }
+  .gallery-media {
+    height: min(var(--gallery-max-h), calc(100vh - var(--gallery-pad-sm) - var(--gallery-caption-mt) - var(--gallery-caption-lh) - var(--gallery-strip-mt) - var(--gallery-strip-h) - var(--mobile-bottom-nav-h) - env(safe-area-inset-bottom, 0px)));
+  }
+  .gallery-strip {
+    position: absolute; inset-inline: 0; margin-inline: auto; margin-top: 0;
+    bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
