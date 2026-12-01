@@ -16,6 +16,26 @@
       "icon": "panel-left",
       "sha256": "029f67b9e3eeb7ddf7c7c499b174c50388725e8ea50d4ea59ed7dbaf8d61cb82",
       "path": "icons/panel-left.svg"
+    },
+    "searchL": {
+      "icon": "search",
+      "sha256": "283d371c2e433817bb9c0c8310caa6c77fa4177c0f4f1168d9c83b97af7389dc",
+      "path": "icons/search.svg"
+    },
+    "listFilter": {
+      "icon": "list-filter",
+      "sha256": "36b94082bd7f161244c06a27cdeea647cb99ee5b805183cbeaf7ac3155a7103b",
+      "path": "icons/list-filter.svg"
+    },
+    "xL": {
+      "icon": "x",
+      "sha256": "4a9cdab38fbb96162e7dace28e33f4ca0e49d8963a6162abc3d4691b7d675117",
+      "path": "icons/x.svg"
+    },
+    "enterL": {
+      "icon": "corner-down-left",
+      "sha256": "1e6eef07c5f63c794acbacd48067681e2ef81fc74a84cec619d6c567dd799679",
+      "path": "icons/corner-down-left.svg"
     }
   }
 }

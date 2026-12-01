@@ -31,6 +31,7 @@ import { setKnownBots } from "./lib/collab.js";
 import { appsStore, loadApps } from "./lib/apps.js";
 import { GroupScreen, GroupSheet } from "./screens/group.js";
 import { MessageSearchScreen, ConversationHistoryScreen } from "./screens/message-search.js";
+import { Essential } from "./components/essential.js";
 import { SavedSessionScreen } from "./screens/saved-session.js";
 import { BotAvatar, MAIN_CHAR } from "./components/avatar.js";
 import { Onboarding } from "./screens/onboarding.js";
@@ -71,6 +72,7 @@ function parseHash() {
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
   if (kind === "library") return { view: "library" };
+  if (kind === "essential") return { view: "essential" }; // Essential 的临时预览入口（正式入口是 Dock 图标）
   if (kind === "extensions") return { view: "extensions" };
   if (kind === "home" || kind === "studio" || kind === "discover") return { view: "home" }; // #/studio and #/discover are old links: they land on Home
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
@@ -132,53 +134,6 @@ function useInterval(fn, ms, active = true) {
     return () => clearInterval(t);
   }, [ms, active]);
 }
-
-// —— 命令面板（⌘/Ctrl+K）——
-function Palette({ commands, onClose }) {
-  const [q, setQ] = useState("");
-  const [sel, setSel] = useState(0);
-  const ref = useRef(null);
-  const input = useRef(null);
-  useEffect(() => input.current?.focus(), []);
-  const needle = fold(q.trim());
-  // searchOnly：只在搜的时候出现（任务库里的每条任务）
-  const hits = commands.filter((c) => (!needle ? !c.searchOnly : fold(`${c.label} ${c.keys || ""}`).includes(needle)));
-  const run = (c) => {
-    onClose();
-    c.run();
-  };
-  const onKey = (e) => {
-    if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSel((s) => Math.min(hits.length - 1, s + 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSel((s) => Math.max(0, s - 1));
-    } else if (e.key === "Enter" && hits[sel]) {
-      e.preventDefault();
-      run(hits[sel]);
-    } else if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    }
-    requestAnimationFrame(() => ref.current?.querySelector("li.sel")?.scrollIntoView({ block: "nearest" }));
-  };
-  return html`<div class="palette-scrim" onPointerDown=${onClose}></div>
-    <div class="palette" role="dialog" aria-modal="true" aria-label=${t("app.palette.title")}>
-      <div class="search"><${Icon} name="search" size="md" />
-        <input ref=${input} placeholder=${t("app.palette.placeholder")} aria-label=${t("app.palette.inputLabel")} value=${q} onInput=${(e) => { setQ(e.target.value); setSel(0); }} onKeyDown=${onKey} />
-      </div>
-      <ul role="listbox" ref=${ref}>
-        ${hits.map((c, i) => html`<li role="option" aria-selected=${i === sel} class=${i === sel ? "sel" : ""} onPointerMove=${() => setSel(i)} onClick=${() => run(c)}>
-          <span class="v">${c.label}</span>${c.kbd && html`<kbd>${c.kbd}</kbd>`}
-        </li>`)}
-        ${!hits.length && html`<li class="group" style="pointer-events:none">${t("app.palette.empty")}</li>`}
-      </ul>
-    </div>`;
-}
-
 
 function App() {
   // 订阅界面语言：切换语言时整棵树跟着重渲染（子组件里的 t() 都在渲染时取）
@@ -271,7 +226,6 @@ function App() {
   const [extraPanelOpen, setExtraPanelOpen] = useState("");
   const [appEntry, setAppEntry] = useState(null); // 专业 Bot 的目录条目 { catalogId, entry }（BotAppScreen 读到后给，概览里列出说明）
   const [workHost, setWorkHost] = useState(null); // 面板「工作台」标签的宿主节点，BotAppScreen 把界面渲染进去
-  const [palette, setPalette] = useState(false);
   const [searchOpen, setSearchOpenValue] = useState(false);
   const searchOpenRef = useRef(false);
   const setSearchOpen = (value) => { searchOpenRef.current = value; setSearchOpenValue(value); };
@@ -622,7 +576,7 @@ function App() {
   const openSearch = (focus = true) => {
     // 搜索是弹窗：关上后焦点回到打开它的地方（侧栏的搜索入口、聊天输入框等）
     if (!searchOpenRef.current) searchReturnFocus.current = document.activeElement;
-    setSearchOpen(true); setPalette(false);
+    setSearchOpen(true);
     if (focus || window.innerWidth <= 600) setSearchFocus((n) => n + 1);
   };
   const closeSearch = () => {
@@ -714,7 +668,7 @@ function App() {
         e.preventDefault(); closeSearch();
       } else if (mod(e) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setPalette((v) => !v);
+        go(route.view === "essential" ? "/home" : "/essential");
       } else if (mod(e) && e.key === ",") {
         e.preventDefault();
         openSettings();
@@ -741,35 +695,25 @@ function App() {
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("keydown", closeSearchFirst, true); };
   }, [connected, route, panelKind, panelOpen, workExpanded, appCatalogId, searchOpen, bot && bot.id]);
 
-  // keys：搜索用的关键词（不显示），两种语言的词典各有一份
+  // Essential 的动作映射：服务端只返回 actionId，执行都在界面（预览期 #/essential 用）
+  const runEssentialAction = (item) => {
+    const a = item.actionId;
+    go("/home"); // Krea：Enter 先关弹层再执行
+    if (a.startsWith("theme:")) return setThemeMode(a.slice(6));
+    if (a.startsWith("lang:")) return setLang(a.slice(5));
+    if (a.startsWith("route:settings")) return openSettings(a === "route:settings-modelflare" ? "modelflare" : a === "route:settings-appearance" ? "appearance" : "general");
+    if (a === "route:scheduled") return openScheduled();
+    if (a === "new-rule") return newRule();
+    if (a === "route:routine-library") return openLibrary();
+    if (a === "route:templates") return openTemplates();
+    if (a === "new-bot") return newBot();
+    if (a === "route:home") return openDiscover();
+    if (a === "route:apps") return openApps();
+    if (a === "open-essential") return openSearch();
+    if (a === "open-file" || a === "open-folder") return go("/library");
+  };
+
   const setLang = (l) => changeLang(l).then(() => toast(t("common.saved"))).catch(failed);
-  const commands = [
-    { label: t("scheduled.command"), keys: "定时 规则 提醒 routine schedule rule", run: openScheduled }, // i18n-ignore: multilingual command search keywords
-    { label: t("scheduled.newRule"), keys: "新规则 new routine schedule rule", run: newRule }, // i18n-ignore: multilingual command search keywords
-    { label: t("routines.library"), keys: "任务库 定时任务 模板 library routine routines task templates", run: () => openLibrary() }, // i18n-ignore: multilingual command search keywords
-    ...library.tasks.filter((x) => !x.hidden).map((x) => ({ label: t("routines.paletteTask", { task: x.title }), keys: x.search, searchOnly: true, run: () => openRoutine(x.id) })),
-    { label: t("search.title"), kbd: isMac ? "⌘⇧F" : "Ctrl+Shift+F", keys: t("search.commandKeys"), run: () => openSearch() },
-    { label: t("app.cmd.settings"), kbd: isMac ? "⌘," : "Ctrl+,", keys: t("app.cmd.settingsKeys"), run: () => openSettings() },
-    { label: t("templates.title"), keys: "template role 模板 角色", run: () => openTemplates() }, // i18n-ignore: search aliases
-    { label: t("app.cmd.newBot"), kbd: isMac ? "⌘N" : "Ctrl+N", keys: t("app.cmd.newBotKeys"), run: newBot },
-    ...(needs.n > 0 ? [{ label: t("app.cmd.needs", { count: needs.n }), keys: t("app.cmd.needsKeys"), run: openNeeds }] : []),
-    { label: t("botapp.sidebar.discover"), keys: "home", run: openDiscover },
-    { label: t("apps.menu"), keys: t("apps.commandKeys"), run: () => openApps() },
-    ...(panelKind !== "resources" || resources.items.length ? [{ label: panelOpen ? t("app.cmd.closeInfo") : t("app.cmd.openInfo"), kbd: isMac ? "⌘⇧I" : "Ctrl+Shift+I", keys: t("app.cmd.infoKeys"), run: togglePanel }] : []),
-    // 任务和规则在当前机器人右侧面板的「任务」标签里
-    ...(bot ? [{ label: t("app.cmd.tasks"), keys: t("app.cmd.tasksKeys"), run: () => openTasks(bot) }] : []),
-    ...(bot ? [{ label: t("app.cmd.botSettings", { name: bot.name }), keys: t("app.cmd.botSettingsKeys"), run: () => openBotSettings(bot.id) }] : []),
-    { label: t("app.cmd.modelflare"), keys: t("app.cmd.modelflareKeys"), run: () => openSettings("modelflare") },
-    { label: t("app.cmd.appearance"), keys: t("app.cmd.appearanceKeys"), run: () => openSettings("appearance") },
-    { label: t("app.cmd.themeSystem"), keys: t("app.cmd.themeKeys"), run: () => setThemeMode("system") },
-    { label: t("app.cmd.themeLight"), keys: t("app.cmd.themeLightKeys"), run: () => setThemeMode("light") },
-    { label: t("app.cmd.themeDark"), keys: t("app.cmd.themeDarkKeys"), run: () => setThemeMode("dark") },
-    // 语言：各语言用自己的文字写名字；当前选中的那一项不列
-    ...[["system", t("common.lang.system")], ...LANGS.map((l) => [l, LANG_NAMES[l]])]
-      .filter(([v]) => v !== getLangPref())
-      .map(([v, name]) => ({ label: t("app.cmd.lang", { name }), keys: t("app.cmd.langKeys"), run: () => setLang(v) })),
-    ...(bots || []).map((b) => ({ label: t("app.cmd.switchBot", { name: b.name }), keys: "bot switch " + b.id, run: () => openChat(b.id) })),
-  ];
 
   // —— 渲染 ——
   if (!mf || restoringDrafts) {
@@ -828,6 +772,7 @@ function App() {
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
+      ${view === "essential" && html`<${Essential} onClose=${() => go("/home")} onAction=${runEssentialAction} />`}
       ${view === "extensions" && html`<${ExtensionsScreen} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
@@ -885,7 +830,6 @@ function App() {
     ${workExpanded && html`<${Toasts} />`}
     <${CoachMark} bot=${!searchOpen && ["chat", "app"].includes(view) ? bot : null} view=${searchOpen ? "search" : view} infoOpen=${panelKind === "chat" && !!panel} busy=${Object.values(working).some(Boolean)} blocked=${!!guideStop} onConnections=${(channel) => openSettings("connections", `add-channel-${channel}`)} />
     <${ScheduledSync} />${!frontendOnly && html`<${PermissionSync} />`}<${NewRuleHost} bots=${bots || []} /><${SkillDetailHost} />
-    ${palette && html`<${Palette} commands=${commands} onClose=${() => setPalette(false)} />`}
     ${groupSheet && bots && html`<${GroupSheet} group=${groupSheet.group} bots=${bots} onClose=${() => setGroupSheet(null)}
       onSaved=${async (g) => { setGroupSheet(null); await reloadGroups(); openGroup(g.id); }} />`}
     ${!frontendOnly && html`<${WhatsNewHost} update=${update} onUpdateChanged=${reloadUpdate} />`}

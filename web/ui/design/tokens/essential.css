@@ -1,0 +1,65 @@
+/* Essential popup tokens (components/essential.js). Geometry measured from Krea's global search
+   (2026-12-01, live DOM at 1280 desktop and 390 mobile). Colors stay on the shared glass/semantic
+   tokens (--glass-sheet, --capsule-indicator, --line, --fg, --muted); only sizes are Essential's own. */
+:root {
+  /* Panel (desktop): floating, 18vh from the top, 640 capped by the viewport. */
+  --essential-panel-top: 18vh;
+  --essential-panel-width: min(640px, calc(100vw - 2rem));
+  --essential-panel-radius: 28px;          /* Krea radius (same with or without corner-shape) */
+  --essential-panel-radius-squircle: 28px; /* Krea with corner-shape support */
+  --essential-squircle: superellipse(1.2);
+  /* Header: 64px row, 20px side padding, 12px gaps, 18px input, 32px round filter button. */
+  --essential-head-h: 64px;
+  --essential-head-px: var(--space-5);
+  --essential-head-gap: var(--space-3);
+  --essential-head-btn: var(--space-8);
+  --essential-input-fs: 18px;
+  /* Filter chips: 28px pills, 12px side padding, 13px text, -0.15px tracking. */
+  --essential-chip-h: 28px;
+  --essential-chip-px: var(--space-3);
+  --essential-chip-fs: 13px;
+  --essential-chip-tracking: -0.15px;
+  /* List: min(26rem, 45vh) like Krea's desktop list; the mobile sheet lets it grow. */
+  --essential-list-h: min(26rem, 45vh);
+  /* Rows: 52px min height (54 rendered on 390), 18px radius, 32px icon at 23% radius, 75ms hover fade. */
+  --essential-row-h: 52px;
+  --essential-row-radius: 18px;
+  --essential-row-radius-squircle: 18px;
+  --essential-row-icon: var(--space-8);
+  --essential-row-icon-radius: 23%;
+  --essential-row-gap: var(--space-3);
+  --essential-row-py: var(--space-2);
+  --essential-row-pr: var(--space-3-5);
+  --essential-row-pl: var(--space-2-5);
+  --essential-row-title-fs: 15px;
+  --essential-row-desc-fs: 13px;
+  --essential-row-tag-fs: 12px;
+  --essential-row-dur: 75ms;
+  /* kbd: 18px box, 5px radius, 11px text. */
+  --essential-kbd-size: 18px;
+  --essential-kbd-radius: 5px;
+  --essential-kbd-fs: 11px;
+  /* Lucide stroke widths measured on Krea: header search 1.75 (20px), filter 1.75 (16px), kbd enter 2.5. */
+  --essential-search-stroke: 1.75;
+  --essential-kbd-stroke: 2.5;
+  --essential-solid-size: 18px;   /* command-row solid glyph inside the 32px square */
+  --essential-kbd-bd: 0.5px;
+  --essential-esc-px: var(--space-1);
+  /* Sliding chip indicator: translate + width over 150ms, cubic-bezier(0.33,1,0.68,1). */
+  --essential-ind-dur: 150ms;
+  --essential-ind-ease: cubic-bezier(0.33, 1, 0.68, 1);
+  --essential-fade: 2rem;         /* input and chips edge-fade mask */
+  --essential-mask: linear-gradient(to right, #000 calc(100% - var(--essential-fade)), transparent);
+  --essential-foot-fs: 11px;
+  --essential-foot-gap: var(--space-4);
+  --essential-foot-keys-gap: var(--space-0-5);
+  --essential-state-h: 100%;
+  --essential-close-size: var(--space-10);
+  --essential-close-top: var(--space-4);
+  --essential-close-end: var(--space-4);
+  /* Mobile sheet: below the 72px top bar, bottom corners square. */
+  --essential-sheet-top: 72px;
+}
+/* Command-row square (Krea: bg-white text-black / dark neutral-800 text-white) */
+:root { --essential-cmd-bg: #ffffff; --essential-cmd-fg: #000000; }
+[data-theme="dark"] { --essential-cmd-bg: #262626; --essential-cmd-fg: #ffffff; }
