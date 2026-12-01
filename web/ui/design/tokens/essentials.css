@@ -1,0 +1,21 @@
+/* Essentials section tokens (Extensions): the icon row above Connectors.
+   No reference design was supplied (2026-12-01); every value reuses an existing Dotg token or an
+   Ibrahim-approved connector decision from the same page, each noted at its line. */
+:root {
+  /* Type: same sizes as the connector rows on this page (13 name / 12 caption), Ibrahim 2026-12-01 for 13;
+     12 is --fs-2xs, the next step down in the 9-step scale (primitives.css), used for group titles/badges. */
+  --essentials-fs: var(--fs-xs);
+  --essentials-cap-fs: var(--fs-2xs);
+  /* Letter-spacing 0: same call as --connector-tracking (Google Sans reads cramped at negative tracking). */
+  --essentials-tracking: 0;
+  /* Caption ink: same 55% mix as --connector-fg-2 (matches the reference description-ink contrast ratio). */
+  --essentials-cap-fg: color-mix(in srgb, var(--fg) 55%, transparent);
+  /* Icon: 20 in a 28 box - the connector mark geometry Ibrahim approved on this page (2026-12-01);
+     20 is also --ic-lg, the template-card icon size. */
+  --essentials-icon-box: var(--connector-row-mark);
+  /* Rhythm: 12 under the title like --connector-list-head-gap; 8 inside an item and 16 between items
+     are plain spacing-scale steps (primitives.css), no reference. */
+  --essentials-head-gap: var(--space-3);
+  --essentials-item-gap: var(--space-2);
+  --essentials-gap: var(--space-4);
+}
