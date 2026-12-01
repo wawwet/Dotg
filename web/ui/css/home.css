@@ -2,10 +2,23 @@
    The title and Composer share one centred column (.home-composer) separated by the Home title-gap token.
    Nothing is positioned over the card cluster, so the column can never touch a card. */
 @layer app {
+  /* Pinned to the top of the Discover scroll pane, like cardboard.ai's fixed bar: sticky keeps it in flow
+     (the content below never needs an offset) while it stays put over the scrolling cards. The negative
+     side margins cancel the Discover column padding so the scrolled backdrop bar is full-bleed. */
   .home-header {
+    position: sticky; top: 0; z-index: var(--z-float);
     display: flex; align-items: center; gap: var(--home-header-gap);
-    block-size: var(--home-header-h); padding-inline: var(--home-header-px);
+    margin-inline: calc(-1 * var(--page-px, 0px));
+    block-size: calc(var(--home-header-h) + env(safe-area-inset-top, 0px));
+    padding-block-start: env(safe-area-inset-top, 0px); padding-inline: var(--home-header-px);
+    border-bottom: var(--hairline) solid transparent; /* 描边：scrolled bar's bottom edge, transparent until scrolled */
     color: var(--fg); text-decoration: none;
+    transition: background-color var(--t-base), border-color var(--t-base);
+  }
+  .home-header.is-scrolled {
+    background-color: var(--home-header-scrolled-bg);
+    -webkit-backdrop-filter: var(--home-header-scrolled-blur); backdrop-filter: var(--home-header-scrolled-blur);
+    border-bottom-color: var(--home-header-scrolled-edge);
   }
   .home-header-logo { inline-size: var(--home-header-logo-w); block-size: auto; flex: none; }
   .home-header-name {
@@ -80,7 +93,7 @@
     .discover:has(> .home-composer) > .tilted-cards { min-height: 0; }
     .home-composer { margin-top: var(--space-8); }
     .home-title { font-size: var(--home-title-size-desktop); }
-    .home-header { block-size: var(--home-header-h-desktop); }
+    .home-header { block-size: calc(var(--home-header-h-desktop) + env(safe-area-inset-top, 0px)); padding-inline: var(--home-header-px-desktop); }
     .home-header-name { font-size: var(--home-header-size-desktop); }
   }
 }

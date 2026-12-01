@@ -23,10 +23,17 @@
   --home-header-h-desktop: 64px;
   --home-header-logo-w: 24px;
   --home-header-gap: 8px;
-  --home-header-px: var(--space-5);   /* same side inset as the Composer column on a phone */
+  /* Side insets measured on cardboard.ai (2026-12-01): 14px phone, 60px desktop. */
+  --home-header-px: 14px;
+  --home-header-px-desktop: 60px;
   --home-header-font: "Geist Pixel", ui-monospace, monospace;
-  --home-header-size: 20px;
-  --home-header-size-desktop: 22px;
+  /* Name sizes for cardboard.ai's visual balance (their wordmark ≈11.5px phone / 14px desktop), user decision 2026-12-01. */
+  --home-header-size: 15px;
+  --home-header-size-desktop: 16px;
+  /* Scrolled bar, measured on cardboard.ai: near-black at 70%, blur(24px) saturate(1.5), 8% bottom edge. */
+  --home-header-scrolled-bg: color-mix(in srgb, var(--bg) 70%, transparent);
+  --home-header-scrolled-blur: blur(24px) saturate(1.5);
+  --home-header-scrolled-edge: color-mix(in srgb, var(--fg) 8%, transparent);
   --home-cards-mobile-tail: 83.1;
   --home-title-gap: 22px;
   --home-title-font: "Fraunces", Georgia, "Times New Roman", serif;
