@@ -50,8 +50,11 @@
   .home-recent-icon { width: var(--home-recent-icon); height: var(--home-recent-icon); flex: none; }
   .home-recent-title { margin: 0; font-size: var(--home-recent-size); font-weight: var(--fw-medium); color: inherit; }
   .home-recent-list {
-    margin: 0; padding: 0; list-style: none; overflow: hidden;
-    border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); /* 描边：Recent sessions list is the spec reference card edge */
+    margin: 0; padding: var(--glass-field-pad-block) 0; list-style: none; overflow: hidden;
+    /* The Composer's glass field surface (shared --glass-field-* tokens). */
+    border: var(--glass-field-border-w) solid var(--glass-field-border); /* 描边：Same glass edge as the Composer */
+    border-radius: var(--glass-field-radius); background: var(--glass-field-bg);
+    -webkit-backdrop-filter: var(--glass-field-blur); backdrop-filter: var(--glass-field-blur); box-shadow: var(--glass-field-shadow);
   }
   .home-recent-item { border-top: 1px solid var(--line); transition: background-color var(--dur-fast) var(--ease-out); }
   .home-recent-item:first-child { border-top: 0; }

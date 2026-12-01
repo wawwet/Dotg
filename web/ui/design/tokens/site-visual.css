@@ -43,6 +43,14 @@
   --mobile-bottom-nav-fade-overlap: var(--space-12);
   --mobile-bottom-nav-z: 7;
   /* Capsule (components/capsule.js): 52px pill, 52x44 touch targets, Composer surface (light glass) with a muted indicator. */
+  /* Shared glass field surface: the real Composer values, used by the Composer (css/composer-next.css) and the Home Recent sessions list. */
+  --glass-field-border-w: .5px;
+  --glass-field-border: var(--line-strong);
+  --glass-field-bg: var(--composer-next-surface-bg);
+  --glass-field-blur: var(--site-card-blur);
+  --glass-field-radius: var(--r-composer);
+  --glass-field-shadow: none;
+  --glass-field-pad-block: 4px;   /* inner top/bottom inset of a multi-row list, so the first and last row clear the rounded corners */
   --capsule-h: 52px;
   --capsule-pad: 4px;
   --capsule-item-w: 52px;

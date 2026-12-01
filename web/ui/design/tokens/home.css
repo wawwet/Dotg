@@ -49,8 +49,8 @@
   --home-recent-size: calc(14px * var(--fs-scale));
   --home-recent-row-h: 40px;
   --home-recent-row-gap: 12px;
-  --home-recent-row-start: 12px;
-  --home-recent-row-end: 16px;
+  --home-recent-row-start: 20px;
+  --home-recent-row-end: 20px;
   --home-recent-hover: 4%;
   --home-recent-focus-inset: -2px;
 }
