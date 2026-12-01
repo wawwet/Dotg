@@ -24,6 +24,7 @@ import { BotAppScreen } from "./screens/bot-app.js";
 import { DiscoverScreen } from "./screens/home.js";
 import { AppsScreen } from "./screens/apps.js";
 import { LibraryScreen } from "./screens/library.js";
+import { ExtensionsScreen } from "./screens/extensions.js";
 import { AppDialogHost } from "./components/app-dialogs.js";
 import { PairChatHost } from "./components/collab.js";
 import { setKnownBots } from "./lib/collab.js";
@@ -70,6 +71,7 @@ function parseHash() {
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
   if (kind === "library") return { view: "library" };
+  if (kind === "extensions") return { view: "extensions" };
   if (kind === "home" || kind === "studio" || kind === "discover") return { view: "home" }; // #/studio and #/discover are old links: they land on Home
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
   if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : a === "custom" ? "custom" : "all" };
@@ -821,6 +823,7 @@ function App() {
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
+      ${view === "extensions" && html`<${ExtensionsScreen} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
         frameHost=${workHost} panelOpen=${panelOpen} onTogglePanel=${togglePanel} onEntry=${(entry) => setAppEntry({ catalogId: appCatalogId, entry })}

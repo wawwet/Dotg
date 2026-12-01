@@ -926,7 +926,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     .app.side-off > .main .chat-head { padding-left: var(--head-px); }
 
     /* Screens that do not pin their own footer end above the Capsule (chat, settings and Home use --mobile-bottom-nav-h themselves). */
-    .main:is([data-view="library"], [data-view="apps"], [data-view="scheduled"], [data-view="templates"], [data-view="template-preview"], [data-view="new"], [data-view="needs"], [data-view="preview"], [data-view="bot-settings"]) {
+    .main:is([data-view="library"], [data-view="extensions"], [data-view="apps"], [data-view="scheduled"], [data-view="templates"], [data-view="template-preview"], [data-view="new"], [data-view="needs"], [data-view="preview"], [data-view="bot-settings"]) {
       padding-bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
     }
     .capsule {
