@@ -34,6 +34,27 @@
   }
   .home-orline-link:hover { color: var(--fg); }
   .home-orline-icon { width: var(--home-or-icon); height: var(--home-or-icon); flex: none; }
+  /* Recent sessions: last item of the column, --home-recent-gap below the "or make it in" line (the wrapper gap is the title gap). */
+  .home-recent { display: flex; flex-direction: column; gap: var(--home-recent-list-gap); margin-top: calc(var(--home-recent-gap) - var(--home-title-gap)); }
+  .home-recent-head { display: flex; align-items: center; gap: var(--home-recent-head-gap); height: var(--home-recent-head-h); padding-inline: var(--home-recent-head-px); color: var(--muted); }
+  .home-recent-icon { width: var(--home-recent-icon); height: var(--home-recent-icon); flex: none; }
+  .home-recent-title { margin: 0; font-size: var(--home-recent-size); font-weight: var(--fw-medium); color: inherit; }
+  .home-recent-list {
+    margin: 0; padding: 0; list-style: none; overflow: hidden;
+    border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); /* 描边：Recent sessions list is the spec reference card edge */
+  }
+  .home-recent-item { border-top: 1px solid var(--line); transition: background-color var(--dur-fast) var(--ease-out); }
+  .home-recent-item:first-child { border-top: 0; }
+  .home-recent-item:hover, .home-recent-item:focus-within { background: color-mix(in srgb, var(--fg) var(--home-recent-hover), transparent); }
+  .home-recent-row {
+    display: flex; align-items: center; gap: var(--home-recent-row-gap); width: 100%; height: var(--home-recent-row-h); min-width: 0;
+    padding: 0; padding-inline-start: var(--home-recent-row-start); padding-inline-end: var(--home-recent-row-end);
+    border: 0; background: none; font: inherit; font-size: var(--home-recent-size); text-align: start; cursor: pointer; color: var(--fg);
+  }
+  /* The list clips its children, so the keyboard ring is drawn inside the row. */
+  .home-recent-row:focus-visible { outline-offset: var(--home-recent-focus-inset); }
+  .home-recent-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-recent-time { flex: none; color: var(--muted); }
   .discover:has(> .home-composer) > .tilted-cards {
     min-height: calc(var(--space-4) + var(--home-cards-mobile-tail) * var(--tilted-cards-scale));
   }

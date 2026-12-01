@@ -24,4 +24,17 @@
   --home-or-link-radius: 6px;
   --home-or-link-px: 2px;
   --home-or-line-gap-inline: 8px;
+  --home-recent-gap: var(--space-8);                   /* or-line to the Recent sessions section */
+  --home-recent-head-h: 32px;
+  --home-recent-head-px: 4px;
+  --home-recent-head-gap: 8px;
+  --home-recent-icon: 18px;
+  --home-recent-list-gap: 12px;                         /* header to list */
+  --home-recent-size: calc(14px * var(--fs-scale));
+  --home-recent-row-h: 40px;
+  --home-recent-row-gap: 12px;
+  --home-recent-row-start: 12px;
+  --home-recent-row-end: 16px;
+  --home-recent-hover: 4%;
+  --home-recent-focus-inset: -2px;
 }

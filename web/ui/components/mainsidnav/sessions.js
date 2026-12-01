@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { html } from "../ui.js";
 import { BotAvatar } from "../avatar.js";
-import { api } from "../../lib/api.js";
+import { fetchSessionsPage } from "../../lib/sessions.js";
 import { frontendOnly } from "../../lib/runtime.js";
 
 // A read-only view of canonical SessionHistory. Never derive work identities
@@ -19,7 +19,7 @@ export function MainSidNavSessions({ expanded = false, bots = [], selectedSessio
     const ids = botIds.split("\n");
     setState({ sessions: [], cursors: {}, loading: true, error: "" });
     Promise.all(ids.map(async (bot) => {
-      const page = await api("/sessions?bot=" + encodeURIComponent(bot) + "&limit=100", { signal: controller.signal });
+      const page = await fetchSessionsPage(bot, { signal: controller.signal });
       return { bot, page };
     })).then((pages) => {
       if (controller.signal.aborted) return;
@@ -40,7 +40,7 @@ export function MainSidNavSessions({ expanded = false, bots = [], selectedSessio
     setState((old) => ({ ...old, loading: true, error: "" }));
     try {
       const pages = await Promise.all(Object.entries(cursors).map(async ([bot, cursor]) => {
-        const page = await api("/sessions?bot=" + encodeURIComponent(bot) + "&limit=100&cursor=" + encodeURIComponent(cursor));
+        const page = await fetchSessionsPage(bot, { cursor });
         return { bot, page };
       }));
       setState((old) => ({

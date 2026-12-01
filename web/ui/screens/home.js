@@ -6,9 +6,10 @@ import { html } from "../components/ui.js";
 import { TiltedCards } from "../components/tilted-cards/index.js";
 import { Composer } from "../components/composer.js";
 import { MakeItInLine } from "../components/make-it-in.js";
+import { RecentSessions } from "../components/recent-sessions.js";
 import { tiltedCards, tiltedCardsConfig } from "../content/tilted-cards-content.js";
 
-export function DiscoverScreen({ bot, models, modelsError, reloadModels, defaultModel, onGenerate }) {
+export function DiscoverScreen({ bot, models, modelsError, reloadModels, defaultModel, onGenerate, bots, onSession }) {
   const [text, setText] = useState("");
   return html`<section class="discover" data-screen="discover">
     <${TiltedCards} cards=${tiltedCards} config=${tiltedCardsConfig} />
@@ -17,6 +18,7 @@ export function DiscoverScreen({ bot, models, modelsError, reloadModels, default
       <${Composer} alwaysExpanded bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel}
         text=${text} setText=${setText} label="Prompt" showPerm=${false} onSend=${() => onGenerate?.(text.trim())} />
       <${MakeItInLine} />
+      <${RecentSessions} bots=${bots} onSession=${onSession} />
     </div>
   </section>`;
 }

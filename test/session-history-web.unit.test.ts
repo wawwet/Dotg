@@ -77,6 +77,19 @@ describe("saved session history HTTP contract", () => {
     } finally { store.close(); }
   });
 
+  it("serves newest-first with updatedAt and rejects cursor or unknown order with it", async () => {
+    const { store, request } = setup();
+    try {
+      const other = store.ensureConversation("a", "web", "other", "Other");
+      store.addMessage(other.id, "user", "hello");
+      const recent = await request("/sessions?bot=a&order=recent&limit=5");
+      expect(recent.body.nextCursor).toBe(null);
+      expect(recent.body.sessions.every((row: { updatedAt: unknown }) => typeof row.updatedAt === "number")).toBe(true);
+      await expect(request("/sessions?bot=a&order=oldest")).rejects.toMatchObject({ status: 400 });
+      await expect(request("/sessions?bot=a&order=recent&cursor=abc")).rejects.toMatchObject({ status: 400 });
+    } finally { store.close(); }
+  });
+
   it("rejects missing owners, foreign sessions, bad cursors and malformed numbers", async () => {
     const { store, conv, request } = setup();
     try {

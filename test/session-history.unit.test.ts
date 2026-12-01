@@ -52,6 +52,40 @@ describe("saved session history foundation", () => {
     } finally { store.close(); }
   });
 
+  it("reports updatedAt per session scope and can list newest first", () => {
+    const { store, history } = fixture();
+    try {
+      const older = store.ensureConversation("a", "web", "older", "Older");
+      const newer = store.ensureConversation("a", "web", "newer", "Newer");
+      store.addMessage(older.id, "user", "first");
+      store.addMessage(newer.id, "user", "second");
+      store.db.prepare("UPDATE messages SET created_at = 1000 WHERE conversation_id = ?").run(older.id);
+      store.db.prepare("UPDATE messages SET created_at = 9000 WHERE conversation_id = ?").run(newer.id);
+      const rows = history.list("a", { order: "recent" }).sessions;
+      const byConversation = new Map(rows.map(row => [row.conversationId, row.updatedAt]));
+      expect(byConversation.get(older.id)).toBe(1000);
+      expect(byConversation.get(newer.id)).toBe(9000);
+      expect(rows.map(row => row.updatedAt)).toEqual([...rows.map(row => row.updatedAt)].sort((a, b) => b - a));
+      expect(rows.every(row => Number.isFinite(row.updatedAt))).toBe(true);
+      expect(history.list("a", { order: "recent", limit: 1 }).next).toBe(null);
+      expect(() => history.list("a", { order: "recent", after: { conversationId: older.id, segmentId: 0 } })).toThrow("no cursor");
+    } finally { store.close(); }
+  });
+
+  it("scopes updatedAt to each manual segment", () => {
+    const { store, conv, history } = fixture();
+    try {
+      store.addMessage(conv.id, "user", "old work");
+      store.archiveSegment(conv.id, "old-runtime", "manual", "handoff", 1000);
+      store.addMessage(conv.id, "user", "new work");
+      store.db.prepare("UPDATE messages SET created_at = 1000 WHERE id = 1").run();
+      store.db.prepare("UPDATE messages SET created_at = 5000 WHERE id = 2").run();
+      const [oldWork, newWork] = history.list("a").sessions;
+      expect(oldWork.updatedAt).toBe(1000);
+      expect(newWork.updatedAt).toBe(5000);
+    } finally { store.close(); }
+  });
+
   it("preserves unknown legacy cutoffs and refuses to guess history membership", () => {
     const { store, conv, history } = fixture();
     try {

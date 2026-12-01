@@ -27,6 +27,10 @@ export function sessionHistoryRoutes(ctx: WebContext): Route {
     if (seg.length === 1) {
       if (method !== "GET") throw new HttpError(405, "Unsupported session operation");
       const cursor = url.searchParams.get("cursor");
+      const orderParam = url.searchParams.get("order");
+      if (orderParam !== null && orderParam !== "recent") throw new HttpError(400, "Invalid session order");
+      const order = orderParam === "recent" ? "recent" as const : undefined;
+      if (order && cursor !== null) throw new HttpError(400, "Invalid session cursor");
       let after: { conversationId: string; segmentId: number } | undefined;
       if (cursor !== null) {
         try {
@@ -38,7 +42,7 @@ export function sessionHistoryRoutes(ctx: WebContext): Route {
         } catch { throw new HttpError(400, "Invalid session cursor"); }
       }
       try {
-        const page = history.list(botId, { limit, after });
+        const page = history.list(botId, { limit, after, order });
         return send(res, 200, {
           sessions: page.sessions,
           nextCursor: page.next ? Buffer.from(JSON.stringify({ botId, ...page.next })).toString("base64url") : null,
