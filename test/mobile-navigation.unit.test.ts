@@ -24,7 +24,7 @@ describe("mobile bottom navigation (Capsule)", () => {
     expect(main).toContain('import { Capsule } from "./components/capsule.js";');
     expect(main).toContain("${mobile && html`<${Capsule} view=${view}");
     expect(main.match(/<\$\{Capsule\}/g)).toHaveLength(1);
-    expect(main).toContain("home: openDiscover, chat: () => openChat(), customize: () => openApps(), library: sidebarFiles");
+    expect(main).toContain("home: openDiscover, chat: () => openChat(), customize: openExtensions, library: sidebarFiles");
     expect(main).not.toContain("MobileBottomNav");
     expect(shell).not.toContain(".mobile-bottom-nav");
     expect(shell).toContain(".capsule { display: none; }");
@@ -37,7 +37,7 @@ describe("mobile bottom navigation (Capsule)", () => {
     expect(nav).toContain('aria-label=${item.label}');
     expect(nav).toContain('import { Icon } from "./ui.js";');
     expect(nav).not.toContain("<svg");
-    expect(nav).toContain('href: "#/apps"');
+    expect(nav).toContain('href: "#/extensions"');
     expect(nav).not.toMatch(/<span>[^<]*<\/span>/);
   });
 

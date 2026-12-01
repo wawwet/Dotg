@@ -579,6 +579,11 @@ function App() {
     setFromSearch(false);
     go(tab === "connected" ? "/apps/connected" : tab === "skills" ? "/skills" : tab === "custom" ? "/apps/custom" : "/apps");
   };
+  const openExtensions = () => {
+    setSearchOpen(false);
+    setFromSearch(false);
+    go("/extensions");
+  };
   const openCatalog = (e) => (e.instanceId ? openChat(e.instanceId) : go(`/preview/${encodeURIComponent(e.id)}`));
   // 第一次发消息创建了实例：地址换成实例，界面不重新加载（BotAppScreen 按目录 id 复用）
   const onInstalled = async (b) => {
@@ -861,7 +866,7 @@ function App() {
         generations: openDiscover,
         skills: () => openApps(),
       }} />`}
-    ${mobile && html`<${Capsule} view=${view} actions=${{ home: openDiscover, chat: () => openChat(), customize: () => openApps(), library: sidebarFiles }} />`}
+    ${mobile && html`<${Capsule} view=${view} actions=${{ home: openDiscover, chat: () => openChat(), customize: openExtensions, library: sidebarFiles }} />`}
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}
     ${shownPanel && html`<div class=${`panel-scrim${panelFx.leaving ? " leaving" : ""}`} onClick=${() => setPanelOpen(false)}></div>`}
