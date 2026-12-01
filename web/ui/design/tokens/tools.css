@@ -1,8 +1,8 @@
-/* Essentials section tokens (Extensions): the section title above its ConnectorRow list.
+/* Tools section tokens (Extensions): the section title above its ConnectorRow list.
    The rows themselves reuse the connector row tokens unchanged (28 mark / 20 icon / 13 name / 55% caption). */
 :root {
   /* 12 under the title, like --connector-list-head-gap. */
-  --essentials-head-gap: var(--space-3);
+  --tools-head-gap: var(--space-3);
   /* Letter-spacing 0: same call as --connector-tracking (Google Sans reads cramped at negative tracking). */
-  --essentials-tracking: 0;
+  --tools-tracking: 0;
 }
