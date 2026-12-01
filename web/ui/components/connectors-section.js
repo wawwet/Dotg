@@ -51,7 +51,7 @@ export function ConnectorsSection() {
     <div class="connectors-head">
       <h2 class="connectors-title">Connectors</h2>
       <${IconButton} icon="plus" iconSize="md" class="connectors-add" label=${full ? t("apps.limit", { max: s.maxCustom }) : t("apps.addCustom")}
-        disabled=${frontendOnly || full} onClick=${() => openCustom()} />
+        disabled=${full} onClick=${() => openCustom()} />
     </div>
     <${ConnectorList} label="Connectors">${builtin}${custom}<//>
   </section>`;
