@@ -32,7 +32,9 @@
   --connector-section-gap: var(--space-16);
   --extensions-pt: var(--space-8);
   --extensions-px: var(--space-6);
-  --extensions-pb: calc(var(--space-12) + var(--space-3));
+  /* Mobile: the page scrolls full height under the Capsule (like Settings), so the last row clears it through this padding
+     instead of a .main padding that cut the scroller flat at y=708. */
+  --extensions-pb: calc(var(--space-12) + var(--space-3) + var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 701px) {
   :root {
