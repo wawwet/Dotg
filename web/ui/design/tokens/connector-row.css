@@ -3,8 +3,9 @@
 :root {
   --connector-row-py: var(--space-3);
   --connector-row-gap: var(--space-3);
-  --connector-row-mark: var(--space-8);   /* 32 = Instinct h-8 w-8; bare mark (no tile) per Ibrahim 2026-12-01 */
-  --connector-mark-icon: var(--space-6);  /* 24 = Instinct [&>svg]:h-6 w-6 */
+  --connector-row-mark: calc(var(--space-8) - var(--space-1));   /* 28 - Ibrahim 2026-12-01: smaller than Instinct (32), his call */
+  --connector-mark-icon: var(--space-5);  /* 20 - with the 28 box (Instinct: 24 in 32) */
+  --connector-fs: var(--fs-xs);           /* 13 - Ibrahim 2026-12-01: smaller than Instinct text-sizeBody 14, his call */
   --connector-row-actions-gap: var(--space-2);
   --connector-row-actions-ms: 0px;
   --connector-account-pb: var(--space-3);
