@@ -31,7 +31,7 @@ import { setKnownBots } from "./lib/collab.js";
 import { appsStore, loadApps } from "./lib/apps.js";
 import { GroupScreen, GroupSheet } from "./screens/group.js";
 import { MessageSearchScreen, ConversationHistoryScreen } from "./screens/message-search.js";
-import { Essential } from "./components/essential.js";
+import { EssentialShell } from "./essential/shell.js";
 import { SavedSessionScreen } from "./screens/saved-session.js";
 import { BotAvatar, MAIN_CHAR } from "./components/avatar.js";
 import { Onboarding } from "./screens/onboarding.js";
@@ -72,7 +72,7 @@ function parseHash() {
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
   if (kind === "library") return { view: "library" };
-  if (kind === "essential") return { view: "essential" }; // Essential 的临时预览入口（正式入口是 Dock 图标）
+  if (kind === "essential") return { view: "essential" }; // Essential 外壳的临时预览入口（正式入口是悬浮层：快捷键 / 侧栏搜索 / open-essential 命令）
   if (kind === "extensions") return { view: "extensions" };
   if (kind === "home" || kind === "studio" || kind === "discover") return { view: "home" }; // #/studio and #/discover are old links: they land on Home
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
@@ -234,6 +234,10 @@ function App() {
   const [fromSearch, setFromSearch] = useState(false);
   const [messageJump, setMessageJump] = useState(0);
   const searchReturnFocus = useRef(null);
+  // Essential shell: the one surface. null = closed, otherwise { form, owner?, botId? }.
+  // The shell is an overlay, not a route; #/essential only renders it as a preview entry.
+  const [essentialState, setEssentialState] = useState(null);
+  const essentialReturnFocus = useRef(null);
   const [settingsQ, setSettingsQ] = useState("");
   const [lastBot, setLastBot] = useState(readLastBot);
 
@@ -586,6 +590,20 @@ function App() {
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     });
   };
+  // Essential shell opener: the surface that calls the systems. Focus returns
+  // to the opener when it closes, like message search. Context (owner/botId)
+  // is the search scope, passed by the caller; the shell never invents one.
+  const openEssential = (ctx = {}) => {
+    if (!essentialState) essentialReturnFocus.current = document.activeElement;
+    setEssentialState({ form: "popup", ...ctx });
+  };
+  const closeEssential = () => {
+    setEssentialState(null);
+    requestAnimationFrame(() => {
+      const previous = essentialReturnFocus.current;
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+    });
+  };
   const openSearchHit = (hit, query) => {
     setSearchOpen(false); setFromSearch(true);
     setMessageJump((n) => n + 1);
@@ -663,7 +681,7 @@ function App() {
       if (e.isComposing || e.keyCode === 229) return;
       if (!connected && !frontendOnly) return;
       if (mod(e) && e.shiftKey && e.key.toLowerCase() === "f") {
-        e.preventDefault(); openSearch();
+        e.preventDefault(); openEssential();
       } else if (searchOpenRef.current && e.key === "Escape") {
         e.preventDefault(); closeSearch();
       } else if (mod(e) && e.key.toLowerCase() === "k") {
@@ -709,7 +727,7 @@ function App() {
     if (a === "new-bot") return newBot();
     if (a === "route:home") return openDiscover();
     if (a === "route:apps") return openApps();
-    if (a === "open-essential") return openSearch();
+    if (a === "open-essential") return openEssential();
     if (a === "open-file" || a === "open-folder") return go("/library");
   };
 
@@ -746,7 +764,7 @@ function App() {
   return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${mobile && mobileMenuOpen ? " mobile-menu-open" : ""}${sideOff ? " side-off" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
     ${!mobile && (view === "settings"
       ? html`<${SettingsSide} tab=${route.tab} query=${settingsQ} onQuery=${setSettingsQ} onTab=${(t) => openSettings(t)} onBack=${() => openChat()}
-          nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openSearch, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
+          nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openEssential, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
           username=${status && status.username} account=${managed ? account : null} update=${update} onUpdateChanged=${reloadUpdate} />`
       : html`<${Sidebar} bots=${bots} botsError=${botsErr} reloadBots=${reloadBots} selectedId=${bot && bot.id} view=${sideView} collapsed=${sideOff}
           onToggleSide=${toggleSide}
@@ -755,11 +773,11 @@ function App() {
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
           selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSelectSession=${openSidebarSession}
-          onOpenSearch=${openSearch} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenApps=${() => openApps()} />`)}
+          onOpenSearch=${openEssential} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenApps=${() => openApps()} />`)}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class=${`main${view === "home" ? " discover-edge-to-edge" : ""}`} data-view=${view}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
-      <div class="route-content" inert=${searchOpen || undefined}>
+      <div class="route-content" inert=${searchOpen || essentialState ? true : undefined}>
       ${view === "chat" && (bot || frontendOnly) && html`<${ChatScreen} key=${bot?.id || "unconnected"} bot=${bot} newSessionRequest=${sidebarSessionRequest} onNewSessionHandled=${() => setSidebarSessionRequest(null)} discoverRun=${discoverRun} onDiscoverRunHandled=${() => setDiscoverRun(null)} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
         initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBackToSearch=${fromSearch ? () => openSearch() : undefined}
         defaultModel=${settings && settings.defaultModel} infoOpen=${panelOpen} onToggleInfo=${togglePanel} onOpenSearch=${openSearch}
@@ -772,7 +790,7 @@ function App() {
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
-      ${view === "essential" && html`<${Essential} onClose=${() => go("/home")} onAction=${runEssentialAction} />`}
+      ${view === "essential" && html`<${EssentialShell} context=${{}} form="popup" onClose=${() => go("/home")} onAction=${runEssentialAction} />`}
       ${view === "extensions" && html`<${ExtensionsScreen} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
@@ -800,9 +818,10 @@ function App() {
       ${view === "bot-settings" && bots && !routedBot && html`<div class="empty-state"><b>${t("app.botMissing")}</b><button type="button" class="text" onClick=${() => openChat()}>${t("app.backToChat")}</button></div>`}
       </div>
       <${MessageSearchScreen} open=${searchOpen} query=${searchQuery} onQuery=${setSearchQuery} bots=${bots || []} groups=${groups} onClose=${closeSearch} onSelect=${openSearchHit} onBot=${openChat} onGroup=${openGroup} focusToken=${searchFocus} />
+    ${essentialState && html`<${EssentialShell} context=${essentialState} form=${essentialState.form || "popup"} onClose=${closeEssential} onAction=${runEssentialAction} />`}
       <${Toasts} />
     </main>
-    ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openSearch} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
+    ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openEssential} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
     ${mobile && html`<${MenuScreen} open=${mobileMenuOpen} onClose=${closeMobileMenu}
       bots=${bots || []} selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSession=${openSidebarSession}
       selected=${view === "library" ? "files" : view === "home" ? "generations" : view === "apps" ? "skills" : ""}

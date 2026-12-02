@@ -59,6 +59,15 @@
   --essential-close-end: var(--space-4);
   /* Mobile sheet: below the 72px top bar, bottom corners square. */
   --essential-sheet-top: 72px;
+  /* Shell forms (essential/shell.js): one shell, form as a parameter.
+     Sizes are provisional — Beko decides final sizes and positions per form later.
+     Desktop default is the wide popup; fullscreen fills the viewport. */
+  --esx-popup-top: 12vh;
+  --esx-popup-width: min(920px, calc(100vw - 3rem));
+  --esx-wide-top: 8vh;
+  --esx-wide-width: min(1280px, calc(100vw - 2rem));
+  --esx-tall-top: 4dvh;
+  --esx-tall-width: min(560px, calc(100vw - 2rem));
 }
 /* Command-row square (Krea: bg-white text-black / dark neutral-800 text-white) */
 :root { --essential-cmd-bg: #ffffff; --essential-cmd-fg: #000000; }
