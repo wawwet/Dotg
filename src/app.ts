@@ -15,6 +15,7 @@ import { Framer } from "./tools/framer/index.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Frames } from "./workspace/frames.js";
 import { Formation } from "./formation/formation.js";
+import { Essential } from "./essential/index.js";
 import { drawingTools } from "./tools/drawing/index.js";
 import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
@@ -217,6 +218,8 @@ export class App {
   readonly library: Library;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
   readonly formation: Formation;
+  /** The one Essential surface over Meta/Synapse and Formation; the UI reads through it. */
+  readonly essential: Essential;
   /** Tool host for authorized session resources, using the existing owners. */
   readonly frames: Frames;
   readonly magpie: MagpieSupervisor | undefined;
@@ -318,6 +321,7 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId));
     // One Formation authority for resources; display modes never register owners.
     this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
+    this.essential = new Essential(this.synapse, this.formation);
     this.framer = new Framer(this.codraw, this.formation);
     this.frames = new Frames(this.session, this.library, this.synapse,
       drawingTools(this.library, this.synapse));
