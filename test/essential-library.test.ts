@@ -34,8 +34,25 @@ describe("Essential runs the first Library operation", () => {
   it("discovers Library assets through Essential", () => {
     const { library, essential, actor } = setup();
     const asset = library.createAsset("one", { name: "Scene", kind: "frame" });
-    const found = essential.discover("library", actor, "Scene");
+    const found = essential.discover({ owner: "library" }, actor, "Scene");
     expect(found.map((r) => r.unitId)).toContain(asset.unitId);
+  });
+
+  it("discovers within a context scope only", () => {
+    const { library, essential, actor } = setup();
+    const image = library.createAsset("one", { name: "Hero", kind: "image" });
+    const frame = library.createAsset("one", { name: "Hero frame", kind: "frame" });
+    // Composer add-picture context: pictures only, the frame never appears.
+    const pictures = essential.discover({ owner: "library", kind: "image" }, actor, "Hero");
+    expect(pictures.map((r) => r.unitId)).toEqual([image.unitId]);
+    // Library context: every kind.
+    const files = essential.discover({ owner: "library" }, actor, "Hero");
+    expect(files.map((r) => r.unitId).sort()).toEqual([frame.unitId, image.unitId].sort());
+    // Global context (no owner): reaches the Library owner too.
+    const all = essential.discover({}, actor, "Hero");
+    expect(all.map((r) => r.unitId)).toEqual(expect.arrayContaining([frame.unitId, image.unitId]));
+    // A kind that matches nothing returns nothing, not everything.
+    expect(essential.discover({ owner: "library", kind: "audio" }, actor, "Hero")).toHaveLength(0);
   });
 
   it("renames through Essential.act and notifies subscribers", async () => {
@@ -68,7 +85,7 @@ describe("Essential runs the first Library operation", () => {
       expectedRevision: renamed.revision, input: {},
     }, actor);
     expect(library.getAsset(asset.id, "one")).toBeUndefined();
-    expect(essential.discover("library", actor, "Designed")).toHaveLength(0);
+    expect(essential.discover({ owner: "library" }, actor, "Designed")).toHaveLength(0);
   });
 
   it("rejects a stale revision and a foreign actor", async () => {

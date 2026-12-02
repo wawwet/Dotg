@@ -7,7 +7,12 @@ export interface ResourceProvider {
   exists(entityId: string): boolean;
   canRead(actorId: string, entityId: string): boolean;
   canWrite(actorId: string, entityId: string): boolean;
-  discover?(actorId: string, query: string, limit: number): readonly (SelectedReference & { display?: string })[];
+  /**
+   * Find the owner's resources matching the query. `kind` narrows within the
+   * owner (e.g. Library asset kind "image"); it is the scope of the search,
+   * not a post-filter. Providers without kinds ignore it.
+   */
+  discover?(actorId: string, query: string, limit: number, kind?: string): readonly (SelectedReference & { display?: string })[];
 }
 export class Providers {
   private readonly providers = new Map<string, ResourceProvider>();
@@ -18,8 +23,12 @@ export class Providers {
   get(ref: ResourceRef): ResourceProvider | undefined {
     return this.providers.get(ref.owner);
   }
-  discover(owner: string, actorId: string, query: string, limit: number) {
-    return this.providers.get(owner)?.discover?.(actorId, query, limit) ?? [];
+  /** Every registered owner, in registration order. Global discovery iterates these. */
+  owners(): readonly string[] {
+    return [...this.providers.keys()];
+  }
+  discover(owner: string, actorId: string, query: string, limit: number, kind?: string) {
+    return this.providers.get(owner)?.discover?.(actorId, query, limit, kind) ?? [];
   }
   readable(actorId: string, ref: ResourceRef): boolean {
     const provider = this.get(ref);

@@ -20,9 +20,9 @@
  * it adds, and the old screen dies the same day the composition lands. If a
  * composition lands without deleting its old surface, Essential has failed.
  *
- * Until the first composition lands, the existing search popup
- * (src/meta/Essential.ts) stays as it is. It is deleted when replaced,
- * never kept in parallel.
+ * The old search popup (src/meta/Essential.ts and its route) is already
+ * deleted. Its UI (web/ui/components/essential.js) has no server behind it
+ * and dies when the first UI composition lands, never kept in parallel.
  */
 import type { AccessContext } from "../meta/Policy.js";
 import type {
@@ -37,6 +37,22 @@ import type {
 import type { Formation } from "../formation/formation.js";
 import type { Synapse } from "../synapse/Synapse.js";
 
+/**
+ * The context Essential opens with. It is the scope of the search, not a
+ * filter applied after it: the query runs inside the scope and can never see
+ * outside it. The caller passes it — the composer passes "image" when adding
+ * a picture, the Library passes "library", the Dock and keyboard pass nothing
+ * (global) — and Essential never invents one. What selection does (insert
+ * into a draft, open details, set a model) is the caller's job, not this
+ * file's; the context only decides what the search can see.
+ */
+export interface EssentialContext {
+  /** The composition that owns the search scope. Omitted = global, every owner. */
+  readonly owner?: string;
+  /** Narrow within the owner, e.g. "image" for Library assets. Omitted = every kind. */
+  readonly kind?: string;
+}
+
 /** The one Essential. Constructed once by the trusted host, like Formation. */
 export class Essential {
   constructor(
@@ -47,9 +63,29 @@ export class Essential {
   /**
    * Find real resources, supplied by their native owner. This is the read
    * path: the catalog is Meta Units, discovered through Synapse.
+   *
+   * The context is the scope of the search, not a filter applied after it:
+   * the query runs inside the scope and can never see outside it.
+   * - `{}` (no owner) is the global search: every registered owner.
+   * - `{ owner: "library" }` is the Library composition: files only.
+   * - `{ owner: "library", kind: "image" }` is the composer add-picture
+   *   context: pictures only. `{ owner: "model" }` is model selection.
+   * The caller passes the context; Essential never invents one.
    */
-  discover(owner: string, actor: AccessContext, query = "", limit = 40) {
-    return this.synapse.discover(owner, actor, query, limit);
+  discover(context: EssentialContext, actor: AccessContext, query = "", limit = 40) {
+    if (context.owner)
+      return this.synapse.discover(context.owner, actor, query, limit, context.kind);
+    const seen = new Set<string>();
+    const found: ReturnType<Synapse["discover"]> = [];
+    for (const owner of this.synapse.owners()) {
+      for (const item of this.synapse.discover(owner, actor, query, limit, context.kind)) {
+        if (seen.has(item.unitId)) continue;
+        seen.add(item.unitId);
+        found.push(item);
+        if (found.length >= limit) return found;
+      }
+    }
+    return found;
   }
 
   /** Authorized read of one canonical Unit and its owner. No writes. */
