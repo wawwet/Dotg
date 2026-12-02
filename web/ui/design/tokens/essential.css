@@ -38,6 +38,7 @@
   /* kbd: 18px box, 5px radius, 11px text. */
   --essential-kbd-size: 18px;
   --essential-kbd-radius: 5px;
+  --essential-check-radius: 5px; /* 多选复选框 18px 盒子的圆角，与按键帽同值 */
   --essential-kbd-fs: 11px;
   /* Lucide stroke widths measured on Krea: header search 1.75 (20px), filter 1.75 (16px), kbd enter 2.5. */
   --essential-search-stroke: 1.75;

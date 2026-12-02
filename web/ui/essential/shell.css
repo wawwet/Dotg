@@ -74,7 +74,7 @@
     display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
     flex: none; padding: var(--space-2) var(--essential-head-px);
     font-size: var(--essential-row-desc-fs); color: var(--fg);
-    border-bottom: var(--glass-field-border-w) solid var(--line);
+    border-bottom: var(--hairline) solid var(--line-2);
   }
   /* Result list: flexes to the panel; rows, sections, states. */
   .esx-list { flex: 1 1 auto; min-height: 200px; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1) var(--space-2) var(--space-2); scrollbar-width: none; }
@@ -82,7 +82,7 @@
   .esx-section > h2 {
     margin: var(--space-2) var(--space-2) var(--space-1);
     font-size: var(--essential-row-tag-fs); font-weight: var(--fw-medium, 500);
-    letter-spacing: 0.02em; color: var(--muted);
+    color: var(--muted);
   }
   .esx-row {
     display: flex; align-items: center; gap: var(--essential-row-gap); width: 100%; min-height: var(--essential-row-h);
@@ -103,7 +103,7 @@
   }
   .esx-row-check::before {
     content: ""; position: absolute; width: 18px; height: 18px;
-    border-radius: 5px; border: 1px solid var(--line);
+    border-radius: var(--essential-check-radius); border: 1px solid var(--line); /* 描边：复选框是输入控件 */
   }
   .esx-row-check[aria-pressed="true"]::before { background: var(--accent); border-color: var(--accent); }
   .esx-row-check[aria-pressed="true"] { color: var(--glass-sheet); opacity: 1; }
@@ -112,8 +112,7 @@
   .esx-row-icon {
     display: flex; align-items: center; justify-content: center; flex: none;
     width: var(--essential-row-icon); height: var(--essential-row-icon);
-    border-radius: var(--essential-row-icon-radius);
-    outline: var(--essential-kbd-bd) solid var(--line); outline-offset: calc(var(--essential-kbd-bd) * -1);
+    border-radius: var(--essential-row-icon-radius); background: var(--well);
   }
   .esx-row-icon.cmd { background: var(--essential-cmd-bg); color: var(--essential-cmd-fg); }
   .esx-row-icon.thumb { background: var(--well-hover); color: var(--fg-2); }
@@ -129,7 +128,7 @@
     display: inline-flex; align-items: center; justify-content: center;
     min-width: var(--essential-kbd-size); height: var(--essential-kbd-size);
     border-radius: var(--essential-kbd-radius); background: var(--well-hover);
-    border: var(--essential-kbd-bd) solid var(--line);
+    border: var(--essential-kbd-bd) solid var(--line); /* 描边：按键帽，边框即其形态 */
     font-size: var(--essential-kbd-fs); font-weight: var(--fw-medium, 500); color: var(--muted); font-family: inherit;
   }
   .esx-kbd .ic { --ic-w: var(--essential-kbd-stroke); }
@@ -154,7 +153,7 @@
   .esx-menu {
     position: fixed; z-index: calc(var(--z-modal) + 1); min-width: 200px;
     padding: var(--space-1); border-radius: var(--r-ctl);
-    background: var(--glass-sheet); border: var(--glass-field-border-w) solid var(--line);
+    background: var(--glass-sheet); border: var(--glass-field-border-w) solid var(--line); /* 描边：浮层玻璃菜单 */
     box-shadow: var(--shadow-modal);
   }
   .esx-menu-item {
