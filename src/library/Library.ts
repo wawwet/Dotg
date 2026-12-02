@@ -527,6 +527,22 @@ export class Library {
     return this.getAsset(id, botId)!;
   }
 
+  /**
+   * Delete a Meta-backed asset: its Unit is the only record, so deleting the
+   * Unit deletes the asset. File-backed assets are never deleted here, and
+   * the Graph refuses while Links are still attached.
+   */
+  deleteAsset(id: string, botId: string, expectedRevision: number): void {
+    const prior = this.getAsset(id, botId);
+    if (!prior || prior.storage !== "meta") throw new Error("Library: asset unavailable");
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== prior.revision)
+      throw new Error("Library: stale asset revision");
+    const actor = synapseActor(botId);
+    this.store.transaction(() => {
+      this.store.graph.deleteUnit(id, expectedRevision, actor);
+    });
+  }
+
   /** One paginated Library read across files and virtual assets, with real owner verification. */
   listAssets(query: LibraryQuery = {}): { items: Asset[]; total: number; hasMore: boolean } {
     this.sync(query.botId);
@@ -600,16 +616,24 @@ export class Library {
  */
 export function libraryFormationOwner(library: Library): FormationOwner {
   function request(intent: import("../formation/contracts.js").FormationIntent,
-    actor: import("../meta/Policy.js").AccessContext): { asset: Asset; patch: AssetPatch } {
-    if (intent.kind !== "asset.update" || !actor.actorId.startsWith("bot:") ||
-        !actor.scopes.includes(actor.actorId)) throw new Error("Library: unauthorized Formation operation");
+    actor: import("../meta/Policy.js").AccessContext): { asset: Asset; patch?: AssetPatch } {
+    if (!actor.actorId.startsWith("bot:") || !actor.scopes.includes(actor.actorId))
+      throw new Error("Library: unauthorized Formation operation");
+    if (intent.kind !== "asset.update" && intent.kind !== "asset.delete")
+      throw new Error("Library: unauthorized Formation operation");
     const botId = actor.actorId.slice(4);
     const asset = library.getAsset(intent.targetUnitId, botId);
     if (!asset || asset.storage !== "meta" || asset.revision === undefined)
       throw new Error("Library: unavailable Formation asset");
     const value = intent.input;
-    if (!value || typeof value !== "object" || Array.isArray(value) ||
-        !("patch" in value) || Object.keys(value).some(key => key !== "patch"))
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      throw new Error("Library: invalid Formation input");
+    if (intent.kind === "asset.delete") {
+      if (Object.keys(value).length !== 0)
+        throw new Error("Library: invalid Formation input");
+      return { asset };
+    }
+    if (!("patch" in value) || Object.keys(value).some(key => key !== "patch"))
       throw new Error("Library: invalid Formation input");
     const patch = value.patch;
     if (!patch || typeof patch !== "object" || Array.isArray(patch) ||
@@ -637,7 +661,11 @@ export function libraryFormationOwner(library: Library): FormationOwner {
     },
     commit(intent, actor) {
       const { asset, patch } = request(intent, actor);
-      const updated = library.updateAsset(asset.id, asset.botId, patch, intent.expectedRevision);
+      if (intent.kind === "asset.delete") {
+        library.deleteAsset(asset.id, asset.botId, intent.expectedRevision);
+        return { revision: intent.expectedRevision, output: { assetUnitId: asset.unitId } };
+      }
+      const updated = library.updateAsset(asset.id, asset.botId, patch!, intent.expectedRevision);
       return { revision: updated.revision!, output: { assetUnitId: updated.unitId } };
     },
   });
