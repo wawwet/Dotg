@@ -38,7 +38,12 @@ export const isLocalReference = (name: string): boolean => LOCAL_REFERENCE.test(
 export function synapseActor(botId: string): AccessContext {
   if (!token.test(botId)) throw new Error("Synapse: invalid bot ID");
   // Only the trusted host constructs this principal after channel admission.
-  return { actorId: SCOPE(botId), scopes: [SCOPE(botId)] };
+  // Every bot also carries the user scope: the shared Library is user-owned,
+  // and a bot must see its Units through the graph (links, attach, traverse).
+  // Provider-level authorization is unchanged: each owner still decides what
+  // an actor may read or write, and the Library owner is what makes the
+  // Library general, not this scope.
+  return { actorId: SCOPE(botId), scopes: [SCOPE(botId), USER_SCOPE] };
 }
 
 /** The user scope, for user-level search over resources no bot owns. */
@@ -281,9 +286,11 @@ export class DotgSynapse {
     return id;
   }
 
-  trackSavedFile(botId: string, relativePath: string): void {
+  trackSavedFile(botId: string, relativePath: string, libraryUnitId?: string): void {
     if (!relativePath.startsWith("media/")) throw new Error("Synapse: saved file outside media");
-    const fileUnit = this.registerFile(botId, relativePath);
+    // A shared Library file already has its user-scoped Unit; link the
+    // creating bot to it. Workspace files keep the old registerFile path.
+    const fileUnit = libraryUnitId ?? this.registerFile(botId, relativePath);
     this.relate(botId, this.botUnit(botId), fileUnit, "created");
   }
 

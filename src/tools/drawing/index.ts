@@ -31,7 +31,7 @@ export function drawingTools(library: Library, synapse: Synapse): FrameToolSourc
   }
 
   function fresh(target: FrameTarget): Asset {
-    const asset = library.getAsset(target.asset.id, target.asset.botId);
+    const asset = library.getAsset(target.asset.id);
     if (!asset || asset.unitId !== target.asset.unitId ||
         !editable({ ...target, asset }) || !authorized({ ...target, asset }))
       throw new Error("Brush: unavailable or unauthorized frame");
@@ -67,7 +67,7 @@ export function drawingTools(library: Library, synapse: Synapse): FrameToolSourc
           // optimistic revision checks and persists the only authoritative copy.
           const { asset, parsed } = checked(target, input);
           const drawing = appendStroke(asset.properties, strokeFrom(parsed));
-          const updated = library.updateAsset(asset.id, asset.botId, {
+          const updated = library.updateAsset(asset.id, {
             properties: { ...asset.properties, drawing: jsonValue(drawing) },
           }, parsed.expectedRevision);
           return Object.freeze({

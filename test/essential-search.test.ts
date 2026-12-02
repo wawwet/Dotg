@@ -28,7 +28,7 @@ function setup() {
   const synapse = new Synapse(new Meta(store));
   const userSkills = new UserSkills(root, store);
   const refs = new DotgSynapse(synapse, store, userSkills, workspace);
-  const library = new Library(store, refs, workspace);
+  const library = new Library(store, refs, path.join(root, "library"), workspace);
   const formation = new Formation(synapse, [libraryFormationOwner(library)]);
   const essential = new Essential(synapse, formation);
   const secrets = SecretsFile.at(root);
@@ -64,20 +64,25 @@ function addConnection(apps: AppService, partial: Partial<McpConnection> & { id:
 
 describe("Essential global search finds everything, without Units", () => {
   it("finds connections, skills and library assets together", () => {
-    const { root, library, essential, apps, one } = setup();
+    const { root, library, essential, apps, one, user } = setup();
     writeSkillIndex(root, "one", [
       { name: "weekly-report", description: "Prepare weekly reports", digest: "d1", enabled: true, files: 1, bytes: 10 },
     ]);
     addConnection(apps, { id: "conn-notion", createdAt: 2 });
     const asset = library.createAsset("one", { name: "Scene", kind: "frame" });
-    // The active bot's actor: Library assets are bot-scoped, so only the
-    // owning bot sees them; apps and skills are visible to any actor.
+    // The Library is general now: its assets are user-owned, so the owning
+    // bot and the user actor both find them; apps and skills are visible to
+    // any actor too.
     const all = essential.discover({}, one, "");
     const owners = all.map((r) => r.resource.owner);
     expect(owners).toContain("apps");
     expect(owners).toContain("skills");
     expect(owners).toContain("library");
     expect(all.map((r) => r.unitId)).toContain(asset.unitId);
+    // The user actor finds the Library asset as well: global search no
+    // longer depends on which bot owns the asset.
+    const userAll = essential.discover({}, user, "");
+    expect(userAll.map((r) => r.unitId)).toContain(asset.unitId);
     // The connection result carries its live state and no Unit exists for it.
     const conn = all.find((r) => r.resource.owner === "apps")!;
     expect(conn.display).toBe("connected");

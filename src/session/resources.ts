@@ -38,7 +38,7 @@ function readIdentity(session: Session, library: Library, botId: string, convers
     return true;
   });
   const ids = [...new Set([...required, ...attached.map(resource => resource.unitId)])];
-  const assets = new Map(ids.map(id => [id, library.assetForUnit(botId, id)]));
+  const assets = new Map(ids.map(id => [id, library.assetForUnit(id)]));
   const references = ids.map(unitId => {
     const asset = assets.get(unitId);
     const label = session.referenceLabel(botId, conversationId, unitId) ?? asset?.name ?? unitId;

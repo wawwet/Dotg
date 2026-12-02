@@ -3,9 +3,10 @@ import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../meta/Store.js";
 import type { DotgSynapse } from "../synapse/Integration.js";
-import { codrawWorkspaceFile, isLocalReference, resourceNodeId, synapseActor } from "../synapse/Integration.js";
+import { codrawWorkspaceFile, isLocalReference, resourceNodeId, synapseActor, userActor, USER_SCOPE } from "../synapse/Integration.js";
 import { createResourceUnit, resourceOf } from "../meta/Resource.js";
 import { createUnit, changeFacet, type Unit } from "../meta/Unit.js";
+import type { AccessContext } from "../meta/Policy.js";
 import { assertToken } from "../meta/Contract.js";
 import { ASSET_FACET, assetData, assetFacet, assetOf, type Asset, type AssetInput, type AssetPatch } from "./Asset.js";
 import type { FormationOwner } from "../formation/contracts.js";
@@ -13,12 +14,16 @@ import { RELATIONS } from "../synapse/Relations.js";
 import { creativeLinkId, portFacet, resourcePorts } from "../synapse/ports.js";
 
 /** One Library catalog of real files and Meta-backed assets.
- * The canonical Meta Graph and SQLite Store remain the sole resource authority. */
+ * The canonical Meta Graph and SQLite Store remain the sole resource authority.
+ * The Library is general: one shared folder and user-owned Units, never tied
+ * to a bot. A bot that creates a file stores it in the Library. */
 export type LibraryKind = "image" | "video" | "audio" | "document" | "other";
 export interface LibraryItem {
   folderId: string | null;
   id: string;
   unitId: string;
+  /** Where the bytes live: "user" is the shared Library folder, a bot id is
+   * that bot's workspace (legacy producers only, e.g. Codraw project files). */
   botId: string;
   path: string;
   name: string;
@@ -29,7 +34,6 @@ export interface LibraryItem {
   favorite: boolean;
 }
 export interface LibraryQuery {
-  botId?: string;
   kind?: string;
   query?: string;
   limit?: number;
@@ -96,29 +100,38 @@ const folderIdValid = (id: string) => /^f:[0-9a-f-]{36}$/.test(id);
 
 
 export class Library {
+  /** The one shared Library folder. Every Library file lives here; a bot
+   * workspace is only a legacy fallback for Codraw project sources. */
+  readonly libraryRoot: string;
   constructor(
     private readonly store: Store,
     private readonly synapse: DotgSynapse,
+    libraryRoot: string,
     private readonly workspace: (botId: string) => string,
   ) {
+    this.libraryRoot = libraryRoot;
+    fs.mkdirSync(libraryRoot, { recursive: true });
     this.store.db.exec(createSchema);
     // The provider reads canonical Meta Units. No Library resource database or duplicate identity.
     this.synapse.synapse.registerProvider({
       owner: "library",
       exists: entityId => !!this.ownedAsset(entityId),
-      canRead: (actor, entityId) => this.ownerActor(actor, entityId),
-      canWrite: (actor, entityId) => this.ownerActor(actor, entityId),
+      canRead: (actor, entityId) => !!this.ownedAsset(entityId),
+      canWrite: (actor, entityId) => !!this.ownedAsset(entityId),
       discover: (actor, query, limit) => {
-        if (!actor.startsWith("bot:") || !this.store.getBot(actor.slice(4)))
-          return [];
         const text = query.trim().replace(/^@/, "").replace(/[\\%_]/g, char => "\\" + char);
         const pattern = "%" + text + "%";
         const rows = this.store.db.prepare(
-          "SELECT id, json_extract(facets, '$.\"library-asset\".data.name') AS name " +
-          "FROM meta_units WHERE scope = ? AND json_extract(facets, '$.\"library-asset\".version') = 1 " +
-          "AND (json_extract(facets, '$.\"library-asset\".data.name') LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\') " +
-          "ORDER BY json_extract(facets, '$.\"library-asset\".data.updatedAt') DESC, id LIMIT ?"
-        ).all(actor, pattern, pattern, limit) as { id: string; name: string }[];
+          "SELECT id, name FROM (SELECT u.id AS id, " +
+          "json_extract(u.facets, '$.\"library-asset\".data.name') AS name, " +
+          "json_extract(u.facets, '$.\"library-asset\".data.updatedAt') AS updated_at " +
+          "FROM meta_units u WHERE u.scope = ? " +
+          "AND json_extract(u.facets, '$.\"library-asset\".version') = 1 " +
+          "UNION ALL SELECT a.unit_id AS id, a.name AS name, a.modified_at AS updated_at " +
+          "FROM library_files a WHERE a.bot_id = 'user') " +
+          "WHERE name LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\' " +
+          "ORDER BY updated_at DESC, id LIMIT ?"
+        ).all(USER_SCOPE, pattern, pattern, limit) as { id: string; name: string }[];
         return rows.flatMap(row => {
           if (typeof row.name !== "string")
             return [];
@@ -130,30 +143,29 @@ export class Library {
     });
   }
 
-  private ownerActor(actor: string, entityId: string): boolean {
-    const split = entityId.lastIndexOf(":");
-    return split > 0 && actor === "bot:" + entityId.slice(0, split) &&
-      !!this.ownedAsset(entityId);
-  }
-
   private ownedAsset(entityId: string): Unit | undefined {
-    const split = entityId.lastIndexOf(":");
-    if (split < 1 || !/^[0-9a-f-]{36}$/.test(entityId.slice(split + 1))) return;
-    const botId = entityId.slice(0, split);
-    if (!this.store.getBot(botId)) return;
-    const unit = this.store.graph.unit(resourceNodeId("library", entityId), synapseActor(botId));
+    // Meta assets carry a bare UUID; shared files carry "f:" + the path hash.
+    const isFile = /^f:[0-9a-f]{40}$/.test(entityId);
+    const isMeta = /^[0-9a-f-]{36}$/.test(entityId);
+    if (!isFile && !isMeta) return;
+    const unit = this.store.graph.unit(resourceNodeId("library", entityId), userActor());
     const ref = unit && resourceOf(unit);
-    return ref?.owner === "library" && ref.entityId === entityId && assetOf(unit!) &&
-      unit!.scope === "bot:" + botId ? unit : undefined;
+    if (!ref || ref.owner !== "library" || ref.entityId !== entityId || unit!.scope !== USER_SCOPE) return;
+    if (isMeta) return assetOf(unit!) ? unit : undefined;
+    const row = this.store.db.prepare("SELECT id FROM library_files WHERE unit_id = ?")
+      .get(unit!.id) as { id: string } | undefined;
+    return row ? unit : undefined;
   }
 
-  /** Check real location, ownership, symlinks and hardlinks before every read. */
-  resolve(botId: string, relative: string): { absolute: string; size: number; modifiedAt: number; createdAt: number } | undefined {
+  /** Check real location, ownership, symlinks and hardlinks before every read.
+   * No bot id means the shared Library folder; a bot id means that bot's
+   * workspace, which only Codraw project sources still use. */
+  resolve(relative: string, botId?: string): { absolute: string; size: number; modifiedAt: number; createdAt: number } | undefined {
     const match = FILE_RE.exec(relative);
-    if (!this.store.getBot(botId) || (!match && !codrawWorkspaceFile(relative)) ||
+    if ((botId && !this.store.getBot(botId)) || (!match && !codrawWorkspaceFile(relative)) ||
         (match && (match[1] === "." || match[1] === "..")) || relative.includes("\0")) return;
     try {
-      const root = fs.realpathSync(this.workspace(botId));
+      const root = fs.realpathSync(botId ? this.workspace(botId) : this.libraryRoot);
       const candidate = path.resolve(root, relative);
       if (!belongs(root, candidate)) return;
       const entry = fs.lstatSync(candidate);
@@ -165,14 +177,18 @@ export class Library {
     } catch { return; }
   }
 
-  /** An idempotent, indexed representation of a real owned file. */
-  index(botId: string, relative: string): LibraryItem | undefined {
-    const file = this.resolve(botId, relative);
+  /** An idempotent, indexed representation of a real owned file.
+   * No bot id indexes a shared Library file (user-owned Unit); a bot id
+   * indexes a file in that bot's workspace (legacy producers only). */
+  index(relative: string, botId?: string): LibraryItem | undefined {
+    const file = this.resolve(relative, botId);
     if (!file) return;
-    const id = "a:" + createHash("sha256").update(botId).update("\0").update(relative).digest("hex").slice(0, 40);
+    const shared = botId === undefined;
+    const id = "a:" + createHash("sha256")
+      .update(shared ? relative : botId + "\0" + relative).digest("hex").slice(0, 40);
     const name = path.basename(relative);
     const kind = kindOf(name);
-    const actor = synapseActor(botId);
+    const actor = shared ? userActor() : synapseActor(botId);
     const mediaOutput = kind === "image" || kind === "video" || kind === "audio";
     const prior = this.store.db.prepare("SELECT * FROM library_files WHERE id = ?").get(id) as Row | undefined;
     if (prior && prior.bytes === file.size && prior.modified_at === file.modifiedAt &&
@@ -183,7 +199,8 @@ export class Library {
         return itemOf(prior);
     }
     return this.store.transaction(() => {
-      const unitId = this.synapse.registerFile(botId, relative);
+      const unitId = shared ? this.ensureSharedFileUnit(relative, kind, mediaOutput)
+        : this.synapse.registerFile(botId, relative);
       const unit = this.store.graph.unit(unitId, actor)!;
       if (mediaOutput && !unit.facets["graph-ports"]) {
         this.store.graph.updateUnit(changeFacet(unit, "graph-ports",
@@ -192,13 +209,40 @@ export class Library {
       this.store.db.prepare(
         "INSERT INTO library_files(id, bot_id, relative_path, unit_id, name, kind, bytes, modified_at, created_at) VALUES(?,?,?,?,?,?,?,?,?) " +
         "ON CONFLICT(id) DO UPDATE SET unit_id=excluded.unit_id, name=excluded.name, kind=excluded.kind, bytes=excluded.bytes, modified_at=excluded.modified_at",
-      ).run(id, botId, relative, unitId, name, kind, file.size, file.modifiedAt, file.createdAt);
+      ).run(id, shared ? USER_SCOPE : botId, relative, unitId, name, kind, file.size, file.modifiedAt, file.createdAt);
       return this.get(id)!;
     });
   }
 
+  /** The Synapse identity of a shared Library file: a user-scoped Unit in the
+   * "library" owner, created directly with no provider round-trip. */
+  private ensureSharedFileUnit(relative: string, kind: LibraryKind, mediaOutput: boolean): string {
+    const entityId = "f:" + createHash("sha256").update(relative).digest("hex").slice(0, 40);
+    const id = resourceNodeId("library", entityId);
+    const actor = userActor();
+    if (this.store.graph.unit(id, actor)) return id;
+    const ref = { owner: "library", entityId, kind };
+    const resource = createResourceUnit(id, USER_SCOPE, ref);
+    this.store.graph.createUnit(createUnit(id, USER_SCOPE, {
+      ...resource.facets,
+      ...(mediaOutput ? { "graph-ports": portFacet({ inputs: [], outputs: [{ id: "result", type: kind }] }) } : {}),
+    }), actor);
+    return id;
+  }
+
   /** Lazy import of existing uploads and generations. No copies, deletion, or recursive walk. */
   sync(botId?: string): void {
+    for (const dir of SOURCE_DIRS) {
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(path.join(this.libraryRoot, dir), { withFileTypes: true })
+          .filter(e => e.isFile()).slice(0, LIMIT_PER_DIR);
+      } catch { continue; }
+      for (const entry of entries) {
+        try { this.index(dir + "/" + entry.name); }
+        catch { /* An unsupported file must not make the library unusable. */ }
+      }
+    }
     const bots = botId ? [botId] : this.store.listBots().map(b => b.id);
     for (const bot of bots) {
       if (!this.store.getBot(bot)) continue;
@@ -209,7 +253,7 @@ export class Library {
             .filter(e => e.isFile()).slice(0, LIMIT_PER_DIR);
         } catch { continue; }
         for (const entry of entries) {
-          try { this.index(bot, dir + "/" + entry.name); }
+          try { this.index(dir + "/" + entry.name, bot); }
           catch { /* An unsupported file must not make the library unusable. */ }
         }
       }
@@ -219,16 +263,15 @@ export class Library {
   get(id: string): LibraryItem | undefined {
     if (!/^a:[0-9a-f]{40}$/.test(id)) return;
     const row = this.store.db.prepare(FILE_SELECT + " WHERE a.id = ?").get(id) as Row | undefined;
-    return row && this.resolve(row.bot_id, row.relative_path) ? itemOf(row) : undefined;
+    return row && this.resolve(row.relative_path, row.bot_id === USER_SCOPE ? undefined : row.bot_id) ? itemOf(row) : undefined;
   }
 
   list(query: LibraryQuery = {}): LibraryPage {
     const limit = Math.min(100, Math.max(1, Math.trunc(query.limit ?? 48)));
     const offset = Math.max(0, Math.min(100000, Math.trunc(query.offset ?? 0)));
-    this.sync(query.botId);
+    this.sync();
     const where: string[] = [];
     const args: Array<string | number> = [];
-    if (query.botId) { where.push("a.bot_id = ?"); args.push(query.botId); }
     if (query.kind) { where.push("a.kind = ?"); args.push(query.kind); }
     if (query.favorite) { where.push("a.favorite = 1"); }
     if (query.folderId === null) {
@@ -247,7 +290,7 @@ export class Library {
     const total = (this.store.db.prepare("SELECT COUNT(*) AS n FROM library_files a" + clause).get(...args) as { n: number }).n;
     const rows = this.store.db.prepare(FILE_SELECT + clause + " ORDER BY a.modified_at DESC, a.id DESC LIMIT ? OFFSET ?")
       .all(...args, limit, offset) as Row[];
-    const items = rows.map(itemOf).filter(item => !!this.resolve(item.botId, item.path));
+    const items = rows.map(itemOf).filter(item => !!this.resolve(item.path, item.botId === USER_SCOPE ? undefined : item.botId));
     return { items, total, hasMore: offset + rows.length < total };
   }
 
@@ -308,9 +351,10 @@ export class Library {
         "SELECT id, scope FROM meta_units WHERE json_extract(facets, '$.\"library-asset\".data.folderId') = ?"
       ).all(id) as Array<{ id: string; scope: string }>;
       for (const member of members) {
-        const botId = member.scope.slice(4);
-        if (!this.store.getBot(botId)) continue;
-        const actor = synapseActor(botId);
+        const actor = member.scope === USER_SCOPE ? userActor() :
+          member.scope.startsWith("bot:") && this.store.getBot(member.scope.slice(4)) ?
+            synapseActor(member.scope.slice(4)) : undefined;
+        if (!actor) continue;
         const unit = this.store.graph.unit(member.id, actor);
         const data = unit && assetOf(unit);
         if (!unit || !data) continue;
@@ -337,12 +381,30 @@ export class Library {
   }
 
 
+  /** The trusted host reads an asset's own links. A source or dependency
+   * may live in a bot workspace (legacy producers) or in the shared Library,
+   * so the traversal actor carries every scope the host owns. A link is
+   * reported only when its own owner authorizes the target — a bot-scope
+   * file by its owning bot, a user-scope asset by the user — never merely
+   * because the Link row still exists. */
+  private linkActor(): AccessContext {
+    return { actorId: USER_SCOPE,
+      scopes: [USER_SCOPE, ...this.store.listBots().map(b => "bot:" + b.id)] };
+  }
+  private verifiedLinkTarget(target: Unit): boolean {
+    const ref = resourceOf(target);
+    const owner = ref && (target.scope === USER_SCOPE || target.scope.startsWith("bot:"))
+      ? target.scope : undefined;
+    return !!ref && !!owner && this.synapse.synapse.providers.readable(owner, ref);
+  }
+
   /** Get a file or a non-file asset through its original owner, not through a shadow store. */
-  getAsset(id: string, botId?: string): Asset | undefined {
+  getAsset(id: string): Asset | undefined {
     if (/^a:[0-9a-f]{40}$/.test(id)) {
       const file = this.get(id);
-      if (!file || (botId && file.botId !== botId)) return;
-      const unit = this.store.graph.unit(file.unitId, synapseActor(file.botId));
+      if (!file) return;
+      const actor = file.botId === USER_SCOPE ? userActor() : synapseActor(file.botId);
+      const unit = this.store.graph.unit(file.unitId, actor);
       const ports = unit && resourcePorts(unit);
       return Object.freeze({ ...file, storage: "file" as const,
         ...(ports ? { ports } : {}),
@@ -350,25 +412,25 @@ export class Library {
     }
     if (!/^r:[0-9a-f]{40}$/.test(id)) return;
     const row = this.store.db.prepare("SELECT scope FROM meta_units WHERE id = ?").get(id) as { scope: string } | undefined;
-    if (!row?.scope.startsWith("bot:")) return;
-    const owner = row.scope.slice(4);
-    if ((botId && owner !== botId) || !this.store.getBot(owner)) return;
-    const actor = synapseActor(owner);
+    if (row?.scope !== USER_SCOPE) return;
+    const actor = userActor();
     const unit = this.store.graph.unit(id, actor);
     const data = unit && assetOf(unit);
     const ref = unit && resourceOf(unit);
     if (!unit || !data || !ref || !this.synapse.synapse.providers.readable(actor.actorId, ref)) return;
     // Never return an unverified reference, even when the graph Link still exists.
-    const sources = this.store.graph.traverse(unit.id, actor,
+    // The traversal runs as the trusted host (it can see bot workspaces and
+    // the shared Library); each target is verified by its own owner.
+    const linkActor = this.linkActor();
+    const sources = this.store.graph.traverse(unit.id, linkActor,
       { relation: "references", direction: "outgoing", maxDepth: 1, maxResults: 16 },
-      target => target.id === id || (!!resourceOf(target) &&
-        this.synapse.synapse.providers.readable(actor.actorId, resourceOf(target)!)));
-    const dependencies=this.store.graph.traverse(id,actor,
+      target => target.id === id || this.verifiedLinkTarget(target));
+    const dependencies=this.store.graph.traverse(id,linkActor,
       {relation:RELATIONS.dependsOn,direction:"outgoing",maxDepth:1,maxResults:65},
-      target=>target.id===id|| (!!resourceOf(target)&&this.synapse.synapse.providers.readable(actor.actorId,resourceOf(target)!)));
+      target=>target.id===id||this.verifiedLinkTarget(target));
     const dependencyUnitIds=dependencies.filter(match=>match.unit.id!==id).map(match=>match.unit.id);
     return Object.freeze({
-      id, unitId: id, botId: owner, name: data.name, kind: data.kind, storage: "meta" as const,
+      id, unitId: id, botId: USER_SCOPE, name: data.name, kind: data.kind, storage: "meta" as const,
       path: "", size: 0, folderId: data.folderId, favorite: data.favorite,
       createdAt: data.createdAt, modifiedAt: data.updatedAt,
       revision: unit.revision, capabilities: data.capabilities, properties: data.properties,
@@ -380,22 +442,26 @@ export class Library {
 
   /** Resolve a board's canonical resource Unit back to its Library asset.
    * File resource IDs differ from catalog file IDs; never guess by pagination. */
-  assetForUnit(botId: string, unitId: string): Asset | undefined {
-    if (!/^r:[0-9a-f]{40}$/.test(unitId) || !this.store.getBot(botId)) return;
+  assetForUnit(unitId: string): Asset | undefined {
+    if (!/^r:[0-9a-f]{40}$/.test(unitId)) return;
     const row = this.store.db.prepare(
-      "SELECT id FROM library_files WHERE bot_id = ? AND unit_id = ? LIMIT 1",
-    ).get(botId, unitId) as { id: string } | undefined;
-    const asset = this.getAsset(row?.id ?? unitId, botId);
+      "SELECT id FROM library_files WHERE unit_id = ? LIMIT 1",
+    ).get(unitId) as { id: string } | undefined;
+    const asset = this.getAsset(row?.id ?? unitId);
     return asset?.unitId === unitId ? asset : undefined;
   }
 
-  /** Create one generic asset Unit; 'frame', 'scene', '2d', '3d' are data, never subclasses. */
+  /** Create one generic asset Unit; 'frame', 'scene', '2d', '3d' are data, never subclasses.
+   * The asset is user-owned. botId is the acting bot, used only to verify that
+   * dependency references are readable (it can read shared Library assets and
+   * its own workspace files); it never owns the asset. */
   createAsset(botId: string, input: AssetInput): Asset {
     if (!this.store.getBot(botId)) throw new Error("Library: unavailable bot");
     const now = Date.now();
     const data = assetData(input, now);
     const ports = input.ports === undefined ? undefined : portFacet(input.ports);
     const actor = synapseActor(botId);
+    const owner = userActor();
     if (input.sourceUnitId !== undefined) {
       assertToken(input.sourceUnitId, "source Unit ID");
       // Resolve against the real provider, rather than trusting a graph ID.
@@ -407,7 +473,7 @@ export class Library {
     for(const unitId of dependencies){
       assertToken(unitId,"dependency Unit ID");
       this.synapse.synapse.resolve({unitId,label:"dependency"},actor);
-      if(!this.assetForUnit(botId,unitId))throw Error("Library: unavailable dependency asset");
+      if(!this.assetForUnit(unitId))throw Error("Library: unavailable dependency asset");
     }
     const bindings = input.bindings ?? [];
     if (!Array.isArray(bindings) || bindings.length > 64 || (bindings.length && !ports))
@@ -418,23 +484,28 @@ export class Library {
       assertToken(binding.sourceUnitId, "source Unit ID");
       assertToken(binding.sourceHandle, "source handle");
       assertToken(binding.targetHandle, "target handle");
-      if (!this.assetForUnit(botId, binding.sourceUnitId))
+      if (!this.assetForUnit(binding.sourceUnitId))
         throw Error("Library: unavailable binding asset");
     }
-    const entityId = botId + ":" + randomUUID();
+    const entityId = randomUUID();
     const id = resourceNodeId("library", entityId);
     const ref = { owner: "library", entityId, kind: data.kind };
     this.store.transaction(() => {
-      const resource = createResourceUnit(id, actor.scopes[0], ref);
-      this.store.graph.createUnit(createUnit(id, actor.scopes[0],
+      const resource = createResourceUnit(id, USER_SCOPE, ref);
+      this.store.graph.createUnit(createUnit(id, USER_SCOPE,
         { ...resource.facets, [ASSET_FACET]: assetFacet(data),
-          ...(ports ? { "graph-ports": ports } : {}) }), actor);
+          ...(ports ? { "graph-ports": ports } : {}) }), owner);
       // Names are aliases, not identities. A stable ID alias also supports
-      // names containing spaces or non-Latin characters.
-      this.synapse.synapse.alias(actor.scopes[0], id, id, actor);
-      if (/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.name) &&
-          !["constructor", "prototype"].includes(data.name) && !isLocalReference(data.name))
-        this.synapse.synapse.alias(actor.scopes[0], data.name, id, actor);
+      // names containing spaces or non-Latin characters. The asset is shared,
+      // so its name is addressable in the user scope; the creating bot keeps
+      // its working address too, because its @-picker and typed references
+      // resolve in the bot scope.
+      const nameAlias = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.name) &&
+        !["constructor", "prototype"].includes(data.name) && !isLocalReference(data.name);
+      for (const binding of [{ scope: USER_SCOPE, actor: owner }, { scope: actor.scopes[0], actor }]) {
+        this.synapse.synapse.alias(binding.scope, id, id, binding.actor);
+        if (nameAlias) this.synapse.synapse.alias(binding.scope, data.name, id, binding.actor);
+      }
       if (input.sourceUnitId) {
         const linkId = "l:" + createHash("sha256")
           .update(id).update("\0").update("references").update("\0")
@@ -457,7 +528,7 @@ export class Library {
         this.synapse.synapse.link(linkId,id,dependency,RELATIONS.dependsOn,actor);
       }
     });
-    return this.getAsset(id, botId)!;
+    return this.getAsset(id)!;
   }
 
   /** Connect existing authorized Library assets. The scoped tool/route first
@@ -466,8 +537,8 @@ export class Library {
     if (targetUnitId === inputUnitId)
       throw Error("Library: invalid self connection");
 
-    const target = this.assetForUnit(botId, targetUnitId);
-    const source = this.assetForUnit(botId, inputUnitId);
+    const target = this.assetForUnit(targetUnitId);
+    const source = this.assetForUnit(inputUnitId);
     const methods = ["model", "code", "asset", "hybrid", "composition"];
     if (!target || target.storage !== "meta" || target.properties.engine !== undefined ||
         typeof target.properties.implementation !== "string" ||
@@ -500,19 +571,19 @@ export class Library {
       .update(targetUnitId).update("\0").update(RELATIONS.dependsOn)
       .update("\0").update(inputUnitId).digest("hex").slice(0, 40);
     this.synapse.synapse.link(id, targetUnitId, inputUnitId, RELATIONS.dependsOn, actor);
-    return this.assetForUnit(botId, targetUnitId)!;
+    return this.assetForUnit(targetUnitId)!;
   }
 
   /** Optimistic revision guard, using Meta Graph.updateUnit for the only asset record. */
-  updateAsset(id: string, botId: string, patch: AssetPatch, expectedRevision: number): Asset {
-    const prior = this.getAsset(id, botId);
+  updateAsset(id: string, patch: AssetPatch, expectedRevision: number): Asset {
+    const prior = this.getAsset(id);
     if (!prior || prior.storage !== "meta") throw new Error("Library: asset unavailable");
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== prior.revision)
       throw new Error("Library: stale asset revision");
     if (patch.folderId !== undefined && patch.folderId !== null && !this.folder(patch.folderId))
       throw new Error("Folder not found");
-    const actor = synapseActor(botId);
-    const unit = this.store.graph.unit(id, actor)!;
+    const actor = userActor();
+    const unit = this.store.graph.unit(id, actor)!
     const old = assetOf(unit)!;
     const data = assetData({
       name: patch.name ?? old.name, kind: old.kind,
@@ -524,7 +595,7 @@ export class Library {
       this.store.graph.updateUnit(changeFacet(unit, ASSET_FACET, assetFacet(data)),
         expectedRevision, actor);
     });
-    return this.getAsset(id, botId)!;
+    return this.getAsset(id)!;
   }
 
   /**
@@ -532,12 +603,12 @@ export class Library {
    * Unit deletes the asset. File-backed assets are never deleted here, and
    * the Graph refuses while Links are still attached.
    */
-  deleteAsset(id: string, botId: string, expectedRevision: number): void {
-    const prior = this.getAsset(id, botId);
+  deleteAsset(id: string, expectedRevision: number): void {
+    const prior = this.getAsset(id);
     if (!prior || prior.storage !== "meta") throw new Error("Library: asset unavailable");
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision !== prior.revision)
       throw new Error("Library: stale asset revision");
-    const actor = synapseActor(botId);
+    const actor = userActor();
     this.store.transaction(() => {
       this.store.graph.deleteUnit(id, expectedRevision, actor);
     });
@@ -545,7 +616,7 @@ export class Library {
 
   /** One paginated Library read across files and virtual assets, with real owner verification. */
   listAssets(query: LibraryQuery = {}): { items: Asset[]; total: number; hasMore: boolean } {
-    this.sync(query.botId);
+    this.sync();
     const limit = Math.min(100, Math.max(1, Math.trunc(query.limit ?? 48)));
     const offset = Math.max(0, Math.min(100000, Math.trunc(query.offset ?? 0)));
     if (query.folderId !== undefined && query.folderId !== null &&
@@ -556,18 +627,17 @@ export class Library {
         (SELECT i.folder_id FROM library_folder_items i WHERE i.file_id = a.id) AS folder_id
       FROM library_files a
       UNION ALL
-      SELECT u.id, substr(u.scope, 5),
+      SELECT u.id, 'user',
         json_extract(u.facets, '$."library-asset".data.name'),
         json_extract(u.facets, '$."library-asset".data.kind'),
         json_extract(u.facets, '$."library-asset".data.updatedAt'),
         json_extract(u.facets, '$."library-asset".data.favorite'),
         json_extract(u.facets, '$."library-asset".data.folderId')
       FROM meta_units u
-      WHERE u.scope LIKE 'bot:%'
+      WHERE u.scope = 'user'
         AND json_extract(u.facets, '$."library-asset".version') = 1
     )`;
     const where: string[] = [], args: Array<string | number> = [];
-    if (query.botId) { where.push("bot_id = ?"); args.push(query.botId); }
     if (query.kind) { assertToken(query.kind, "asset kind"); where.push("kind = ?"); args.push(query.kind); }
     if (query.favorite) where.push("favorite = 1");
     if (query.folderId === null) where.push("folder_id IS NULL");
@@ -579,27 +649,27 @@ export class Library {
     const filter = where.length ? " WHERE " + where.join(" AND ") : "";
     const total = (this.store.db.prepare(base + " SELECT COUNT(*) AS n FROM assets" + filter)
       .get(...args) as { n: number }).n;
-    const rows = this.store.db.prepare(base + " SELECT id, bot_id FROM assets" + filter +
+    const rows = this.store.db.prepare(base + " SELECT id FROM assets" + filter +
       " ORDER BY modified_at DESC, id DESC LIMIT ? OFFSET ?")
-      .all(...args, limit, offset) as Array<{ id: string; bot_id: string }>;
-    const items = rows.map(row => this.getAsset(row.id, row.bot_id))
+      .all(...args, limit, offset) as Array<{ id: string }>;
+    const items = rows.map(row => this.getAsset(row.id))
       .filter((x): x is Asset => !!x);
     return { items, total, hasMore: offset + rows.length < total };
   }
 
-  moveAssetToFolder(id: string, folderId: string | null, botId?: string): Asset {
-    const item = this.getAsset(id, botId);
+  moveAssetToFolder(id: string, folderId: string | null): Asset {
+    const item = this.getAsset(id);
     if (!item) throw new Error("Library: asset unavailable");
     if (folderId !== null && !this.folder(folderId)) throw new Error("Folder not found");
-    if (item.storage === "file") return this.getAsset(this.moveToFolder(id, folderId).id, botId)!;
-    return this.updateAsset(id, item.botId, { folderId }, item.revision!);
+    if (item.storage === "file") return this.getAsset(this.moveToFolder(id, folderId).id)!;
+    return this.updateAsset(id, { folderId }, item.revision!);
   }
 
-  setAssetFavorite(id: string, favorite: boolean, botId?: string): Asset {
-    const item = this.getAsset(id, botId);
+  setAssetFavorite(id: string, favorite: boolean): Asset {
+    const item = this.getAsset(id);
     if (!item) throw new Error("Library: asset unavailable");
-    if (item.storage === "file") return this.getAsset(this.setFavorite(id, favorite)!.id, botId)!;
-    return this.updateAsset(id, item.botId, { favorite }, item.revision!);
+    if (item.storage === "file") return this.getAsset(this.setFavorite(id, favorite)!.id)!;
+    return this.updateAsset(id, { favorite }, item.revision!);
   }
 
   setFavorite(id: string, favorite: boolean): LibraryItem | undefined {
@@ -617,12 +687,12 @@ export class Library {
 export function libraryFormationOwner(library: Library): FormationOwner {
   function request(intent: import("../formation/contracts.js").FormationIntent,
     actor: import("../meta/Policy.js").AccessContext): { asset: Asset; patch?: AssetPatch } {
-    if (!actor.actorId.startsWith("bot:") || !actor.scopes.includes(actor.actorId))
+    // The Library is general: only the user (the trusted host) may edit it.
+    if (actor.actorId !== USER_SCOPE || !actor.scopes.includes(USER_SCOPE))
       throw new Error("Library: unauthorized Formation operation");
     if (intent.kind !== "asset.update" && intent.kind !== "asset.delete")
       throw new Error("Library: unauthorized Formation operation");
-    const botId = actor.actorId.slice(4);
-    const asset = library.getAsset(intent.targetUnitId, botId);
+    const asset = library.getAsset(intent.targetUnitId);
     if (!asset || asset.storage !== "meta" || asset.revision === undefined)
       throw new Error("Library: unavailable Formation asset");
     const value = intent.input;
@@ -662,10 +732,10 @@ export function libraryFormationOwner(library: Library): FormationOwner {
     commit(intent, actor) {
       const { asset, patch } = request(intent, actor);
       if (intent.kind === "asset.delete") {
-        library.deleteAsset(asset.id, asset.botId, intent.expectedRevision);
+        library.deleteAsset(asset.id, intent.expectedRevision);
         return { revision: intent.expectedRevision, output: { assetUnitId: asset.unitId } };
       }
-      const updated = library.updateAsset(asset.id, asset.botId, patch!, intent.expectedRevision);
+      const updated = library.updateAsset(asset.id, patch!, intent.expectedRevision);
       return { revision: updated.revision!, output: { assetUnitId: updated.unitId } };
     },
   });

@@ -20,7 +20,7 @@ import { changeFacet, createSession, isSession, SESSION_FACET } from "../meta/Un
 import { resourceOf, type ResourceRef } from "../meta/Resource.js";
 import type { Unit } from "../meta/Unit.js";
 import type { Synapse } from "../synapse/Synapse.js";
-import { synapseActor } from "../synapse/Integration.js";
+import { synapseActor, USER_SCOPE } from "../synapse/Integration.js";
 import type { SelectedReference } from "../synapse/References.js";
 import { creativeLinkId, resourcePorts } from "../synapse/ports.js";
 
@@ -162,7 +162,11 @@ export class Session {
     const actor = synapseActor(botId);
     const resolved = this.synapse.resolve(reference, actor);
     const target = this.store.graph.unit(resolved.unitId, actor);
-    if (!target || target.scope !== session.scope) {
+    // A conversation's own resources share its scope. The shared Library is
+    // user-owned, so its resources may attach to any conversation.
+    const sharedLibrary = target?.scope === USER_SCOPE &&
+      resourceOf(target)?.owner === "library";
+    if (!target || (target.scope !== session.scope && !sharedLibrary)) {
       throw new Error("Session: resource is outside the conversation scope");
     }
 
@@ -180,7 +184,7 @@ export class Session {
       if (prefix) {
         this.synapse.numberedAlias(session.id, prefix, resolved.unitId, {
           actorId: actor.actorId,
-          scopes: [session.scope, session.id],
+          scopes: [session.scope, session.id, USER_SCOPE],
         });
       }
     });
@@ -191,14 +195,14 @@ export class Session {
   referenceLabel(botId: string, conversationId: string, unitId: string): string | undefined {
     const session = this.current(botId, conversationId);
     if (!this.hasResource(botId, conversationId, unitId)) return undefined;
-    const actor = { actorId: session.scope, scopes: [session.scope, session.id] };
+    const actor = { actorId: session.scope, scopes: [session.scope, session.id, USER_SCOPE] };
     const name = this.synapse.aliasForUnit(session.id, unitId, actor);
     return name ? "@" + name : undefined;
   }
 
   resolveReference(botId: string, conversationId: string, name: string) {
     const session = this.current(botId, conversationId);
-    const actor = { actorId: session.scope, scopes: [session.scope, session.id] };
+    const actor = { actorId: session.scope, scopes: [session.scope, session.id, USER_SCOPE] };
     const ref = this.synapse.resolveAlias(session.id, name, actor);
     if (!this.hasResource(botId, conversationId, ref.unitId))
       throw new Error("Synapse: unavailable work reference");
@@ -252,8 +256,11 @@ export class Session {
     const edge = graph.link(edgeId(scope.id, unitId), actor);
     const unit = graph.unit(unitId, actor);
     const ref = unit && resourceOf(unit);
+    // A conversation's own resources share its scope; a shared Library
+    // asset is user-owned and may belong to any conversation (see attach).
+    const sharedLibrary = unit?.scope === USER_SCOPE && ref?.owner === "library";
     return !!edge && edge.from === scope.id && edge.to === unitId &&
-      edge.relation === SESSION_RELATIONS.resource && !!unit && unit.scope === scope.scope &&
+      edge.relation === SESSION_RELATIONS.resource && !!unit && (unit.scope === scope.scope || sharedLibrary) &&
       !!ref && this.synapse.providers.readable(actor.actorId, ref);
   }
 
@@ -272,7 +279,9 @@ export class Session {
     const visible = (unit: Unit): boolean => {
       if (unit.id === session.id) return isSession(unit);
       const ref = resourceOf(unit);
-      return !!ref && unit.scope === session.scope && this.synapse.providers.readable(actor.actorId, ref);
+      const sharedLibrary = unit.scope === USER_SCOPE && ref?.owner === "library";
+      return !!ref && (unit.scope === session.scope || sharedLibrary) &&
+        this.synapse.providers.readable(actor.actorId, ref);
     };
     return Object.freeze(graph.traverse(session.id, actor, {
       relation: SESSION_RELATIONS.resource, direction: "outgoing",

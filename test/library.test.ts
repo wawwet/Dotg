@@ -23,7 +23,7 @@ function setup(persistent = false) {
     openStores.add(store);
     const synapse = new Synapse(new Meta(store));
     const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
-    const library = new Library(store, refs, workspace);
+    const library = new Library(store, refs, path.join(root, "library"), workspace);
     return { store, refs, library };
   };
   const initial = make();
@@ -57,8 +57,9 @@ describe("canonical Dotg Library", () => {
     const page = library.list();
     expect(page.items).toHaveLength(3);
     expect(page.items.map(f => f.kind).sort()).toEqual(["document", "image", "video"]);
-    expect(page.items.every(f => !!store.graph.unit(f.unitId, { actorId: "bot:" + f.botId, scopes: ["bot:" + f.botId] }))).toBe(true);
-    expect(library.list({ botId: "one" }).items).toHaveLength(2);
+    expect(page.items.every(f => !!store.graph.unit(f.unitId, { actorId: "bot:" + f.botId, scopes: ["bot:" + f.botId, "user"] }))).toBe(true);
+    // The Library is general: one list shows every bot's files.
+    expect(library.list().items.map(f => f.botId).sort()).toEqual(["one", "one", "two"]);
     expect(library.list({ kind: "video" }).items.map(x => x.botId)).toEqual(["two"]);
     expect(library.list({ query: "notes" }).items).toHaveLength(1);
     expect(store.db.prepare("SELECT name FROM sqlite_master WHERE name='library_files'").get()).toBeDefined();
@@ -67,29 +68,29 @@ describe("canonical Dotg Library", () => {
   it("does not duplicate files on indexing and keeps favorites after repeat scans", () => {
     const { file, library, store } = setup();
     const f = file("one", "media/shot.png", "pixels");
-    const first = library.index("one", "media/shot.png")!;
-    const second = library.index("one", "media/shot.png")!;
+    const first = library.index("media/shot.png", "one")!;
+    const second = library.index("media/shot.png", "one")!;
     expect(first.id).toBe(second.id);
     expect(first.unitId).toBe(second.unitId);
     expect(store.db.prepare("SELECT COUNT(*) AS n FROM library_files").get()).toMatchObject({ n: 1 });
     expect(library.setFavorite(first.id, true)?.favorite).toBe(true);
     fs.writeFileSync(f, "more pixels");
-    expect(library.index("one", "media/shot.png")?.size).toBe(11);
+    expect(library.index("media/shot.png", "one")?.size).toBe(11);
     expect(library.get(first.id)?.favorite).toBe(true);
   });
 
   it("rejects escape paths, symlinks, hardlinks and deleted files", () => {
     const { file, library, root, workspace } = setup();
     file("one", "media/real.png");
-    const original = library.index("one", "media/real.png")!;
-    expect(library.index("one", "../anymodel.db")).toBeUndefined();
-    expect(library.index("one", "media/../../anymodel.db")).toBeUndefined();
+    const original = library.index("media/real.png", "one")!;
+    expect(library.index("../anymodel.db", "one")).toBeUndefined();
+    expect(library.index("media/../../anymodel.db", "one")).toBeUndefined();
     const secret = path.join(root, "secret.txt");
     fs.writeFileSync(secret, "private");
     fs.symlinkSync(secret, path.join(workspace("one"), "media", "link.txt"));
-    expect(library.index("one", "media/link.txt")).toBeUndefined();
+    expect(library.index("media/link.txt", "one")).toBeUndefined();
     fs.linkSync(path.join(workspace("one"), "media", "real.png"), path.join(workspace("one"), "media", "hard.png"));
-    expect(library.index("one", "media/hard.png")).toBeUndefined();
+    expect(library.index("media/hard.png", "one")).toBeUndefined();
     // A newly-added hard link revokes the formerly safe entry too.
     expect(library.get(original.id)).toBeUndefined();
     fs.unlinkSync(path.join(workspace("one"), "media", "hard.png"));
@@ -102,7 +103,7 @@ describe("canonical Dotg Library", () => {
   it("uses the same SQLite database across restart, retaining identity and favorites", () => {
     const { file, library, store, make , close } = setup(true);
     file("one", "media/film.webm");
-    const first = library.index("one", "media/film.webm")!;
+    const first = library.index("media/film.webm", "one")!;
     library.setFavorite(first.id, true);
     close(store);
     const restarted = make();
@@ -122,26 +123,26 @@ describe("canonical Dotg Library", () => {
     expect(a.items).toHaveLength(2);
     library.setFavorite(a.items[0].id, true);
     expect(library.list({ favorite: true }).items.map(x => x.id)).toEqual([a.items[0].id]);
-    expect(library.list({ botId: "two", favorite: true }).items).toHaveLength(0);
+    expect(library.list({ favorite: true, kind: "video" }).items).toHaveLength(0);
   });
 
-  it("does not reveal another bot's files through agent Library tools", () => {
+  it("reveals the shared Library to every bot through agent Library tools", () => {
     const { file, library } = setup();
     file("one", "media/one.png");
     file("two", "media/two.mp4");
     const tools = new LibraryTools(library);
     const one = tools.search("one");
-    expect(one).toHaveLength(1);
-    expect(one[0].path).toBe("workspace:media/one.png");
-    expect(tools.asset("two", one[0].id)).toBeUndefined();
-    expect(tools.search("two").map(x => x.name)).toEqual(["two.mp4"]);
+    expect(one).toHaveLength(2);
+    expect(one.map(x => x.path).sort()).toEqual(["workspace:media/one.png", "workspace:media/two.mp4"]);
+    expect(tools.asset("two", one[0].id)?.id).toBe(one[0].id);
+    expect(tools.search("two").map(x => x.name).sort()).toEqual(["one.png", "two.mp4"]);
     expect(() => tools.search("one", { limit: 500 })).toThrow("limit");
   });
 
   it("creates real virtual folders and retains file bytes and Synapse identity when moving", () => {
     const { file, library } = setup();
     const absolute = file("one", "media/scene.png", "real pixels");
-    const original = library.index("one", "media/scene.png")!;
+    const original = library.index("media/scene.png", "one")!;
     const folder = library.createFolder("New folder");
     expect(folder.name).toBe("New folder");
     expect(folder.count).toBe(0);
@@ -169,7 +170,7 @@ describe("canonical Dotg Library", () => {
   it("validates folder names and rejects invalid moves", () => {
     const { file, library } = setup();
     file("one", "media/file.png");
-    const item = library.index("one", "media/file.png")!;
+    const item = library.index("media/file.png", "one")!;
     const a = library.createFolder("New folder");
     expect(() => library.createFolder("new folder")).toThrow("exists");
     expect(() => library.createFolder("bad/name")).toThrow("Invalid");
@@ -184,7 +185,7 @@ describe("canonical Dotg Library", () => {
   it("persists folder membership in canonical SQLite across a restart", () => {
     const { file, library, store, make , close } = setup(true);
     file("one", "media/still.png", "bytes");
-    const item = library.index("one", "media/still.png")!;
+    const item = library.index("media/still.png", "one")!;
     const folder = library.createFolder("Archive");
     library.moveToFolder(item.id, folder.id);
     close(store);

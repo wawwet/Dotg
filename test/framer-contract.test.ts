@@ -46,7 +46,7 @@ function fixture() {
   const workspace = (id: string) => path.join(root, "workspaces", id);
   const synapse = new Synapse(new Meta(store));
   const owner = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
-  const library = new Library(store, owner, workspace);
+  const library = new Library(store, owner, path.join(root, "library"), workspace);
   const session = new Session(store, synapse);
   const formation = new Formation(synapse, [libraryFormationOwner(library)]);
   const framer = new Framer(new CodrawProjects(session, library, workspace, () => kit), formation, new FramerCapabilities(() => kit));
@@ -79,7 +79,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const file=path.join(dir,"reference.png");
     const image=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9uoAAAAASUVORK5CYII=","base64");
     fs.writeFileSync(file,image);
-    const item=f.library.index("one","inbox/uploads/reference.png")!;
+    const item=f.library.index("inbox/uploads/reference.png", "one")!;
     const owner={library:f.library,session:f.session};
     expect(browserAssetFile(owner,"one",f.conversation.id,item.unitId)).toBeUndefined();
     f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Reference"});
@@ -100,7 +100,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const dir=path.join(f.workspace("one"),"inbox","uploads");
     fs.mkdirSync(dir,{recursive:true});
     fs.writeFileSync(path.join(dir,"reference.png"),Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9uoAAAAASUVORK5CYII=","base64"));
-    const item=f.library.index("one","inbox/uploads/reference.png")!;
+    const item=f.library.index("inbox/uploads/reference.png", "one")!;
     f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Reference"});
     const source={entry:"index.html",files:[
       {path:"index.html",content:'<script type="module" src="./scene.js"></script>'},
@@ -196,7 +196,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(read().graph).toMatchObject({nodes:[],files:[],links:[]});
     const root=f.workspace(bot);fs.mkdirSync(path.join(root,"media"),{recursive:true});
     fs.writeFileSync(path.join(root,"media","hero.png"),"image");
-    const image=f.library.index(bot,"media/hero.png")!;
+    const image=f.library.index("media/hero.png", bot)!;
     const tools=new LibraryTools(f.library);
     const input={name:"Hero",kind:"character",dependencyUnitIds:[image.unitId]};
     expect(()=>createWorkComponent(f.library,f.session,bot,conv,work,input)).toThrow(/unavailable work dependency/);
@@ -227,13 +227,13 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const root=f.workspace("one");fs.mkdirSync(path.join(root,"media"),{recursive:true});
     const input="media/input.png",output="media/output.png",hidden="media/hidden.png";
     for(const name of [input,output,hidden])fs.writeFileSync(path.join(root,name),name);
-    const asset=f.library.index("one",input)!,unattached=f.library.index("one",hidden)!;
+    const asset=f.library.index(input, "one")!,unattached=f.library.index(hidden, "one")!;
     f.session.attach("one",f.conversation.id,{unitId:asset.unitId,label:"Input"});
     f.session.attach("one",f.other.id,{unitId:unattached.unitId,label:"Other"});
     const journal=new MediaJournal(root,"media-only");
     const receipt:MediaReceipt={kind:"image",model:"actual-model",fingerprint:"fingerprint",baseUrl:"https://private.invalid",status:"done",result:"Saved: "+output,updatedAt:new Date().toISOString(),work};
     journal.write(receipt);owner.observe("one","media-only",receipt,[input]);
-    const id=resourceNodeId("media",mediaEntity("one","media-only")),saved=f.library.index("one",output)!;
+    const id=resourceNodeId("media",mediaEntity("one","media-only")),saved=f.library.index(output, "one")!;
     const inspect=()=>projectWork(workIdentity(f.session,f.library,"one",f.conversation.id,work.workId,"Media",f.workspace,mediaOperation));
     const before=f.store.db.prepare("SELECT total_changes() AS n").get();
     const view=inspect();
@@ -268,7 +268,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const input="media/input.png",output="media/output.png";
     fs.writeFileSync(path.join(root,input),"input");
     fs.writeFileSync(path.join(root,output),"output");
-    const asset=f.library.index("one",input)!;
+    const asset=f.library.index(input, "one")!;
     f.session.attach("one",f.conversation.id,{unitId:asset.unitId,label:"Input"});
     const journal=new MediaJournal(root,"actual-job");
     const receipt:MediaReceipt={kind:"image",model:"actual-model",fingerprint:"fingerprint",baseUrl:"https://private.invalid",status:"submitting",updatedAt:new Date().toISOString(),work};
@@ -279,7 +279,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(pending.workflow.graph.nodes).toContainEqual(expect.objectContaining({id:"ref:"+unitId,resource:expect.objectContaining({operation:expect.objectContaining({status:"submitting",model:"actual-model"})})}));
     const done:MediaReceipt={...receipt,status:"done",result:"Saved: "+output};
     journal.write(done);owner.observe("one","actual-job",done,[input]);owner.observe("one","actual-job",done,[input]);
-    const saved=f.library.index("one",output)!;
+    const saved=f.library.index(output, "one")!;
     const current=await inspect();
     expect(current.workflow.semanticLinks.filter((l:any)=>l.from===unitId&&l.relation==="produces")).toEqual([expect.objectContaining({to:saved.unitId})]);
     expect(current.workflow.semanticLinks).toContainEqual(expect.objectContaining({from:unitId,to:asset.unitId,relation:"uses"}));
@@ -382,7 +382,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     expect(first.composition).toEqual(composition);
     expect(first.definition).toMatchObject({ version: 1, entry: "index.html", ...composition,
       files: [{ path: "index.html", assetId: first.artifact.assetId, digest: first.artifact.digest }] });
-    expect(f.library.assetForUnit("one", first.frameUnitId)).toMatchObject({ kind: "scene", storage: "meta" });
+    expect(f.library.assetForUnit(first.frameUnitId)).toMatchObject({ kind: "scene", storage: "meta" });
     expect(f.session.hasResource("one", f.conversation.id, first.frameUnitId)).toBe(true);
     const changed = await f.invoke({ operation: "edit", frameUnitId: first.frameUnitId,
       expectedRevision: first.revision, sourceHtml: html("blue") }) as any;
@@ -412,7 +412,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
         elem("1f43b675",Buffer.from([0xe7,0x81,0])))));
     const folder=path.join(f.workspace("one"),"inbox","uploads");fs.mkdirSync(folder,{recursive:true});
     fs.writeFileSync(path.join(folder,"result.webm"),bytes);
-    const item=f.library.index("one","inbox/uploads/result.webm")!;
+    const item=f.library.index("inbox/uploads/result.webm", "one")!;
     await expect(f.invoke({...target,outputUnitId:item.unitId})).rejects.toThrow(/active session/);
     f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Video"});
     await expect(f.invoke({...target,frame:1,outputUnitId:item.unitId})).rejects.toThrow(/frame zero/);
@@ -435,7 +435,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     };
     fs.writeFileSync(file,Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk("IHDR",ihdr),
       chunk("IDAT",Buffer.from([1])),chunk("IEND",Buffer.alloc(0))]));
-    const item=f.library.index("one","inbox/uploads/result.png")!;
+    const item=f.library.index("inbox/uploads/result.png", "one")!;
     await expect(f.invoke({...target,outputUnitId:item.unitId})).rejects.toThrow(/active session/);
     f.session.attach("one",f.conversation.id,{unitId:item.unitId,label:"Result"});
     const result=await f.invoke({...target,outputUnitId:item.unitId}) as any;
@@ -485,7 +485,7 @@ describe("Framer actual Codraw audio operations", () => {
     const folder = path.join(f.workspace("one"), "inbox", "uploads");
     fs.mkdirSync(folder, { recursive: true });
     fs.writeFileSync(path.join(folder, "pulse.wav"), wav(4));
-    const audio = f.library.index("one", "inbox/uploads/pulse.wav")!;
+    const audio = f.library.index("inbox/uploads/pulse.wav", "one")!;
     expect(audio.kind).toBe("audio");
     const params = { duration: 2, layers: [{ unitId: audio.unitId, at: 0, gainDb: -3 }] };
     const request = { operation: "use", capabilityId: "sound.mix", parameters: params };
@@ -494,7 +494,7 @@ describe("Framer actual Codraw audio operations", () => {
     const mix = await f.invoke(request) as any;
     expect(mix.kind).toBe("audio-asset");
     expect(f.session.hasResource("one", f.conversation.id, mix.unitId)).toBe(true);
-    expect(f.library.getAsset(mix.assetId, "one")?.kind).toBe("audio");
+    expect(f.library.getAsset(mix.assetId)?.kind).toBe("audio");
     const out = fs.readFileSync(path.join(f.workspace("one"), mix.path));
     expect(out.toString("ascii", 0, 4)).toBe("RIFF");
     expect(out.length).toBeGreaterThan(50000);
@@ -552,8 +552,8 @@ describe("Hybrid source edits through existing owners", () => {
     for (const file of ["input.png", "output.png", "unrelated.png"])
       fs.writeFileSync(path.join(root, "media", file), file);
 
-    const input = f.library.index("one", "media/input.png")!,
-      unrelated = f.library.index("one", "media/unrelated.png")!;
+    const input = f.library.index("media/input.png", "one")!,
+      unrelated = f.library.index("media/unrelated.png", "one")!;
     const work = {
       conversationId: f.conversation.id,
       workId: f.session.current("one", f.conversation.id).id
@@ -595,7 +595,7 @@ describe("Hybrid source edits through existing owners", () => {
     owner.observe("one", "hybrid-edit", receipt, ["media/input.png"]);
 
     const operationUnitId = resourceNodeId("media", mediaEntity("one", "hybrid-edit")),
-      output = f.library.index("one", "media/output.png")!;
+      output = f.library.index("media/output.png", "one")!;
     const start = code.indexOf(input.unitId),
       end = start + input.unitId.length,
       memberDigest = first.definition.files.find((x: any) => x.path === "scene.js").digest;
@@ -766,12 +766,12 @@ describe("Hybrid media adoption", () => {
       owner.observe("one", requestId, receipt, []);
       return {
         operationUnitId: resourceNodeId("media", mediaEntity("one", requestId)),
-        outputUnitId: f.library.index("one", relative)!.unitId
+        outputUnitId: f.library.index(relative, "one")!.unitId
       };
     };
     const image = adopt("new-image", "image", "media/new.png");
     const video = adopt("new-video", "video", "media/new.mp4");
-    const unrelated = f.library.index("one", "media/unrelated.png")!;
+    const unrelated = f.library.index("media/unrelated.png", "one")!;
     f.session.attach("one", f.conversation.id, {
       unitId: unrelated.unitId,
       label: "Unrelated"
@@ -843,7 +843,7 @@ describe("Hybrid media adoption", () => {
     for (const name of names)
       fs.writeFileSync(path.join(root, "media", name), name);
     const inputs = names.slice(0, 3).map(name => {
-      const item = f.library.index("one", "media/" + name)!;
+      const item = f.library.index("media/" + name, "one")!;
       f.session.attach("one", f.conversation.id, {
         unitId: item.unitId,
         label: name
@@ -882,7 +882,7 @@ describe("Hybrid media adoption", () => {
       "media/first.png",
       "media/second.png"
     ]);
-    const outputUnitId = f.library.index("one", "media/result.png")!.unitId;
+    const outputUnitId = f.library.index("media/result.png", "one")!.unitId;
     const operationUnitId = resourceNodeId("media", mediaEntity("one", "multi-input"));
     const start = code.indexOf(inputs[0]);
     const item = { operationUnitId, outputUnitId, inputUnitIds: inputs.slice(0, 2) };
@@ -953,7 +953,7 @@ describe("Codraw orbital city demo through real owners", () => {
       );
       const relative = "media/" + asset.file;
       fs.writeFileSync(path.join(root, relative), bytes);
-      const item = f.library.index("one", relative)!;
+      const item = f.library.index(relative, "one")!;
       expect(item.kind).toBe(asset.kind);
       f.session.attach("one", f.conversation.id, {
         unitId: item.unitId,
@@ -1057,7 +1057,7 @@ it("connects existing creative elements through canonical scoped inputs", () => 
   add(scene.unitId, background.unitId);
   add(scene.unitId, character.unitId);
   add(scene.unitId, background.unitId);
-  expect(f.library.assetForUnit(bot, scene.unitId)?.dependencyUnitIds?.slice().sort())
+  expect(f.library.assetForUnit(scene.unitId)?.dependencyUnitIds?.slice().sort())
     .toEqual([background.unitId, character.unitId].sort());
   const view = projectWork(workIdentity(f.session, f.library, bot, conversation, work, "Work"));
   expect(view.graph.files).toEqual([]);
@@ -1081,7 +1081,7 @@ it("creates named input bindings and uses the same canonical link from the agent
   const root = f.workspace(bot);
   fs.mkdirSync(path.join(root, "media"), { recursive: true });
   fs.writeFileSync(path.join(root, "media", "start.png"), "image");
-  const image = f.library.index(bot, "media/start.png")!;
+  const image = f.library.index("media/start.png", bot)!;
   f.session.attach(bot, conversation, { unitId: image.unitId, label: "Start image" });
   const scene = createWorkComponent(f.library, f.session, bot, conversation, work, {
     name: "film", kind: "video", implementation: "model", dependencyUnitIds: [],

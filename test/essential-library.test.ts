@@ -5,7 +5,7 @@ import path from "node:path";
 import { Store } from "../src/meta/Store.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
-import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
+import { DotgSynapse, synapseActor, userActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Library, libraryFormationOwner } from "../src/library/Library.js";
 import { Formation } from "../src/formation/formation.js";
@@ -22,12 +22,12 @@ function setup() {
   store.createBot({ id: "two", name: "Two" });
   const synapse = new Synapse(new Meta(store));
   const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
-  const library = new Library(store, refs, workspace);
+  const library = new Library(store, refs, path.join(root, "library"), workspace);
   const formation = new Formation(synapse, [libraryFormationOwner(library)]);
   const essential = new Essential(synapse, formation);
   cleanup.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
   return { store, synapse, library, formation, essential,
-    actor: synapseActor("one"), stranger: synapseActor("two") };
+    actor: userActor(), stranger: synapseActor("two") };
 }
 
 describe("Essential runs the first Library operation", () => {
@@ -62,7 +62,7 @@ describe("Essential runs the first Library operation", () => {
       expectedRevision: asset.revision!, input: { patch: { name: "Designed" } },
     }, actor);
     expect(result.revision).toBe(asset.revision! + 1);
-    expect(library.getAsset(asset.id, "one")?.name).toBe("Designed");
+    expect(library.getAsset(asset.id)?.name).toBe("Designed");
     expect(events).toMatchObject([{
       targetUnitId: asset.unitId, owner: "library", kind: "asset.update",
       revision: result.revision,
@@ -81,7 +81,7 @@ describe("Essential runs the first Library operation", () => {
       targetUnitId: asset.unitId, kind: "asset.delete",
       expectedRevision: renamed.revision, input: {},
     }, actor);
-    expect(library.getAsset(asset.id, "one")).toBeUndefined();
+    expect(library.getAsset(asset.id)).toBeUndefined();
     expect(essential.discover({ owner: "library" }, actor, "Designed")).toHaveLength(0);
   });
 
@@ -96,6 +96,6 @@ describe("Essential runs the first Library operation", () => {
       targetUnitId: asset.unitId, kind: "asset.update",
       expectedRevision: asset.revision!, input: { patch: { name: "Nope" } },
     }, stranger)).rejects.toThrow();
-    expect(library.getAsset(asset.id, "one")?.name).toBe("Scene");
+    expect(library.getAsset(asset.id)?.name).toBe("Scene");
   });
 });

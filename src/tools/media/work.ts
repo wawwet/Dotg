@@ -59,14 +59,19 @@ export class MediaWork {
       for(const relative of inputs){
         // Look up the existing catalog ID without indexing a new input or
         // treating a path string as a grant to a different work's asset.
-        const id='a:'+createHash('sha256').update(botId).update('\0').update(relative).digest('hex').slice(0,40);
-        const item=this.library.get(id);
+        // Shared Library files hash the path alone; workspace files (legacy)
+        // hash the bot id with it.
+        const id='a:'+createHash('sha256').update(relative).digest('hex').slice(0,40);
+        const legacy='a:'+createHash('sha256').update(botId).update('\0').update(relative).digest('hex').slice(0,40);
+        const item=this.library.get(id)??this.library.get(legacy);
         if(item&&this.session.hasResource(botId,work.conversationId,item.unitId))link(item.unitId,'uses');
       }
       if(receipt.status==='done'&&typeof receipt.result==='string'){
         const pattern=receipt.kind==='image'?/media\/[\w.-]+\.(?:png|jpg|jpeg|gif|webp)/g:/media\/[\w.-]+\.(?:mp4|webm|mov|m4v)/g;
         for(const relative of new Set(receipt.result.match(pattern)??[])){
-          const item=this.library.index(botId,relative);if(!item)continue;
+          // Shared Library first (the canonical home for produced files);
+          // a receipt from an older producer may still point at a workspace file.
+          const item=this.library.index(relative) ?? this.library.index(relative, botId);if(!item)continue;
           this.session.attach(botId,work.conversationId,{unitId:item.unitId,label:item.name});link(item.unitId,'produces');
         }
       }

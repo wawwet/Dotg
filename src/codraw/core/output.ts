@@ -113,7 +113,7 @@ function registeredOutput(owner: CodrawOwner, botId: string, data: CreativeData,
       !/^[a-f0-9]{64}$/.test(output.sourceRevision) || !Number.isSafeInteger(output.frame) || output.frame < 0 ||
       !/^[a-f0-9]{64}$/.test(output.digest)) return;
   const expected = output.provenance==="client-reported" ? undefined : outputPathFor(data,output.sourceRevision,output.frame);
-  const file = owner.library.getAsset(output.assetId,botId);
+  const file = owner.library.getAsset(output.assetId);
   if (file && file.unitId === output.unitId && file.storage === "file" && (expected===undefined || file.path===expected) && file.kind === (output.settings?.format==="webm"?"video":"image"))
     return file.path;
 }
@@ -201,11 +201,11 @@ const browserMedia:Readonly<Record<string,string>>=Object.freeze({
 export function browserAssetFile(owner:Pick<CodrawOwner,"library"|"session">,
   botId:string,conversationId:string,unitId:string) {
   if(!/^r:[0-9a-f]{40}$/.test(unitId)||!owner.session.hasResource(botId,conversationId,unitId)) return;
-  const item=owner.library.assetForUnit(botId,unitId);
+  const item=owner.library.assetForUnit(unitId);
   if(!item||item.storage!=="file"||item.unitId!==unitId) return;
   const mime=browserMedia[path.extname(item.name).toLowerCase()];
   if(!mime||mime.split("/")[0]!==item.kind) return;
-  const file=owner.library.resolve(botId,item.path);
+  const file=owner.library.resolve(item.path, botId);
   if(!file||file.size<=0) return;
   return {absolute:file.absolute,size:file.size,mime};
 }
@@ -305,7 +305,7 @@ export async function capturedOutput(owner: CodrawOwner, botId: string, conversa
     loaded.assertFrame(frame);
     if(!owner.session.hasResource(botId,conversationId,request.outputUnitId))
       throw Error("Framer: output not in active session");
-    const item=owner.library.assetForUnit(botId,request.outputUnitId);
+    const item=owner.library.assetForUnit(request.outputUnitId);
     const format=request.format??"png";
     if(!item || item.storage!=="file" || item.kind!==(format==="webm"?"video":"image")||
       (format==="webm"&&!/\.webm$/i.test(item.name))) throw Error("Framer: output unavailable");

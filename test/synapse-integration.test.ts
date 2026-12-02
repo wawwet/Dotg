@@ -135,8 +135,8 @@ describe("Dotg Synapse integration over canonical Meta Store", () => {
   });
 
   it("keeps numbered card references local to the Session without renaming Library assets", () => {
-    const { store, synapse, dotg, workspace, session, event } = fixture();
-    const library = new Library(store, dotg, workspace);
+    const { dir, store, synapse, dotg, workspace, session, event } = fixture();
+    const library = new Library(store, dotg, path.join(dir, "library"), workspace);
     const a = store.ensureConversation("ibrim", "web", "console", "First work", "dm");
     const b = store.ensureConversation("ibrim", "web", "second", "Second work", "dm");
     const first = library.createAsset("ibrim", { name: "Original artwork", kind: "image" });
@@ -155,7 +155,7 @@ describe("Dotg Synapse integration over canonical Meta Store", () => {
       .toThrow("stale work reference");
     expect(() => dotg.prepare(event(undefined, "Use @img-1"))).toThrow("unavailable work reference");
     expect(() => synapse.resolveAlias("bot:ibrim", "img-1", synapseActor("ibrim"))).toThrow("unavailable");
-    expect(library.assetForUnit("ibrim", first.unitId)?.name).toBe("Original artwork");
+    expect(library.assetForUnit(first.unitId)?.name).toBe("Original artwork");
 
     store.archiveSegment(a.id, "previous", "manual", "new work", 2000);
     expect(() => session.resolveReference("ibrim", a.id, "img-1")).toThrow("unavailable");

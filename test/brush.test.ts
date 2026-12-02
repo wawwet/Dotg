@@ -24,7 +24,7 @@ function setup() {
   store.createBot({ id: "two", name: "Two" });
   const synapse = new Synapse(new Meta(store));
   const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
-  const library = new Library(store, refs, workspace);
+  const library = new Library(store, refs, path.join(root, "library"), workspace);
   const session = new Session(store, synapse);
   store.ensureConversation("one", "web", "console", "Brush");
   const frames = new Frames(session, library, synapse, drawingTools(library, synapse));
@@ -52,14 +52,14 @@ describe("real Brush tool on the canonical 2D Frame", () => {
     const request = { ...scope, capability: "draw.stroke" };
     const output = await frames.invoke(request, draw(frame.revision!));
     expect(output).toMatchObject({ assetUnitId: frame.unitId, revision: frame.revision! + 1, strokes: 1 });
-    const saved = library.getAsset(frame.id, "one")!;
+    const saved = library.getAsset(frame.id)!;
     expect(readStrokes(saved.properties)).toEqual([{
       points: [10, 20, 40, 50], color: "#1288CC", size: 8, opacity: 0.7,
     }]);
     // The edit changes the canonical Library asset.
     expect(frames.describe(scope).tools[0].status).toBe("available");
     await frames.invoke(request, draw(saved.revision!, [[25, 30]]));
-    const newest = library.getAsset(frame.id, "one")!;
+    const newest = library.getAsset(frame.id)!;
     expect(readStrokes(newest.properties)).toHaveLength(2);
     expect(frames.describe(scope).tools[0].status).toBe("available");
     await frames.release(scope);
@@ -76,10 +76,10 @@ describe("real Brush tool on the canonical 2D Frame", () => {
       { ...draw(frame.revision!), points: [[Number.NaN, 0]] },
       { ...draw(frame.revision!), extra: "unsafe" },
     ]) await expect(frames.invoke(request, input)).rejects.toThrow("Brush:");
-    expect(library.getAsset(frame.id, "one")?.revision).toBe(frame.revision);
+    expect(library.getAsset(frame.id)?.revision).toBe(frame.revision);
     await frames.invoke(request, draw(frame.revision!));
     await expect(frames.invoke(request, draw(frame.revision!))).rejects.toThrow("stale");
-    expect(readStrokes(library.getAsset(frame.id, "one")!.properties)).toHaveLength(1);
+    expect(readStrokes(library.getAsset(frame.id)!.properties)).toHaveLength(1);
     await frames.release(scope);
   });
 
@@ -88,7 +88,7 @@ describe("real Brush tool on the canonical 2D Frame", () => {
     const file = path.join(workspace("one"), "media", "reference.png");
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, "original image bytes");
-    const image = library.index("one", "media/reference.png")!;
+    const image = library.index("media/reference.png", "one")!;
     session.attach("one", scope.conversationId, { unitId: image.unitId, label: image.name });
     const imageScope = { ...scope, assetUnitId: image.unitId };
     expect(frames.describe(imageScope).tools).toEqual([]);
@@ -98,7 +98,9 @@ describe("real Brush tool on the canonical 2D Frame", () => {
     expect(() => frames.describe({
       botId: "two", conversationId: "two:web:console", assetUnitId: scope.assetUnitId,
     })).toThrow("unavailable");
-    expect(library.getAsset(frame.id, "two")).toBeUndefined();
+    // The Library is general: the host-side read returns the shared asset.
+    // Foreign-bot protection lives in the Session scope, asserted above.
+    expect(library.getAsset(frame.id)?.id).toBe(frame.id);
   });
 
   it("fails closed for a 2D frame without intrinsic dimensions or with corrupt strokes", () => {
@@ -110,7 +112,7 @@ describe("real Brush tool on the canonical 2D Frame", () => {
     const missingSize = { ...scope, assetUnitId: noSize.unitId };
     expect(frames.describe(missingSize).tools).toEqual([]);
     expect(() => frames.resolve({ ...missingSize, capability: "draw.stroke" })).toThrow("unavailable");
-    library.updateAsset(noSize.id, "one", {
+    library.updateAsset(noSize.id, {
       properties: { contentKind: "2d", width: 640, height: 480, drawing: { version: 77 } },
     }, noSize.revision!);
     expect(frames.describe(missingSize).tools).toEqual([]);
@@ -120,7 +122,7 @@ describe("real Brush tool on the canonical 2D Frame", () => {
   it("rejects a frame that changes away from 2D after the tool was activated", async () => {
     const { frames, library, scope, frame } = setup();
     await frames.activate({ ...scope, capability: "draw.stroke" });
-    const changed = library.updateAsset(frame.id, "one", {
+    const changed = library.updateAsset(frame.id, {
       properties: { ...frame.properties, contentKind: "3d" },
     }, frame.revision!);
     expect(frames.describe(scope).tools).toEqual([]);
@@ -128,7 +130,7 @@ describe("real Brush tool on the canonical 2D Frame", () => {
       { ...scope, capability: "draw.stroke" }, draw(changed.revision!),
     )).rejects.toThrow("unavailable");
     await frames.release(scope);
-    expect(library.getAsset(frame.id, "one")?.properties.contentKind).toBe("3d");
+    expect(library.getAsset(frame.id)?.properties.contentKind).toBe("3d");
   });
 
   it("shares original strokes across authorized sessions of one asset", async () => {
@@ -137,7 +139,7 @@ describe("real Brush tool on the canonical 2D Frame", () => {
     session.attach("one", second.id, { unitId: frame.unitId, label: frame.name });
     await frames.invoke({ ...scope, capability: "draw.stroke" }, draw(frame.revision!));
     expect(frames.describe({ ...scope, conversationId: second.id }).assetUnitId).toBe(frame.unitId);
-    expect(readStrokes(library.getAsset(frame.id, "one")!.properties)).toHaveLength(1);
+    expect(readStrokes(library.getAsset(frame.id)!.properties)).toHaveLength(1);
     await frames.release(scope);
   });
 

@@ -69,7 +69,7 @@ describe("video service on the existing provider and journal paths", () => {
   const make = (fetchImpl: typeof fetch, pricingUrl?: () => string) =>
     new MediaService({
       baseUrl: () => "https://mock.invalid/v1", keyFor: () => "mock-secret", headers: () => ({}),
-      workspace: () => workspace, fetchImpl, pollMs: 1, videoTimeoutMs: 3,
+      workspace: () => workspace, libraryRoot: workspace, fetchImpl, pollMs: 1, videoTimeoutMs: 3,
       onSaved: (_bot, _kind, file) => saved.push(file),
       lookupSaved: (_bot, file) => ({ libraryId: "library:" + file, unitId: "synapse:" + file }),
       ...(pricingUrl ? { pricingUrl } : {}),

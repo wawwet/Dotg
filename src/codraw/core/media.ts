@@ -16,8 +16,8 @@ export async function processMedia(owner: CodrawOwner, botId: string, conversati
   const input = (unitId: unknown, kind: "audio" | "image") => {
     if (typeof unitId !== "string" || !/^r:[0-9a-f]{40}$/.test(unitId) ||
       !owner.session.hasResource(botId, conversationId, unitId)) throw new Error("Framer: input not in active session");
-    const asset = owner.library.assetForUnit(botId, unitId);
-    const file = asset?.storage === "file" && asset.kind === kind ? owner.library.resolve(botId, asset.path) : undefined;
+    const asset = owner.library.assetForUnit(unitId);
+    const file = asset?.storage === "file" && asset.kind === kind ? owner.library.resolve(asset.path, botId) : undefined;
     if (!file || file.size < 12 || file.size > budget) throw new Error("Framer: invalid media input or byte budget exceeded");
     const fd = fs.openSync(file.absolute, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
     let bytes: Buffer;
@@ -100,7 +100,7 @@ export async function processMedia(owner: CodrawOwner, botId: string, conversati
     const name = operation === "mix" ? "mix.wav" : "master.wav";
     fs.writeFileSync(path.join(target, name), bytes, { flag: "wx", mode: 0o600 });
     const outputPath = relative + "/" + name;
-    const item = owner.library.index(botId, outputPath);
+    const item = owner.library.index(outputPath, botId);
     if (!item || item.kind !== "audio") throw new Error("Framer: audio could not be indexed");
     owner.session.attach(botId, conversationId, { unitId: item.unitId, label: name });
     return { kind: "audio-asset", operation, assetId: item.id, unitId: item.unitId, path: outputPath,

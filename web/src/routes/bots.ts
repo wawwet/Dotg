@@ -213,10 +213,8 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         res.end(await readFile(absolute));
         return;
       }
-      // Upload only into this bot's own inbox; do not trust filenames, size, or arbitrary paths.
+      // Upload into the shared Library inbox; do not trust filenames, size, or arbitrary paths.
       if (sub === "chat/attachments" && m === "POST") {
-        const ws = botWorkspace(app.config.dataDir, id);
-        if (!ws) throw new HttpError(400, "Invalid bot workspace");
         const original = String(url.searchParams.get("name") || "attachment");
         const safe = path.basename(original).replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/, "").slice(0, 100) || "attachment";
         const max = 10 * 1024 * 1024;
@@ -229,16 +227,16 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
           chunks.push(chunk);
         }
         if (!bytes) throw new HttpError(400, "Empty file");
-        const dir = path.join(ws, "inbox", "uploads");
+        const dir = path.join(app.library.libraryRoot, "inbox", "uploads");
         await mkdir(dir, { recursive: true });
-        const root = await realpath(ws);
+        const root = await realpath(app.library.libraryRoot);
         const actual = await realpath(dir);
         const rel = path.relative(root, actual);
         if (rel.startsWith("..") || path.isAbsolute(rel)) throw new HttpError(403, "Unsafe upload directory");
         const filename = `${crypto.randomUUID()}-${safe}`;
         await writeFile(path.join(actual, filename), Buffer.concat(chunks), { flag: "wx", mode: 0o600 });
         // The existing Composer upload is also a canonical Library resource.
-        try { app.library.index(id, `inbox/uploads/${filename}`); }
+        try { app.library.index(`inbox/uploads/${filename}`); }
         catch { /* The saved file remains available; Library sync can repair its index. */ }
         return send(res, 201, { name: original, path: `inbox/uploads/${filename}`, size: bytes });
       }

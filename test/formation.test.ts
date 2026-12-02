@@ -5,7 +5,7 @@ import path from "node:path";
 import { Store } from "../src/meta/Store.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
-import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
+import { DotgSynapse, synapseActor, userActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Session } from "../src/session/session.js";
 import { Library, libraryFormationOwner } from "../src/library/Library.js";
@@ -23,13 +23,13 @@ function setup() {
   store.createBot({ id: "two", name: "Two" });
   const synapse = new Synapse(new Meta(store));
   const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
-  const library = new Library(store, refs, workspace);
+  const library = new Library(store, refs, path.join(root, "library"), workspace);
   const formation = new Formation(synapse, [libraryFormationOwner(library)]);
   const conversation = store.ensureConversation("one", "web", "console", "Formation test");
   const other = store.ensureConversation("one", "web", "other", "Another conversation");
   cleanup.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
   return { root, store, synapse, library, formation, conversation, other,
-    actor: synapseActor("one"), stranger: synapseActor("two") };
+    actor: userActor(), stranger: synapseActor("two") };
 }
 
 describe("Formation as the shared UI and agent edit boundary", () => {
@@ -59,12 +59,12 @@ describe("Formation as the shared UI and agent edit boundary", () => {
     };
     const plan = await formation.preview(input, actor);
     input.input.patch.name = "Changed after preview";
-    expect(library.getAsset(asset.id, "one")?.name).toBe("Scene");
+    expect(library.getAsset(asset.id)?.name).toBe("Scene");
     expect(store.graph.unit(asset.unitId, actor)?.revision).toBe(asset.revision);
     expect(plan.intent.input).toMatchObject({ patch: { name: "Designed" } });
     const result = await formation.commit(plan, actor);
     expect(result.revision).toBe(asset.revision! + 1);
-    expect(library.getAsset(asset.id, "one")?.name).toBe("Designed");
+    expect(library.getAsset(asset.id)?.name).toBe("Designed");
     expect(events).toMatchObject([{
       targetUnitId: asset.unitId, owner: "library", kind: "asset.update",
       revision: result.revision,
@@ -92,8 +92,8 @@ describe("Formation as the shared UI and agent edit boundary", () => {
     }, actor);
     await formation.commit(userPlan, actor);
     await expect(formation.commit(agentPlan, actor)).rejects.toThrow("stale");
-    expect(library.getAsset(asset.id, "one")?.name).toBe("User");
-    const fresh = library.getAsset(asset.id, "one")!;
+    expect(library.getAsset(asset.id)?.name).toBe("User");
+    const fresh = library.getAsset(asset.id)!;
     const retry = await formation.apply({
       targetUnitId: asset.unitId, kind: "asset.update",
       expectedRevision: fresh.revision!, input: { patch: { name: "Agent" } },
@@ -117,12 +117,14 @@ describe("Formation as the shared UI and agent edit boundary", () => {
     const change = { targetUnitId: asset.unitId, kind: "asset.update",
       expectedRevision: asset.revision!, input: { patch: { name: "New" } } };
     const plan = await formation.preview(change, actor);
-    await expect(formation.preview(change, stranger)).rejects.toThrow("unavailable");
+    // The Library is general, so Synapse still finds the asset for a stranger;
+    // the Library owner itself rejects the stranger as unauthorized (user-only).
+    await expect(formation.preview(change, stranger)).rejects.toThrow("unauthorized");
     await expect(formation.commit(plan, stranger)).rejects.toThrow("mismatch");
     await expect(formation.commit({ ...plan }, actor)).rejects.toThrow("foreign");
     await expect(formation.preview({ ...change, kind: "scene.execute" }, actor))
       .rejects.toThrow("unauthorized");
-    expect(library.getAsset(asset.id, "one")?.name).toBe("Scene");
+    expect(library.getAsset(asset.id)?.name).toBe("Scene");
   });
 
   it("rejects invalid data, mutation and malformed patches before an owner write", async () => {
@@ -140,7 +142,7 @@ describe("Formation as the shared UI and agent edit boundary", () => {
       targetUnitId, kind: "asset.update", expectedRevision,
       input: { patch: { properties: { value: Number.NaN } } },
     }, actor)).rejects.toThrow("non-finite");
-    expect(library.getAsset(asset.id, "one")?.revision).toBe(expectedRevision);
+    expect(library.getAsset(asset.id)?.revision).toBe(expectedRevision);
   });
 
   it("isolates observer failure from a successful commit and allows only trusted event announcements", async () => {

@@ -312,6 +312,7 @@ export class App {
     this.synapseDotg = new DotgSynapse(this.synapse, this.store, this.userSkills,
       (botId) => path.join(config.dataDir, "workspaces", botId), this.session);
     this.library = new Library(this.store, this.synapseDotg,
+      path.join(config.dataDir, "library"),
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.codraw = new CodrawProjects(this.session, this.library,
       (botId) => path.join(config.dataDir, "workspaces", botId));
@@ -425,16 +426,17 @@ export class App {
             keyFor: (botId) => this.botKey(botId),
             headers: () => this.requestHeaders(),
             workspace: (botId) => path.join(config.dataDir, "workspaces", botId),
+            libraryRoot: path.join(config.dataDir, "library"),
             onReceipt:(botId,requestId,receipt,inputs)=>mediaWork.observe(botId,requestId,receipt,inputs),
             onSaved: (botId, _kind, relativePath) => {
               try {
-                this.library.index(botId, relativePath);
-                this.synapseDotg.trackSavedFile(botId, relativePath);
+                const item = this.library.index(relativePath);
+                if (item) this.synapseDotg.trackSavedFile(botId, relativePath, item.unitId);
               }
               catch (e) { log.warn("media saved but Synapse indexing failed", { botId, message: (e as Error).message }); }
             },
             lookupSaved: (botId, relativePath) => {
-              const item = this.library.index(botId, relativePath);
+              const item = this.library.index(relativePath);
               return item ? { libraryId: item.id, unitId: item.unitId } : undefined;
             },
             defaults: () => ({ image: this.config.media.imageModel, video: this.config.media.videoModel }),
