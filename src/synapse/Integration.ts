@@ -41,6 +41,14 @@ export function synapseActor(botId: string): AccessContext {
   return { actorId: SCOPE(botId), scopes: [SCOPE(botId)] };
 }
 
+/** The user scope, for user-level search over resources no bot owns. */
+export const USER_SCOPE = "user";
+
+/** The user actor. Only the trusted host constructs this principal, like synapseActor for bots. */
+export function userActor(): AccessContext {
+  return { actorId: USER_SCOPE, scopes: [USER_SCOPE] };
+}
+
 export function resourceNodeId(owner: string, entityId: string): string {
   return "r:" + createHash("sha256").update(owner).update("\0").update(entityId).digest("hex").slice(0, 40);
 }
@@ -79,8 +87,57 @@ export class DotgSynapse {
     synapse.registerProvider({
       owner: "skills",
       exists: id => !!this.skill(id),
-      canRead: (actor, id) => this.owns(actor, id) && !!this.skill(id),
+      canRead: (actor, id) => {
+        const s = this.skill(id);
+        if (!s) return false;
+        // The user owns every skill and searches them all; a bot sees only
+        // its own skills, plus the "mine" skills enabled for it.
+        if (actor === USER_SCOPE) return true;
+        if (this.owns(actor, id)) return true;
+        return !!s.bots?.includes(actor.slice(SCOPE("").length));
+      },
       canWrite: (actor, id) => this.owns(actor, id) && !!this.skill(id),
+      // Live search over the skill sources themselves: no Units are created
+      // here. The @ picker keeps creating Units through ensure() for
+      // aliases and links; search results resolve through the provider.
+      discover: (actorId, query, limit) => {
+        const text = query.trim().toLowerCase();
+        const match = (name: string, title?: string, description?: string) =>
+          !text || name.toLowerCase().includes(text) ||
+          (title ?? "").toLowerCase().includes(text) ||
+          (description ?? "").toLowerCase().includes(text);
+        const seen = new Map<string, SelectedReference & { display?: string }>();
+        const add = (entityId: string, name: string, enabled: boolean, title?: string, description?: string) => {
+          if (!match(name, title, description) || seen.has(entityId)) return;
+          seen.set(entityId, {
+            unitId: `skills:${entityId}`,
+            label: name,
+            display: enabled ? "enabled" : "disabled",
+            resource: { owner: "skills", entityId, kind: "skill" },
+          });
+        };
+        const botSkills = (botId: string) => {
+          const bot = this.store.getBot(botId);
+          for (const name of bot?.app?.skills ?? []) add(`${botId}:${name}`, name, true);
+          try {
+            for (const s of this.userSkills.list(botId))
+              add(`${botId}:${s.name}`, s.name, s.enabled, s.title, s.description);
+          } catch { /* A bot without a skill index simply has none. */ }
+          for (const m of this.userSkills.mine.forBot(botId))
+            add(`mine:${m.name}`, m.name, true, m.title, m.description);
+        };
+        if (actorId === USER_SCOPE) {
+          for (const bot of this.store.listBots()) botSkills(bot.id);
+          for (const m of this.userSkills.mine.list())
+            add(`mine:${m.name}`, m.name, m.bots.length > 0, m.title, m.description);
+        } else if (actorId.startsWith(SCOPE(""))) {
+          botSkills(actorId.slice(SCOPE("").length));
+        }
+        return [...seen.values()]
+          .sort((a, b) => (a.display === "enabled" ? 0 : 1) - (b.display === "enabled" ? 0 : 1) ||
+            a.label.localeCompare(b.label))
+          .slice(0, limit);
+      },
     });
     synapse.registerProvider({
       owner: "tasks",
@@ -119,13 +176,20 @@ export class DotgSynapse {
     return separator > 0 && actor === SCOPE(id.slice(0, separator));
   }
 
-  private skill(id: string): { name: string } | undefined {
+  private skill(id: string): { name: string; bots?: string[] } | undefined {
     const cut = id.indexOf(":");
     if (cut < 1) return undefined;
-    const botId = id.slice(0, cut), name = id.slice(cut + 1);
-    if (!this.store.getBot(botId) || !name) return undefined;
-    if (this.store.getBot(botId)?.app?.skills.includes(name)) return { name };
-    try { return this.userSkills.list(botId).find(s => s.name === name && s.enabled); }
+    const scope = id.slice(0, cut), name = id.slice(cut + 1);
+    // The user's own authored skills live outside any bot: "mine:<name>".
+    if (scope === "mine") {
+      const mine = this.userSkills.mine.get(name);
+      return mine ? { name, bots: mine.bots } : undefined;
+    }
+    if (!this.store.getBot(scope) || !name) return undefined;
+    if (this.store.getBot(scope)?.app?.skills.includes(name)) return { name };
+    // Disabled skills still exist: search must find them so the user can
+    // enable them. The @ picker keeps listing enabled skills only.
+    try { return this.userSkills.list(scope).find(s => s.name === name); }
     catch { return undefined; }
   }
 

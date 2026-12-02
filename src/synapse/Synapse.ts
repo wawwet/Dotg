@@ -32,8 +32,13 @@ export class Synapse {
   /** Accept stable selected IDs, never guessing from @ display text. */
   resolve(selected: SelectedReference, actor: AccessContext) {
     const unit = this.meta.graph.unit(selected.unitId, actor);
-    if (!unit || !this.visible(actor, unit)) throw new Error("Synapse: unavailable reference");
-    return resolvedReference(unit, selected.label);
+    if (unit && this.visible(actor, unit)) return resolvedReference(unit, selected.label);
+    // Providers without Units supply the resource themselves; the owning
+    // provider stays the authority on existence and readability. The Unit
+    // path above is tried first, so Unit-backed owners are untouched.
+    if (selected.resource && this.providers.readable(actor.actorId, selected.resource))
+      return Object.freeze({ unitId: selected.unitId, label: selected.label, resource: selected.resource });
+    throw new Error("Synapse: unavailable reference");
   }
 
 

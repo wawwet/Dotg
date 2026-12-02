@@ -5,6 +5,13 @@ import { resourceOf, type ResourceRef } from "../meta/Resource.js";
 export interface SelectedReference {
   readonly unitId: string;
   readonly label: string;
+  /**
+   * The resource this result points at. Unit-backed providers leave it out:
+   * resolve() reads the Unit. Providers without Units (connectors, skills)
+   * supply it here, and resolve() verifies it against the owning provider
+   * instead of the graph. No Unit, no mirror, no second index.
+   */
+  readonly resource?: ResourceRef;
 }
 export interface ResolvedReference {
   readonly unitId: string;

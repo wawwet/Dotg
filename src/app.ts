@@ -70,6 +70,7 @@ import {MediaWork} from "./tools/media/work.js";
 import { SearchService, loadWebSearch, saveWebSearch, type SearchProvider, type WebSearchSettings, type WebSearchView } from "./tools/search.js";
 import { ConnectionService } from "./tools/accounts/connections.js";
 import { AppService } from "./tools/apps/service.js";
+import { appsProvider } from "./tools/apps/provider.js";
 import { SecretsFile } from "./tools/apps/secrets.js";
 import { UpdateChecker, isNewer, type DesktopUpdates } from "./updates/check.js";
 import { readLocalChangelog } from "./changelog.js";
@@ -344,6 +345,9 @@ export class App {
     const secrets = SecretsFile.at(config.dataDir);
     this.connections = new ConnectionService({ kv: this.store, fetch: () => this.desktop?.fetch, secrets });
     this.apps = new AppService({ kv: this.store, secrets, connections: this.connections, fetch: () => this.desktop?.fetch, yuqueProgram: locateYuqueProgram });
+    // Connectors are searchable through Synapse without Units: the provider
+    // supplies the resource and Synapse verifies it (see appsProvider).
+    this.synapse.registerProvider(appsProvider(this.apps));
     this.updates = new UpdateChecker({ current: appVersion(), fetch: () => this.desktop?.fetch });
     this.catalog = new BotCatalog({ dataDir: config.dataDir, appVersion: appVersion(), ...catalogConfig(), fetch: () => this.desktop?.fetch });
     this.botInstaller = new BotInstaller({
