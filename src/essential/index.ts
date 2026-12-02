@@ -40,17 +40,17 @@ import type { Synapse } from "../synapse/Synapse.js";
 /**
  * The context Essential opens with. It is the scope of the search, not a
  * filter applied after it: the query runs inside the scope and can never see
- * outside it. The caller passes it — the composer passes "image" when adding
- * a picture, the Library passes "library", the Dock and keyboard pass nothing
- * (global) — and Essential never invents one. What selection does (insert
- * into a draft, open details, set a model) is the caller's job, not this
- * file's; the context only decides what the search can see.
+ * outside it. The caller passes it — the composer passes "library" when
+ * adding from the Library, the Library passes "library", the Dock and
+ * keyboard pass nothing (global) — and Essential never invents one. The
+ * scope is the whole composition: the whole Library, not one kind inside it.
+ * What selection does (insert into a draft, open details, set a model) is
+ * the caller's job, not this file's; the context only decides what the
+ * search can see.
  */
 export interface EssentialContext {
   /** The composition that owns the search scope. Omitted = global, every owner. */
   readonly owner?: string;
-  /** Narrow within the owner, e.g. "image" for Library assets. Omitted = every kind. */
-  readonly kind?: string;
 }
 
 /** The one Essential. Constructed once by the trusted host, like Formation. */
@@ -67,18 +67,17 @@ export class Essential {
    * The context is the scope of the search, not a filter applied after it:
    * the query runs inside the scope and can never see outside it.
    * - `{}` (no owner) is the global search: every registered owner.
-   * - `{ owner: "library" }` is the Library composition: files only.
-   * - `{ owner: "library", kind: "image" }` is the composer add-picture
-   *   context: pictures only. `{ owner: "model" }` is model selection.
+   * - `{ owner: "library" }` is the Library composition: the whole Library.
+   * - `{ owner: "model" }` is model selection.
    * The caller passes the context; Essential never invents one.
    */
   discover(context: EssentialContext, actor: AccessContext, query = "", limit = 40) {
     if (context.owner)
-      return this.synapse.discover(context.owner, actor, query, limit, context.kind);
+      return this.synapse.discover(context.owner, actor, query, limit);
     const seen = new Set<string>();
     const found: ReturnType<Synapse["discover"]> = [];
     for (const owner of this.synapse.owners()) {
-      for (const item of this.synapse.discover(owner, actor, query, limit, context.kind)) {
+      for (const item of this.synapse.discover(owner, actor, query, limit)) {
         if (seen.has(item.unitId)) continue;
         seen.add(item.unitId);
         found.push(item);

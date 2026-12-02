@@ -38,11 +38,10 @@ export class Synapse {
 
 
   /** Discover only real resources supplied by their native owner. */
-  discover(owner: string, actor: AccessContext, query = "", limit = 40, kind?: string) {
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 60 || query.length > 128 ||
-        (kind !== undefined && (typeof kind !== "string" || !kind || kind.length > 64)))
+  discover(owner: string, actor: AccessContext, query = "", limit = 40) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 60 || query.length > 128)
       throw Error("Synapse: invalid discovery request");
-    return this.providers.discover(owner, actor.actorId, query, limit, kind).slice(0, limit).flatMap(item => {
+    return this.providers.discover(owner, actor.actorId, query, limit).slice(0, limit).flatMap(item => {
       try {
         const resolved = this.resolve(item, actor);
         return resolved.resource.owner === owner

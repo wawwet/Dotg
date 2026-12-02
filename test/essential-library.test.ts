@@ -42,17 +42,14 @@ describe("Essential runs the first Library operation", () => {
     const { library, essential, actor } = setup();
     const image = library.createAsset("one", { name: "Hero", kind: "image" });
     const frame = library.createAsset("one", { name: "Hero frame", kind: "frame" });
-    // Composer add-picture context: pictures only, the frame never appears.
-    const pictures = essential.discover({ owner: "library", kind: "image" }, actor, "Hero");
-    expect(pictures.map((r) => r.unitId)).toEqual([image.unitId]);
-    // Library context: every kind.
+    // Library context: the whole Library, every kind — not one kind inside it.
     const files = essential.discover({ owner: "library" }, actor, "Hero");
     expect(files.map((r) => r.unitId).sort()).toEqual([frame.unitId, image.unitId].sort());
     // Global context (no owner): reaches the Library owner too.
     const all = essential.discover({}, actor, "Hero");
     expect(all.map((r) => r.unitId)).toEqual(expect.arrayContaining([frame.unitId, image.unitId]));
-    // A kind that matches nothing returns nothing, not everything.
-    expect(essential.discover({ owner: "library", kind: "audio" }, actor, "Hero")).toHaveLength(0);
+    // An owner that does not exist returns nothing, not everything.
+    expect(essential.discover({ owner: "no-such-owner" }, actor, "Hero")).toHaveLength(0);
   });
 
   it("renames through Essential.act and notifies subscribers", async () => {
