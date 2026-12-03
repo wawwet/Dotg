@@ -26,18 +26,6 @@ await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
-// Keep the trusted live WebGL test runtime's Three.js version aligned with
-// Codraw's source starter; never inline scripts or parse arbitrary project
-// HTML in the authenticated app origin.
-const testRuntime = await readFile(join(root, "..", "src", "codraw", "starter", "test-scene.mjs"), "utf8");
-const runtimePath = join(output, "amb", "static", "lib", "codraw-three-test.js");
-await writeFile(runtimePath, testRuntime);
-const codrawStarter = await readFile(join(root, "..", "src", "codraw", "starter", "index.html"), "utf8");
-const pinnedThree = "three@0.186.1/build/three.module.js";
-if (!testRuntime.includes(pinnedThree) || !codrawStarter.includes(pinnedThree))
-  throw new Error("Codraw Three.js test version is not aligned with Codraw starter");
-execFileSync(process.execPath, ["--check", runtimePath], { stdio: "pipe" });
-
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
 const matches = [...appSource.matchAll(/^    id: "([^"]+)",\s*\n    name: \{ zh: "([^"]+)", en: "([^"]+)" \},/gm)];
