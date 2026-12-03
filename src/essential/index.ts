@@ -21,8 +21,9 @@
  * composition lands without deleting its old surface, Essential has failed.
  *
  * The old search popup (src/meta/Essential.ts and its route) is already
- * deleted. Its UI (web/ui/components/essential.js) has no server behind it
- * and dies when the first UI composition lands, never kept in parallel.
+ * deleted. Its UI component (web/ui/components/essential.js) is deleted now
+ * that the first UI composition has landed; its command catalogue lives on
+ * as the shell's offline commands (lib/essential-commands.js).
  */
 import type { AccessContext } from "../meta/Policy.js";
 import type {

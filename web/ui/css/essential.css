@@ -1,4 +1,4 @@
-/* Essential popup (components/essential.js): Krea's global search layout on Dotg's glass tokens.
+/* Essential shell (essential/shell.js): Krea's global search layout on Dotg's glass tokens.
    .essential-scrim > .essential. Desktop = floating panel; mobile = sheet under the top bar. */
 @layer app {
   .essential-scrim {
@@ -37,12 +37,6 @@
     -webkit-mask-image: var(--essential-mask);
   }
   .essential-chips::-webkit-scrollbar { display: none; }
-  .essential-chip-ind {
-    position: absolute; top: 0; left: 0; height: var(--essential-chip-h); width: var(--ind-w);
-    transform: translateX(var(--ind-x)); border-radius: var(--r-ctl);
-    background: var(--capsule-indicator);
-    transition: transform var(--essential-ind-dur) var(--essential-ind-ease), width var(--essential-ind-dur) var(--essential-ind-ease);
-  }
   .essential-chip {
     position: relative; flex: none; height: var(--essential-chip-h); padding-inline: var(--essential-chip-px);
     border: 0; border-radius: var(--r-ctl); background: none; cursor: pointer;

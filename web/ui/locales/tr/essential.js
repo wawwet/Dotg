@@ -1,4 +1,4 @@
-// essential · tr：全局搜索弹层（components/essential.js）
+// essential · tr：全局搜索弹层（essential/shell.js）
 export default {
   title: "Essential",
   placeholder: "Komutları, dosyaları ve klasörleri ara...",
