@@ -88,7 +88,6 @@
   --site-card-blur: blur(40px);
   --site-card-ring: inset 0 0 0 1px var(--site-card-border);
   --shadow-menu: var(--site-glass-ring), var(--drop-pop);
-  --shadow-pane: none;
 }
 :root.win {
   --font-system: "Google Sans", "DM Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
@@ -99,7 +98,6 @@
   --bg: #ffffff;
   --surface: #ffffff;
   --surface-solid: #ffffff;
-  --glass-side: transparent;
   --glass-panel: var(--site-surface-bg);
   --glass-chrome: rgba(255, 255, 255, .88);
   --glass-float: rgba(255, 255, 255, .94);
@@ -166,10 +164,6 @@
   --switch-off-hover: #a3a3a3;
   --switch-knob: #ffffff;
   --switch-knob-on: #ffffff;
-  --drop-float: 0 1px 3px 0 rgba(0, 0, 0, .1), 0 1px 2px -1px rgba(0, 0, 0, .1);
-  --drop-pop: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1);
-  --drop-modal: 0 20px 25px -5px rgba(0, 0, 0, .1), 0 8px 10px -6px rgba(0, 0, 0, .1);
-  --seg-edge: 0 1px 2px 0 rgba(0, 0, 0, .05);
   --site-glass-edge: #e5e5e5;
   --site-glass-hi: rgba(255, 255, 255, .95);
   --site-picker-search: #f5f5f5;
@@ -180,7 +174,6 @@
   --bg: #0a0a0a;
   --surface: #171717;
   --surface-solid: #171717;
-  --glass-side: transparent;
   --glass-panel: var(--site-surface-bg);
   --glass-chrome: rgba(10, 10, 10, .88);
   --glass-float: rgba(23, 23, 23, .94);
@@ -247,10 +240,6 @@
   --switch-off-hover: #525252;
   --switch-knob: #ffffff;
   --switch-knob-on: #000000;
-  --drop-float: 0 1px 3px 0 rgba(0, 0, 0, .3), 0 1px 2px -1px rgba(0, 0, 0, .3);
-  --drop-pop: 0 10px 15px -3px rgba(0, 0, 0, .45), 0 4px 6px -4px rgba(0, 0, 0, .45);
-  --drop-modal: 0 20px 25px -5px rgba(0, 0, 0, .55), 0 8px 10px -6px rgba(0, 0, 0, .55);
-  --seg-edge: 0 1px 2px 0 rgba(0, 0, 0, .3);
   --site-glass-edge: rgba(255, 255, 255, .10);
   --site-glass-hi: rgba(255, 255, 255, .07);
   --site-picker-search: #202020;
