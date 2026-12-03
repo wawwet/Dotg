@@ -47,7 +47,7 @@
 .row.clickable:hover { background: var(--pill); }
 .row.clickable:active { background: var(--pill-hover); }
 .row.flash { animation: flash var(--dur-flash) var(--ease-out); }
-/* 整行可点（GoRow：整行是一个按钮或链接）：右侧浅灰 › 或 ↗；不可用时名称、说明和 › 一起变淡，不响应悬停 */
+/* 整行可点（整行是一个按钮或链接）：右侧浅灰 › 或 ↗；不可用时名称、说明和 › 一起变淡，不响应悬停 */
 .row.go { width: 100%; text-align: left; color: inherit; text-decoration: none; cursor: pointer; }
 .row.go .row-go { flex: none; display: inline-flex; margin-left: auto; color: var(--faint); }
 .row.go:disabled, .row.go[aria-disabled="true"] { cursor: default; }

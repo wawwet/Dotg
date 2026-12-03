@@ -168,7 +168,6 @@ export default {
   "trialTag": "Prueba",
   "fromLibrary": "De la biblioteca de tareas: {task}",
   "fromLibraryRemoved": "De la biblioteca de tareas (retirada)",
-  "paletteTask": "Biblioteca de tareas: {task}",
   "pickFromLibrary": "Elige una de la biblioteca de tareas ›",
   "notSure": "¿No sabes qué escribir? Elige una de la biblioteca de tareas ›",
   "discardTitle": "¿Descartar lo que escribiste?",

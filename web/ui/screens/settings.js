@@ -4,7 +4,7 @@
 // 外观（主题、字体、动画…）和对话习惯（发送键、通知）是本机界面偏好，存在浏览器里（lib/theme.js、lib/prefs.js）；
 // 其余设置走服务端 /settings。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import {html, Button, GoRow, Icon, IconButton, Seg, Sheet, CopyButton, Skeleton, Menu} from "../components/ui.js";
+import {html, Button, Icon, IconButton, Seg, Sheet, CopyButton, Skeleton, Menu} from "../components/ui.js";
 import { Dropdown } from "../components/dropdown.js";
 import { Switch } from "../components/switch.js";
 import { AccountButton, SideActions } from "./sidebar.js";
@@ -80,12 +80,20 @@ const ALERT_LINES = () => [
 ];
 
 /**
- * 设置行。go / href：只有一个「查看 / 打开」的行整行可点（GoRow），右侧浅灰 ›；打开站外网页的右侧 ↗（href，或 ext + go）。
+ * 设置行。go / href：只有一个「查看 / 打开」的行整行可点，右侧浅灰 ›；打开站外网页的右侧 ↗（href，或 ext + go）。
  * 其余行右侧是控件：按钮一律是小胶囊（.btn.sm；危险的 .danger.soft 放最右；站外的文字后带 ↗；每页最多一个主按钮），
  * 一行最多两个胶囊，多出的收进最右侧的「⋯」（MoreButton）
  */
 function Row({ id, name, sub, title, children, flash, off, go, href, ext, disabled }) {
-  if (go || href) return html`<${GoRow} id=${`set-${id}`} name=${name} sub=${sub} title=${title} onClick=${go} href=${href} ext=${ext} disabled=${disabled} flash=${flash} />`;
+  if (go || href) {
+    const body = html`<div class="who"><div class="name">${name}</div>${sub && html`<div class="sub">${sub}</div>`}</div>
+    <span class="row-go" aria-hidden="true"><${Icon} name=${href || ext ? "ext" : "chevRight"} size="xs" /></span>`;
+    const c = `row clickable go${flash ? " flash" : ""}`;
+    return href
+      ? html`<a class=${c} id=${`set-${id}`} href=${disabled ? undefined : href} aria-disabled=${disabled || undefined} target="_blank" rel="noopener noreferrer" title=${title}
+          onKeyDown=${(e) => e.key === " " && (e.preventDefault(), e.currentTarget.click())}>${body}</a>`
+      : html`<button type="button" class=${c} id=${`set-${id}`} disabled=${disabled} title=${title} onClick=${go}>${body}</button>`;
+  }
   return html`<div class=${`row${flash ? " flash" : ""}${off ? " off" : ""}`} id=${`set-${id}`} title=${title}>
     <div class="who"><div class="name">${name}</div>${sub && html`<div class="sub">${sub}</div>`}</div>
     <div class="ctl">${children}</div>

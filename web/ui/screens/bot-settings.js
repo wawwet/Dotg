@@ -1,6 +1,6 @@
 // 机器人设置（信息面板的 ⚙，参考 Codex 的编辑页）：返回 + 头像 + 大标题；身份是头像角色 + 带标签的输入框，其余是白色圆角 list + 行，改动即保存。
 import { useEffect, useRef, useState } from "preact/hooks";
-import {html, GoRow, Icon, Seg, Notice, Skeleton, autoGrow} from "../components/ui.js";
+import {html, Icon, Seg, Notice, Skeleton, autoGrow} from "../components/ui.js";
 import { Dropdown } from "../components/dropdown.js";
 import { Switch } from "../components/switch.js";
 import { BotAvatar, AvatarPicker, charOf, ownCharOf } from "../components/avatar.js";
@@ -216,8 +216,10 @@ export function BotSettingsScreen({ bot, section, models, modelsError, reloadMod
           <${Row} id="memory-review" name=${t("botSettings.memory.review")} off=${!s.memory.enabled}>
             <${Switch} label=${t("botSettings.memory.reviewLabel")} value=${s.memory.review} disabled=${!s.memory.enabled} onChange=${(v) => put({ memory: { review: v } })} />
           <//>
-          <${GoRow} id="bot-about-me" name=${t("aboutMe.botEntry")} sub=${s.memory.enabled ? t("aboutMe.botEntrySub") : t("aboutMe.memoryOff")} disabled=${!s.memory.enabled}
-            onClick=${() => onOpenSettings?.("aboutMe")} />
+          <button type="button" class="row clickable go" id="bot-about-me" disabled=${!s.memory.enabled} onClick=${() => onOpenSettings?.("aboutMe")}>
+            <div class="who"><div class="name">${t("aboutMe.botEntry")}</div><div class="sub">${s.memory.enabled ? t("aboutMe.botEntrySub") : t("aboutMe.memoryOff")}</div></div>
+            <span class="row-go" aria-hidden="true"><${Icon} name="chevRight" size="xs" /></span>
+          </button>
         </div>
 
         <div class="list-head">${t("botSettings.context.head")}</div>

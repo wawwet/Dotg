@@ -1,13 +1,6 @@
 // botapp · tr: katalog botları (Keşfet, özel arayüz, kenar çubuğu grupları)
 export default {
   sidebar: { discover: "Home", mine: "Benimkiler", latest: "Yeni", new: "Yeni" },
-  discover: {
-    title: "Home",
-    lead: "Hazır araçlar. Birini aç, kullan ve neyin değişeceğini söylemen yeter.",
-    featured: "Öne çıkanlar",
-    latest: "Yeni",
-    empty: "Eşleşme yok",
-  },
   app: {
     sample: "Örnek",
     placeholder: "Bir şey söyle, görünüm güncellensin",

@@ -163,7 +163,6 @@ export default {
   "trialTag": "Trial",
   "fromLibrary": "From the task library: {task}",
   "fromLibraryRemoved": "From the task library (removed)",
-  "paletteTask": "Task library: {task}",
   "pickFromLibrary": "Pick one from the task library ›",
   "notSure": "Not sure what to write? Pick one from the task library ›",
   "discardTitle": "Discard what you've entered?",

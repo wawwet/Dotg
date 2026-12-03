@@ -1,13 +1,6 @@
 // botapp · pt: catalog bots (Discover, dedicated UI container, sidebar groups)
 export default {
   sidebar: { discover: "Home", mine: "Meus", latest: "Novos", new: "Novidade" },
-  discover: {
-    title: "Home",
-    lead: "Ferramentas prontas. Abra uma, use e é só dizer o que mudar.",
-    featured: "Destaques",
-    latest: "Novos",
-    empty: "Nenhum resultado",
-  },
   app: {
     sample: "Exemplo",
     placeholder: "Diga algo e a interface se atualiza",

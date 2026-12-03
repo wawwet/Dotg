@@ -158,7 +158,6 @@ export default {
   "trialTag": "お試し",
   "fromLibrary": "タスクライブラリから：{task}",
   "fromLibraryRemoved": "タスクライブラリから（提供終了）",
-  "paletteTask": "タスクライブラリ：{task}",
   "pickFromLibrary": "タスクライブラリから選ぶ ›",
   "notSure": "何を書けばいいかわからない場合は、タスクライブラリから選ぶ ›",
   "discardTitle": "入力した内容を破棄しますか？",

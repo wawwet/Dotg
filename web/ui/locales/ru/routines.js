@@ -173,7 +173,6 @@ export default {
   "trialTag": "Пробный запуск",
   "fromLibrary": "Из библиотеки задач: {task}",
   "fromLibraryRemoved": "Из библиотеки задач (больше недоступна)",
-  "paletteTask": "Библиотека задач: {task}",
   "pickFromLibrary": "Выбрать в библиотеке задач ›",
   "notSure": "Не знаете, что написать? Выберите в библиотеке задач ›",
   "discardTitle": "Отменить введённое?",

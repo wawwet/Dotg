@@ -1,13 +1,6 @@
 // botapp · ko: 카탈로그 봇(둘러보기, 전용 화면 컨테이너, 사이드바 그룹)
 export default {
   sidebar: { discover: "Home", mine: "내 봇", latest: "새로 나옴", new: "새 항목 있음" },
-  discover: {
-    title: "Home",
-    lead: "바로 쓸 수 있는 도구입니다. 열어서 바로 쓰고, 바꾸고 싶은 건 말하면 됩니다.",
-    featured: "추천",
-    latest: "새로 나옴",
-    empty: "일치하는 항목이 없습니다",
-  },
   app: {
     sample: "샘플",
     placeholder: "말하면 화면이 바뀝니다",

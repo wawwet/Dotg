@@ -437,15 +437,6 @@ export function MoreButton({ name, items, disabled, busy, width = 240, class: cl
  * 打开站外网页的行右侧是 ↗（href 在浏览器里打开；ext 是点了由程序去打开的）。
  * 悬停整行深一档、按下再深一档，键盘焦点描边画在行内侧，回车或空格触发；不可用时名称、说明和 › 一起变淡
  */
-export function GoRow({ id, name, sub, title, onClick, href, ext, disabled, flash, class: cls }) {
-  const body = html`<div class="who"><div class="name">${name}</div>${sub && html`<div class="sub">${sub}</div>`}</div>
-    <span class="row-go" aria-hidden="true"><${Icon} name=${href || ext ? "ext" : "chevRight"} size="xs" /></span>`;
-  const c = cx("row clickable go", flash && "flash", cls);
-  return href
-    ? html`<a class=${c} id=${id} href=${disabled ? undefined : href} aria-disabled=${disabled || undefined} target="_blank" rel="noopener noreferrer" title=${title}
-        onKeyDown=${(e) => e.key === " " && (e.preventDefault(), e.currentTarget.click())}>${body}</a>`
-    : html`<button type="button" class=${c} id=${id} disabled=${disabled} title=${title} onClick=${onClick}>${body}</button>`;
-}
 
 /** label 缺省为「复制」 */
 export function CopyButton({ text, label }) {

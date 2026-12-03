@@ -158,7 +158,6 @@ export default {
   "trialTag": "试跑",
   "fromLibrary": "来自任务库：{task}",
   "fromLibraryRemoved": "来自任务库（已下架）",
-  "paletteTask": "任务库：{task}",
   "pickFromLibrary": "从任务库挑一条 ›",
   "notSure": "不知道写什么？从任务库挑一条 ›",
   "discardTitle": "放弃已填的内容？",

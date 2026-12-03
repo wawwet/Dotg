@@ -1,13 +1,6 @@
 // botapp · es: bots del catálogo (Descubrir, contenedor de UI dedicada, grupos de la barra lateral)
 export default {
   sidebar: { discover: "Home", mine: "Míos", latest: "Nuevos", new: "Nuevo" },
-  discover: {
-    title: "Home",
-    lead: "Herramientas listas para usar. Abre una, úsala y simplemente di qué quieres cambiar.",
-    featured: "Destacados",
-    latest: "Nuevos",
-    empty: "Sin resultados",
-  },
   app: {
     sample: "Ejemplo",
     placeholder: "Di algo y la vista se actualiza",

@@ -1,13 +1,6 @@
 // botapp · zh-CN：目录 Bot（发现页、专属界面容器、侧边栏分组）
 export default {
   sidebar: { discover: "Home", mine: "我的", latest: "上新", new: "有新的" },
-  discover: {
-    title: "Home",
-    lead: "备好的现成小工具，点开就能用，想改直接说。",
-    featured: "精选",
-    latest: "上新",
-    empty: "没有匹配的",
-  },
   app: {
     sample: "示例",
     placeholder: "说一句，界面就会变",

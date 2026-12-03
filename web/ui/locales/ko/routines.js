@@ -158,7 +158,6 @@ export default {
   "trialTag": "시험 실행",
   "fromLibrary": "작업 라이브러리에서: {task}",
   "fromLibraryRemoved": "작업 라이브러리에서(제공 종료)",
-  "paletteTask": "작업 라이브러리: {task}",
   "pickFromLibrary": "작업 라이브러리에서 고르기 ›",
   "notSure": "무엇을 써야 할지 모르겠다면 작업 라이브러리에서 고르기 ›",
   "discardTitle": "입력한 내용을 버릴까요?",

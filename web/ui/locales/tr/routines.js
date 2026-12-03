@@ -163,7 +163,6 @@ export default {
   "trialTag": "Deneme",
   "fromLibrary": "Görev kitaplığından: {task}",
   "fromLibraryRemoved": "Görev kitaplığından (kaldırıldı)",
-  "paletteTask": "Görev kitaplığı: {task}",
   "pickFromLibrary": "Görev kitaplığından birini seç ›",
   "notSure": "Ne yazacağını bilmiyor musun? Görev kitaplığından birini seç ›",
   "discardTitle": "Girdiklerin atılsın mı?",
