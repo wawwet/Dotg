@@ -5,18 +5,10 @@
    Legacy variable identifiers remain so existing Dotg components keep working. */
 :root {
   /* —— Midjourney splash palette; keep legacy token names for component compatibility —— */
-  --lime-100: #feebe7;
-  --lime-200: #fcd6cf;
   --lime-300: #fbc2b6;
-  --lime-400: #f55c3d;
   --lime-500: #f2330d;
-  --lime-600: #c2290a;
   --mint-400: #f7856e;   /* 薄荷绿：只用在模型选择器彩蛋的流动渐变里 */
-  --olive-50: #feebe7;
   --olive-500: #f2330d;
-  --olive-600: #c2290a;
-  --olive-700: #911f08;
-  --olive-900: #611405;
   --olive-950: #300a03;
 
   /* —— 状态色：50/900 是浅/深底，300/600(700) 是深/浅底上的前景 —— */
