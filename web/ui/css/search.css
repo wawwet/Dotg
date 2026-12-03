@@ -17,7 +17,7 @@
   .search-filters.open { display: flex; }
   .search-filter { min-width: 0; max-width: 100%; }
   .search-filter-toggle.on { color: var(--fg); background: var(--pill-hover); }
-  .search-filter .field { max-width: 100%; min-width: 0; font-size: var(--fs-sm); }
+  .search-filter .field, .search-filter .pick { max-width: 100%; min-width: 0; font-size: var(--fs-sm); }
   .search-results { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-2) var(--pane-gap) var(--space-4); scroll-padding-block: var(--space-2); }
   .search-result { display: grid; width: 100%; gap: var(--space-2); padding: var(--space-3) var(--pane-item-px); text-align: start; color: var(--fg); border-radius: var(--r-row); }
   .search-result:hover, .search-result:focus-visible, .search-result.selected { background: var(--well); }

@@ -23,7 +23,7 @@
   .rule-activation-hint { margin: 0 0 var(--stack-gap); font-size: var(--fs-md); line-height: var(--lh-normal); }
   .rule-destination-option > span:first-of-type { flex: 1; overflow-wrap: anywhere; }
   .rule-form details > .rule-form { margin-top: var(--space-4); }
-  .rule-form select { max-width: 100%; }
+  .rule-form select, .rule-form .pick { max-width: 100%; }
   .rule-chat-card { border-radius: var(--r-card-lg); background: var(--site-surface-bg); box-shadow: var(--site-card-ring); padding: var(--group-pad); max-width: 540px; margin: var(--space-3) 0; font-size: var(--fs-xs); }
   .rule-chat-card p { margin: var(--space-2) 0; }
   .rule-chat-card.muted > p, .rule-chat-card.muted s { color: var(--muted); }
@@ -218,12 +218,12 @@
   .routine-form > section { display: grid; min-width: 0; gap: var(--space-2-5); }
   .routine-form .rule-group-title { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-semibold); color: var(--fg); }
   .routine-field { display: grid; gap: var(--space-1-5); min-width: 0; font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--fg-2); }
-  .routine-field > .field, .routine-field > select { width: 100%; }
+  .routine-field > .field, .routine-field > select, .routine-field > .pick { width: 100%; }
   .routine-field > .hint, .routine-field > .tone-danger { font-weight: var(--fw-regular); }
   .routine-field-label { display: flex; align-items: center; gap: var(--space-1-5); }
   .routine-required { color: var(--muted); font-size: var(--fs-2xs); font-weight: var(--fw-regular); }
   .routine-date { display: flex; gap: var(--space-2); }
-  .routine-date > select { flex: 1; min-width: 0; }
+  .routine-date > select, .routine-date > .pick { flex: 1; min-width: 0; }
   .routine-bot-pick { max-width: 100%; }
   .routine-bot-pick > .v { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
   .routine-bot-pop .rule-bot-picker { padding: var(--space-1); }
