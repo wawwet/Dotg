@@ -18,7 +18,6 @@ import type { LibraryTools } from "../tools/library/index.js";
 import type { Session } from "../session/session.js";
 import type { CodrawProjects } from "../codraw/core/index.js";
 import { capabilityRequest, capabilityAccess, type Framer } from "../tools/framer/index.js";
-import type { Frames } from "../workspace/frames.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";
 import type { SkillDrafts, SkillRecords } from "../skills/drafts.js";
 import type { UserSkills } from "../skills/service.js";
@@ -63,8 +62,6 @@ export interface AgentManagerOptions {
   /** Canonical project owner: creates film files under Library + Session. */
   codraw?: CodrawProjects;
   framer?: Framer;
-  /** Canonical, session-authorized asset tool host. */
-  frames?: Frames;
   dataDir: string;
   runtimeDir: string | undefined;
   upstream: () => { baseUrl: string; apiKey: string };

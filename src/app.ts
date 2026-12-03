@@ -13,10 +13,8 @@ import { Session } from "./session/session.js";
 import { CodrawProjects } from "./codraw/core/index.js";
 import { Framer } from "./tools/framer/index.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
-import { Frames } from "./workspace/frames.js";
 import { Formation } from "./formation/formation.js";
 import { Essential } from "./essential/index.js";
-import { drawingTools } from "./tools/drawing/index.js";
 import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
 import { BotRuntime } from "./core/runtime.js";
@@ -220,8 +218,6 @@ export class App {
   readonly formation: Formation;
   /** The one Essential surface over Meta/Synapse and Formation; the UI reads through it. */
   readonly essential: Essential;
-  /** Tool host for authorized session resources, using the existing owners. */
-  readonly frames: Frames;
   readonly magpie: MagpieSupervisor | undefined;
   readonly models: ModelClient;
   readonly runtime: BotRuntime;
@@ -323,8 +319,6 @@ export class App {
     this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
     this.essential = new Essential(this.synapse, this.formation);
     this.framer = new Framer(this.codraw, this.formation);
-    this.frames = new Frames(this.session, this.library, this.synapse,
-      drawingTools(this.library, this.synapse));
     this.outbox = new Outbox(this.store);
     this.delivery = new Delivery({ store: this.store, outbox: this.outbox, timeZone: opts.timeZone, ...opts.deliveryLimits });
     this.access = new AccessControl(this.store, { notify: (to, text, id) => this.reach(to, text, id) });
@@ -389,7 +383,6 @@ export class App {
       library: new LibraryTools(this.library),
       codraw: this.codraw,
       framer: this.framer,
-      frames: this.frames,
       dataDir: config.dataDir,
       runtimeDir: config.agent.mode === "dsh" ? locateDshRuntime(findAppRoot()) : undefined,
       upstream,
