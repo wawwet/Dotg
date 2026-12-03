@@ -285,7 +285,7 @@ function TabRow({ state, files, desktop, onSelect, onCloseTab, onCloseOthers, on
     setFade(`${left ? " fade-l" : ""}${right ? " fade-r" : ""}`);
   };
   useLayoutEffect(() => {
-    strip.current?.querySelector(".pv-tab.on")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    strip.current?.querySelector(".tabs-document-tab.on")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     measure();
   }, [state.active, state.items.length]);
   useLayoutEffect(() => {
@@ -310,18 +310,18 @@ function TabRow({ state, files, desktop, onSelect, onCloseTab, onCloseOthers, on
   };
   // 双击标签行空白处（标签之间、「+」右边）放大 / 退出
   return html`<div class="pv-tabs" onDblClick=${(e) => (e.target === e.currentTarget || e.target === strip.current) && onToggleExpand?.()}>
-    <${Tabs} variant="document" class=${`pv-tab-strip${fade}`} listRef=${strip} label=${t("info.preview.tabsLabel")} onScroll=${measure}
+    <${Tabs} variant="document" class=${fade} listRef=${strip} label=${t("info.preview.tabsLabel")} onScroll=${measure}
       value=${cur?.id} onChange=${onSelect} items=${state.items.map((it) => ({ ...it, value: it.id, label: it.name }))}
       renderItem=${(it, tabProps) => {
         const on = it.id === cur?.id;
         const gone = entryOf(it.id).gone;
-        return html`<div key=${it.id} class=${`pv-tab${on ? " on" : ""}${gone ? " gone" : ""}`} title=${it.type === "file" ? it.path : it.url}
+        return html`<div key=${it.id} class=${`tabs-document-tab${on ? " on" : ""}${gone ? " gone" : ""}`} title=${it.type === "file" ? it.path : it.url}
           onContextMenu=${(e) => { e.preventDefault(); setCtx({ it, at: { left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY } }); }}
           onAuxClick=${(e) => e.button === 1 && onCloseTab(it.id)}>
-          <button ...${tabProps} class="pv-tab-main" data-tab=${it.id}>
-            <${Icon} name=${typeIcon(tabType(it))} size="sm" /><span class="pv-tab-name">${it.name}</span>
+          <button ...${tabProps} class="tabs-document-tab-main" data-tab=${it.id}>
+            <${Icon} name=${typeIcon(tabType(it))} size="sm" /><span class="tabs-document-tab-name">${it.name}</span>
           </button>
-          <button type="button" class="pv-tab-x" tabindex="-1" title=${t("info.preview.closeTab")} aria-label=${t("info.preview.closeNamed", { name: it.name })} onClick=${() => onCloseTab(it.id)}><${Icon} name="close" size="xs" /></button>
+          <button type="button" class="tabs-document-tab-x" tabindex="-1" title=${t("info.preview.closeTab")} aria-label=${t("info.preview.closeNamed", { name: it.name })} onClick=${() => onCloseTab(it.id)}><${Icon} name="close" size="xs" /></button>
         </div>`;
       }} />
     <${IconButton} icon="plus" class="pv-plus" label=${t("info.preview.files.open")} aria-haspopup="menu" aria-expanded=${!!plus} onClick=${(e) => setPlus(plus ? null : e.currentTarget)} />
@@ -894,7 +894,7 @@ export function ResourcePreview({ state = emptyResources(), onState, convs = [],
       const id = activeRef.current;
       if (!id || !root.current?.contains(document.activeElement)) return false;
       closeTab(id);
-      requestAnimationFrame(() => root.current?.querySelector(".pv-tab.on .pv-tab-main")?.focus());
+      requestAnimationFrame(() => root.current?.querySelector(".tabs-document-tab.on .tabs-document-tab-main")?.focus());
       return true;
     };
     const key = (k) => !!(activeRef.current && entryOf(activeRef.current).zoomKey?.(k));

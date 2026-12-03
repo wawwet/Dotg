@@ -7,13 +7,10 @@ const read = (file: string) => readFileSync(join(root, file), "utf8");
 const component = read("components/tabs.js");
 const css = read("design/components/tabs.css");
 describe("shared UI Tabs", () => {
-  it("exports one owner through ui.js and keeps the old entry point as a thin adapter", () => {
+  it("exports one owner through ui.js and keeps no second entry point", () => {
     expect(read("components/ui.js")).toContain('export { Tabs } from "./tabs.js"');
     expect(component).toContain("export function Tabs(");
-    const shim = read("components/standalone-tabs.js");
-    expect(shim).toContain('variant: "chips"');
-    expect(shim).not.toContain("onKeyDown");
-    expect(shim).not.toContain("useLayoutEffect");
+    expect(existsSync(join(root, "components/standalone-tabs.js"))).toBe(false);
   });
   it("owns tab and radio semantics, roving focus, disabled skipping and keyboard navigation", () => {
     for (const token of ['"tablist"', '"radiogroup"', '"tab"', '"radio"', '"aria-selected"', '"aria-checked"', '"aria-controls"',
@@ -32,10 +29,10 @@ describe("shared UI Tabs", () => {
     expect(read("screens/resource-preview.js")).toContain('variant="document"');
   });
   it("owns variant styling in the design primitive: rail indicator, trackless, chips and seg shapes", () => {
-    for (const token of [".tabs {", ".tabs.bare", ".tabs.tabs-chips", ".tabs.seg", ".tabs__active", '[role="radio"]', ".pv-tab-strip", "overflow-x: auto", "prefers-reduced-motion"]) expect(css).toContain(token);
+    for (const token of [".tabs {", ".tabs.bare", ".tabs.tabs-chips", ".tabs.seg", ".tabs__active", '[role="radio"]', ".tabs-document", "overflow-x: auto", "prefers-reduced-motion"]) expect(css).toContain(token);
     expect(existsSync(join(root, "css/standalone-tabs.css"))).toBe(false);
     expect(read("index.html")).not.toContain("css/standalone-tabs.css");
-    expect(read("css/preview.css")).not.toContain(".pv-tab-strip {");
+    expect(read("css/preview.css")).not.toContain(".tabs-document {");
   });
   it("keeps every value selector on the same shared radio implementation", () => {
     const ui = read("components/ui.js");
@@ -59,6 +56,6 @@ describe("shared UI Tabs", () => {
   });
   it("retains document actions and keeps panel tabs and value radios wired", () => {
     const preview = read("screens/resource-preview.js");
-    for (const token of ["renderItem=", "...${tabProps}", "onContextMenu=", "onAuxClick=", 'class="pv-tab-x"']) expect(preview).toContain(token);
+    for (const token of ["renderItem=", "...${tabProps}", "onContextMenu=", "onAuxClick=", 'class="tabs-document-tab-x"']) expect(preview).toContain(token);
   });
 });

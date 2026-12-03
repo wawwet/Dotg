@@ -235,6 +235,6 @@
   /* 面板顶栏的「放大」 */
   .panel-head .pv-expand { --ib-size: var(--ctl-md); }
   /* 预览里能点的东西指针变手形（PRD R1；应用其余地方的按钮仍是默认指针） */
-  :is(.pv-tab-main, .pv-tab-x, .pv-plus, .pv-reveal, .pv-enc, .pv-more, .pv-recent-row, .csv-sort, .iv-btn, .pv-zoom-ctl button, .pv-outline-list button, .pv-files-foot button, .pv-note .link):not(:disabled),
+  :is(.tabs-document-tab-main, .tabs-document-tab-x, .pv-plus, .pv-reveal, .pv-enc, .pv-more, .pv-recent-row, .csv-sort, .iv-btn, .pv-zoom-ctl button, .pv-outline-list button, .pv-files-foot button, .pv-note .link):not(:disabled),
   .pv-files li[role="menuitem"]:not(.disabled), .panel-head .pv-expand { cursor: pointer; }
    }

@@ -72,27 +72,56 @@
   .tabs__active { transition: none; }
 }
 
-/* Document variant. Close and context actions remain consumer-owned. */
-  .pv-tab-strip { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-0-5); overflow-x: auto; scrollbar-width: none; min-height: var(--ctl-md); }
-  .pv-tab-strip::-webkit-scrollbar { display: none; }
-  .pv-tab-strip.fade-r { mask-image: linear-gradient(to right, var(--black) calc(100% - var(--pv-fade)), transparent); }
-  .pv-tab-strip.fade-l { mask-image: linear-gradient(to left, var(--black) calc(100% - var(--pv-fade)), transparent); }
-  .pv-tab-strip.fade-l.fade-r { mask-image: linear-gradient(to right, transparent, var(--black) var(--pv-fade), var(--black) calc(100% - var(--pv-fade)), transparent); }
-  .pv-tab {
+/* Document variant (.tabs-document family). Close and context actions remain consumer-owned. */
+  .tabs-document { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--space-0-5); overflow-x: auto; scrollbar-width: none; min-height: var(--ctl-md); }
+  .tabs-document::-webkit-scrollbar { display: none; }
+  .tabs-document.fade-r { mask-image: linear-gradient(to right, var(--black) calc(100% - var(--pv-fade)), transparent); }
+  .tabs-document.fade-l { mask-image: linear-gradient(to left, var(--black) calc(100% - var(--pv-fade)), transparent); }
+  .tabs-document.fade-l.fade-r { mask-image: linear-gradient(to right, transparent, var(--black) var(--pv-fade), var(--black) calc(100% - var(--pv-fade)), transparent); }
+  .tabs-document-tab {
     flex: none; display: inline-flex; align-items: center; max-width: 150px; height: var(--ctl-md); border-radius: var(--r-ctl);
     color: var(--ctl-fg); transition: background var(--t-fast), color var(--t-fast);
   }
-  .pv-tab:hover { background: var(--pill); color: var(--fg); }
-  .pv-tab.on { background: var(--pill-hover); color: var(--fg); }
-  .pv-tab-main { --focus-offset: -2px; display: inline-flex; align-items: center; gap: var(--space-1-5); min-width: 0; height: 100%; padding: 0 var(--space-1) 0 var(--ctl-px-sm); border-radius: var(--r-ctl); font-size: var(--fs-sm); color: inherit; }
-  .pv-tab-main .ic { flex: none; color: var(--muted); }
-  .pv-tab.on .pv-tab-main .ic { color: var(--fg-2); }
-  .pv-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pv-tab-x {
+  .tabs-document-tab:hover { background: var(--pill); color: var(--fg); }
+  .tabs-document-tab.on { background: var(--pill-hover); color: var(--fg); }
+  .tabs-document-tab-main { --focus-offset: -2px; display: inline-flex; align-items: center; gap: var(--space-1-5); min-width: 0; height: 100%; padding: 0 var(--space-1) 0 var(--ctl-px-sm); border-radius: var(--r-ctl); font-size: var(--fs-sm); color: inherit; }
+  .tabs-document-tab-main .ic { flex: none; color: var(--muted); }
+  .tabs-document-tab.on .tabs-document-tab-main .ic { color: var(--fg-2); }
+  .tabs-document-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tabs-document-tab-x {
     flex: none; display: inline-grid; place-items: center; width: var(--ctl-xs); height: var(--ctl-xs); margin-right: var(--space-1); border-radius: 50%;
     color: var(--muted); visibility: hidden; transition: background var(--t-fast), color var(--t-fast);
   }
-  .pv-tab:is(.on, :hover, .gone, :focus-within) .pv-tab-x { visibility: visible; }
-  .pv-tab-x:hover { background: var(--pill-hover); color: var(--fg); }
-  .pv-tab.gone .pv-tab-name { text-decoration: line-through; color: var(--muted); }
-  .pv-tab.gone .pv-tab-main .ic { opacity: var(--o-disabled); }
+  .tabs-document-tab:is(.on, :hover, .gone, :focus-within) .tabs-document-tab-x { visibility: visible; }
+  .tabs-document-tab-x:hover { background: var(--pill-hover); color: var(--fg); }
+  .tabs-document-tab.gone .tabs-document-tab-name { text-decoration: line-through; color: var(--muted); }
+  .tabs-document-tab.gone .tabs-document-tab-main .ic { opacity: var(--o-disabled); }
+
+/* Transport method tabs live INSIDE the original Krea-styled dialog (moved from apps.css — the variant lives with the Tabs primitive now).
+   Keep the instance sizing (36px high, 4px padding, 12px side padding);
+   the shape follows the shared Tabs primitive (fully rounded pill rail,
+   per the user's horizontal rail reference). Do not change the shared Tabs primitive. */
+.apps-krea-transport-tabs {
+  --tabs-h: 36px;
+  --tabs-pad: var(--space-1);
+  --tabs-px: var(--space-3);
+  --tabs-fs: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  gap: var(--space-1);
+  background: var(--pill);
+}
+.apps-krea-transport-tabs > [role="tab"] {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--fs-fixed-14px);
+  font-weight: 400;
+}
+.apps-krea-transport-tabs > [role="tab"][aria-selected="true"] {
+  color: var(--fg);
+  font-weight: 500;
+}
+.apps-krea-transport-tabs > [role="tab"]:focus-visible {
+  outline: 2px solid var(--line-strong);
+  outline-offset: -2px;
+}

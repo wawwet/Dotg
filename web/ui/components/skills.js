@@ -160,7 +160,7 @@ export function Skills({ botId, botName = "", onBrowse }) {
         <input type="search" value=${q} placeholder=${t("mySkills.list.search")} aria-label=${t("mySkills.list.search")} onInput=${(e) => setQ(e.target.value)} />
         ${q && html`<button type="button" class="text" onClick=${() => setQ("")}>${t("mySkills.list.clear")}</button>`}
       </div>
-      <${Tabs} variant="chips" semantics="radio" class="skill-chips" label=${t("mySkills.list.search")}
+      <${Tabs} variant="chips" semantics="radio" label=${t("mySkills.list.search")}
         items=${CHIPS.filter((c) => c === "all" || counts[c] > 0).map((c) => ({ value: c, label: t(`mySkills.list.chips.${c}`, { count: counts[c] }) }))}
         value=${cur} onChange=${setChip} />
     </div>`}

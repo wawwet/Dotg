@@ -575,35 +575,7 @@
 
 @layer app { .apps-krea-dialog-scroll.expanded { height: 415px; flex-basis: 415px; } }
 
-/* Transport method tabs live INSIDE the original Krea-styled dialog.
-   Keep the instance sizing (36px high, 4px padding, 12px side padding);
-   the shape follows the shared Tabs primitive (fully rounded pill rail,
-   per the user's horizontal rail reference). Do not change the shared Tabs primitive. */
 @layer app {
-  .apps-krea-transport-tabs {
-    --tabs-h: 36px;
-    --tabs-pad: var(--space-1);
-    --tabs-px: var(--space-3);
-    --tabs-fs: 14px;
-    width: 100%;
-    box-sizing: border-box;
-    gap: var(--space-1);
-    background: var(--pill);
-  }
-  .apps-krea-transport-tabs > [role="tab"] {
-    flex: 1 1 0;
-    min-width: 0;
-    font-size: var(--fs-fixed-14px);
-    font-weight: 400;
-  }
-  .apps-krea-transport-tabs > [role="tab"][aria-selected="true"] {
-    color: var(--fg);
-    font-weight: 500;
-  }
-  .apps-krea-transport-tabs > [role="tab"]:focus-visible {
-    outline: 2px solid var(--line-strong);
-    outline-offset: -2px;
-  }
   .apps-krea-transport-panel { flex: none; min-width: 0; }
   .apps-krea-transport-fields { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
   .apps-krea-field textarea {
@@ -711,7 +683,7 @@
     .apps[data-screen="apps"] .apps-krea-filter .skill-pill { transition: none; }
   }
 
-  /* The category row only controls placement. StandaloneTabs owns its look. */
+  /* The category row only controls placement. Tabs owns its look. */
   .apps[data-screen="apps"] .apps-krea-content .skill-category-controls {
     display: flex;
     flex-direction: column;
