@@ -4,7 +4,9 @@
 // 外观（主题、字体、动画…）和对话习惯（发送键、通知）是本机界面偏好，存在浏览器里（lib/theme.js、lib/prefs.js）；
 // 其余设置走服务端 /settings。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Button, GoRow, Icon, IconButton, Seg, Switch, Sheet, CopyButton, Skeleton, MenuButton, Menu } from "../components/ui.js";
+import {html, Button, GoRow, Icon, IconButton, Seg, Sheet, CopyButton, Skeleton, Menu} from "../components/ui.js";
+import { Dropdown } from "../components/dropdown.js";
+import { Switch } from "../components/switch.js";
 import { AccountButton, SideActions } from "./sidebar.js";
 import { accountIdentity } from "../components/user-avatar.js";
 import { AccountBalance, balanceText } from "../components/account-balance.js";
@@ -490,7 +492,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
     const alertLines = ALERT_LINES();
     return [
       { tab: "general", id: "language", name: t("common.lang.label"), sub: t("settings.rows.language.sub"), keys: t("settings.rows.language.keys"),
-        ctl: html`<${MenuButton} width=${220} label=${t("common.lang.label")} value=${langPref} onChange=${(v) => changeLang(v).then(() => saved()).catch(failed)} options=${LANG_OPTIONS()} />` },
+        ctl: html`<${Dropdown} width=${220} label=${t("common.lang.label")} value=${langPref} onChange=${(v) => changeLang(v).then(() => saved()).catch(failed)} options=${LANG_OPTIONS()} />` },
       { tab: "general", id: "send-key", name: t("settings.rows.sendKey.name"), sub: t("settings.rows.sendKey.sub", { key: p.sendKey === "mod" ? "Enter" : "Shift+Enter" }), keys: t("settings.rows.sendKey.keys"),
         ctl: html`<${Seg} label=${t("settings.rows.sendKey.name")} value=${p.sendKey} onChange=${(v) => { setPrefs({ sendKey: v }); saved(); }} options=${[["enter", "Enter"], ["mod", MOD_ENTER]]} />` },
       canNotify && { tab: "general", id: "notify", name: t("settings.rows.notify.name"), sub: t("scheduled.notifySub"), keys: t("settings.rows.notify.keys"),
@@ -591,7 +593,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
             })),
             official.some((p) => !p.connected) && {
               tab: "modelflare", group: "official", groupNote: official.some((p) => p.connected) ? undefined : t("official.note"), id: "official-add", name: t("official.addName"), sub: t("official.addSub"), keys: t("official.keys"),
-              ctl: html`<${MenuButton} label=${t("official.addName")} value="" onChange=${(id) => setKeySheet(official.find((p) => p.id === id))} options=${[["", t("official.choose")], ...official.filter((p) => !p.connected).map((p) => [p.id, officialName(p)])]} />`,
+              ctl: html`<${Dropdown} label=${t("official.addName")} value="" onChange=${(id) => setKeySheet(official.find((p) => p.id === id))} options=${[["", t("official.choose")], ...official.filter((p) => !p.connected).map((p) => [p.id, officialName(p)])]} />`,
             },
           ]
         : []),
@@ -613,7 +615,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
 
       ...connectionRows(conn, bots, onOpenApps),
       { tab: "network", id: "web-search", name: t("settings.rows.webSearch.name"), sub: t("settings.rows.webSearch.sub"), keys: t("settings.rows.webSearch.keys"),
-        ctl: html`<${MenuButton} label=${t("settings.rows.webSearch.name")} value=${s.webSearch.provider} width=${200} options=${SEARCH_OPTIONS()} onChange=${(v) => putSearch({ provider: v })} />` },
+        ctl: html`<${Dropdown} label=${t("settings.rows.webSearch.name")} value=${s.webSearch.provider} width=${200} options=${SEARCH_OPTIONS()} onChange=${(v) => putSearch({ provider: v })} />` },
       s.webSearch.provider === "searxng" && { tab: "network", id: "web-search-url", name: t("settings.rows.webSearchUrl.name"), keys: t("settings.rows.webSearchUrl.keys"),
         ctl: html`<${SaveInput} id="web-search-url-in" value=${s.webSearch.url} label=${t("settings.rows.webSearchUrl.name")} placeholder="https://searx.example.org" onSave=${(url) => putSearch({ url })} />` },
       s.webSearch.provider !== "auto" && s.webSearch.provider !== "searxng" && (() => {

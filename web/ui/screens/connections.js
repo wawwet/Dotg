@@ -8,7 +8,8 @@
 // 添加和管理是两个弹窗。添加只做一件事：照步骤连上，然后告诉你下一步做什么；管理才有别名、默认机器人、谁能用、更换连接方式。
 // 关掉添加弹窗就取消进行中的扫码，不会过一会儿冒出一个账号。
 import { useEffect, useRef, useState } from "preact/hooks";
-import { html, Badge, Button, Icon, MenuButton, MoreButton, Sheet, Skeleton, Spinner } from "../components/ui.js";
+import {html, Badge, Button, Icon, MoreButton, Sheet, Skeleton, Spinner} from "../components/ui.js";
+import { Dropdown } from "../components/dropdown.js";
 import { api } from "../lib/api.js";
 import { accountName, channelName, sourceLabel } from "../lib/access.js";
 import { fmtAgo, fmtTime } from "../lib/format.js";
@@ -457,7 +458,7 @@ function ConnectedStep({ conn, bots, account, channel, onDone, onFix }) {
     ${has(limit) && html`<p class="hint">${t(limit)}</p>`}
     ${list.length > 1
       ? html`<div class="set-field"><span class="k">${t("settings.connections.defaultBot")}</span>
-          <${MenuButton} label=${t("settings.connections.defaultBot")} value=${account.defaultBot} width=${260} align="left" options=${list.map((b) => [b.id, b.name])} onChange=${(v) => conn.updateChannel(key, channel, { defaultBot: v })} />
+          <${Dropdown} label=${t("settings.connections.defaultBot")} value=${account.defaultBot} width=${260} align="left" options=${list.map((b) => [b.id, b.name])} onChange=${(v) => conn.updateChannel(key, channel, { defaultBot: v })} />
         </div>`
       : list.length === 1 && html`<p class="hint">${t("settings.connections.defaultIs", { bot: list[0].name })}</p>`}
     <div class="actions">
@@ -594,7 +595,7 @@ function ManageChannelSheet({ conn, bots, channel, accountKey: key, fix, onClose
       <input class="field" maxlength="80" value=${label} onInput=${(e) => setLabel(e.target.value)} onBlur=${commitLabel} />
     </label>
     <div class="set-field"><span class="k">${t("settings.connections.defaultBot")}</span>
-      <${MenuButton} label=${t("settings.connections.defaultBot")} value=${account.defaultBot} width=${260} align="left" options=${(bots || []).map((b) => [b.id, b.name])} onChange=${(v) => conn.updateChannel(key, channel, { defaultBot: v })} />
+      <${Dropdown} label=${t("settings.connections.defaultBot")} value=${account.defaultBot} width=${260} align="left" options=${(bots || []).map((b) => [b.id, b.name])} onChange=${(v) => conn.updateChannel(key, channel, { defaultBot: v })} />
       <p class="hint">${t("settings.connections.defaultBotHint")}</p>
     </div>
     <${AccessPanel} accountKey=${key} channel=${channel} onChanged=${conn.reloadChannels} />

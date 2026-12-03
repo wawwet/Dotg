@@ -1,7 +1,8 @@
 // 关于我（PRD 2026-11-15 R1–R4）：设置 › 关于我（只用来看和改错）、对话里回复下面的提示行（✓ 已记到关于我 · 撤销）、
 // 敏感信息的确认卡（记下 / 只这次用）、你改过的句子的建议卡（改成这样 / 保持不变）。所有用户都能用，不需要登录。
 import { useEffect, useRef, useState } from "preact/hooks";
-import { html, Icon, Switch, Skeleton, Button } from "./ui.js";
+import {html, Icon, Skeleton, Button} from "./ui.js";
+import { Switch } from "./switch.js";
 import { api } from "../lib/api.js";
 import { confirmSheet, failed, saved, toast } from "../lib/store.js";
 import { fmtSep } from "../lib/format.js";

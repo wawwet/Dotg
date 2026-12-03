@@ -5,7 +5,9 @@
 // - 自定义连接器在 custom-connector.js。
 // 关掉连接弹窗就取消这一次连接：授权登录的流程作废，不会过一会儿冒出一个账号。令牌不会回到界面。
 import { useEffect, useRef, useState } from "preact/hooks";
-import { html, Button, Check, CopyButton, Icon, IconButton, MenuButton, Notice, Seg, Sheet, Spinner, Switch } from "./ui.js";
+import {html, Button, Check, CopyButton, Icon, IconButton, Notice, Seg, Sheet, Spinner} from "./ui.js";
+import { Dropdown } from "./dropdown.js";
+import { Switch } from "./switch.js";
 import { AppMark } from "./app-mark.js";
 import { api } from "../lib/api.js";
 import { ATTENTION, appDialog, appLabel, appsStore, builtinName, closeAppDialog, methodLabel, openConnect, openCustom, repairActions, setApps, stateText, stateTone, stepsOf } from "../lib/apps.js";
@@ -438,7 +440,7 @@ function ToolList({ view, editable }) {
       <ul class="apps-tools">${view.tools.map((x) => html`<li key=${x.name}>
         <span class="apps-tool-text"><span class="apps-tool-name mono">${x.name}</span>${x.description && html`<span class="hint">${x.description}</span>`}</span>
         ${editable
-          ? html`<${MenuButton} label=${t("apps.category.label")} value=${x.category} width=${200} onChange=${(v) => set(x.name, v === "reset" ? null : v)}
+          ? html`<${Dropdown} label=${t("apps.category.label")} value=${x.category} width=${200} onChange=${(v) => set(x.name, v === "reset" ? null : v)}
               options=${[...CATEGORIES.map((c) => [c, t(`apps.category.${c}`)]), ...(x.overridden ? [["reset", t("apps.category.reset")]] : [])].map(([v, text]) => [v, text])} />`
           : html`<span class="badge">${t(`apps.category.${x.category}`)}</span>`}
       </li>`)}</ul>`}

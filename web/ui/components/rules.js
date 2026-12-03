@@ -4,7 +4,9 @@
 // Markdown（3f）。编辑器里有每次、每月的预算（3f，检查才有）；新建的检查还能选执行（默认）或观察。
 // 健康时不多说话：状态是"点 + 文字"（绿 = 执行中、提醒，灰 = 观察中、关了，红 = 暂停了）。
 import { useEffect, useState } from "preact/hooks";
-import { html, Icon, Button, MenuButton, Seg, Sheet, Spinner, Switch } from "./ui.js";
+import {html, Icon, Button, Seg, Sheet, Spinner} from "./ui.js";
+import { Dropdown } from "./dropdown.js";
+import { Switch } from "./switch.js";
 import { ActivityLine } from "./activity.js";
 import { api } from "../lib/api.js";
 import { confirmSheet, failed, toast } from "../lib/store.js";
@@ -255,7 +257,7 @@ export function DestinationPicker({ destinations, value, onChange }) {
   </div><p class="hint rule-destination-hint">${t("scheduled.destinationHint")}</p>`;
 }
 export function GroupPicker({ groups, value, onChange }) {
-  return html`<label>${t("scheduled.groupLabel")}${groups.length ? html`<${MenuButton} label=${t("scheduled.groupLabel")} value=${value} onChange=${onChange} options=${[["", t("scheduled.groupMissing")], ...groups.map((g) => [g.id, g.name])]} />` : html`<span class="hint">${t("scheduled.noGroups")}</span>`}</label>`;
+  return html`<label>${t("scheduled.groupLabel")}${groups.length ? html`<${Dropdown} label=${t("scheduled.groupLabel")} value=${value} onChange=${onChange} options=${[["", t("scheduled.groupMissing")], ...groups.map((g) => [g.id, g.name])]} />` : html`<span class="hint">${t("scheduled.noGroups")}</span>`}</label>`;
 }
 
 /** 三个入口共用的开关、补选确认框和预算恢复入口。 */
@@ -324,8 +326,8 @@ export function ScheduleFields({ f, setF, zone, preview, error, remind, more, se
     ${more && html`<${Seg} label=${t("scheduled.more")} options=${MORE_KINDS.map((k) => [k, t(k === "yearly" ? "scheduled.yearly" : `rules.kinds.${k}`)])} value=${f.kind} onChange=${(kind) => setF({ ...f, kind })} />`}
     <div class="rule-when-row">
       ${!full ? html`${timed && html`<input class="field num" type="time" aria-label=${t("rules.when")} value=${f.time} onInput=${set("time")} />`}` : html`
-      ${f.kind === "yearly" && html`<${MenuButton} label=${t("scheduled.yearly")} value=${String(f.month)} onChange=${setVal("month")} options=${Array.from({ length: 12 }, (_, i) => [String(i + 1), monthName(i + 1)])} />`}
-      ${(f.kind === "monthly" || f.kind === "yearly") && html`<${MenuButton} label=${t("scheduled.monthly")} value=${String(f.day)} onChange=${setVal("day")} options=${[...Array.from({ length: 31 }, (_, i) => [String(i + 1), String(i + 1)]), ...(f.kind === "monthly" ? [["last", t("scheduled.lastDay")]] : [])]} />`}
+      ${f.kind === "yearly" && html`<${Dropdown} label=${t("scheduled.yearly")} value=${String(f.month)} onChange=${setVal("month")} options=${Array.from({ length: 12 }, (_, i) => [String(i + 1), monthName(i + 1)])} />`}
+      ${(f.kind === "monthly" || f.kind === "yearly") && html`<${Dropdown} label=${t("scheduled.monthly")} value=${String(f.day)} onChange=${setVal("day")} options=${[...Array.from({ length: 31 }, (_, i) => [String(i + 1), String(i + 1)]), ...(f.kind === "monthly" ? [["last", t("scheduled.lastDay")]] : [])]} />`}
       ${["daily", "weekdays", "weekly", "monthly", "yearly"].includes(f.kind) && html`<input class="field num" type="time" aria-label=${t("rules.when")} value=${f.time} onInput=${set("time")} />`}
       ${f.kind === "every" && html`<input class="field num" type="number" min="15" max="10080" step="1" aria-label=${t("rules.minutes")} value=${f.minutes} onInput=${set("minutes")} /><span class="hint">${t("rules.minutes")}</span>`}
       ${f.kind === "once" && html`<input class="field num" type="datetime-local" aria-label=${t("rules.when")} value=${f.at} onInput=${set("at")} />`}
@@ -407,7 +409,7 @@ export function RuleEditor({ botId, rule, onClose, onSaved, advanced = false }) 
       ${!rule && html`<p class="hint rule-library-link"><button type="button" class="text" onClick=${() => leaveForLibrary(!!(title.trim() || words.trim()), onClose)}>${t("routines.notSure")}</button></p>`}
       ${!rule && html`<div class="rule-types" role="radiogroup" aria-label=${t("rules.kind")}>${["remind", "check"].map((value) => html`<label class=${`rule-type${kind === value ? " selected" : ""}`}><input class="sr-only" type="radio" name="rule-kind" value=${value} checked=${kind === value} onChange=${() => setKind(value)} onKeyDown=${(e) => { if (e.key === "Enter") { e.preventDefault(); setKind(value); } }} /><span class="rule-type-icon"><${Icon} name=${value === "remind" ? "chat" : "spark"} size="lg" /></span><span><b>${t(value === "remind" ? "rules.kindRemind" : "rules.kindCheck")}</b><small>${t(`scheduled.kindHint.${value}`)}</small></span></label>`)}</div>`}
       <section class="rule-content-group"><label>${t("rules.name")}<input class="field" data-autofocus value=${title} maxlength="40" onInput=${(e) => setTitle(e.target.value)} /></label>
-      ${!remind && (mineOn.length > 0 || rule?.skill) && html`<label>${t("mySkills.rules.pick")}<${MenuButton} label=${t("mySkills.rules.pick")} value=${skill} onChange=${pickSkill} options=${[["", t("mySkills.rules.none")], ...(rule?.skill && !mineOn.some((s) => s.name === rule.skill.name) ? [[rule.skill.name, rule.skill.title, undefined, true]] : []), ...mineOn.map((s) => { const why = unschedulable(s.mine); return [s.name, s.title, why || undefined, !!why && s.name !== skill]; })]} /></label>`}
+      ${!remind && (mineOn.length > 0 || rule?.skill) && html`<label>${t("mySkills.rules.pick")}<${Dropdown} label=${t("mySkills.rules.pick")} value=${skill} onChange=${pickSkill} options=${[["", t("mySkills.rules.none")], ...(rule?.skill && !mineOn.some((s) => s.name === rule.skill.name) ? [[rule.skill.name, rule.skill.title, undefined, true]] : []), ...mineOn.map((s) => { const why = unschedulable(s.mine); return [s.name, s.title, why || undefined, !!why && s.name !== skill]; })]} /></label>`}
       <label>${remind ? t("rules.wordsRemind") : t("rules.wordsCheck")}<textarea class="field" rows=${remind ? 2 : 3} maxlength=${remind ? 300 : 2000} value=${words} onInput=${(e) => setWords(e.target.value)}></textarea></label></section>
       ${!event && html`<div class="rule-when"><h3 class="rule-group-title">${t("rules.when")}</h3>
         <${ScheduleFields} f=${f} setF=${setF} zone=${zone} preview=${preview} error=${unchanged ? "" : error} remind=${remind} more=${more} setMore=${setMore} />

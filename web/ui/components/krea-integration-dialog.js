@@ -1,7 +1,9 @@
 // Krea-styled New integration dialog: URL, local Command and JSON import share
 // one form and a single backend. Existing connections still use the original editor.
 import { useMemo, useRef, useState } from "preact/hooks";
-import { html, Check, Icon, MenuButton, Sheet, Spinner, Switch, Tabs } from "./ui.js";
+import {html, Check, Icon, Sheet, Spinner, Tabs} from "./ui.js";
+import { Dropdown } from "./dropdown.js";
+import { Switch } from "./switch.js";
 import { api } from "../lib/api.js";
 import { appsStore, setApps, stateText } from "../lib/apps.js";
 import { autoName, draftProblem, draftsFromJson, emptyDraft, shellSplit } from "../lib/connector-config.js";
@@ -203,7 +205,7 @@ export function KreaIntegrationDialog({ full, chatBot, onClose }) {
               ${advanced && html`<div id="apps-krea-advanced-content" class="apps-krea-advanced-content">
                 <div class="apps-krea-field">
                   <span>Authentication</span>
-                  <${MenuButton} label="Authentication" value=${auth} options=${AUTH} onChange=${setAuth} block width=${430} />
+                  <${Dropdown} label="Authentication" value=${auth} options=${AUTH} onChange=${setAuth} block width=${430} />
                   ${auth === "oauth2" && html`<small>Members are redirected to this server to authorize Dotg.</small>`}
                 </div>
                 ${auth === "token" && html`<label class="apps-krea-field">

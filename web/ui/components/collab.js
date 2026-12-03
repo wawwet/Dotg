@@ -1,7 +1,9 @@
 // 机器人之间发消息（PRD 2026-11-15 R5–R12）的界面：设置 › 机器人协作、对话里的灰色小字（已发消息给 / 收到…的消息）、
 // B 主对话里的两行、去登录 / 去换模型按钮、两人对话（只读，底部只有「关闭聊天」）。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Icon, Switch, MenuButton, Skeleton, Spinner, Sheet } from "./ui.js";
+import {html, Icon, Skeleton, Spinner, Sheet} from "./ui.js";
+import { Dropdown } from "./dropdown.js";
+import { Switch } from "./switch.js";
 import { BotAvatar } from "./avatar.js";
 import { Markdown } from "./markdown.js";
 import { DeliveredFiles } from "./files.js";
@@ -277,19 +279,19 @@ export function CollabPane({ onSignIn }) {
     <div class="list">
       <div class=${`row${off ? " off" : ""}`}>
         <div class="who"><div class="name">${t("collab.budget")}</div><div class="sub">${t("collab.budgetSub")}</div></div>
-        <div class="ctl"><${MenuButton} label=${t("collab.budget")} width=${140} value=${String(s.budgetUsd)} disabled=${off} options=${options(BUDGETS, usdText)} onChange=${(v) => put({ budgetUsd: Number(v) })} /></div>
+        <div class="ctl"><${Dropdown} label=${t("collab.budget")} width=${140} value=${String(s.budgetUsd)} disabled=${off} options=${options(BUDGETS, usdText)} onChange=${(v) => put({ budgetUsd: Number(v) })} /></div>
       </div>
       <div class=${`row${off ? " off" : ""}`}>
         <div class="who"><div class="name">${t("collab.cap")}</div><div class="sub">${t("collab.capSub")}</div></div>
-        <div class="ctl"><${MenuButton} label=${t("collab.cap")} width=${140} value=${String(s.capMs)} disabled=${off} options=${options(CAPS, capText)} onChange=${(v) => put({ capMs: Number(v) })} /></div>
+        <div class="ctl"><${Dropdown} label=${t("collab.cap")} width=${140} value=${String(s.capMs)} disabled=${off} options=${options(CAPS, capText)} onChange=${(v) => put({ capMs: Number(v) })} /></div>
       </div>
       <div class=${`row${off ? " off" : ""}`}>
         <div class="who"><div class="name">${t("collab.daily")}</div>${!locked && html`<div class=${`sub${full ? " tone-red" : ""}`}>${t(full ? "collab.dailyFull" : "collab.dailySub", { count: d.today })}</div>`}</div>
-        <div class="ctl"><${MenuButton} label=${t("collab.daily")} width=${140} value=${String(s.daily)} disabled=${off} options=${options(DAILY, (v) => t("collab.items", { count: v }))} onChange=${(v) => put({ daily: Number(v) })} /></div>
+        <div class="ctl"><${Dropdown} label=${t("collab.daily")} width=${140} value=${String(s.daily)} disabled=${off} options=${options(DAILY, (v) => t("collab.items", { count: v }))} onChange=${(v) => put({ daily: Number(v) })} /></div>
       </div>
       <div class=${`row${off ? " off" : ""}`}>
         <div class="who"><div class="name">${t("collab.redo")}</div><div class="sub">${t("collab.redoSub")}</div></div>
-        <div class="ctl"><${MenuButton} label=${t("collab.redo")} width=${140} value=${String(s.redo)} disabled=${off} options=${options(REDOS, (v) => t("collab.times", { count: v }))} onChange=${(v) => put({ redo: Number(v) })} /></div>
+        <div class="ctl"><${Dropdown} label=${t("collab.redo")} width=${140} value=${String(s.redo)} disabled=${off} options=${options(REDOS, (v) => t("collab.times", { count: v }))} onChange=${(v) => put({ redo: Number(v) })} /></div>
       </div>
     </div>
     ${!locked && html`<div class="set-part collab-pairs-head"><span>${t("collab.pairs")}</span><span class="hint num">${t("collab.today", { used: d.today, limit: s.daily })}</span></div>

@@ -12,6 +12,7 @@ import { has, t } from "../lib/i18n.js";
 export const html = htm.bind(h);
 import { Tabs } from "./tabs.js";
 export { Tabs } from "./tabs.js";
+import { Switch } from "./switch.js";
 
 // 通用图标用 Heroicons；左右侧栏使用原来的 Lucide 分栏图形，共用尺寸与线宽。
 const ICON_SHAPES = { ...HEROICONS, ...LUCIDE_ICONS };
@@ -81,12 +82,6 @@ export function useDismiss(ref, onClose, active = true, ignore) {
       document.removeEventListener("keydown", key, true);
     };
   }, [active, onClose]);
-}
-
-// —— 开关：只有开 / 关两态的设置 ——
-export function Switch({ value, onChange, disabled, label, size }) {
-  return html`<button type="button" role="switch" class=${cx("switch", size)} aria-checked=${!!value} aria-label=${label} title=${label}
-    disabled=${disabled} onClick=${() => onChange(!value)}></button>`;
 }
 
 /**
@@ -424,32 +419,6 @@ export function Menu({ anchor, items, onClose, width = 240, prefer, align, maxHe
       )}
     </ul>
   <//>`;
-}
-
-/**
- * 行右侧的菜单按钮（magpie .proto.pick）。
- * block：整行选择框——占满一行、整行都能点，文字靠左（超长末尾省略、悬停看全称 title），下拉三角固定在框内最右侧，
- * 展开的列表和框同宽、左对齐。title 不给时用当前项的文字（是字符串时）。
- * 键盘：回车、空格或 ↓ 展开；列表里 ↑↓ 移动、回车选中、Esc 收起，焦点回到框上（Popover 关闭时还回去）。
- * options 是 [value, text, note?, disabled?]；id 透传给按钮（label 的 for 用）。
- */
-export function MenuButton({ value, options, onChange, disabled, label, width = 260, align = "right", block = false, title, id }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  const cur = options.find((o) => o[0] === value);
-  const text = cur ? cur[1] : value || "—";
-  const full = title ?? (typeof text === "string" ? text : undefined);
-  const onKeyDown = (e) => {
-    if (e.key !== "ArrowDown" || open || disabled) return;
-    e.preventDefault();
-    setOpen(true);
-  };
-  return html`<button type="button" id=${id} class=${cx("pick", block && "block")} ref=${ref} disabled=${disabled} aria-haspopup="menu" aria-expanded=${open} aria-label=${label}
-      title=${block ? full : undefined} onClick=${() => setOpen((v) => !v)} onKeyDown=${onKeyDown}>
-      <span class="v">${text}</span><${Icon} name="chevDown" />
-    </button>
-    ${open && html`<${Menu} anchor=${ref.current} width=${block ? ref.current?.offsetWidth || width : width} align=${block ? "left" : align} label=${label} class=${block ? "block-pop" : ""}
-      onClose=${() => setOpen(false)} items=${options.map(([v, text, note, itemDisabled]) => ({ label: text, note, disabled: itemDisabled, cur: v === value, onSelect: () => v !== value && onChange(v) }))} />`}`;
 }
 
 /**

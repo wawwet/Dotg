@@ -1,0 +1,21 @@
+/* 下拉框 .pick：行右侧的下拉选择框，展开是 Menu（列表样式见 popover.css 的 .pop）。
+   .pick 改编自 yetone/magpie internal/gui/assets/app.css（MIT，© 2026 yetone）。 */
+
+/* —— 菜单按钮：行右侧的下拉。左边距和同高的 .btn.sm 一样；箭头图标自带留白，右边少一档 —— */
+.pick {
+  display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-md); max-width: 260px;
+  padding: 0 calc(var(--ctl-px-md) - var(--ctl-trail)) 0 var(--ctl-px-md); border-radius: var(--r-ctl); background: var(--pill); color: var(--fg);
+  font-size: var(--fs-sm); transition: background var(--t-fast), color var(--t-fast);
+}
+.pick:hover:not(:disabled), .pick[aria-expanded="true"] { background: var(--pill-hover); }
+.pick:active:not(:disabled) { background: var(--pill-press); }
+.pick:disabled { opacity: var(--o-disabled); }
+.pick .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick .ic { --ic-size: var(--ic-xs); color: var(--muted); transition: transform var(--t-fast); }
+.pick[aria-expanded="true"] { color: var(--accent); }
+.pick[aria-expanded="true"] .ic { transform: rotate(180deg); }
+/* 整行选择框（Dropdown block）：占满一行，整行（含右侧空白）都是这个按钮；文字靠左、超长末尾省略，
+   下拉三角固定在框内最右侧，离右边框的距离不随文字长短变。高度、圆角、底色由所在的地方定 */
+.pick.block { display: flex; width: 100%; max-width: none; min-width: 0; text-align: left; }
+.pick.block .v { flex: 1; min-width: 0; }
+.pick.block > .ic:last-child { flex: none; margin-left: auto; }

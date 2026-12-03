@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { html, Button, Icon, Sheet, Switch, Skeleton, Tabs } from "./ui.js";
+import {html, Button, Icon, Sheet, Skeleton, Tabs} from "./ui.js";
+import { Switch } from "./switch.js";
 import { openGithub } from "./skill-library.js";
 import { api, uploadSkillZip } from "../lib/api.js";
 import { confirmSheet, failed, saved } from "../lib/store.js";

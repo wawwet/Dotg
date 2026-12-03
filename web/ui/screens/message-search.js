@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Icon, IconButton, MenuButton, Notice, Spinner } from "../components/ui.js";
+import {html, Icon, IconButton, Notice, Spinner} from "../components/ui.js";
+import { Dropdown } from "../components/dropdown.js";
 import { Markdown, Linkified } from "../components/markdown.js";
 import { DeliveredFiles } from "../components/files.js";
 import { HighlightedText, ConversationFind, HistoryBar, HistoryPageButton, searchChannel, useMessageHistory } from "../components/chat-search.js";
@@ -11,7 +12,7 @@ import { t, useLang } from "../lib/i18n.js";
 import { fold } from "../lib/text-fold.js";
 
 function Select({ label, value, onChange, options }) {
-  return html`<label class="search-filter"><span class="sr-only">${label}</span><${MenuButton} label=${label} value=${value} onChange=${onChange} options=${options} /></label>`;
+  return html`<label class="search-filter"><span class="sr-only">${label}</span><${Dropdown} label=${label} value=${value} onChange=${onChange} options=${options} /></label>`;
 }
 
 /** 最近对话按天分组：今天 / 昨天 / 前 7 天 / 更早 */

@@ -3,7 +3,9 @@
 // 保存后马上测试：通过就开启；不通过也保存，但保持关闭，写明原因。需要授权登录时自动打开浏览器。
 // 本地命令在添加前一定先确认要运行的完整命令。密钥在界面上打码；已保存的密钥界面手里没有，原样发回掩码，后端保留已存的。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Button, Check, Icon, IconButton, MenuButton, Notice, Seg, Sheet, Spinner, Switch } from "./ui.js";
+import {html, Button, Check, Icon, IconButton, Notice, Seg, Sheet, Spinner} from "./ui.js";
+import { Dropdown } from "./dropdown.js";
+import { Switch } from "./switch.js";
 import { api } from "../lib/api.js";
 import { setApps, stateText } from "../lib/apps.js";
 import { MASK, autoName, draftProblem, draftSummary, draftToJson, emptyDraft, jsonToDraft, parsePaste, placeholdersIn, shellSplit, splitHeaderLine } from "../lib/connector-config.js";
@@ -280,7 +282,7 @@ export function CustomConnectorSheet({ id, apps, full, chatBot, onClose }) {
               onInput=${(e) => patch({ url: e.target.value })} />
             ${problem === "url" && (draft.url || showRequired) && html`<span class="hint tone-danger">${t("apps.custom.problem.url")}</span>`}</label>
           <div class="set-field"><span class="k">${t("apps.custom.auth")}</span>
-            <${MenuButton} label=${t("apps.custom.auth")} value=${draft.auth} options=${authOptions} width=${340} align="left" onChange=${(v) => patch({ auth: v })} />
+            <${Dropdown} label=${t("apps.custom.auth")} value=${draft.auth} options=${authOptions} width=${340} align="left" onChange=${(v) => patch({ auth: v })} />
             <span class="hint">${t(`apps.custom.authNote.${draft.auth}`)}</span></div>
           ${draft.auth === "headers" && html`<div class="set-field"><span class="k">${t("apps.custom.headers")} *</span>
             <${Pairs} rows=${draft.headers} label=${t("apps.custom.headers")} keyHint="Authorization" splitLine flagged=${flagged.filter((f) => f.startsWith("headers.")).map((f) => f.slice(8))} onChange=${(headers) => patch({ headers })} /></div>`}

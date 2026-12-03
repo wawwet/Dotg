@@ -1,7 +1,9 @@
 // 设计库样例页：token 表直接解析 tokens/*.css（单一来源，不会和代码脱节），组件用真实实现渲染。
 import { render, createContext } from "preact";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { html, Icon, ICONS, Button, IconButton, Seg, Switch, Stops, MenuButton, Menu, Badge, Notice, Skeleton, Spinner, CopyButton, Toasts, DialogHost, Splitter } from "../components/ui.js";
+import {html, Icon, ICONS, Button, IconButton, Seg, Stops, Menu, Badge, Notice, Skeleton, Spinner, CopyButton, Toasts, DialogHost, Splitter} from "../components/ui.js";
+import { Dropdown } from "../components/dropdown.js";
+import { Switch } from "../components/switch.js";
 import { BotAvatar, AvatarPicker, AppMark, BOT_CHARS, CHAR_KEYS, MAIN_CHAR } from "../components/avatar.js";
 import { UserAvatar } from "../components/user-avatar.js";
 import { NeedItem, NeedsRow } from "../screens/needs-you.js";
@@ -146,9 +148,9 @@ function StopsDemo() {
     <${Stops} label="不在档上" count=${5} value=${-1} anchor=${1.5} onChange=${setB} />
   </div>`;
 }
-function MenuButtonDemo() {
+function DropdownDemo() {
   const [v, setV] = useState("global");
-  return html`<${MenuButton} label="默认模型" value=${v} onChange=${setV}
+  return html`<${Dropdown} label="默认模型" value=${v} onChange=${setV}
     options=${[["auto", "自动（列表第一个）"], ["opus", "claude-opus-5-5", "最强"], ["sonnet", "claude-sonnet-5-5", "均衡"]]} />`;
 }
 function MenuDemo() {
@@ -625,7 +627,7 @@ const { mounted, leaving } = usePresence(open);   /* design/motion.js：退场�
         <${Demo} title="Tabs" note="切换一整块内容（顶栏、面板里的看法）：胶囊轨道里一颗静止的白色胶囊；.bare 没有轨道，选中是一层填充" code=${`<div class="tabs" role="tablist"><button role="tab" aria-selected="true">工作台</button><button role="tab" aria-selected="false">对话</button></div>`}>${() => html`<${TabsDemo} />`}<//>
         <${Demo} title="Switch" note="只有开 / 关两态；打开 = 主操作色（浅色墨、深色近白）" code=${`<${"${Switch}"} label="长期记忆" value=\${on} onChange=\${setOn} />`}>${() => html`<${SwitchDemo} />`}<//>
         <${Demo} title="Stops" note="几档离散的值（模型选择器的性价比、模型智能）；← → 一档，Home / End 两头；value = -1 时不在任何一档上" code=${`<${"${Stops}"} label="性价比" count={3} value=\${i} onChange=\${setI} />`}>${() => html`<${StopsDemo} />`}<//>
-        <${Demo} title="MenuButton · Menu" note="↑↓ 选择，Enter 执行，Esc 关闭">${() => html`<${MenuButtonDemo} /><${MenuDemo} />`}<//>
+        <${Demo} title="Dropdown · Menu" note="↑↓ 选择，Enter 执行，Esc 关闭">${() => html`<${DropdownDemo} /><${MenuDemo} />`}<//>
       <//>
 
       <${Section} id="status" title="状态与反馈">
@@ -651,7 +653,7 @@ const { mounted, leaving } = usePresence(open);   /* design/motion.js：退场�
           ${() => html`<div class="list">
             <div class="row"><div class="who"><div class="name">外观</div><div class="sub">跟随系统、浅色或深色</div></div><div class="ctl"><${SegDemo} /></div></div>
             <div class="row"><div class="who"><div class="name">长期记忆</div><div class="sub">开 / 关用 Switch</div></div><div class="ctl"><${Switch} label="长期记忆" value=${true} onChange=${() => {}} /></div></div>
-            <div class="row"><div class="who"><div class="name">默认模型</div><div class="sub">新对话使用的模型</div></div><div class="ctl"><${MenuButtonDemo} /></div></div>
+            <div class="row"><div class="who"><div class="name">默认模型</div><div class="sub">新对话使用的模型</div></div><div class="ctl"><${DropdownDemo} /></div></div>
             <div class="row"><div class="who"><div class="name">Modelflare</div><div class="sub">已连接 ••••x9Qa</div></div><div class="ctl"><${Badge} s="connected" /><button type="button" class="text">更换密钥</button></div></div>
             <div class="row compact clickable"><div class="who"><div class="name">.row.compact.clickable</div><div class="sub">信息面板里的紧凑行</div></div><span class="hint num">3 分钟前</span></div>
             <div class="row-edit"><label>展开编辑区 .row-edit<input class="field" placeholder="App ID" /></label><div class="actions"><${Button} variant="primary">保存<//><${Button}>取消<//></div></div>

@@ -3,7 +3,8 @@
 // 工具旁写着它的类别（只读 / 写入 / 删除 / 对外发送）；点过「以后这个工具都允许」的在这里能看到、能撤销。
 // 应用页的「谁能用」是同一份设置的另一头：应用那边没把这个机器人算进去的，这里勾不了。
 import { useEffect, useState } from "preact/hooks";
-import { html, Button, Check, Icon, Spinner, Switch } from "./ui.js";
+import {html, Button, Check, Icon, Spinner} from "./ui.js";
+import { Switch } from "./switch.js";
 import { AppMark } from "./app-mark.js";
 import { ATTENTION, appLabel, appsStore, loadApps, openConnect, openCustom, repairActions, stateText, stateTone } from "../lib/apps.js";
 import { useStore } from "../lib/store.js";

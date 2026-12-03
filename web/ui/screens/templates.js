@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Button, Icon, Notice, Seg, Switch, autoGrow } from "../components/ui.js";
+import {html, Button, Icon, Notice, Seg, autoGrow} from "../components/ui.js";
+import { Switch } from "../components/switch.js";
 import { BotAvatar, AvatarPicker } from "../components/avatar.js";
 import { ModelButton } from "./bot-settings.js";
 import { shortModel, sameModel, strategyOf, useModelInfoRaw } from "../components/model-picker.js";

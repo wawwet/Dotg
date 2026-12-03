@@ -3,7 +3,8 @@
 // 任务数据和文案从 GET /routines 来（lib/routines.js）；规则名称和原话由服务端按参数写（POST /routines/draft），
 // 「打开」「先试一次」都走 POST /routines/save，试跑的结果轮询 GET /routines/trial/<规则>。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Icon, Button, IconButton, MenuButton, Notice, Seg, Sheet, Spinner, Popover } from "../components/ui.js";
+import {html, Icon, Button, IconButton, Notice, Seg, Sheet, Spinner, Popover} from "../components/ui.js";
+import { Dropdown } from "../components/dropdown.js";
 import { BotAvatar } from "../components/avatar.js";
 import { Markdown } from "../components/markdown.js";
 import { formOf, scheduleOf, ScheduleFields, useSchedulePreview, DestinationPicker, fmtNext } from "../components/rules.js";
@@ -180,7 +181,7 @@ function ParamField({ p, value, onChange, error, groups, apps }) {
     if (p.type === "app" && !opts.length) return html`<div class="routine-field">${label}<span class="hint">${t("routines.appNone")}</span></div>`;
     const options = opts.map((o) => [o.value, p.type === "app" ? appName(apps, o.value) : o.label]);
     // 选项少而短时用分段，多了（语言、品种）用下拉
-    if (options.length > 3 || options.some(([, text]) => [...text].length > 12)) return html`<label class="routine-field" for=${id}>${label}<${MenuButton} id=${id} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${!p.default ? [["", t("routines.pickOne")], ...options] : options} /></label>`;
+    if (options.length > 3 || options.some(([, text]) => [...text].length > 12)) return html`<label class="routine-field" for=${id}>${label}<${Dropdown} id=${id} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${!p.default ? [["", t("routines.pickOne")], ...options] : options} /></label>`;
     return html`<div class="routine-field">${label}<${Seg} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${options} /></div>`;
   }
   if (p.type === "multiselect") {
@@ -189,18 +190,18 @@ function ParamField({ p, value, onChange, error, groups, apps }) {
     return html`<div class="routine-field">${label}<div class="routine-chips">${p.options.map((o) => html`<button type="button" class=${`chip${list.includes(o.value) ? " on" : ""}`} aria-pressed=${list.includes(o.value)} onClick=${() => toggle(o.value)}>${o.label}</button>`)}</div></div>`;
   }
   if (p.type === "group") {
-    return html`<div class="routine-field">${label}${groups?.length ? html`<${MenuButton} label=${p.label} value=${value || ""} onChange=${onChange} options=${[["", t("scheduled.groupMissing")], ...groups.map((g) => [g.id, g.name])]} />` : html`<span class="hint">${t("routines.noGroups")}</span>`}</div>`;
+    return html`<div class="routine-field">${label}${groups?.length ? html`<${Dropdown} label=${p.label} value=${value || ""} onChange=${onChange} options=${[["", t("scheduled.groupMissing")], ...groups.map((g) => [g.id, g.name])]} />` : html`<span class="hint">${t("routines.noGroups")}</span>`}</div>`;
   }
   if (p.type === "dayOfMonth") {
-    return html`<label class="routine-field" for=${id}>${label}<${MenuButton} id=${id} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${[["", t("routines.pickDay")], ...Array.from({ length: 31 }, (_, i) => [String(i + 1), t("routines.dayOption", { day: i + 1 })]), ["last", t("scheduled.lastDay")]]} /></label>`;
+    return html`<label class="routine-field" for=${id}>${label}<${Dropdown} id=${id} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${[["", t("routines.pickDay")], ...Array.from({ length: 31 }, (_, i) => [String(i + 1), t("routines.dayOption", { day: i + 1 })]), ["last", t("scheduled.lastDay")]]} /></label>`;
   }
   if (p.type === "date") {
     const [m, d] = String(value || "").split("-");
     const max = m ? new Date(2024, Number(m), 0).getDate() : 31;
     const set = (mm, dd) => onChange(mm && dd ? `${String(mm).padStart(2, "0")}-${String(Math.min(Number(dd), new Date(2024, Number(mm), 0).getDate())).padStart(2, "0")}` : mm ? `${String(mm).padStart(2, "0")}-` : "");
     return html`<div class="routine-field">${label}<div class="routine-date">
-      <${MenuButton} label=${p.label} value=${m ? String(m) : ""} onChange=${(v) => set(v, d || 1)} options=${[["", t("routines.pickMonth")], ...Array.from({ length: 12 }, (_, i) => [String(i + 1), new Date(2024, i, 1).toLocaleDateString(locale(), { month: "long" })])]} />
-      <${MenuButton} label=${p.label} value=${d ? String(d) : ""} onChange=${(v) => set(m || 1, v)} options=${[["", t("routines.pickDay")], ...Array.from({ length: max }, (_, i) => [String(i + 1), String(i + 1)])]} /></div>
+      <${Dropdown} label=${p.label} value=${m ? String(m) : ""} onChange=${(v) => set(v, d || 1)} options=${[["", t("routines.pickMonth")], ...Array.from({ length: 12 }, (_, i) => [String(i + 1), new Date(2024, i, 1).toLocaleDateString(locale(), { month: "long" })])]} />
+      <${Dropdown} label=${p.label} value=${d ? String(d) : ""} onChange=${(v) => set(m || 1, v)} options=${[["", t("routines.pickDay")], ...Array.from({ length: max }, (_, i) => [String(i + 1), String(i + 1)])]} /></div>
       ${errorText && html`<span class="tone-danger">${errorText}</span>`}</div>`;
   }
   if (p.type === "list" || p.type === "repo") {

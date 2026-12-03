@@ -1,7 +1,8 @@
 // 对话里的「存成技能」草稿卡（src/skills/drafts.ts）：生成中 → 等你确认 → 保存中 → 已保存 / 已更新；另有已取消、已过期、失败（带重试）。
 // 不点「保存」或「更新」不写任何文件。处理过的卡片只留结果、没有按钮，重启后不变。按钮都是原生按钮：Tab 聚焦、回车触发；状态变化经 aria-live 播报。
 import { useCallback, useEffect, useState } from "preact/hooks";
-import { html, Button, Seg, Spinner, Switch } from "./ui.js";
+import {html, Button, Seg, Spinner} from "./ui.js";
+import { Switch } from "./switch.js";
 import { api } from "../lib/api.js";
 import { failed } from "../lib/store.js";
 import { getLang, t } from "../lib/i18n.js";

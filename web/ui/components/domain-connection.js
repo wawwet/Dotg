@@ -1,5 +1,6 @@
 import { useRef, useState } from "preact/hooks";
-import { html, MenuButton, Spinner } from "./ui.js";
+import {html, Spinner} from "./ui.js";
+import { Dropdown } from "./dropdown.js";
 import { api } from "../lib/api.js";
 import { t } from "../lib/i18n.js";
 
@@ -41,7 +42,7 @@ export function DomainConnection({ value, onChange, disabled = false }) {
   };
   return html`<div class="domain-connection">
     <div class="domain-actions">
-      <${MenuButton} label=${t("onboarding.line.label")} options=${lineOptions()} value=${value === "auto" ? "global" : value} onChange=${onChange} disabled=${disabled} />
+      <${Dropdown} label=${t("onboarding.line.label")} options=${lineOptions()} value=${value === "auto" ? "global" : value} onChange=${onChange} disabled=${disabled} />
       <button type="button" class="btn sm" disabled=${disabled || busy} aria-busy=${busy || undefined} onClick=${test}>
         ${busy && html`<${Spinner} />`}${busy ? t("onboarding.line.testing") : t("onboarding.line.test")}
       </button>

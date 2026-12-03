@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { html, Icon, IconButton, Menu, MenuButton, Notice } from "./ui.js";
+import {html, Icon, IconButton, Menu, Notice} from "./ui.js";
+import { Dropdown } from "./dropdown.js";
 import { useStore } from "../lib/store.js";
 import { ms, reducedMotion } from "../design/motion.js";
 import { templateOf } from "../lib/templates.js";
@@ -27,7 +28,7 @@ function Templates() {
 function StepAction({ step, g, bot }) {
   if (step.id === "second") return html`<${Templates} />`;
   if (step.id === "weixin") return html`<div class="guide-channel">
-    <${MenuButton} label=${stepText(step, "title")} value=${guideChannel(g)} onChange=${setGuideChannel}
+    <${Dropdown} label=${stepText(step, "title")} value=${guideChannel(g)} onChange=${setGuideChannel}
       options=${(guideChannel(g) === "weixin" || guideChannel(g) === "feishu" ? GUIDE_CHANNELS : ["telegram", "slack", "discord", "weixin", "feishu"]).map((c) => [c, channelLabel(c)])} />
     <button type="button" class="btn primary sm" onClick=${() => connect(guideChannel(g))}>${t("firstUse.connectChannel", { channel: channelLabel(guideChannel(g)) })}</button>
     ${!stepFinished("weixin", g) && html`<button type="button" class="text" onClick=${skipChannel}>${t("welcome.skip")}</button>`}</div>`;

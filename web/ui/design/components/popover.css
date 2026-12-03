@@ -1,26 +1,7 @@
-/* 菜单按钮 .pick、弹出层 .pop、命令面板 .palette，以及两者共用的列表内容。
-   .pick / .pop 改编自 yetone/magpie internal/gui/assets/app.css（MIT，© 2026 yetone）。
+/* 弹出层 .pop、命令面板 .palette，以及两者共用的列表内容。
+   .pop 改编自 yetone/magpie internal/gui/assets/app.css（MIT，© 2026 yetone）。
    内边距：列表离弹出层边缘 --pop-pad（= --list-pad 6），列表项再缩进 --item-px（10），于是项的文字、分组名、搜索图标、空状态都落在离边缘 16（--group-pad）的同一条线上；
    项高 36（--ctl-lg），命令面板、模型选择器这种主角的列表 40（--ctl-xl）；项的圆角 = 弹出层圆角 − --pop-pad。 */
-
-/* —— 菜单按钮：行右侧的下拉。左边距和同高的 .btn.sm 一样；箭头图标自带留白，右边少一档 —— */
-.pick {
-  display: inline-flex; align-items: center; gap: var(--space-2); height: var(--ctl-md); max-width: 260px;
-  padding: 0 calc(var(--ctl-px-md) - var(--ctl-trail)) 0 var(--ctl-px-md); border-radius: var(--r-ctl); background: var(--pill); color: var(--fg);
-  font-size: var(--fs-sm); transition: background var(--t-fast), color var(--t-fast);
-}
-.pick:hover:not(:disabled), .pick[aria-expanded="true"] { background: var(--pill-hover); }
-.pick:active:not(:disabled) { background: var(--pill-press); }
-.pick:disabled { opacity: var(--o-disabled); }
-.pick .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pick .ic { --ic-size: var(--ic-xs); color: var(--muted); transition: transform var(--t-fast); }
-.pick[aria-expanded="true"] { color: var(--accent); }
-.pick[aria-expanded="true"] .ic { transform: rotate(180deg); }
-/* 整行选择框（MenuButton block）：占满一行，整行（含右侧空白）都是这个按钮；文字靠左、超长末尾省略，
-   下拉三角固定在框内最右侧，离右边框的距离不随文字长短变。高度、圆角、底色由所在的地方定 */
-.pick.block { display: flex; width: 100%; max-width: none; min-width: 0; text-align: left; }
-.pick.block .v { flex: 1; min-width: 0; }
-.pick.block > .ic:last-child { flex: none; margin-left: auto; }
 
 /* —— 弹出层：只淡入，不位移、不缩放。挂在 <body> 下（ui.js 的 Popover），定位不受祖先的 backdrop-filter / transform 影响 —— */
 .pop {
