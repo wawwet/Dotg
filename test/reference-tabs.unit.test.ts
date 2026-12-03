@@ -18,7 +18,7 @@ describe("shared UI Tabs", () => {
       '"ArrowRight"', '"ArrowLeft"', '"Home"', '"End"', 'direction === "rtl"']) expect(component).toContain(token);
   });
   it("migrates the content-tab consumers without local tab keyboard implementations", () => {
-    for (const file of ["screens/work-panel.js", "components/skills.js", "screens/resource-preview.js"]) {
+    for (const file of ["screens/work-panel.js", "components/krea-integration-dialog.js", "components/skills.js", "screens/resource-preview.js"]) {
       const text = read(file);
       expect(text).toContain("<${Tabs}");
       expect(text).not.toContain('role="tablist"');

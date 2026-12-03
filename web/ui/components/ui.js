@@ -84,7 +84,7 @@ export function useDismiss(ref, onClose, active = true, ignore) {
 
 /**
  * 选择框行（sheet-check）：复选框 + 一行内容。多选列表里“选进 / 不选”用它，开关设置用 Switch。
- * children 是标签内容（不给时一个 span 放 label 文字）；class 透传给 label（比如 apps-bot-name）。
+ * children 是标签内容（不给时一个 span 放 label 文字）；class 透传给 label（比如 apps-bot-name / apps-krea-json-choice）。
  */
 export function Check({ value, onChange, disabled, label, children, class: cls }) {
   return html`<label class=${cx("sheet-check", cls)}><input type="checkbox" checked=${!!value} disabled=${disabled} onChange=${(e) => onChange(e.target.checked)} />${children ?? html`<span>${label}</span>`}</label>`;

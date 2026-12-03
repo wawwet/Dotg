@@ -541,7 +541,11 @@
   .apps-krea-advanced-toggle .ic.rotated { transform: rotate(180deg); }
   .apps-krea-advanced-content { display: flex; flex-direction: column; gap: var(--space-5); padding-top: var(--space-5); }
   .apps-krea-dialog-footer { flex: none; display: flex; flex-direction: column; gap: var(--space-5); }
+  .apps-krea-consent { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
   .apps-krea-icon-upload:focus-visible, .apps-krea-submit:focus-visible, .apps-krea-advanced-toggle:focus-visible, .apps-krea-dialog-close:focus-visible { outline: 3px solid color-mix(in srgb, var(--fg) 25%, transparent); outline-offset: 2px; }
+  .apps-krea-consent span { display: flex; flex-direction: column; gap: var(--space-1-5); min-width: 0; }
+  .apps-krea-consent strong { color: var(--fg); font-size: var(--fs-fixed-14px); line-height: 16px; font-weight: 500; }
+  .apps-krea-consent small { font-size: var(--fs-fixed-14px); line-height: 20px; color: var(--muted); font-weight: 400; }
   .apps-krea-footer-actions { display: flex; justify-content: flex-end; }
   .apps-krea-submit { --r-action: var(--r-full); /* shape: primary action pill */ display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); height: 36px; border: 0; border-radius: var(--r-action); background: var(--primary); color: var(--on-primary); font-size: var(--fs-fixed-14px); font-weight: 400; cursor: pointer; transition: background var(--dur-feedback); }
   .apps-krea-submit:hover:not(:disabled) { background: var(--primary-hover); }
@@ -632,6 +636,10 @@
   .apps-krea-json-select { display: flex; flex-direction: column; gap: var(--space-2-5); min-width: 0; }
   .apps-krea-json-select > span { font-size: var(--fs-fixed-14px); font-weight: 500; color: var(--fg); }
   .apps-krea-json-select > small { font-size: var(--fs-fixed-12px); line-height: 18px; color: var(--muted); }
+  .apps-krea-json-choice { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-fixed-14px); line-height: 20px; color: var(--fg); cursor: pointer; min-width: 0; }
+  .apps-krea-json-choice input { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--primary); }
+  .apps-krea-json-choice span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .apps-krea-json-choice small { margin-left: var(--space-2); color: var(--muted); font-size: var(--fs-fixed-12px); }
   @media (max-width: 560px) {
     .apps-krea-field textarea { font-size: var(--fs-fixed-16px); }
     .apps-krea-field textarea.apps-krea-json-editor { font-size: var(--fs-fixed-12px); }
