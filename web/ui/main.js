@@ -604,6 +604,12 @@ function App() {
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     });
   };
+  // A Library pick from the Essential surface (composer capture mode) is a
+  // draft reference: the chat screen listens for it and inserts the label
+  // into the draft while registering the Unit. The shell closes itself.
+  const onEssentialPick = (ref) => {
+    window.dispatchEvent(new CustomEvent("amb-essential-pick", { detail: ref }));
+  };
   const openSearchHit = (hit, query) => {
     setSearchOpen(false); setFromSearch(true);
     setMessageJump((n) => n + 1);
@@ -639,6 +645,14 @@ function App() {
     window.addEventListener("amb-open-rule", show);
     return () => window.removeEventListener("amb-open-rule", show);
   }, [bots]);
+  // The composer asks for the Library in capture mode (command picker,
+  // "Asset library"): open Essential scoped to the Library with pick on.
+  // Same window-event bridge as amb-open-rule, no prop-drilling through Chat.
+  useEffect(() => {
+    const open = (event) => { if (event.detail?.owner) openEssential(event.detail); };
+    window.addEventListener("amb-open-essential", open);
+    return () => window.removeEventListener("amb-open-essential", open);
+  }, []);
   // 面板里点了网页上的这段对话：它就在中间；窄窗口里面板盖着对话，先关上
   const panelToChat = () => {
     if (drawerMode()) setPanelOpen(false);
@@ -790,7 +804,7 @@ function App() {
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
-      ${view === "essential" && html`<${EssentialShell} context=${{}} form="popup" onClose=${() => go("/home")} onAction=${runEssentialAction} />`}
+      ${view === "essential" && html`<${EssentialShell} context=${{}} form="popup" onClose=${() => go("/home")} onAction=${runEssentialAction} onPick=${onEssentialPick} />`}
       ${view === "extensions" && html`<${ExtensionsScreen} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
@@ -818,7 +832,7 @@ function App() {
       ${view === "bot-settings" && bots && !routedBot && html`<div class="empty-state"><b>${t("app.botMissing")}</b><button type="button" class="text" onClick=${() => openChat()}>${t("app.backToChat")}</button></div>`}
       </div>
       <${MessageSearchScreen} open=${searchOpen} query=${searchQuery} onQuery=${setSearchQuery} bots=${bots || []} groups=${groups} onClose=${closeSearch} onSelect=${openSearchHit} onBot=${openChat} onGroup=${openGroup} focusToken=${searchFocus} />
-    ${essentialState && html`<${EssentialShell} context=${essentialState} form=${essentialState.form || "popup"} onClose=${closeEssential} onAction=${runEssentialAction} />`}
+    ${essentialState && html`<${EssentialShell} context=${essentialState} form=${essentialState.form || "popup"} onClose=${closeEssential} onAction=${runEssentialAction} onPick=${onEssentialPick} />`}
       <${Toasts} />
     </main>
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openEssential} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}

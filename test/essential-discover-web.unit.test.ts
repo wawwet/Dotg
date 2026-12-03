@@ -90,7 +90,7 @@ describe("Essential discover route", () => {
       fs.mkdirSync(path.join(f.root, "library", "media"), { recursive: true });
       fs.writeFileSync(path.join(f.root, "library", "media", "test-note.txt"), "hello");
       expect(f.library.index("media/test-note.txt")).toBeDefined();
-      type Row = { unitId: string; display?: string; size?: number; modifiedAt?: number; favorite?: boolean; folderId?: string | null };
+      type Row = { unitId: string; display?: string; size?: number; modifiedAt?: number; favorite?: boolean; folderId?: string | null; fileId?: string | null };
       const found = (await (await fetch(`${f.base}/essential/discover?owner=library&q=test-note`)).json()) as Row[];
       const note = found.find((r) => r.display === "test-note.txt");
       expect(note).toBeDefined();
@@ -98,6 +98,8 @@ describe("Essential discover route", () => {
       expect(typeof note!.modifiedAt).toBe("number");
       expect(note!.favorite).toBe(false);
       expect(note!.folderId).toBeNull();
+      // The file id is what the /file endpoint wants (unitId/resource do not resolve there).
+      expect(note!.fileId?.startsWith("a:")).toBe(true);
       const scenes = (await (await fetch(`${f.base}/essential/discover?owner=library&q=Scene`)).json()) as Row[];
       const scene = scenes.find((r) => r.unitId === f.asset.unitId);
       expect(scene).toBeDefined();
@@ -107,6 +109,7 @@ describe("Essential discover route", () => {
       expect(scene!.modifiedAt).toBe(f.asset.modifiedAt);
       expect(scene!.favorite).toBe(false);
       expect(scene!.folderId).toBeNull();
+      expect(scene!.fileId).toBeNull();
     } finally {
       await f.close();
     }

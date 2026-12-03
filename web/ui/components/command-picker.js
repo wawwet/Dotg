@@ -130,8 +130,11 @@ export function ComposerCommand({ anchor, bot, perm, onPick, onClose, onOpenSkil
   const groups = [
     rows("Add", [
       item("add:files", "Files", "Attach files from your computer", "file", () => fileRef.current?.click(), !bot?.id || frontendOnly),
+      // Asset library: Essential opens scoped to the Library in capture mode;
+      // picking a row adds it to the draft as a reference and closes.
       item("add:library", "Asset library", "Add from your Dotg workspace", "photo",
-        () => { listRef.current?.querySelector('[data-group="Files"]')?.scrollIntoView?.({ block: "nearest" }); }, !bot?.id || frontendOnly),
+        () => { onClose(); window.dispatchEvent(new CustomEvent("amb-open-essential",
+          { detail: { owner: "library", pick: true, botId: bot?.id } })); }, !bot?.id || frontendOnly),
     ]),
     rows("References", synapseRows.length ? synapseRows :
       [item("synapse:empty", "No linked references", "Select an existing Dotg resource", "link", null, true)]),

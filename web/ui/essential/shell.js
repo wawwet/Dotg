@@ -12,14 +12,27 @@
 // still go through Formation, and compositions are NOT built here — the
 // surface comes first, alone, and each system is imported into it later.
 //
+// Scope switching is a dropdown, not a row of tabs: the filter button opens
+// a menu listing only the scopes that exist — General plus each composition
+// that has landed (Library first). A composition appears in the menu only
+// when it lands; the menu never lists empty entries. Choosing a scope
+// switches the surface to that composition (its own search + its own
+// special filter, written in the composition itself). The special filter
+// chips INSIDE a composition stay as chips — the menu switches scope only.
+//
 // Rows follow the agreed rules: icon, name, type, status detail inside the
 // row; connected first, then recency; selecting a row expands it INLINE,
 // never navigation away. Long-press opens one generic context menu that
 // works on any item; desktop selection is hover checkbox / Cmd-click /
 // Shift-click. Mobile first view is ordinary commands + last searches
 // (Beko's design, not Krea's — Krea's first view is a plain catalogue).
+//
+// Capture mode: the caller passes context.pick = true (composer adding from
+// the Library) and an onPick handler. The scope chip is then fixed (no ×),
+// a guidance line shows, and pressing a row picks it into the draft as a
+// reference and closes the surface — single pick.
 import { h } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { html, Icon, Notice, Spinner } from "../components/ui.js";
 import { HEROICONS_SOLID } from "../icons/heroicons-solid.js";
 import { api } from "../lib/api.js";
@@ -27,6 +40,7 @@ import { frontendOnly } from "../lib/runtime.js";
 import { fold } from "../lib/text-fold.js";
 import { OFFLINE_ESSENTIAL_COMMANDS } from "../lib/essential-commands.js";
 import { has, t, getLangPref, LANG_NAMES } from "../lib/i18n.js";
+import { LibraryComposition } from "./library/library.js";
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const LONG_PRESS_MS = 500;
@@ -35,14 +49,13 @@ const RECENT_KEY = "amb:essential:recent-searches";
 const RECENT_MAX = 8;
 
 export const SHELL_FORMS = ["popup", "fullscreen", "tall", "wide"];
-const TABS = ["all", "tools", "models", "chats", "files", "folders"];
-const TAB_LABEL = {
-  all: "essential.chipAll", tools: "essential.chipCommands", models: "essential.chipModels",
-  chats: "essential.chipChats", files: "essential.chipFiles", folders: "essential.chipFolders",
-};
-const TAB_PLACEHOLDER = {
-  all: "essential.placeholder", files: "essential.placeholderFiles", folders: "essential.placeholderFolders",
-};
+// Scopes the filter dropdown can switch to. Only scopes that exist: General
+// plus each composition that has landed. A composition adds its entry here
+// when it lands — never a list of empty entries.
+const SCOPES = [
+  { id: "general", labelKey: "essential.scopeGeneral" },
+  { id: "library", labelKey: "essential.chipLibrary" },
+];
 
 // Command rows use Krea's solid 18px glyph; resource rows keep the outline icon.
 const COMMAND_ICONS = {
@@ -74,8 +87,9 @@ const dropRecent = (query) => {
   } catch { /* ignore */ }
 };
 
-// --- item shaping (the endpoint returns only unitId/label/display/resource) -
-const displayName = (item) => (item.label || item.unitId || "").replace(/^@/, "");
+// --- item shaping (the endpoint returns unitId/label/display/resource,
+// plus size/modifiedAt/favorite/folderId on Library items) ----------------
+export const displayName = (item) => (item.label || item.unitId || "").replace(/^@/, "");
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
 const typeTag = (item) => {
   const { owner, kind } = item.resource;
@@ -115,19 +129,6 @@ const ownerLabel = (owner) => {
 const isLive = (item) => item.display === "connected" || item.display === "enabled";
 // Connected first, then the endpoint order (recency within each owner).
 const sortItems = (items) => [...items].sort((a, b) => (isLive(a) ? 0 : 1) - (isLive(b) ? 0 : 1));
-// Tabs filter the global result client-side: the endpoint's owner param is
-// the context scope, not a tab. Models and chats have no discover owner yet,
-// so those tabs are honestly empty until their systems land.
-const tabMatch = (item, tab) => {
-  const { owner, kind } = item.resource;
-  if (tab === "all") return true;
-  if (tab === "tools") return owner === "apps";
-  if (tab === "models") return owner === "model";
-  if (tab === "chats") return false;
-  if (tab === "files") return owner === "library" && kind !== "folder";
-  if (tab === "folders") return owner === "library" && kind === "folder";
-  return true;
-};
 
 // --- commands (the offline catalog is the ordinary-commands source) -------
 const commandTitle = (c) => {
@@ -146,7 +147,7 @@ const matchingCommands = (q) => {
 // an error, like the old popup did.
 const serverMissing = (e) => frontendOnly || !e.status || [502, 503, 504].includes(e.status);
 
-const copyText = async (text) => {
+export const copyText = async (text) => {
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -164,13 +165,21 @@ const copyText = async (text) => {
   }
 };
 
-export function EssentialShell({ context, form = "popup", onClose, onAction, initialQuery = "" }) {
+export function EssentialShell({ context, form = "popup", onClose, onAction, onPick, initialQuery = "" }) {
   const owner0 = context?.owner;
   const botId = context?.botId;
+  // Capture mode: the composer asked for one Library pick. Row press picks
+  // into the draft and closes; the scope chip is fixed, no ×.
+  const capture = context?.pick === true && typeof onPick === "function";
   const [q, setQ] = useState(initialQuery);
-  const [tab, setTab] = useState("all");
   const [scopeOwner, setScopeOwner] = useState(owner0);
-  const [chipsOpen, setChipsOpen] = useState(false);
+  const [scopeMenu, setScopeMenu] = useState(null);
+  // Row mode is the composition's per-row editor state, owned here so the
+  // one generic menu can arm it: { unitId, mode: "rename" | "move" | "delete" }.
+  const [rowMode, setRowMode] = useState(null);
+  // The active composition reports its visible rows (after its own special
+  // filter) so keyboard navigation and Enter act on what is actually shown.
+  const [libVisible, setLibVisible] = useState(null);
   const [items, setItems] = useState([]);
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(true);
@@ -183,9 +192,8 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
   const [recents, setRecents] = useState(loadRecents);
   const [copied, setCopied] = useState("");
   const input = useRef(null);
-  const nav = useRef(null);
   const list = useRef(null);
-  const [ind, setInd] = useState(null);
+  const filterBtn = useRef(null);
   const active = useRef(null);
   const pressTimer = useRef(null);
   // Set when a long-press opened the menu: the click that follows pointerup
@@ -195,7 +203,9 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
   const lastSelRef = useRef(-1);
   useEffect(() => input.current?.focus(), []);
 
-  // Live results: fetched on query / scope / retry. Tabs filter client-side.
+  // Live results: fetched on query / scope / retry. A scoped composition
+  // asks for the endpoint max (60) so its own special filter works on the
+  // full set; the global view takes 40.
   useEffect(() => {
     active.current?.abort();
     const ac = new AbortController();
@@ -204,7 +214,7 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
     setError("");
     setBusy(true);
     setExpanded(null);
-    const params = new URLSearchParams({ q, limit: "40" });
+    const params = new URLSearchParams({ q, limit: scopeOwner ? "60" : "40" });
     if (scopeOwner) params.set("owner", scopeOwner);
     if (botId) params.set("bot", botId);
     const timer = setTimeout(() => api(`/essential/discover?${params}`, { signal: ac.signal })
@@ -222,11 +232,13 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
     return () => { clearTimeout(timer); ac.abort(); };
   }, [q, scopeOwner, botId, retry]);
 
-  // Sliding chip indicator: follows the selected chip's offset and width.
-  useLayoutEffect(() => {
-    const btn = nav.current?.querySelector('[aria-selected="true"]');
-    setInd(btn ? { x: btn.offsetLeft, w: btn.offsetWidth } : null);
-  }, [chipsOpen, tab]);
+  // Switching scope drops the old scope's selection, row editor and
+  // reported visible rows — they belong to the previous composition.
+  useEffect(() => {
+    setSelected(new Set());
+    setRowMode(null);
+    setLibVisible(null);
+  }, [scopeOwner]);
 
   // Escape closes the menu first, then the shell — from anywhere.
   useEffect(() => {
@@ -235,11 +247,12 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
       e.preventDefault();
       e.stopPropagation();
       if (menu) setMenu(null);
+      else if (scopeMenu) setScopeMenu(null);
       else onClose();
     };
     window.addEventListener("keydown", esc, true);
     return () => window.removeEventListener("keydown", esc, true);
-  }, [onClose, menu]);
+  }, [onClose, menu, scopeMenu]);
 
   // Close the menu on any outside pointer press.
   useEffect(() => {
@@ -249,19 +262,38 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
     return () => window.removeEventListener("pointerdown", out, true);
   }, [menu]);
 
-  const live = items.filter((i) => tabMatch(i, tab));
-  const showFirstView = !q.trim() && tab === "all" && !scopeOwner;
+  // The scope dropdown closes the same way.
+  useEffect(() => {
+    if (!scopeMenu) return undefined;
+    const out = (e) => { if (!e.target.closest(".esx-menu")) setScopeMenu(null); };
+    window.addEventListener("pointerdown", out, true);
+    return () => window.removeEventListener("pointerdown", out, true);
+  }, [scopeMenu]);
+
+  // In a scoped composition the body belongs to the composition: no command
+  // sections leak in, and keyboard rows are the composition's visible rows
+  // (after its own special filter). Rows are the unit everywhere here.
+  const toRow = (item) => ({ key: `res:${item.unitId}`, type: "resource", item });
+  const liveRows = scopeOwner === "library" ? (libVisible ?? items.map(toRow)) : items.map(toRow);
+  const showFirstView = !q.trim() && !scopeOwner;
   const commands = showFirstView ? allCommands() : matchingCommands(q);
   const sections = [];
-  if (commands.length) sections.push({ id: "commands", title: t("essential.commandsTitle"), rows: commands.map((c) => ({ key: `cmd:${c.id}`, type: "command", item: c })) });
+  if (!scopeOwner && commands.length) sections.push({ id: "commands", title: t("essential.commandsTitle"), rows: commands.map((c) => ({ key: `cmd:${c.id}`, type: "command", item: c })) });
   if (showFirstView && recents.length) sections.push({ id: "recents", title: t("essential.recentTitle"), rows: recents.map((r) => ({ key: `recent:${r}`, type: "recent", query: r })) });
-  const flat = [...sections.flatMap((s) => s.rows), ...live.map((item) => ({ key: `res:${item.unitId}`, type: "resource", item }))];
+  const flat = [...sections.flatMap((s) => s.rows), ...liveRows];
   const activeRow = flat[Math.min(sel, Math.max(0, flat.length - 1))];
 
   const runRow = (row) => {
     if (!row) return;
     if (row.type === "command") { onClose(); onAction?.(row.item); return; }
     if (row.type === "recent") { setQ(row.query); input.current?.focus(); return; }
+    // Capture mode: pressing a resource row picks it into the draft as a
+    // reference and closes — single pick, no expansion.
+    if (capture && row.type === "resource") {
+      onPick({ unitId: row.item.unitId, label: displayName(row.item) });
+      onClose();
+      return;
+    }
     if (q.trim()) { saveRecent(q); setRecents(loadRecents()); }
     setExpanded((cur) => (cur === row.key ? null : row.key));
   };
@@ -282,8 +314,8 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
     setSelected((prev) => {
       const next = new Set(prev);
       for (let i = a; i <= b; i += 1) {
-        const row = live[i];
-        if (row) next.add(row.unitId);
+        const row = liveRows[i];
+        if (row?.type === "resource") next.add(row.item.unitId);
       }
       return next;
     });
@@ -339,15 +371,9 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
       e.preventDefault();
       if (q.trim()) { saveRecent(q); setRecents(loadRecents()); }
       run(activeRow);
-    } else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && chipsOpen && !e.currentTarget.querySelector(".esx-input").value) {
-      const at = TABS.indexOf(tab);
-      const nx = TABS[(at + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
-      e.preventDefault();
-      setTab(nx);
     }
     requestAnimationFrame(() => list.current?.querySelector(".esx-row.sel")?.scrollIntoView({ block: "nearest" }));
   };
-  const pickTab = (f) => { setTab(f); input.current?.focus(); };
   const copyFeedback = async (text, id) => {
     if (await copyText(text)) {
       setCopied(id);
@@ -397,12 +423,12 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
     return html`<div class="esx-item" key=${row.key}>
       <div class=${`esx-row${isSel ? " sel" : ""}${isOpen ? " open" : ""}`} id=${id} role="option" aria-selected=${isSel}
           aria-expanded=${isOpen}
-          onClick=${(e) => onRowClick(e, row, live.indexOf(item))}
+          onClick=${(e) => onRowClick(e, row, liveRows.indexOf(row))}
           onPointerDown=${(e) => onRowPointerDown(e, row)}
           onContextMenu=${(e) => onRowContextMenu(e, row)}
           onPointerMove=${() => setSel(i)}>
         <button type="button" class="esx-row-check" aria-label=${t("essential.select")} aria-pressed=${isChecked}
-          onClick=${(e) => { e.stopPropagation(); if (pressFired.current) { pressFired.current = false; return; } toggleSelect(item.unitId, live.indexOf(item)); }}>
+          onClick=${(e) => { e.stopPropagation(); if (pressFired.current) { pressFired.current = false; return; } toggleSelect(item.unitId, liveRows.indexOf(row)); }}>
           ${isChecked && html`<${Icon} name="check" size="xs" />`}
         </button>
         <span class="esx-row-icon thumb"><${Icon} name=${rowIcon(item)} size="lg" /></span>
@@ -430,27 +456,49 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
     </div>`;
   };
 
-  const placeholder = TAB_PLACEHOLDER[tab] || TAB_PLACEHOLDER.all;
+  const placeholder = scopeOwner === "library" ? "essential.placeholderLibrary" : "essential.placeholder";
+  // The scope dropdown anchors under the filter button.
+  const openScopeMenu = () => {
+    const r = filterBtn.current?.getBoundingClientRect();
+    if (!r) { setScopeMenu({ x: 0, y: 0 }); return; }
+    setScopeMenu({
+      x: Math.max(8, Math.min(r.right - 220, window.innerWidth - 228)),
+      y: Math.min(r.bottom + 8, window.innerHeight - 140),
+    });
+  };
+  const pickScope = (id) => {
+    setScopeMenu(null);
+    setScopeOwner(id === "general" ? undefined : id);
+    input.current?.focus();
+  };
   return html`<div class=${`esx-scrim esx-form-${SHELL_FORMS.includes(form) ? form : "popup"}`} onPointerDown=${(e) => e.target === e.currentTarget && onClose()}>
     <button type="button" class="esx-close" aria-label=${t("essential.close")} onClick=${onClose}><${Icon} name="xL" size="md" /></button>
     <section class="esx-panel" role="dialog" aria-modal="true" aria-label=${t("essential.title")} onKeyDown=${onKey}>
       <header class="esx-head">
         <span class="esx-head-icon"><${Icon} name="searchL" size="lg" /></span>
         ${scopeOwner && html`<span class="esx-scope-chip">${ownerLabel(scopeOwner)}
-          <button type="button" aria-label=${t("essential.close")} onClick=${() => setScopeOwner(undefined)}><${Icon} name="xL" size="xs" /></button>
+          ${!capture && html`<button type="button" aria-label=${t("essential.close")} onClick=${() => setScopeOwner(undefined)}><${Icon} name="xL" size="xs" /></button>`}
         </span>`}
         <input ref=${input} class="esx-input" type="text" maxLength="200" value=${q}
-          placeholder=${scopeOwner === "library" ? t("essential.placeholderLibrary") : t(placeholder)}
-          aria-label=${scopeOwner === "library" ? t("essential.placeholderLibrary") : t(placeholder)}
+          placeholder=${t(placeholder)}
+          aria-label=${t(placeholder)}
           onInput=${(e) => setQ(e.target.value)} />
-        <button type="button" class="esx-filter-btn" aria-label=${t("essential.filters")} aria-expanded=${chipsOpen}
-          onClick=${() => setChipsOpen((v) => !v)}><${Icon} name="listFilter" size="md" /></button>
+        <button type="button" ref=${filterBtn} class="esx-filter-btn" aria-label=${t("essential.filters")} aria-expanded=${!!scopeMenu}
+          onClick=${() => (scopeMenu ? setScopeMenu(null) : openScopeMenu())}><${Icon} name="listFilter" size="md" /></button>
       </header>
-      ${chipsOpen && html`<div class="esx-chips-wrap"><nav class="esx-chips" ref=${nav} role="tablist" aria-label=${t("essential.filters")}>
-        ${ind && html`<span class="esx-chip-ind" style=${`--ind-x:${ind.x}px;--ind-w:${ind.w}px`}></span>`}
-        ${TABS.map((f) => html`<button type="button" key=${f} role="tab" class="esx-chip" aria-selected=${f === tab} onClick=${() => pickTab(f)}>${t(TAB_LABEL[f])}</button>`)}
-      </nav></div>`}
+      ${capture && html`<div class="esx-pick-hint">${t("essential.pickHint")}</div>`}
       <div class="esx-sep"></div>
+      ${scopeOwner === "library" ? html`<${LibraryComposition}
+          items=${items} q=${q} busy=${busy} error=${error} offline=${offline}
+          capture=${capture}
+          selected=${selected} onToggleSelect=${toggleSelect}
+          onClearSelection=${() => setSelected(new Set())}
+          expanded=${expanded} onToggleExpand=${(key) => setExpanded((cur) => (cur === key ? null : key))}
+          rowMode=${rowMode} onRowMode=${setRowMode}
+          sel=${sel} onHoverSel=${setSel} listRef=${list} activeRow=${activeRow}
+          onRowClick=${onRowClick} onRowPointerDown=${onRowPointerDown} onRowContextMenu=${onRowContextMenu}
+          menu=${menu} onCloseMenu=${() => setMenu(null)}
+          onPick=${onPick} onRetry=${() => setRetry((n) => n + 1)} onVisible=${setLibVisible} />` : html`
       ${selected.size > 0 && html`<div class="esx-selbar">
         <span>${t("essential.selectedCount", { count: selected.size })}</span>
         <button type="button" class="btn sm" onClick=${() => setSelected(new Set())}>${t("essential.clearSelection")}</button>
@@ -459,18 +507,24 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, ini
           onScroll=${() => menu && setMenu(null)}>
         ${error && html`<${Notice} tone="red" action=${html`<button type="button" class="btn sm" onClick=${() => setRetry((n) => n + 1)}>${t("common.retry")}</button>`}>${error}<//>`}
         ${!error && busy && !flat.length && html`<div class="esx-state"><${Spinner} /> ${t("essential.searching")}</div>`}
-        ${!error && !busy && !flat.length && html`<div class="esx-state">${offline && (tab === "files" || tab === "folders" || scopeOwner === "library") ? t("essential.needsServer") : q ? t("essential.noResults", { query: q }) : t("essential.noItems")}</div>`}
+        ${!error && !busy && !flat.length && html`<div class="esx-state">${offline && scopeOwner === "library" ? t("essential.needsServer") : q ? t("essential.noResults", { query: q }) : t("essential.noItems")}</div>`}
         ${sections.map((s) => html`<div class="esx-section" key=${s.id}><h2>${s.title}</h2>${s.rows.map(renderRow)}</div>`)}
-        ${live.map((item) => renderRow({ key: `res:${item.unitId}`, type: "resource", item }))}
-      </div>
+        ${liveRows.map((row) => renderRow(row))}
+      </div>`}
       <footer class="esx-foot" aria-hidden="true">
         <span class="esx-foot-group"><span class="esx-foot-keys"><${Kbd}>↑<//><${Kbd}>↓<//></span> ${t("essential.navigate")}</span>
-        <span class="esx-foot-group"><span class="esx-foot-keys"><${Kbd}>←<//><${Kbd}>→<//></span> ${t("essential.switchFilter")}</span>
         <span class="esx-foot-group"><${Kbd}><${Icon} name="enterL" size="xs" /><//> ${t("essential.select")}</span>
         <span class="esx-foot-group"><${Kbd} wide>Esc<//> ${t("essential.close")}</span>
       </footer>
     </section>
-    ${menu && html`<div class="esx-menu" role="menu" style=${`left:${menu.x}px;top:${menu.y}px`}>
+    ${scopeMenu && html`<div class="esx-menu" role="menu" aria-label=${t("essential.filters")} style=${`left:${scopeMenu.x}px;top:${scopeMenu.y}px`}>
+      ${SCOPES.map((s) => html`<button type="button" key=${s.id} role="menuitemradio" aria-checked=${(s.id === "general" && !scopeOwner) || s.id === scopeOwner}
+          class="esx-menu-item" onClick=${() => pickScope(s.id)}>
+        <span class="esx-menu-check">${((s.id === "general" && !scopeOwner) || s.id === scopeOwner) && html`<${Icon} name="check" size="xs" />`}</span>
+        ${t(s.labelKey)}
+      </button>`)}
+    </div>`}
+    ${menu && scopeOwner !== "library" && html`<div class="esx-menu" role="menu" style=${`left:${menu.x}px;top:${menu.y}px`}>
       ${menu.row.type === "resource" && html`<button type="button" role="menuitem" onClick=${() => { const row = menu.row; setMenu(null); setExpanded((cur) => (cur === row.key ? null : row.key)); }}>
         ${t("essential.menuDetails")}
       </button>`}

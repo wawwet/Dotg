@@ -58,6 +58,7 @@ export class Synapse {
           ...(item.modifiedAt !== undefined ? { modifiedAt: item.modifiedAt } : {}),
           ...(item.favorite !== undefined ? { favorite: item.favorite } : {}),
           ...(item.folderId !== undefined ? { folderId: item.folderId } : {}),
+          ...(item.fileId !== undefined ? { fileId: item.fileId } : {}),
         };
         return [{ ...resolved, ...detail }];
       } catch {

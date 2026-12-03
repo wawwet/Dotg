@@ -18,6 +18,9 @@ export interface ResourceProvider {
     modifiedAt?: number;
     favorite?: boolean;
     folderId?: string | null;
+    /** File id for the download/file endpoint (library_files row id,
+     * "a:…"); meta assets carry no file, so they omit it. */
+    fileId?: string | null;
   })[];
 }
 export class Providers {

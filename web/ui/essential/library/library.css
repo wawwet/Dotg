@@ -1,0 +1,91 @@
+/* Library composition (essential/library/library.js): the whole Library as
+   one composition inside the Essential shell. Rows reuse the shell's row
+   geometry (52px, 32px icon); only Library's own pieces are styled here:
+   special-filter chips, thumbnails, the inline media preview, the edit /
+   move / confirm blocks, the bulk bar and the empty invitation. Groups use
+   --well backgrounds, never borders; radii use role tokens. */
+@layer app {
+  /* Special-filter chips: same 28px pill geometry as the shell's old tabs,
+     but a tonal selected state (no sliding indicator in a composition). */
+  .esx-lib-chips {
+    display: flex; flex: none; gap: var(--space-1); overflow-x: auto; scrollbar-width: none;
+    padding: 0 var(--essential-head-px) var(--space-3);
+    mask-image: var(--essential-mask); -webkit-mask-image: var(--essential-mask);
+  }
+  .esx-lib-chips::-webkit-scrollbar { display: none; }
+  .esx-lib-chip {
+    flex: none; height: var(--essential-chip-h); padding-inline: var(--essential-chip-px);
+    border: 0; border-radius: var(--r-ctl); background: none; cursor: pointer;
+    font-size: var(--essential-chip-fs); letter-spacing: var(--essential-chip-tracking);
+    color: var(--muted); transition: color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  }
+  .esx-lib-chip:hover { color: var(--fg); }
+  .esx-lib-chip[aria-selected="true"] { color: var(--fg); background: var(--capsule-indicator); }
+  .esx-lib-chip:focus-visible { outline: 2px solid var(--accent); box-shadow: var(--ring); }
+  /* Drill-in crumb: the open folder, with a close action back to all. */
+  .esx-lib-crumb { flex: none; padding: 0 var(--essential-head-px) var(--space-2); }
+  .esx-lib-crumb .esx-scope-chip { cursor: pointer; font: inherit; border: 0; }
+  .esx-lib-crumb-x { display: inline-flex; align-items: center; color: var(--muted); }
+  /* Real image thumbnails: the file itself at 32px, with the 1px inset
+     edge so the photo never melts into the background. */
+  .esx-lib-thumb img {
+    width: 100%; height: 100%; object-fit: cover; border-radius: var(--r-item-sm);
+    box-shadow: inset 0 0 0 1px var(--essential-lib-thumb-edge); /* 描边：图片内容本身的轮廓 */
+  }
+  .esx-lib-star { display: inline-flex; color: var(--accent); }
+  .esx-lib-add { font-size: var(--essential-row-tag-fs); color: var(--fg); }
+  /* Bulk bar: the shell's selection bar plus its action buttons. */
+  .esx-lib-bulk-actions { display: inline-flex; align-items: center; gap: var(--space-1-5); flex-wrap: wrap; justify-content: flex-end; }
+  /* In-bar confirm / move picker: a band under the selection bar, listing
+     the exact names before any delete runs. */
+  .esx-lib-bar {
+    display: flex; flex: none; flex-direction: column; gap: var(--space-2);
+    padding: var(--space-2) var(--essential-head-px);
+    border-bottom: var(--hairline) solid var(--line-2);
+    font-size: var(--essential-row-desc-fs); color: var(--fg);
+  }
+  .esx-lib-bar-actions { display: flex; align-items: center; gap: var(--space-1-5); flex-wrap: wrap; }
+  .esx-lib-names { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Inline media preview inside the row expansion: bounded in the popup,
+     larger when the surface is fullscreen. */
+  .esx-lib-preview {
+    width: 100%; max-height: var(--essential-lib-preview-h); object-fit: contain;
+    border-radius: var(--r-item-sm); background: var(--well);
+  }
+  .esx-form-fullscreen .esx-lib-preview { max-height: var(--essential-lib-preview-h-full); }
+  /* Expansion detail lines: label + value, tabular numerals on metrics. */
+  .esx-lib-meta { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--essential-row-desc-fs); }
+  .esx-lib-meta > div { display: flex; justify-content: space-between; gap: var(--space-2); }
+  .esx-lib-meta > div > span:first-child { color: var(--muted); flex: none; }
+  .esx-lib-meta > div > span:last-child { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .esx-lib-meta .num { font-variant-numeric: tabular-nums; }
+  /* Inline rename editor and move picker inside the expansion. */
+  .esx-lib-edit { display: flex; align-items: center; gap: var(--space-2); }
+  .esx-lib-edit input {
+    flex: 1; min-width: 0; height: var(--essential-chip-h); padding-inline: var(--space-2);
+    border: 1px solid var(--line); /* 描边：输入框 */
+    border-radius: var(--r-ctl); background: var(--glass-sheet);
+    color: var(--fg); font: inherit; font-size: var(--essential-row-desc-fs); outline: none;
+  }
+  .esx-lib-edit input:focus-visible { border-color: var(--accent); box-shadow: var(--ring); }
+  .esx-lib-move { display: flex; flex-direction: column; gap: var(--space-1); }
+  .esx-lib-move-title { font-size: var(--essential-row-desc-fs); color: var(--muted); }
+  .esx-lib-move-item {
+    display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 28px;
+    padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--r-ctl);
+    background: none; color: var(--fg); cursor: pointer; text-align: start; font: inherit;
+  }
+  .esx-lib-move-item:hover, .esx-lib-move-item:focus-visible { background: var(--well-hover); }
+  .esx-lib-move-item:focus-visible { outline: 2px solid var(--accent); box-shadow: var(--ring); }
+  /* In-expansion delete confirm: the exact name, then Delete / Cancel. */
+  .esx-lib-confirm { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--essential-row-desc-fs); }
+  /* Empty Library: an invitation, not a blank list. */
+  .esx-lib-empty {
+    display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+    padding: var(--space-4); text-align: center;
+  }
+  .esx-lib-empty-icon { color: var(--muted); }
+  .esx-lib-empty h3 { margin: 0; font-size: var(--essential-row-title-fs); font-weight: var(--fw-medium, 500); color: var(--fg); }
+  .esx-lib-empty p { margin: 0; font-size: var(--essential-row-desc-fs); color: var(--muted); }
+  .esx-lib-empty-note { font-size: var(--essential-row-tag-fs); color: var(--muted); }
+}
