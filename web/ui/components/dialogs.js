@@ -34,7 +34,7 @@ export function DialogHost({ bots, chatBot, onOpenSettings }) {
   const app = cur.app;
   return html`${app && s.loaded && html`${app.kind === "connect" && html`<${ConnectSheet} key=${`${app.app}:${app.accountId || ""}`} dialog=${app} catalog=${s.catalog} apps=${s.apps} chatBot=${chatBot} onClose=${close} />`}
     ${app.kind === "manage" && html`<${ManageSheet} key=${app.key} dialog=${app} catalog=${s.catalog} apps=${s.apps} bots=${bots} onClose=${close} onOpenSettings=${onOpenSettings} />`}
-    ${app.kind === "custom" && html`<${CustomConnectorSheet} key=${app.id || "new"} id=${app.id} apps=${s.apps} full=${s.customCount >= s.maxCustom} chatBot=${chatBot} onClose=${close} />`}
+    ${app.kind === "custom" && html`<${CustomConnectorSheet} key=${app.id || "new"} id=${app.id} apps=${s.apps} full=${s.customCount >= s.maxCustom} chatBot=${chatBot} onClose=${close} />`}`}
   ${mounted && d && html`<${Sheet} title=${d.title} leaving=${leaving} closable=${false} onClose=${() => done(false)}>
     ${d.body && html`<p class="body">${d.body}</p>`}
     ${d.check && html`<label class="sheet-check"><${Switch} label=${d.check.label} value=${d.check.value} onChange=${(v) => { d.check.value = v; bump((x) => x + 1); }} /><span>${d.check.label}</span></label>`}
