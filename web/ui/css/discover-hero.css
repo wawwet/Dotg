@@ -14,7 +14,11 @@
     padding-top: 0;
   }
 
-  .discover {
+  /* Full-bleed ONLY on Discover itself (main.js adds
+     .discover-edge-to-edge to <main> only when view === "home"). Scoped,
+     not plain .discover: the unscoped reset zeroed the padding of every
+     .discover page, gluing Templates/Apps titles to the sidebar. */
+  .discover-edge-to-edge .discover {
     height: 100%;
     min-height: 0;
     overflow-x: hidden;

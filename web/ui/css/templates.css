@@ -1,12 +1,6 @@
 @layer app {
 .templates { container-type: inline-size; }
-/* container-type computes display to block, so this section is NOT the
-   .discover grid it looks like: the grid gap never applies and the header's
-   -16px bottom margin (which only works inside the grid) pulls the chips
-   over the subtitle. Give the header and the chips their spacing directly
-   instead: title-gap after the header, section-gap before the grid. */
-.templates .discover-head { margin-bottom: var(--title-gap); }
-.template-categories { display: flex; min-width: 0; margin: 0 0 var(--section-gap); }
+.template-categories { display: flex; min-width: 0; margin: 0; }
 /* 分类用 Seg；窄窗口里俄文、西文放不下时让 Seg 自己横向滚动（滑块不能折行）。滚动放在 Seg 上而不是外层：外层是 .discover 网格的一项，网格里的滚动容器高度会被压成 0 */
 .template-categories > .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .template-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); padding: 0; }

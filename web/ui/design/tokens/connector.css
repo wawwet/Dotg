@@ -44,7 +44,11 @@
     --connector-account-pe: var(--space-3);
     --connector-list-head-gap: var(--space-2);
     --extensions-pt: calc(var(--space-12) + var(--space-3));
-    --extensions-px: var(--page-px);
+    /* --page-px lives only on .discover/.settings elements, never on :root,
+       so var(--page-px) here made this token invalid and the whole
+       .discover.extensions padding fell back to 0 (title glued to the
+       sidebar). --space-8 is the same 32px --page-px resolves to here. */
+    --extensions-px: var(--space-8);
     --extensions-pb: calc(var(--space-16) + var(--space-4));
   }
 }
