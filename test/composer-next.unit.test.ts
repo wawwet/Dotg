@@ -9,7 +9,6 @@ const editor = read("lib/composer-editor.js");
 const css = read("css/composer-next.css");
 const page = read("index.html");
 const chat = read("screens/chat.js");
-const discover = read("components/discover-hero.js");
 const ui = read("components/ui.js");
 const midjourneyTokens = read("design/tokens/site-visual.css");
 
@@ -165,7 +164,6 @@ describe("source-based Composer replacement", () => {
     expect(composer).toContain('onStop');
     expect(composer).toContain('onAddReferences?.(e)');
     expect(composer).toContain('onRemoveReference?.(reference.id)');
-    expect(discover).toContain("uploadComposerAttachment(bot.id, file)");
     expect(chat).toContain('<${Composer} bot=${bot}');
     expect(chat).toContain('onSelectReference=${selectReference}');
     expect(page).toContain('/amb/static/css/composer-next.css');

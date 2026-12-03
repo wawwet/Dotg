@@ -22,7 +22,7 @@ describe("模板导航与草稿", () => {
     flow.templateFlow.set({ preview: { ...draft(), name: "My writer" } });
     const leave = flow.mayLeaveTemplate("#/chat/default");
     expect(dialog.get().confirm).toMatchObject({ cancelVariant: "primary", confirmVariant: "ghost" });
-    const d = dialog.get().confirm; dialog.set((v) => ({ ...v, confirm: null })); d.resolve(false);
+    const d = dialog.get().confirm; dialog.set((v: any) => ({ ...v, confirm: null })); d.resolve(false);
     expect(await leave).toBe(false); expect(flow.templateFlow.get().preview.name).toBe("My writer");
     const again = flow.mayLeaveTemplate("#/new?fresh=1"); dialog.get().confirm.resolve(true);
     expect(await again).toBe(true); expect(flow.templateFlow.get().preview).toBe(null);

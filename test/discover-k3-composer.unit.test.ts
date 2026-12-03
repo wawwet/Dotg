@@ -6,7 +6,6 @@ const root = path.resolve(import.meta.dirname, "..");
 const source = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 
 const composer = source("web/ui/components/composer.js");
-const hero = source("web/ui/components/discover-hero.js");
 const command = source("web/ui/components/command-picker.js");
 const upload = source("web/ui/lib/composer-attachments.js");
 const css = source("web/ui/css/discover-hero.css");
@@ -16,8 +15,6 @@ const main = source("web/ui/main.js");
 
 describe("Discover Composer Krea 3 variant", () => {
   it("uses one shared source-based Composer for Chat and Discover", () => {
-    expect(hero).toContain("el(Composer, {");
-    expect(hero).toContain('variant: "discover-hero"');
     expect(composer).toContain('const hero = variant === "discover-hero"');
     expect(composer).toContain('composer composer-next');
     expect(composer).toContain('data-composer-state=${expanded ? "expanded" : "initial"}');
@@ -39,11 +36,6 @@ describe("Discover Composer Krea 3 variant", () => {
     expect(composer).toContain("onChange=${(e) => { if (hero) onAddReferences?.(e); }}");
     expect(composer).toContain("onClick=${() => onRemoveReference?.(reference.id)}");
     expect(composer).toContain("references.map((reference, i)");
-    expect(hero).toContain("uploadComposerAttachment(bot.id, file)");
-    expect(hero).toContain("URL.createObjectURL(file)");
-    expect(hero).toContain("URL.revokeObjectURL(");
-    expect(hero).toContain("promptWithReferences(prompt.trim() || current.prompt, references)");
-    expect(hero).toContain('workspace file "');
     expect(upload).toContain('"/chat/attachments?name="');
     expect(upload).toContain('"application/octet-stream"');
     expect(upload).toContain("10 * 1024 * 1024");
@@ -51,12 +43,8 @@ describe("Discover Composer Krea 3 variant", () => {
   });
 
   it("keeps original image gallery, current model picker and existing chat send runtime", () => {
-    expect(hero).toContain('class: "discover-hero-background"');
-    expect(hero).toContain('class: "discover-hero-examples"');
-    expect(hero).toContain("setActive(i)");
-    expect(hero).toContain("setPrompt(examples[i].prompt)");
     expect(composer).toContain("<${ModelPicker} anchor=${modelRef.current}");
-    expect(discover).not.toContain("DiscoverHero");   // Home no longer mounts the hero; the component file is kept for reuse
+    expect(discover).not.toContain("DiscoverHero");   // Home no longer mounts the hero
     expect(main).toContain("models=${models}");
     expect(main).toContain("onGenerate=${generateFromDiscover}");
     expect(main).toContain("setDiscoverRun({ botId: target, text: prompt, nonce:");

@@ -73,7 +73,6 @@ export default {
     "reset": "コンテキストを消去",
     "status": "状態を表示",
     "allCommands": "すべてのコマンド",
-    "usables": "スキルとアプリ"
   },
   "use": {
     "skills": "スキル",
@@ -83,8 +82,6 @@ export default {
     "prefill": "{name}を使って{cursor}…",
     "appExample": "{app}を使って…",
     "appTool": "{app} · {tool}",
-    "readonlyDesc": "読み取り専用：検索と閲覧のみ",
-    "readonlyNo": "読み取り専用のため、書き込みはできません",
     "noSkills": "このボットにはまだ使えるスキルがありません。",
     "noSkillsBody": "スキルをインポートするか、スキルライブラリのインストール指示をボットに送ってください。",
     "importSkill": "スキルをインポート",
@@ -94,7 +91,6 @@ export default {
     "connectApp": "アプリを接続",
     "unassigned": "このボットに未割り当て",
     "assign": "このボットに割り当てる",
-    "assigned": "{app} を {bot} に割り当てました。すぐに使えます。",
     "usingSkill": "スキルを使用中 · {name}",
     "usingApp": "{app} を使用中",
     "failedSkill": "スキルを使えませんでした · {name}。{reason}",

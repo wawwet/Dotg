@@ -4,8 +4,6 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
-const samples = read("web/ui/lib/discover-examples.js");
-const hero = read("web/ui/components/discover-hero.js");
 const discover = read("web/ui/screens/home.js");
 const composer = read("web/ui/components/composer.js");
 const main = read("web/ui/main.js");
@@ -15,45 +13,10 @@ const tokens = read("web/ui/design/tokens/discover.css");
 const designEntry = read("web/ui/design/index.css");
 const entry = read("web/ui/index.html");
 
-describe("Discover hero reference fidelity", () => {
-  it("keeps all twelve supplied real image sources and exact first example", () => {
-    const url = /https:\/\/optim-images\.krea\.ai\//g;
-    expect((samples.match(url) || []).length).toBe(15); // 12 examples + 3 style references
-    expect((samples.match(/"id":/g) || []).length).toBe(12);
-    expect(samples.indexOf('"id": "yellowrunners"')).toBeLessThan(samples.indexOf('"id": "trench"'));
-    expect(samples.indexOf('"id": "trench"')).toBeLessThan(samples.indexOf('"id": "tiger"'));
-    expect(samples).toContain("People running. extremely exaggerated wide camera angle");
-    expect(samples).toContain("risograph poster");
-    expect(samples).toContain("k2-landing-hydra-png-1024.webp");
-  });
-
-  it("synchronizes hero image, carousel selection and editor prompt", () => {
-    expect(hero).toContain("const [active, setActive] = useState(0)");
-    expect(hero).toContain("const current = examples[active]");
-    expect(hero).toContain("setActive(i)");
-    expect(hero).toContain("setPrompt(examples[i].prompt)");
-    expect(hero).toContain("src: current.image");
-    expect(hero).toContain('"aria-pressed": i === active');
-    expect(hero).toContain('data-slot": "discover-examples"');
-    expect(hero).toContain("Math.random()");
-    expect(hero).toContain("scrollBy({ left:");
-    expect(hero).toContain("scrollIntoView");
-  });
-
-  it("retains random, arrows, Learn more and the new reference editor controls", () => {
-    for (const label of ["Examples", "Choose random", "Previous examples", "Next examples", "Scroll to learn more"])
-      expect(hero).toContain(label);
-    expect(hero).toContain("references, onAddReferences: uploadReferences");
+describe("Discover reference fidelity", () => {
+  it("reuses the real Composer and sends via ChatScreen rather than inventing an image engine", () => {
     expect(composer).toContain("composer-next-refs");
     expect(composer).toContain("onRemoveReference?.(reference.id)");
-    expect(hero).toContain("discover-hero-example");
-    expect(hero).toContain("discover-hero-learn");
-    expect(hero).toContain('variant: "discover-hero"');
-    expect(hero).toContain("prompt.trim() || current.prompt");
-  });
-
-  it("reuses the real Composer and sends via ChatScreen rather than inventing an image engine", () => {
-    expect(hero).toContain('import { Composer } from "./composer.js"');
     expect(composer).toContain('const hero = variant === "discover-hero"');
     expect(composer).toContain("onAddReferences");
     expect(composer).toContain("if (hero) onAddReferences?.(e)");

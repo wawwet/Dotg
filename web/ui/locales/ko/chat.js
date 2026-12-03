@@ -73,7 +73,6 @@ export default {
     "reset": "컨텍스트 지우기",
     "status": "상태 보기",
     "allCommands": "모든 명령어",
-    "usables": "스킬 및 앱"
   },
   "use": {
     "skills": "스킬",
@@ -83,8 +82,6 @@ export default {
     "prefill": "{name}을(를) 써서 {cursor}…",
     "appExample": "{app}을(를) 써서 …",
     "appTool": "{app} · {tool}",
-    "readonlyDesc": "읽기 전용: 조회와 읽기만 가능",
-    "readonlyNo": "읽기 전용이라 쓰기는 할 수 없습니다",
     "noSkills": "이 봇에는 아직 사용할 수 있는 스킬이 없습니다.",
     "noSkillsBody": "스킬을 가져오거나, 스킬 라이브러리의 설치 안내를 이 봇에게 보내세요.",
     "importSkill": "스킬 가져오기",
@@ -94,7 +91,6 @@ export default {
     "connectApp": "앱 연결하기",
     "unassigned": "이 봇에 할당되지 않음",
     "assign": "이 봇에 할당",
-    "assigned": "{app}을(를) {bot}에 할당했습니다. 지금 바로 사용할 수 있습니다.",
     "usingSkill": "스킬 사용 중 · {name}",
     "usingApp": "{app} 사용 중",
     "failedSkill": "스킬을 사용하지 못했습니다 · {name}. {reason}",

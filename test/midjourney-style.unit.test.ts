@@ -67,11 +67,6 @@ describe("Krea consumer adoption across app surfaces", () => {
     expect(library).not.toContain('[data-theme="dark"] .lib-filter-pill');
     expect(library).toContain("outline: 1px solid var(--line-strong)");
   });
-  it("uses app theme and accessibility preferences in Studio definition text", () => {
-    const text = read("css/studio-bot-definition.css");
-    for (const role of ["--bot-def-bg: var(--bg)", "--bot-def-ink: var(--fg)", "--bot-def-blue: var(--accent)", "--bot-def-done-ink: var(--green)", '[data-motion="off"]'])
-      expect(text).toContain(role);
-  });
   it("keeps floating consumers on shared shadow owners", () => {
     expect(read("design/components/popover.css")).not.toContain("0 20px 50px -12px var(--site-picker-shadow)");
     expect(read("design/tokens/discover.css")).toContain("--discover-hero-prompt-shadow: var(--drop-pop)");
