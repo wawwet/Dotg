@@ -1,4 +1,4 @@
-/* Essential popup tokens (components/essential.js). Geometry measured from Krea's global search
+/* Essential shell tokens (essential/shell.js). Geometry measured from Krea's global search
    (2026-12-01, live DOM at 1280 desktop and 390 mobile). Colors stay on the shared glass/semantic
    tokens (--glass-sheet, --capsule-indicator, --line, --fg, --muted); only sizes are Essential's own. */
 :root {

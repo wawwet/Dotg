@@ -1,4 +1,4 @@
-// essential · en: the one global search popup (components/essential.js)
+// essential · en: the one global search popup (essential/shell.js)
 export default {
   title: "Essential",
   placeholder: "Search commands, files, and folders...",

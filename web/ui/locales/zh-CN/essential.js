@@ -1,4 +1,4 @@
-// essential · zh-CN：全局搜索弹层（components/essential.js）
+// essential · zh-CN：全局搜索弹层（essential/shell.js）
 export default {
   title: "Essential",
   placeholder: "搜索命令、文件和文件夹...",

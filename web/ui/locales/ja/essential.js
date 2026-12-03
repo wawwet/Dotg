@@ -1,4 +1,4 @@
-// essential · ja：全局搜索弹层（components/essential.js）
+// essential · ja：全局搜索弹层（essential/shell.js）
 export default {
   title: "Essential",
   placeholder: "コマンド、ファイル、フォルダを検索...",

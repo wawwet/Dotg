@@ -1,4 +1,4 @@
-// essential · ko：全局搜索弹层（components/essential.js）
+// essential · ko：全局搜索弹层（essential/shell.js）
 export default {
   title: "Essential",
   placeholder: "명령, 파일, 폴더 검색...",
