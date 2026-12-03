@@ -1,7 +1,7 @@
 // Krea-styled New integration dialog: URL, local Command and JSON import share
 // one form and a single backend. Existing connections still use the original editor.
 import { useMemo, useRef, useState } from "preact/hooks";
-import { html, Icon, MenuButton, Sheet, Spinner, Tabs } from "./ui.js";
+import { html, Check, Icon, MenuButton, Sheet, Spinner, Switch, Tabs } from "./ui.js";
 import { api } from "../lib/api.js";
 import { appsStore, setApps, stateText } from "../lib/apps.js";
 import { autoName, draftProblem, draftsFromJson, emptyDraft, shellSplit } from "../lib/connector-config.js";
@@ -265,11 +265,7 @@ export function KreaIntegrationDialog({ full, chatBot, onClose }) {
             ${jsonText.trim() && parsedJson.error && html`<p class="apps-krea-error" role="alert">${parsedJson.error === "json" ? "Invalid JSON configuration." : "No MCP servers found in this configuration."}</p>`}
             ${parsedJson.drafts.length > 1 && html`<div class="apps-krea-json-select">
               <span>Select integrations to add</span>
-              ${parsedJson.drafts.map((draft, i) => html`<label key=${i} class="apps-krea-json-choice">
-                <input type="checkbox" checked=${picked.includes(i)}
-                  onChange=${(e) => setPicked((items) => e.currentTarget.checked ? [...items, i] : items.filter((x) => x !== i))} />
-                <span>${draft.name || autoName(draft)} <small>${draft.transport === "stdio" ? "Command" : "URL"}</small></span>
-              </label>`)}
+              ${parsedJson.drafts.map((draft, i) => html`<${Check} key=${i} class="apps-krea-json-choice" value=${picked.includes(i)} onChange=${(v) => setPicked((items) => v ? [...items, i] : items.filter((x) => x !== i))}><span>${draft.name || autoName(draft)} <small>${draft.transport === "stdio" ? "Command" : "URL"}</small></span><//>`)}
               <small>Each server keeps its name from JSON. The icon and description are shared.</small>
             </div>`}
             ${selectedJson.some((draft) => draftProblem(draft)) && html`<p class="apps-krea-error" role="alert">Check the configuration for missing fields, variables, or placeholder credentials.</p>`}
@@ -278,7 +274,7 @@ export function KreaIntegrationDialog({ full, chatBot, onClose }) {
       </div>
       <div class="apps-krea-dialog-footer">
         <label class="apps-krea-consent">
-          <input type="checkbox" checked=${agreed} onChange=${(e) => setAgreed(e.currentTarget.checked)} />
+          <${Switch} label="I understand and want to continue" value=${agreed} onChange=${setAgreed} />
           <span><strong>I understand and want to continue</strong>
           <small>Dotg hasn't reviewed this MCP server. Attackers may attempt to steal your data or trick the agent into taking unintended actions.</small></span>
         </label>

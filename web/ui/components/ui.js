@@ -89,6 +89,14 @@ export function Switch({ value, onChange, disabled, label, size }) {
     disabled=${disabled} onClick=${() => onChange(!value)}></button>`;
 }
 
+/**
+ * 选择框行（sheet-check）：复选框 + 一行内容。多选列表里“选进 / 不选”用它，开关设置用 Switch。
+ * children 是标签内容（不给时一个 span 放 label 文字）；class 透传给 label（比如 apps-bot-name / apps-krea-json-choice）。
+ */
+export function Check({ value, onChange, disabled, label, children, class: cls }) {
+  return html`<label class=${cx("sheet-check", cls)}><input type="checkbox" checked=${!!value} disabled=${disabled} onChange=${(e) => onChange(e.target.checked)} />${children ?? html`<span>${label}</span>`}</label>`;
+}
+
 // —— 分段控件：滑动的 thumb ——
 /** Seg（设置取值、Usage 区间、定时策略、模型档位）：radiogroup 语义的取值选择器。
  *  外观、滑动指示块和键盘行为全部来自共享 Tabs（radio 语义，.tabs.seg 紧凑尺寸，样式只在 tabs.css 一处）；
@@ -564,6 +572,7 @@ export function DialogHost() {
   const last = useRef(cur);
   if (cur) last.current = cur;
   const { mounted, leaving } = usePresence(!!cur);
+  const [, bump] = useState(0);
   if (!mounted) return null;
   const d = last.current;
   const done = (v) => {
@@ -573,7 +582,7 @@ export function DialogHost() {
   };
   return html`<${Sheet} title=${d.title} leaving=${leaving} closable=${false} onClose=${() => done(false)}>
     ${d.body && html`<p class="body">${d.body}</p>`}
-    ${d.check && html`<label class="sheet-check"><input type="checkbox" checked=${d.check.value} onChange=${(e) => (d.check.value = e.target.checked)} /><span>${d.check.label}</span></label>`}
+    ${d.check && html`<label class="sheet-check"><${Switch} label=${d.check.label} value=${d.check.value} onChange=${(v) => { d.check.value = v; bump((x) => x + 1); }} /><span>${d.check.label}</span></label>`}
     <div class="actions">
       <${Button} variant=${d.cancelVariant} data-autofocus onClick=${() => done(false)}>${d.cancelLabel || t("common.cancel")}<//>
       <${Button} variant=${d.confirmVariant || (d.danger ? "danger" : "primary")} onClick=${() => done(true)}>${d.confirmLabel || t("common.confirm")}<//>

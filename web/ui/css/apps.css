@@ -542,10 +542,7 @@
   .apps-krea-advanced-content { display: flex; flex-direction: column; gap: var(--space-5); padding-top: var(--space-5); }
   .apps-krea-dialog-footer { flex: none; display: flex; flex-direction: column; gap: var(--space-5); }
   .apps-krea-consent { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
-  .apps-krea-consent input { appearance: none; flex: 0 0 16px; width: 16px; height: 16px; margin: var(--space-0-5) 0 0; border: .5px solid var(--line-strong); border-radius: var(--r-item-sm); background: var(--surface-solid); cursor: pointer; } /* 描边：Consent checkbox control */
-  .apps-krea-consent input:checked { background: var(--primary); border-color: var(--primary); }
-  .apps-krea-consent input:checked::before { content: "✓"; display: block; color: var(--on-primary); font-size: var(--fs-fixed-13px); line-height: 16px; text-align: center; }
-  .apps-krea-consent input:focus-visible, .apps-krea-icon-upload:focus-visible, .apps-krea-submit:focus-visible, .apps-krea-advanced-toggle:focus-visible, .apps-krea-dialog-close:focus-visible { outline: 3px solid color-mix(in srgb, var(--fg) 25%, transparent); outline-offset: 2px; }
+  .apps-krea-icon-upload:focus-visible, .apps-krea-submit:focus-visible, .apps-krea-advanced-toggle:focus-visible, .apps-krea-dialog-close:focus-visible { outline: 3px solid color-mix(in srgb, var(--fg) 25%, transparent); outline-offset: 2px; }
   .apps-krea-consent span { display: flex; flex-direction: column; gap: var(--space-1-5); min-width: 0; }
   .apps-krea-consent strong { color: var(--fg); font-size: var(--fs-fixed-14px); line-height: 16px; font-weight: 500; }
   .apps-krea-consent small { font-size: var(--fs-fixed-14px); line-height: 20px; color: var(--muted); font-weight: 400; }

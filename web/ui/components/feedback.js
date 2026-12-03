@@ -5,7 +5,7 @@
 // - 登录了 Modelflare：发送 → 进用户的 Modelflare 工单，客服回复会发邮件，也能在 Modelflare 的工单页看到。
 //   没登录：GitHub（预填）或邮件；内容放不进链接时把全文复制到剪贴板，提示用户粘贴。
 import { useEffect, useState } from "preact/hooks";
-import { html, Button, Icon, Notice, Seg, Sheet, Spinner } from "./ui.js";
+import { html, Button, Icon, Notice, Seg, Sheet, Spinner, Switch } from "./ui.js";
 import { ErrorLine } from "./app-dialogs.js";
 import { api } from "../lib/api.js";
 import { FEEDBACK_KINDS, charCount, closeFeedback, emailFeedbackUrl, feedbackDialog, githubFeedbackUrl } from "../lib/feedback.js";
@@ -101,7 +101,7 @@ function FeedbackSheet({ open, leaving, onClose }) {
         <span class=${`fb-count num${n > max ? " over" : ""}`}>${t("feedback.count", { n, max })}</span>
       </label>
       ${open.errorText && html`<div class="fb-attached"><span class="t-label">${t("feedback.withError")}</span><pre class="fb-pre">${open.errorText}</pre></div>`}
-      <label class="sheet-check"><input type="checkbox" checked=${withDiag} disabled=${busy} onChange=${(e) => setWithDiag(e.target.checked)} />
+      <label class="sheet-check"><${Switch} label=${t("feedback.includeDiagnostics")} value=${withDiag} disabled=${busy} onChange=${setWithDiag} />
         <span>${t("feedback.includeDiagnostics")}<span class="hint fb-check-sub">${t("feedback.includeDiagnosticsSub")}</span></span></label>
       ${info?.environment && html`<p class="hint fb-env">${t("feedback.alwaysIncluded", { environment: info.environment })}</p>`}
       <div class="fb-preview">
