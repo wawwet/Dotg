@@ -159,10 +159,12 @@ function SaveInput({ id, value = "", secret, label, placeholder, onSave }) {
 }
 
 /** Appearance theme selector: the supplied three-image, radio-group reference. */
+// Theme preview images, bundled with the client (web/ui/assets/) instead of
+// hotlinked: the picker must render offline, with no external dependency.
 const THEME_PREVIEW_IMAGES = {
-  system: "https://optim-images.krea.ai/https---s-krea-ai-ThemeSystem-png-512.webp",
-  light: "https://optim-images.krea.ai/https---s-krea-ai-ThemeLight-png-512.webp",
-  dark: "https://optim-images.krea.ai/https---s-krea-ai-ThemeDark-png-512.webp",
+  system: new URL("../assets/theme-system.webp", import.meta.url).href,
+  light: new URL("../assets/theme-light.webp", import.meta.url).href,
+  dark: new URL("../assets/theme-dark.webp", import.meta.url).href,
 };
 
 function ThemeCards({ value, flash, onChange }) {
@@ -260,7 +262,7 @@ export function SettingsSide({ tab, query, onQuery, onTab, onBack, username, acc
           onClick=${() => { onQuery(""); onTab(id); }}><${Icon} name=${icon} size="md" /><span>${tabLabel(label)}</span></button>`;
       })}
     </nav>
-    <div class="side-foot"><${AccountButton} username=${username} account=${account} update=${update} onUpdateChanged=${onUpdateChanged} settingsOn onSettings=${() => onTab("general")} onModelflare=${() => { onQuery(""); onTab("modelflare"); }} /></div>
+    <div class="side-foot side-reference-footer"><${AccountButton} username=${username} account=${account} update=${update} onUpdateChanged=${onUpdateChanged} settingsOn onSettings=${() => onTab("general")} onModelflare=${() => { onQuery(""); onTab("modelflare"); }} /></div>
   </aside>`;
 }
 

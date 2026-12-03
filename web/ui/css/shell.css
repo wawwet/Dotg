@@ -791,7 +791,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   .side-reference .thread-item > .thread.sel { background: var(--side-active); }
   .side-reference .thread-item:is(:hover, :focus-within) .title { padding-inline-end: var(--space-5); }
 
-  .side-reference .side-foot.side-reference-footer {
+  .side .side-foot.side-reference-footer {
     display: flex;
     flex: none;
     flex-direction: column;
@@ -800,18 +800,18 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     padding: var(--space-2);
     border-top: var(--hairline) solid var(--line-2); /* 描边：subtle footer divider copied from reference */
   }
-  .side-reference .side-reference-footer .account-stack { width: 100%; }
-  .side-reference .side-reference-footer .account {
+  .side .side-reference-footer .account-stack { width: 100%; }
+  .side .side-reference-footer .account {
     height: var(--ctl-2xl);
     min-width: 0;
     padding: 0 var(--space-1-5);
     gap: var(--space-2);
   }
-  .side-reference .side-reference-footer .account .me,
-  .side-reference .side-reference-footer .account .me img {
+  .side .side-reference-footer .account .me,
+  .side .side-reference-footer .account .me img {
     border-radius: var(--r-mark);
   }
-  .side-reference .side-reference-user-text {
+  .side .side-reference-user-text {
     display: flex;
     flex: 1 1 auto;
     min-width: 0;
@@ -821,7 +821,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     gap: var(--space-0-5);
     overflow: hidden;
   }
-  .side-reference .side-reference-user-text .who {
+  .side .side-reference-user-text .who {
     max-width: 100%;
     font-size: var(--fs-sm);
     font-weight: var(--fw-medium);
@@ -829,7 +829,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
     overflow: hidden;
     white-space: nowrap;
   }
-  .side-reference .side-reference-user-sub {
+  .side .side-reference-user-sub {
     max-width: 100%;
     font-size: var(--fs-xs);
     font-weight: var(--fw-regular);

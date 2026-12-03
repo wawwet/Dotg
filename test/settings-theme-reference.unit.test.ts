@@ -7,10 +7,11 @@ const source = fs.readFileSync(path.join(root, "screens/settings.js"), "utf8");
 const css = fs.readFileSync(path.join(root, "css/settings.css"), "utf8");
 
 describe("Appearance theme reference", () => {
-  it("renders the reference's three original image URLs, not the old CSS sketches", () => {
-    expect(source).toContain("https://optim-images.krea.ai/https---s-krea-ai-ThemeSystem-png-512.webp");
-    expect(source).toContain("https://optim-images.krea.ai/https---s-krea-ai-ThemeLight-png-512.webp");
-    expect(source).toContain("https://optim-images.krea.ai/https---s-krea-ai-ThemeDark-png-512.webp");
+  it("renders the three bundled theme preview images, not hotlinked URLs or the old CSS sketches", () => {
+    expect(source).toContain("../assets/theme-system.webp");
+    expect(source).toContain("../assets/theme-light.webp");
+    expect(source).toContain("../assets/theme-dark.webp");
+    expect(source).not.toContain("krea.ai");
     expect(source).not.toContain("ThemeSketch");
     expect(css).not.toContain(".tsk-main");
   });

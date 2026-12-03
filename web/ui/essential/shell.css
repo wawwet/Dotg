@@ -58,7 +58,7 @@
     border-bottom: var(--hairline) solid var(--line-2);
   }
   /* Result list: flexes to the panel; rows, sections, states. */
-  .esx-list { flex: 1 1 auto; min-height: 200px; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1) var(--space-2) var(--space-2); scrollbar-width: none; }
+  .esx-list { flex: 1 1 auto; min-height: 200px; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1) var(--space-2) var(--space-2); scrollbar-width: none; mask-image: linear-gradient(to bottom, var(--fg) calc(100% - var(--space-6)), transparent); }
   .esx-list::-webkit-scrollbar { display: none; }
   .esx-section > h2 {
     margin: var(--space-2) var(--space-2) var(--space-1);
