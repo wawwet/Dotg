@@ -2,36 +2,37 @@
    定制方式：在变体或上下文里覆盖 --btn-* / --ib-* 变量，不要直接改属性。
    状态（见 README「状态」）：悬停叠一层、按下再深一级（不缩小）、键盘焦点外描边、禁用变淡且不响应、
    加载（aria-busy）保持本色只是不可点。
-   形状：按钮一律是胶囊（--r-ctl），图标按钮是圆（参考 Grok）。
-   内边距：左右跟着高度取 --ctl-px-*（32 → 14，28 → 12，40 → 20），换尺寸时两样一起换（README「内边距」）。 */
+   形状：按钮一律是胶囊（--r-btn），图标按钮是圆（参考 Grok）。
+   内边距：左右跟着高度取，换尺寸时两样一起换（README「内边距」）。 */
 
-/* —— .btn [primary | ghost | danger] [sm | lg] [block] —— */
+/* —— .btn [primary | ghost | danger | danger.soft | glass | outline | skill-act | apps-add-mine] [sm | lg] [block] —— */
 .btn {
   --btn-h: var(--ctl-md);
-  --btn-px: var(--ctl-px-md);
-  --btn-r: var(--r-ctl);
+  --btn-px: var(--space-2-5);
+  --btn-r: var(--r-btn);
   --btn-fs: var(--fs-sm);
   --btn-bg: var(--pill);
   --btn-bg-hover: var(--pill-hover);
   --btn-bg-press: var(--pill-press);
   --btn-fg: var(--fg);
   --btn-fg-hover: var(--btn-fg);
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1-5);
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   height: var(--btn-h); padding: 0 var(--btn-px); border-radius: var(--btn-r);
-  font-size: var(--btn-fs); font-weight: var(--fw-medium); white-space: nowrap;
+  font-size: var(--btn-fs); font-weight: var(--fw-medium); line-height: 20px; white-space: nowrap;
   background: var(--btn-bg); color: var(--btn-fg);
-  transition: background var(--t-fast), color var(--t-fast), opacity var(--t-fast);
+  box-shadow: none;
+  transition: background var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
 }
 .btn:hover:not(:disabled) { background: var(--btn-bg-hover); color: var(--btn-fg-hover); }
 .btn:active:not(:disabled) { background: var(--btn-bg-press); }
-.btn:disabled { opacity: var(--o-disabled); }
+.btn:disabled, .icon-btn:disabled, .text:disabled { opacity: .5; }
 /* 加载中：Button 的 loading 同时设 disabled 和 aria-busy——颜色不变，只是不可点 */
 .btn[aria-busy="true"] { opacity: 1; cursor: progress; }
 .btn .spinner { width: 14px; height: 14px; }
 
 /* 主按钮：浅色墨底白字，深色近白底墨字；平的，没有高光和投影 */
 .btn.primary {
-  --btn-bg: var(--primary); --btn-bg-hover: var(--primary-hover); --btn-bg-press: var(--primary-press);
+  --btn-bg: var(--primary); --btn-bg-hover: color-mix(in oklab, var(--primary) 90%, transparent); --btn-bg-press: var(--btn-bg-hover);
   --btn-fg: var(--on-primary);
 }
 /* 不可用时退成中性灰：半透明的主操作色会发浑 */
@@ -41,21 +42,45 @@
   --btn-bg: var(--red); --btn-bg-hover: color-mix(in srgb, var(--red) 88%, var(--fg)); --btn-bg-press: color-mix(in srgb, var(--red) 78%, var(--fg));
   --btn-fg: var(--on-danger);
 }
-/* 小胶囊（小号按钮）：比下拉框矮一档，宽度随文字；指针为手形 */
-.btn.sm { --btn-h: var(--ctl-sm); --btn-px: var(--ctl-px-sm); }
-.btn.sm:not(:disabled) { cursor: pointer; }
 /* 危险胶囊：浅灰底、红字，悬停换成浅红底，按下再深一档（和红底白字的 .btn.danger 是两种分量：这一种放在行里） */
 .btn.danger.soft {
   --btn-bg: var(--pill); --btn-bg-hover: var(--red-soft); --btn-bg-press: color-mix(in srgb, var(--red) 18%, transparent);
   --btn-fg: var(--red); --btn-fg-hover: var(--red);
 }
-.btn.lg { --btn-h: var(--ctl-xl); --btn-px: var(--ctl-px-xl); --btn-fs: var(--fs-lg); }
+/* outline：well 底、无边框（原 settings.css） */
+.btn.outline { background: var(--well); border: 0; color: var(--fg); }
+.btn.outline:hover { background: var(--well-hover); }
+.btn.outline:active { background: var(--well-press); }
+/* 小胶囊：宽度跟着文字；卡片悬停时深一档，指着它再深一档（触屏上一直在，不靠悬停）。颜色来自所在行（.skill-row 设 --skill-act-*），原 skills.css */
+.btn.skill-act { --btn-bg: var(--skill-act-bg); --btn-bg-hover: var(--skill-act-hover); --btn-bg-press: var(--skill-act-press); gap: var(--space-1); cursor: pointer; }
+/* 右上角「我的 MCP · 添加自定义」：白底细描边，比默认次要按钮更轻（原 skills.css） */
+.btn.apps-add-mine { background: var(--surface); box-shadow: inset 0 0 0 var(--hairline) var(--line); }   /* 描边：白底按钮要一道细边才认得出 */
+.btn.apps-add-mine:hover:not(:disabled) { background: var(--pill); }
+/* 小号按钮：现在和默认同高同内边距，只剩手形指针（Krea 对齐后 sm 不再更矮） */
+.btn.sm { --btn-h: var(--ctl-md); --btn-px: var(--space-2-5); }
+.btn.sm:not(:disabled) { cursor: pointer; }
+.btn.lg { --btn-h: 40px; --btn-px: var(--space-10); --btn-fs: 14px; }
+.btn.lg:has(> .ic) { --btn-px: var(--space-8); }
 .btn.block { width: 100%; }
+
+/* Krea button families, from the supplied DOM and 0.P5nwu5QR.css (2026-11-22).
+   Local control geometry only: shared layout/font/radius tokens are unchanged.
+   Primary/secondary/ghost are flat. Glass is an explicit, opt-in media-overlay
+   variant, never the default secondary material. Danger semantics stay intact. */
+/* Instinct 的默认按钮：1px 发丝环（box-shadow，不占尺寸）；主按钮、危险、幽灵、玻璃不加环 */
+.btn:not(.primary):not(.danger):not(.ghost):not(.glass) { box-shadow: 0 0 0 var(--hairline) var(--line); }   /* 描边：Instinct default button hairline ring */
+/* 按下缩到 .98；减弱 / 关闭动效时不缩 */
+:root:not([data-motion="off"]):not([data-motion="reduce"]) .btn:active:not(:disabled):not([aria-busy="true"]) { transform: scale(var(--btn-press-scale)); }
+.btn:has(> .ic) { --btn-px: var(--space-3); }
+.btn:not(.primary):not(.danger):not(.ghost):not(.glass) {
+  --btn-bg-hover: color-mix(in oklab, var(--btn-bg) 80%, transparent);
+  --btn-bg-press: var(--btn-bg-hover);
+}
 
 /* —— 图标按钮 .icon-btn [xs] [on]：on / aria-expanded 是"打开着"，比悬停深一级 —— */
 .icon-btn {
-  --ib-size: var(--ctl-sm);
-  --ib-r: var(--r-ctl);
+  --ib-size: 36px;
+  --ib-r: 9999px;
   --ib-fg: var(--muted);
   --ib-fg-hover: var(--fg);
   --ib-bg-hover: var(--pill);
@@ -68,13 +93,12 @@
 .icon-btn:hover:not(:disabled) { background: var(--ib-bg-hover); color: var(--ib-fg-hover); }
 .icon-btn.on:not(:disabled), .icon-btn[aria-expanded="true"]:not(:disabled) { background: var(--ib-bg-on); color: var(--ib-fg-hover); }   /* 打开时悬停也保持打开的样子 */
 .icon-btn:active:not(:disabled) { background: var(--ib-bg-press); }
-.icon-btn:disabled { opacity: var(--o-disabled); }
-.icon-btn.xs { --ib-size: 20px; }
+.icon-btn.xs { --ib-size: 28px; }
 
 /* —— 文字按钮 .text [danger | accent]：和旁边 28 高的图标按钮一样高，也是胶囊。
    单行控件定高、居中：字号调大时只是字变大，按钮还是 28 高、左右还是 --ctl-px-sm（不靠上下内边距撑高）。
    形状只给真的按钮和链接：别处借 .text 取颜色的文字（侧栏分组名）不带内边距，字仍在所在行的内容线上 —— */
-:is(button, a).text { display: inline-flex; align-items: center; min-height: var(--ctl-sm); padding: 0 var(--ctl-px-sm); }
+:is(button, a).text { display: inline-flex; align-items: center; min-height: var(--ctl-sm); padding: 0 var(--ctl-px-sm); border-radius: var(--r-pill-wide); }
 :is(button, a).text:has(> .ic) { gap: var(--space-1-5); }
 .text {
   font-size: var(--fs-sm); color: var(--ctl-fg); border-radius: var(--r-ctl); white-space: nowrap;
@@ -82,7 +106,6 @@
 }
 .text:hover:not(:disabled) { background: var(--pill); color: var(--fg); }
 .text:active:not(:disabled) { background: var(--pill-hover); }
-.text:disabled { opacity: var(--o-disabled); }
 .text.danger { color: var(--red); }
 .text.danger:hover:not(:disabled) { background: var(--red-soft); color: var(--red); }
 .text.danger:active:not(:disabled) { background: color-mix(in srgb, var(--red) 18%, transparent); }
@@ -96,41 +119,6 @@
 .more-btn:not(:disabled) { cursor: pointer; }
 .more-btn .spinner { width: 14px; height: 14px; }
 
-/* Krea button families, from the supplied DOM and 0.P5nwu5QR.css (2026-11-22).
-   Local control geometry only: shared layout/font/radius tokens are unchanged.
-   Primary/secondary/ghost are flat. Glass is an explicit, opt-in media-overlay
-   variant, never the default secondary material. Danger semantics stay intact. */
-.btn {
-  --btn-h: var(--ctl-md);   /* 32，对齐 Instinct --ds-control-compact */
-  --btn-px: var(--space-2-5);
-  --btn-r: var(--r-btn);
-  gap: var(--space-2);
-  font-weight: var(--fw-medium);
-  line-height: 20px;
-  box-shadow: none;
-  transition: background var(--t-fast), color var(--t-fast), opacity var(--t-fast), transform var(--t-fast);
-}
-/* Instinct 的默认按钮：1px 发丝环（box-shadow，不占尺寸）；主按钮、危险、幽灵、玻璃不加环 */
-.btn:not(.primary):not(.danger):not(.ghost):not(.glass) { box-shadow: 0 0 0 var(--hairline) var(--line); }   /* 描边：Instinct default button hairline ring */
-/* 按下缩到 .98；减弱 / 关闭动效时不缩 */
-:root:not([data-motion="off"]):not([data-motion="reduce"]) .btn:active:not(:disabled):not([aria-busy="true"]) { transform: scale(var(--btn-press-scale)); }
-.btn:has(> .ic) { --btn-px: var(--space-3); }
-.btn:not(.primary):not(.danger):not(.ghost):not(.glass) {
-  --btn-bg-hover: color-mix(in oklab, var(--btn-bg) 80%, transparent);
-  --btn-bg-press: var(--btn-bg-hover);
-}
-.btn.primary {
-  --btn-bg-hover: color-mix(in oklab, var(--primary) 90%, transparent);
-  --btn-bg-press: var(--btn-bg-hover);
-}
-.btn.sm { --btn-h: var(--ctl-md); --btn-px: var(--space-2-5); }
-.btn.lg { --btn-h: 40px; --btn-px: var(--space-10); --btn-fs: 14px; }
-.btn.lg:has(> .ic) { --btn-px: var(--space-8); }
-.btn:disabled, .icon-btn:disabled, .text:disabled { opacity: .5; }
-.btn[aria-busy="true"], .btn.primary:disabled:not([aria-busy="true"]) { opacity: 1; }
-.icon-btn { --ib-size: 36px; --ib-r: 9999px; }
-.icon-btn.xs { --ib-size: 28px; }
-:is(button, a).text { border-radius: var(--r-pill-wide); }
 /* Source media-overlay glass-button; supported without assigning a new role
    to any existing control. Match this only where a glass family is wanted. */
 .btn.glass, .icon-btn.glass {

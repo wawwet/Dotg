@@ -17,9 +17,6 @@
 .skill-pill-n { font-variant-numeric: tabular-nums; opacity: .72; }
 .skill-pill.on .skill-pill-n { opacity: .8; }
 .skill-author-chip { display: inline-flex; align-items: center; gap: var(--space-1); height: var(--ctl-sm); padding: 0 var(--space-1) 0 var(--ctl-px-sm); border-radius: var(--r-ctl); background: var(--pill); color: var(--fg); font-size: var(--fs-sm); }
-/* 右上角「我的 MCP · 添加自定义」：白底细描边，比默认次要按钮更轻 */
-.btn.apps-add-mine { background: var(--surface); box-shadow: inset 0 0 0 var(--hairline) var(--line); }   /* 描边：白底按钮要一道细边才认得出 */
-.btn.apps-add-mine:hover:not(:disabled) { background: var(--pill); }
 
 /* —— 「技能」标签：分节 + 两列卡片（列表区窄于 720 时一列） —— */
 .skill-panel { --skill-avatar: 40px; display: grid; gap: var(--section-gap); min-width: 0; container: skills / inline-size; }
@@ -52,8 +49,6 @@
 .skill-row-foot { grid-column: 2; grid-row: 2; align-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
 .skill-row-foot > .skill-tags { margin-top: 0; flex: 0 1 auto; }
 .skill-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1-5); margin-left: auto; }
-/* 小胶囊：宽度跟着文字；卡片悬停时深一档，指着它再深一档（触屏上一直在，不靠悬停） */
-.btn.skill-act { --btn-bg: var(--skill-act-bg); --btn-bg-hover: var(--skill-act-hover); --btn-bg-press: var(--skill-act-press); gap: var(--space-1); cursor: pointer; }
 .skill-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-1); min-width: 0; }
 .skill-tag {
   all: unset; cursor: pointer; display: inline-flex; align-items: center; height: var(--skill-tag-h, 20px); padding: 0 var(--space-2); max-width: 100%;

@@ -423,9 +423,6 @@ button.need-head:hover, button.need-head:hover .need-who b { color: var(--fg); }
 .onboard-hero p { font-size: var(--fs-sm); font-weight: var(--fw-regular); line-height: var(--lh-normal); margin: 0; }
 .onboard-lang { position: fixed; top: var(--float-inset); right: var(--float-inset); z-index: var(--z-raised); }
 .onboard-back { justify-self: start; text-align: left; }
-.btn.outline { background: var(--well); border: 0; color: var(--fg); }
-.btn.outline:hover { background: var(--well-hover); }
-.btn.outline:active { background: var(--well-press); }
 .onboard .btn.lg { min-height: var(--ctl-xl); height: auto; padding-block: var(--space-2); text-align: center; white-space: normal; overflow-wrap: anywhere; }
 .onboard-divider { display: flex; align-items: center; gap: var(--space-3); margin-block: var(--space-3); color: var(--muted); font-size: var(--fs-2xs); }
 .onboard-divider::before, .onboard-divider::after { content: ""; flex: 1; height: var(--hairline); background: var(--line); }

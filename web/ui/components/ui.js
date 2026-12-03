@@ -32,7 +32,7 @@ export function Icon({ name, size, strong, class: cls }) {
     stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_SHAPES[name].map(([tag, attrs], key) => h(tag, { ...attrs, key }))}</svg>`;
 }
 
-/** 按钮：variant = "primary" | "ghost" | "danger"；size = "sm" | "lg"；loading 时转圈并禁用 */
+/** 按钮：variant = "primary" | "ghost" | "danger" | "danger soft" | "glass" | "outline" | "skill-act" | "apps-add-mine"；size = "sm" | "lg"；loading 时转圈并禁用 */
 export function Button({ variant, size, block, loading, icon, class: cls, type = "button", disabled, children, ...rest }) {
   return html`<button type=${type} class=${cx("btn", variant, size, block && "block", cls)} disabled=${disabled || loading} aria-busy=${loading || undefined} ...${rest}>
     ${loading ? html`<${Spinner} />` : icon && html`<${Icon} name=${icon} size="sm" />`}${children}
