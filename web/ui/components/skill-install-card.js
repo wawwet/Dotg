@@ -1,12 +1,11 @@
 // 对话里的技能安装卡片（src/skills/installs.ts）：读取中 → 等你确认 → 安装中 → 已安装 / 已替换；任一步可能失败，另有已取消、已过期。
 // 用户点「安装」才写入文件，只装到这个机器人上。按钮都是原生按钮：Tab 聚焦、回车触发；状态变化经 aria-live 播报。
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { html, Button, Icon, Spinner } from "./ui.js";
-import { api } from "../lib/api.js";
-import { failed } from "../lib/store.js";
 import { t } from "../lib/i18n.js";
 import { openGithub } from "./skill-library.js";
 import { copyExample, fillChat, useBotSkills } from "../lib/usage.js";
+import { mineState, useTaskCard } from "./task-card.js";
 
 const FINAL = ["installed", "replaced", "failed", "canceled", "expired"];
 
@@ -32,27 +31,17 @@ function readyText(c, mine) {
   const replaced = c.state === "replaced";
   const name = c.skill?.name ?? "";
   if (!c.botExists || mine?.enabled === false) return t(replaced ? "skills.card.replaced" : "skills.card.installed", { bot: c.botName, name });
-  const state = !mine ? "loading" : mine.state === "waiting" || mine.state === "loading" ? mine.state : "active";
+  const state = mineState(mine);
   const key = state === "active" ? "" : state === "waiting" ? "Waiting" : "Loading";
   return t(`skills.card.${replaced ? "replaced" : "installed"}${key}`, { bot: c.botName, name });
 }
 
 export function SkillInstallCard({ id }) {
-  const [c, setC] = useState(null);
-  const [gone, setGone] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [full, setFull] = useState(null);
-  const [open, setOpen] = useState(false);
-  const load = useCallback(() => api(`/skill-installs/${encodeURIComponent(id)}`).then((d) => setC(d.install)).catch(() => setGone(true)), [id]);
-  useEffect(() => {
-    load();
-  }, [load]);
-  // 读取、安装时勤着看；等确认时也看（渠道里可能先回了 y / n，卡片还会过期）
-  useEffect(() => {
-    if (!c || FINAL.includes(c.state)) return;
-    const timer = setInterval(load, c.state === "pending" ? 5000 : 1000);
-    return () => clearInterval(timer);
-  }, [c && c.state, load]);
+  const { c, gone, busy, act, full, open, toggleFull } = useTaskCard({
+    base: "/skill-installs", id, field: "install",
+    isOpen: (r) => !FINAL.includes(r.state),
+    pollMs: (r) => (r.state === "pending" ? 5000 : 1000),
+  });
   // GitHub 限流：到解除时间后「重试」按钮自己出来
   const [, tick] = useState(0);
   const resetAt = c?.state === "failed" && c.error?.code === "rate_limited" ? c.error.resetAt ?? 0 : 0;
@@ -67,28 +56,6 @@ export function SkillInstallCard({ id }) {
   if (gone) return html`<div class="card skill-card done"><div class="q-detail">${t("skills.card.missing")}</div></div>`;
   if (!c) return html`<div class="card skill-card"><span class="skill-card-line"><${Spinner} />${t("skills.card.reading")}</span></div>`;
 
-  const act = async (op) => {
-    setBusy(true);
-    try {
-      const r = await api(`/skill-installs/${encodeURIComponent(id)}/${op}`, { method: "POST", body: {} });
-      setC(r.install);
-    } catch (e) {
-      failed(e);
-      load();
-    }
-    setBusy(false);
-  };
-  const toggleFull = async () => {
-    if (open) return setOpen(false);
-    if (full === null) {
-      try {
-        setFull((await api(`/skill-installs/${encodeURIComponent(id)}/instructions`)).instructions);
-      } catch (e) {
-        return failed(e);
-      }
-    }
-    setOpen(true);
-  };
   const s = c.skill;
   const pending = c.state === "pending";
   const mine = done && s ? botSkills?.find((x) => x.name === s.name) : undefined;

@@ -1,13 +1,13 @@
 // 对话里的「存成技能」草稿卡（src/skills/drafts.ts）：生成中 → 等你确认 → 保存中 → 已保存 / 已更新；另有已取消、已过期、失败（带重试）。
 // 不点「保存」或「更新」不写任何文件。处理过的卡片只留结果、没有按钮，重启后不变。按钮都是原生按钮：Tab 聚焦、回车触发；状态变化经 aria-live 播报。
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import {html, Button, Seg, Spinner} from "./ui.js";
 import { Switch } from "./switch.js";
-import { api } from "../lib/api.js";
 import { failed } from "../lib/store.js";
 import { getLang, t } from "../lib/i18n.js";
 import { copyExample, fillChat, useBotSkills } from "../lib/usage.js";
 import { manageMySkills, openSkillDetail, sendChatTo } from "../lib/my-skills.js";
+import { mineState, useTaskCard } from "./task-card.js";
 
 const FINAL = ["saved", "updated", "failed", "canceled", "expired"];
 
@@ -39,57 +39,20 @@ function Diff({ hunks }) {
 }
 
 export function SkillDraftCard({ id }) {
-  const [c, setC] = useState(null);
-  const [gone, setGone] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [full, setFull] = useState(null);
-  const [open, setOpen] = useState(false);
+  const { c, gone, busy, act, full, open, toggleFull, fetchInstructions } = useTaskCard({
+    base: "/skill-drafts", id, field: "draft",
+    isOpen: (r) => !FINAL.includes(r.state),
+    pollMs: (r) => (r.state === "pending" ? 5000 : 1000),
+  });
   const [editing, setEditing] = useState(null);
-  const load = useCallback(() => api(`/skill-drafts/${encodeURIComponent(id)}`).then((d) => setC(d.draft)).catch(() => setGone(true)), [id]);
-  useEffect(() => {
-    load();
-  }, [load]);
-  // 生成中、保存中勤着看；等确认时也看（渠道里可能先回了「保存」，卡片还会过期）
-  useEffect(() => {
-    if (!c || FINAL.includes(c.state)) return;
-    const timer = setInterval(load, c.state === "pending" ? 5000 : 1000);
-    return () => clearInterval(timer);
-  }, [c && c.state, load]);
   const done = !!c && (c.state === "saved" || c.state === "updated");
   const botSkills = useBotSkills(done && c.botExists ? c.botId : null);
   if (gone) return html`<div class="card skill-card done"><div class="q-detail">${t("mySkills.card.missing")}</div></div>`;
   if (!c || c.state === "drafting") return html`<div class="card skill-card draft-card" aria-live="polite"><span class="skill-card-line"><${Spinner} />${t("mySkills.card.drafting")}</span></div>`;
 
-  const act = async (op, body = {}) => {
-    setBusy(true);
-    try {
-      const r = await api(`/skill-drafts/${encodeURIComponent(id)}/${op}`, { method: "POST", body });
-      setC(r.draft);
-      setFull(null);
-      return r.draft;
-    } catch (e) {
-      failed(e);
-      load();
-    } finally {
-      setBusy(false);
-    }
-  };
-  const instructions = async () => {
-    const r = await api(`/skill-drafts/${encodeURIComponent(id)}/instructions`);
-    return r.instructions;
-  };
-  const toggleFull = async () => {
-    if (open) return setOpen(false);
-    try {
-      setFull(await instructions());
-      setOpen(true);
-    } catch (e) {
-      failed(e);
-    }
-  };
   const startEdit = async () => {
     try {
-      setEditing(await instructions());
+      setEditing(await fetchInstructions());
     } catch (e) {
       failed(e);
     }
@@ -111,7 +74,7 @@ export function SkillDraftCard({ id }) {
     const r = c.result;
     const s = c.skill;
     const mine = botSkills?.find((x) => x.name === r.name);
-    const state = !mine ? "loading" : mine.state === "waiting" || mine.state === "loading" ? mine.state : "active";
+    const state = mineState(mine);
     const example = r.example;
     const cant = s?.exists ? unschedulable(s) : t("mySkills.card.gone");
     return html`<div class="card skill-card draft-card done" aria-live="polite">

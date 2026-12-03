@@ -29,6 +29,7 @@ import { ConversationFind, HistoryBar, HistoryPageButton, useMessageHistory } fr
 import { chatView, saveChatView, useChatDraft } from "../lib/chat-view.js";
 import { SkillInstallCard } from "../components/skill-install-card.js";
 import { SkillDraftCard } from "../components/skill-draft-card.js";
+import { useTaskCard } from "../components/task-card.js";
 import { openSkillDetail } from "../lib/my-skills.js";
 import { AboutMeNotes, aboutMeByItem } from "../components/about-me.js";
 import { CollabItem, collabByItem, useCollabView } from "../components/collab.js";
@@ -124,36 +125,19 @@ function SignedBy({ row, chatBot, children }) {
 }
 
 export function PromptCard({ requestId, fallback, chatBot }) {
-  const [row, setRow] = useState(null);
-  const [gone, setGone] = useState(false);
+  const { c: row, gone, busy, act } = useTaskCard({
+    base: "/approvals", id: requestId, field: "approval",
+    isOpen: (r) => r.status === "pending",
+    pollMs: () => 3000,
+  });
   const [picked, setPicked] = useState({});
   const [custom, setCustom] = useState("");
-  const [busy, setBusy] = useState(false);
-  const load = useCallback(() => api(`/approvals/${encodeURIComponent(requestId)}`).then((d) => setRow(d.approval)).catch(() => setGone(true)), [requestId]);
-  useEffect(() => {
-    load();
-  }, [load]);
-  useEffect(() => {
-    if (!row || row.status !== "pending") return;
-    const timer = setInterval(load, 3000);
-    return () => clearInterval(timer);
-  }, [row && row.status]);
 
   if (gone || (!row && !requestId)) return html`<${Notice}><span class="pre-wrap">${fallback}</span><//>`;
   if (!row) return html`<div class="card"><${Skeleton} w="60%" /><${Skeleton} w="40%" /></div>`;
   const pending = row.status === "pending";
   const sign = (node) => html`<${SignedBy} row=${row} chatBot=${chatBot}>${node}<//>`;
-  const decide = async (ok, always = false) => {
-    setBusy(true);
-    try {
-      const r = await api(`/approvals/${row.id}/${ok ? "approve" : "deny"}`, { method: "POST", body: always ? { always: true } : {} });
-      setRow(r.approval);
-    } catch (e) {
-      failed(e);
-      load();
-    }
-    setBusy(false);
-  };
+  const decide = (ok, always = false) => act(ok ? "approve" : "deny", always ? { always: true } : {});
   // 连接应用的两种卡片：去连接 / 修复（连上后机器人接着做），和应用工具的审批（写入类多一个「以后这个工具都允许」）
   if (row.appConnect) {
     const c = row.appConnect;
@@ -198,17 +182,7 @@ export function PromptCard({ requestId, fallback, chatBot }) {
     </div>`);
   }
   const qs = row.questions || [];
-  const submit = async (answers) => {
-    setBusy(true);
-    try {
-      const r = await api(`/approvals/${row.id}/answer`, { method: "POST", body: { answers } });
-      setRow(r.approval);
-    } catch (e) {
-      failed(e);
-      load();
-    }
-    setBusy(false);
-  };
+  const submit = (answers) => act("answer", { answers });
   const single = qs.length === 1 && (qs[0].options || []).length && !qs[0].multiSelect;
   const choose = (q, label) => {
     if (!pending || busy) return;
