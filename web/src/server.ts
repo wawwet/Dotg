@@ -3,7 +3,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { createRequire, stripTypeScriptTypes } from "node:module";
+import { createRequire } from "node:module";
 import { codrawKit } from "../../src/skills/codraw.js";
 import type { App } from "../../src/app.js";
 import type { InboundEvent, ReplySession } from "../../src/core/types.js";
@@ -353,18 +353,6 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     }
     if (serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog })) return;
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
-    // Serve the same independently compiled Board page on Node and Cloudflare Pages.
-    // This is after the original authorization check, not an unauthenticated API.
-    if ((req.method === "GET" || req.method === "HEAD") && url.pathname === "/board") {
-      res.writeHead(308, { location: "/board/" + url.search }).end();
-      return;
-    }
-    if ((req.method === "GET" || req.method === "HEAD") &&
-        (url.pathname === "/board/" || url.pathname === "/board/index.html"))
-      return serveFile(res, path.join(uiDir, "board", "index.html"));
-
-    if ((req.method === "GET" || req.method === "HEAD") && url.pathname === "/workflow") {res.writeHead(308,{location:"/workflow/"+url.search}).end();return;}
-    if ((req.method === "GET" || req.method === "HEAD") && (url.pathname === "/workflow/" || url.pathname === "/workflow/index.html")) return serveFile(res,path.join(uiDir,"workflow","index.html"));
 
     // Codraw owns this trusted Three.js test runtime. The UI gets the same
     // source module as the Pages build, not a copy of the rendering logic.
@@ -377,21 +365,6 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
       } catch (error) {
         log.error("Codraw test scene source unavailable", { error: (error as Error).message });
         res.writeHead(503).end("Codraw Three.js test unavailable");
-      }
-      return;
-    }
-    // Serve the same Brush TypeScript source used by the backend as browser ESM.
-    if (url.pathname === "/amb/static/lib/brush-core.js") {
-      try {
-        const source = fs.readFileSync(
-          path.join(findAppRoot(), "src", "tools", "drawing", "brush.ts"), "utf8");
-        const js = stripTypeScriptTypes(source);
-        res.writeHead(200, { "content-type": "text/javascript; charset=utf-8",
-          "cache-control": "no-cache" });
-        res.end(js);
-      } catch (error) {
-        log.error("brush compile error", { error: (error as Error).message });
-        res.writeHead(500).end("brush unavailable");
       }
       return;
     }

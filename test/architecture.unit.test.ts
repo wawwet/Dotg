@@ -27,8 +27,6 @@ const OWNER_EDGES: Readonly<Record<string, readonly string[]>> = {
   "store/chat-search.ts": ["meta"],
   "store/collab.ts": ["meta"],
   "store/lock.ts": ["meta"],
-  "tools/drawing/brush.ts": ["workspace"],
-  "tools/drawing/index.ts": ["library", "meta", "synapse", "workspace"],
   "tools/framer/caps.ts": ["meta", "codraw"],
   "tools/framer/index.ts": ["codraw", "formation", "meta", "skills"],
   "tools/apps/provider.ts": ["synapse"],
@@ -120,10 +118,6 @@ describe("目录之间的依赖方向", () => {
       expect(bad).toEqual([]);
     });
   }
-
-  it("Workflow reads media through a host-supplied port, not the tools runtime", () => {
-    expect(all.filter(e => e.from === "workspace" && e.to === "tools" && !e.typeOnly)).toEqual([]);
-  });
 
   it("模块之间不绕成环", () => {
     const deps = new Map<string, Set<string>>();

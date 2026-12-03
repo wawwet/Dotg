@@ -14,9 +14,9 @@
     "build:magpie": "node scripts/build-magpie.mjs",
     "build": "tsc -p tsconfig.build.json && npm run build:catalog && node scripts/stage-codraw.mjs",
     "build:catalog": "tsx scripts/build-catalog.ts",
-    "prestart": "npm run build:catalog && npm run board:build",
+    "prestart": "npm run build:catalog",
     "start": "tsx src/main.ts",
-    "predev": "npm run build:catalog && npm run board:build",
+    "predev": "npm run build:catalog",
     "dev": "tsx watch src/main.ts",
     "preinit": "npm run build:catalog",
     "init": "tsx src/cli/init.ts",
@@ -31,11 +31,7 @@
     "prepare:dsh": "node scripts/prepare-dsh.mjs",
     "fetch:cua": "node scripts/fetch-cua-driver.mjs",
     "web:build": "npm --prefix web run build",
-    "web:start": "npm --prefix web run start",
-    "board:build": "node scripts/build-board.mjs",
-    "board:check": "node scripts/build-board.mjs --check",
-    "prebuild": "npm run board:build",
-    "preweb:build": "npm run board:build"
+    "web:start": "npm --prefix web run start"
   },
   "dependencies": {
     "@larksuiteoapi/node-sdk": "1.76.0",

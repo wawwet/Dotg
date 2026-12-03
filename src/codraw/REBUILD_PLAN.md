@@ -31,7 +31,7 @@ We do not reinvent drawing engines, impose a single library, or create an indepe
 | Synapse | Relationships and links |
 | Library | Assets, files, and outputs |
 | Session | Work context and continuity |
-| Board | Display only — may show a resulting frame; not part of Codraw's architecture and not a condition for running it |
+| Board | Removed 2026-12-03 with the Board feature; Codraw never depended on it |
 
 ```
 Agent / UI
@@ -46,7 +46,7 @@ Agent / UI
 
 - **Framer** is the single unified access point for Codraw's creative capabilities. It serves user and agent requests.
 - **Codraw** executes drawing, running, processing, and production.
-- **Board** may display a resulting frame, but it is not part of Codraw's architecture and not a condition for running it.
+- **Board** was removed 2026-12-03 with the Board feature; it was never part of Codraw's architecture and never a condition for running it.
 - **Workspace is entirely out of scope for this plan.**
 
 ### Ownership rules

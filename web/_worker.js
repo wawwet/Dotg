@@ -116,20 +116,6 @@ export default {
       }
       return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
     }
-    // /board is a real Cloudflare Pages static route: dist/board/index.html.
-    // Pages itself normalizes /board to /board/. Never rewrite to
-    // /board/index.html: Pages redirects that URL back to /board/, which
-    // would create a redirect loop when the Worker rewrites it again.
-    if ((request.method === "GET" || request.method === "HEAD")
-        && !url.searchParams.has("token")
-        && (url.pathname === "/board" ||
-            url.pathname === "/board/" ||
-            url.pathname === "/board/index.html" || url.pathname === "/workflow" || url.pathname === "/workflow/" || url.pathname === "/workflow/index.html" ||
-            url.pathname === "/workflow/demo" ||
-            url.pathname === "/workflow/demo/" ||
-            url.pathname === "/workflow/demo/index.html")) {
-      return env.ASSETS.fetch(request);
-    }
     // A ?token=... visit must reach the original server to establish its
     // HttpOnly amb_token cookie on the Pages domain (src/web/server.ts).
     if (request.method === "GET" || request.method === "HEAD") {

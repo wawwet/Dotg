@@ -26,14 +26,6 @@ const suites = [
   "test/design-system.unit.test.ts",
   "test/mobile-navigation.unit.test.ts",
   "test/tilted-cards.unit.test.ts",
-  "test/board-web-page.test.ts",
-  "test/board-pages-routing.test.js",
-  "test/workflow-pages-routing.test.js",
-  "test/workflow-surface.test.js",
-  "test/workflow-local-media.test.ts",
-  "test/workflow-media-cards.test.ts",
-  "test/workflow-controls.test.ts",
-  "test/workflow-details.test.ts",
 ];
 
 function run(label, command, args, cwd = root) {
