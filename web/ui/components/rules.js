@@ -16,7 +16,7 @@ import { openRule, rulesChanged, RULES_CHANGED } from "../lib/scheduled.js";
 import { openLibrary, openRoutine } from "../lib/routines.js";
 import { useBotSkills } from "../lib/usage.js";
 import { kindOf } from "../lib/my-skills.js";
-import { unschedulable } from "./skill-draft-card.js";
+import { unschedulable } from "./skills.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;

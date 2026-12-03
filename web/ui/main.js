@@ -37,7 +37,7 @@ import { Onboarding } from "./screens/onboarding.js";
 import { CoachMark } from "./components/guide.js";
 import { WhatsNewHost, openWhatsNew } from "./components/whats-new.js";
 import { FeedbackHost } from "./components/feedback.js";
-import { SkillDetailHost } from "./components/skill-detail.js";
+import { SkillDetailHost } from "./components/skills.js";
 import { api } from "./lib/api.js";
 import { frontendOnly } from "./lib/runtime.js";
 import { clearCatalogRemoved } from "./lib/catalog.js";

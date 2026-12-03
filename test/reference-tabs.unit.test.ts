@@ -18,14 +18,14 @@ describe("shared UI Tabs", () => {
       '"ArrowRight"', '"ArrowLeft"', '"Home"', '"End"', 'direction === "rtl"']) expect(component).toContain(token);
   });
   it("migrates the content-tab consumers without local tab keyboard implementations", () => {
-    for (const file of ["screens/work-panel.js", "components/krea-integration-dialog.js", "components/skill-library.js", "screens/resource-preview.js"]) {
+    for (const file of ["screens/work-panel.js", "components/krea-integration-dialog.js", "components/skills.js", "screens/resource-preview.js"]) {
       const text = read(file);
       expect(text).toContain("<${Tabs}");
       expect(text).not.toContain('role="tablist"');
       expect(text).not.toContain("const onTabKey =");
     }
     expect(read("screens/work-panel.js")).toContain('variant="bare"');
-    expect(read("components/skill-library.js")).toContain('variant="chips"');
+    expect(read("components/skills.js")).toContain('variant="chips"');
     expect(read("screens/resource-preview.js")).toContain('variant="document"');
   });
   it("owns variant styling in the design primitive: rail indicator, trackless, chips and seg shapes", () => {
@@ -42,10 +42,8 @@ describe("shared UI Tabs", () => {
     expect(read("design/index.css")).not.toContain("seg.css");
     for (const file of ["screens/settings.js", "screens/account.js", "screens/routines.js", "screens/scheduled.js",
       "screens/bot-settings.js", "components/model-picker.js", "components/rules.js", "components/feedback.js",
-      "components/app-dialogs.js", "components/custom-connector.js", "components/skill-draft-card.js"])
+      "components/app-dialogs.js", "components/custom-connector.js", "components/skills.js"])
       expect(read(file)).toContain("<${Seg}");
-    const draft = read("components/skill-draft-card.js");
-    expect(draft).not.toContain('role="radiogroup"');
     const skills = read("components/skills.js");
     expect(skills).toContain('variant="chips"');
     expect(skills).toContain('semantics="radio"');

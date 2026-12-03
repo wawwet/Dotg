@@ -1,10 +1,10 @@
 // 「应用与技能」页（头像菜单 › 应用与技能）：「应用」标签把常用应用连上，机器人就能替你读写其中的内容；
-// 「技能」标签是技能库（components/skill-library.js），只展示和导航，安装在对话里完成。
+// 「技能」标签是技能库（components/skills.js），只展示和导航，安装在对话里完成。
 // 集成目录还展示参考设计的品牌标志：仅内置连接器能实际连接，其余仅供识别、不可发起假授权。已有 10 个原生连接器、自定义 MCP 和技能流程保持原样。
 // 页面和发现页同一种结构：占满主区、内容列居中、顶上一条通栏的拖动区。连接、管理、自定义连接器都是弹窗（components/app-dialogs.js）。
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Button, Icon, Menu, Seg, Skeleton, Spinner } from "../components/ui.js";
-import { SkillsPanel } from "../components/skill-library.js";
+import { SkillsPanel } from "../components/skills.js";
 import { loadLibrary, libraryNow, matchesSkill } from "../lib/skill-library.js";
 import { IntegrationMark } from "../components/integration-mark.js";
 import { ATTENTION, appsStore, builtinMethod, builtinName, loadApps, matchesApp, methodLabel, openConnect, openCustom, openManage, orderCatalog, stateText, stateTone } from "../lib/apps.js";
