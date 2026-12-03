@@ -57,15 +57,12 @@
   --scrim: rgba(0, 0, 0, .2);
   --scrim-soft: rgba(0, 0, 0, .1);
   --scroll-thumb: rgba(0, 0, 0, .16);
-  --scroll-thumb-hover: rgba(0, 0, 0, .3);
 
   /* —— 线 —— */
   --line: rgba(0, 0, 0, .1);          /* 表格表头的下沿、正文里的分隔线 hr */
   --line-2: rgba(0, 0, 0, .06);       /* 行与行之间的细线：列表行、表格行、菜单里的分隔 */
   --line-strong: rgba(0, 0, 0, .18);  /* 聚焦时的边：对话输入框、侧栏搜索框 */
   --split-line: rgba(0, 0, 0, .2);    /* 分隔条：指针停住时空隙中间亮起的细线（拖动、键盘焦点时换成 --accent） */
-  --ctl-edge: rgba(0, 0, 0, .44);     /* 需要明确轮廓的小件（主题缩略图悬停）；输入框不再用它描边 */
-  --ctl-edge-hover: rgba(0, 0, 0, .6);
   --fill-field: rgba(0, 0, 0, .045);       /* 输入框的填充：半透明，放在主区、对话框、--well 上都认得出 */
   --fill-field-hover: rgba(0, 0, 0, .07);
 
@@ -103,8 +100,6 @@
   /* —— 状态 —— */
   /* 数据系列：与操作/成功失败状态分开；同一指标在图表和数字卡中用同一种色。 */
   --chart-1: #2563eb;
-  --chart-2: #0f766e;
-  --chart-3: #7c3aed;
   --chart-4: #b45309;
   --green: var(--green-600);
   --green-soft: var(--green-50);
@@ -123,7 +118,6 @@
   --syn-comment: #6e7781;
   --syn-title: #0550ae;
   --syn-tag: #cf222e;
-  --syn-attr: #953800;
   --checker-a: #f4f4f5;
   --checker-b: #e4e4e7;
 
@@ -139,29 +133,10 @@
 
   /* —— 用户头像：沿用 Modelflare 的 12 色色板和前景；名称决定渐变的起止色 —— */
   --user-avatar-fg: #04080a;
-  --user-avatar-tone-1: hsl(6 92% 66%);
-  --user-avatar-tone-2: hsl(24 96% 64%);
-  --user-avatar-tone-3: hsl(43 96% 61%);
-  --user-avatar-tone-4: hsl(78 82% 62%);
-  --user-avatar-tone-5: hsl(137 74% 61%);
-  --user-avatar-tone-6: hsl(166 76% 60%);
-  --user-avatar-tone-7: hsl(188 82% 60%);
-  --user-avatar-tone-8: hsl(208 94% 66%);
-  --user-avatar-tone-9: hsl(230 92% 69%);
-  --user-avatar-tone-10: hsl(257 86% 69%);
-  --user-avatar-tone-11: hsl(286 82% 67%);
-  --user-avatar-tone-12: hsl(330 90% 67%);
 
   /* —— 技能库作者的首字母头像（「应用与技能」› 技能）：白字彩色底，按作者固定一种；8 种互相分得开的沉稳色，白字对比够 —— */
   --skill-avatar-fg: #ffffff;
   --skill-tone-1: #5b6f8f;
-  --skill-tone-2: #6a8160;
-  --skill-tone-3: #8a6474;
-  --skill-tone-4: #4c7d7e;
-  --skill-tone-5: #8a7140;
-  --skill-tone-6: #6d5f91;
-  --skill-tone-7: #93604b;
-  --skill-tone-8: #5f7449;
 
 }
 /* 由其他语义 token 推导的值：每个主题作用域都要重新计算，否则子树会继承外层主题算好的结果 */
@@ -326,21 +301,16 @@
   --scrim: rgba(0, 0, 0, .48);
   --scrim-soft: rgba(0, 0, 0, .3);
   --scroll-thumb: rgba(255, 255, 255, .16);
-  --scroll-thumb-hover: rgba(255, 255, 255, .3);
 
   --line: rgba(255, 255, 255, .1);
   --line-2: rgba(255, 255, 255, .065);
   --line-strong: rgba(255, 255, 255, .22);
   --split-line: rgba(255, 255, 255, .22);
-  --ctl-edge: rgba(255, 255, 255, .36);   /* 3.2:1 */
-  --ctl-edge-hover: rgba(255, 255, 255, .5);
   --fill-field: rgba(255, 255, 255, .06);
   --fill-field-hover: rgba(255, 255, 255, .085);
 
   --fg: #ececec;
   --chart-1: #7eb0ff;
-  --chart-2: #5ed9cc;
-  --chart-3: #c4a2ff;
   --chart-4: #f5c46b;
   --fg-2: #b4b4b4;
   --muted: #959595;
@@ -383,7 +353,6 @@
   --syn-comment: #8b949e;
   --syn-title: #79c0ff;
   --syn-tag: #ff7b72;
-  --syn-attr: #ffa657;
   --checker-a: #3a3a3c;
   --checker-b: #2c2c2e;
 
@@ -399,13 +368,6 @@
   /* 技能库作者的首字母头像：深色底上压暗一档，白字仍清楚 */
   --skill-avatar-fg: #f4f5f7;
   --skill-tone-1: #4a5c78;
-  --skill-tone-2: #566b4d;
-  --skill-tone-3: #73525f;
-  --skill-tone-4: #3d6869;
-  --skill-tone-5: #725d33;
-  --skill-tone-6: #5a4e79;
-  --skill-tone-7: #7b4f3d;
-  --skill-tone-8: #4e603b;
 }
 
 /* 系统开了"降低透明度"时（data-glass="off"，prefers-reduced-transparency）：

@@ -11,8 +11,6 @@
   --discover-hero-overlay: linear-gradient(180deg, rgba(0, 0, 0, .49) 0%, rgba(0, 0, 0, .31) 31%, rgba(0, 0, 0, .36) 57%, rgba(0, 0, 0, .71) 100%);
   --discover-hero-prompt-bg: rgba(24, 26, 29, .80);
   --discover-hero-prompt-edge: rgba(255, 255, 255, .20);
-  --discover-hero-pill-bg: rgba(255, 255, 255, .10);
-  --discover-hero-thumb-edge: rgba(255, 255, 255, .10);
   --discover-hero-ink-50: rgba(255, 255, 255, .50);
   --discover-hero-ink-52: rgba(255, 255, 255, .52);
   --discover-hero-ink-58: rgba(255, 255, 255, .58);
@@ -50,12 +48,7 @@
   --discover-hero-subtitle-width: 768px;
   --discover-hero-catalog-width: 960px;
   --discover-hero-prompt-min-height: 128px;
-  --discover-hero-editor-min-height: 108px;
-  --discover-hero-editor-max-height: 192px;
   --discover-hero-editor-line-height: 24px;
-  --discover-hero-style-image-size: 18px;
-  --discover-hero-style-image-width: 62px;
-  --discover-hero-style-image-step: 22px;
   --discover-hero-arrow-offset: 56px;
   --discover-hero-arrow-icon: 14px;
   --discover-hero-scroll-icon: 12px;
@@ -69,7 +62,6 @@
   --discover-hero-example-h-xs: 64px;
   --discover-hero-arrow-size: 56px;
   --discover-hero-prompt-radius: 32px;
-  --discover-hero-thumb-radius: var(--r-item-sm);
   --discover-hero-reveal-duration: 260ms;
   --discover-hero-control-transition: var(--t-base);
   --discover-hero-arrow-transition: 300ms var(--ease-out);
@@ -85,7 +77,6 @@
   --discover-hero-shade-layer: -1;
   /* Krea 3 edit prompt layout, using the original dark Discover glass palette. */
   --discover-edit-bg: var(--discover-hero-prompt-bg);
-  --discover-edit-edge: var(--discover-hero-prompt-edge);
   --discover-edit-text: var(--discover-hero-ink);
   --discover-edit-placeholder: var(--discover-hero-ink-50);
   --discover-edit-reference-bg: var(--discover-hero-tile-bg);

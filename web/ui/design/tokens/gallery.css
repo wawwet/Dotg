@@ -81,7 +81,6 @@
   --gallery-caption-lh: 17.5px;
   --gallery-caption-color: rgba(255, 255, 255, .6);
   --gallery-caption-mt: 16px;
-  --gallery-caption-gap: 16px;
 
   /* 缩略图条（G11）：宽 min(900px,92vw)、高 52、距描述 17；缩略图高 48、top 2、圆角 8、白 5% 底、非当前 opacity .45、当前 2px 白圈 */
   --gallery-strip-w: min(900px, 92vw);

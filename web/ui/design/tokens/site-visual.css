@@ -39,8 +39,6 @@
   /* Exact gap between Composer outer border and the top edge of nav controls. */
   --mobile-composer-nav-gap: 24px;
   /* Shorter transparent blur coverage; the 58px controls remain fixed. */
-  --mobile-bottom-nav-spacer: 48px;
-  --mobile-bottom-nav-fade-overlap: var(--space-12);
   --mobile-bottom-nav-z: 7;
   /* Capsule (components/capsule.js): 52px pill, 52x44 touch targets, Composer surface (light glass) with a muted indicator. */
   /* Shared glass field surface: the real Composer values, used by the Composer (css/composer-next.css) and the Home Recent sessions list. */
@@ -63,9 +61,6 @@
   --capsule-fg: var(--fg);
   --capsule-indicator: color-mix(in oklab, var(--capsule-fg) 8%, transparent);   /* translucent muted shade (--pill is opaque and reads as a white button over the glass) */
   --capsule-shadow: var(--drop-float);   /* faint lift so the translucent pill stays readable on white pages */
-  --mobile-bottom-nav-transition: height .3s ease-out;
-  --mobile-bottom-nav-blur: blur(20px);
-  --mobile-bottom-nav-mask: linear-gradient(to top,
     rgb(0, 0, 0) 0%,
     rgba(0, 0, 0, .99) 14%,
     rgba(0, 0, 0, .953) 26.2%,
@@ -90,10 +85,8 @@
   --glass-filter-lg: blur(36px) saturate(180%);
   --glass-filter-sm: blur(12px) saturate(160%);
   /* Flat settings-card material; separate from glass used by menus/composer. */
-  --site-card-grain: none;
   --site-card-blur: blur(40px);
   --site-card-ring: inset 0 0 0 1px var(--site-card-border);
-  --site-surface-blur: blur(20px) saturate(170%);
   --shadow-menu: var(--site-glass-ring), var(--drop-pop);
   --shadow-pane: none;
 }
@@ -143,21 +136,16 @@
   --fill-field: #f5f5f5;
   --fill-field-hover: #e5e5e5;
   --scroll-thumb: #d4d4d5;
-  --scroll-thumb-hover: #a3a3a3;
   --line: #e5e5e5;
   --line-2: #f5f5f5;
   --line-strong: #d4d4d5;
   --split-line: #d4d4d5;
-  --ctl-edge: #a3a3a3;
-  --ctl-edge-hover: #737373;
   --fg: #0a0a0a;
   --fg-2: #404040;
   --muted: #737373;
   --faint: #a3a3a3;
   --ctl-fg: #525252;
   --placeholder: #a3a3a3;
-  --mobile-bottom-nav-idle: #404040;
-  --mobile-bottom-nav-glass: color-mix(in oklab, #fafafa 22%, transparent);
   --primary: #000000;
   --primary-hover: #262626;
   --primary-press: #000000;
@@ -182,13 +170,10 @@
   --drop-pop: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1);
   --drop-modal: 0 20px 25px -5px rgba(0, 0, 0, .1), 0 8px 10px -6px rgba(0, 0, 0, .1);
   --seg-edge: 0 1px 2px 0 rgba(0, 0, 0, .05);
-  --site-glass-bg: var(--site-surface-bg);
-  --site-glass-strong: rgba(255, 255, 255, .82);
   --site-glass-edge: #e5e5e5;
   --site-glass-hi: rgba(255, 255, 255, .95);
   --site-picker-search: #f5f5f5;
   --site-picker-hover: #e5e5e5;
-  --site-picker-shadow: rgba(51, 51, 51, .09);
 }
 [data-theme="dark"] {
   color-scheme: dark;
@@ -232,21 +217,16 @@
   --fill-field: #202020;
   --fill-field-hover: #262626;
   --scroll-thumb: #404040;
-  --scroll-thumb-hover: #525252;
   --line: rgba(255, 255, 255, .10);
   --line-2: rgba(255, 255, 255, .065);
   --line-strong: rgba(255, 255, 255, .15);
   --split-line: #525252;
-  --ctl-edge: #737373;
-  --ctl-edge-hover: #a3a3a3;
   --fg: #fafafa;
   --fg-2: #d4d4d5;
   --muted: #a1a1a1;
   --faint: #737373;
   --ctl-fg: #a1a1a1;
   --placeholder: #737373;
-  --mobile-bottom-nav-idle: #a1a1a1;
-  --mobile-bottom-nav-glass: color-mix(in oklab, #0a0a0a 26%, transparent);
   --primary: #ffffff;
   --primary-hover: #f5f5f5;
   --primary-press: #e5e5e5;
@@ -271,19 +251,15 @@
   --drop-pop: 0 10px 15px -3px rgba(0, 0, 0, .45), 0 4px 6px -4px rgba(0, 0, 0, .45);
   --drop-modal: 0 20px 25px -5px rgba(0, 0, 0, .55), 0 8px 10px -6px rgba(0, 0, 0, .55);
   --seg-edge: 0 1px 2px 0 rgba(0, 0, 0, .3);
-  --site-glass-bg: var(--site-surface-bg);
-  --site-glass-strong: rgba(10, 10, 10, .80);
   --site-glass-edge: rgba(255, 255, 255, .10);
   --site-glass-hi: rgba(255, 255, 255, .07);
   --site-picker-search: #202020;
   --site-picker-hover: #262626;
-  --site-picker-shadow: rgba(0, 0, 0, .38);
 }
 /* Keep reduced-transparency preference functional. */
 :root[data-glass="off"] {
   --site-grain: none;
   --site-card-blur: none;
-  --site-surface-blur: none;
   --glass-filter: none;
   --glass-filter-lg: none;
   --glass-filter-sm: none;
