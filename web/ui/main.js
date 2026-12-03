@@ -5,7 +5,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { html, Icon, IconButton, DialogHost, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
 import { Capsule } from "./components/capsule.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
-import { MenuScreen } from "./screens/menu.js";
 import { ChatScreen } from "./screens/chat.js";
 import { ScheduledPage, ScheduledSync, NewRuleHost, newRule } from "./screens/scheduled.js";
 import { openScheduled } from "./lib/scheduled.js";
@@ -139,18 +138,14 @@ function App() {
   // 订阅界面语言：切换语言时整棵树跟着重渲染（子组件里的 t() 都在渲染时取）
   const lang = useLang();
   const [route, setRoute] = useState(parseHash);
-  // Mobile Menu opens only mainsidnav as an unboxed full-screen menu. The legacy sidebar
-  // is desktop-only and must never be rendered as the mobile Menu.
+  // The legacy sidebar is desktop-only; on phones the Capsule is the only navigation.
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px)").matches);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 700px)");
-    const onChange = () => { setMobile(mq.matches); setMobileMenuOpen(false); };
+    const onChange = () => { setMobile(mq.matches); };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
-  useEffect(() => { closeMobileMenu(); }, [mobile, route.view, route.botId, route.catalogId, route.tab, route.sub]);
   // Cloudflare Pages can host this exact UI before a Node backend exists.
   // No server session or model connection is pretended in frontend-only mode.
   const [mf, mfErr, reloadMf] = useLoader(() => frontendOnly ? Promise.resolve({ mode: "frontend-only", connected: false }) : api("/modelflare"));
@@ -404,10 +399,7 @@ function App() {
   useEffect(() => {
     if (settings?.desktop) api("/desktop/preferences", { method: "POST", body: { notify: notifyEnabled } }).catch(() => {});
   }, [settings?.desktop, notifyEnabled]);
-  const toggleSide = () => {
-    if (mobile) setMobileMenuOpen((open) => !open);
-    else setPrefs({ sideHidden: !prefs.get().sideHidden });
-  };
+  const toggleSide = () => setPrefs({ sideHidden: !prefs.get().sideHidden });
   const appRef = useRef(null);
   /** 拖宽一侧时最多还能给多宽：窗口 − 另一侧那一列此刻的宽度 − 主区最小宽度 */
   const room = (otherCol) => () => window.innerWidth - tokenPx(otherCol, 0, appRef.current || undefined) - tokenPx("--main-w-min", 0);
@@ -775,7 +767,7 @@ function App() {
   const sideOff = mobile ? true : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
-  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${mobile && mobileMenuOpen ? " mobile-menu-open" : ""}${sideOff ? " side-off" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
+  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
     ${!mobile && (view === "settings"
       ? html`<${SettingsSide} tab=${route.tab} query=${settingsQ} onQuery=${setSettingsQ} onTab=${(t) => openSettings(t)} onBack=${() => openChat()}
           nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openEssential, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
@@ -785,9 +777,8 @@ function App() {
           previews=${previews} pending=${pending} working=${working} needs=${needs} username=${status && status.username} account=${managed ? account : null} update=${update} onUpdateChanged=${reloadUpdate}
           onNew=${newBot} onTemplates=${() => openTemplates()} onSelect=${openChat} onNeeds=${openNeeds} onDeleted=${onDeleted} onOpenSettings=${(tab) => openSettings(tab)} onBotSettings=${openBotSettings} onGuide=${startGuide}
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
-          catalog=${catalog} catalogId=${route.catalogId} onDiscover=${openDiscover} onOpenCatalog=${openCatalog}
-          selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSelectSession=${openSidebarSession}
-          onOpenSearch=${openEssential} onNewSession=${sidebarNewSession} onOpenFiles=${sidebarFiles} onOpenApps=${() => openApps()} />`)}
+          catalog=${catalog} catalogId=${route.catalogId} onOpenCatalog=${openCatalog}
+          onOpenSearch=${openEssential} onNewSession=${sidebarNewSession} />`)}
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class=${`main${view === "home" ? " discover-edge-to-edge" : ""}`} data-view=${view}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
@@ -836,14 +827,6 @@ function App() {
       <${Toasts} />
     </main>
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openEssential} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
-    ${mobile && html`<${MenuScreen} open=${mobileMenuOpen} onClose=${closeMobileMenu}
-      bots=${bots || []} selectedSession=${route.view === "saved-session" ? route.sessionId : ""} onSession=${openSidebarSession}
-      selected=${view === "library" ? "files" : view === "home" ? "generations" : view === "apps" ? "skills" : ""}
-      actions=${{
-        files: sidebarFiles,
-        generations: openDiscover,
-        skills: () => openApps(),
-      }} />`}
     ${mobile && html`<${Capsule} view=${view} actions=${{ home: openDiscover, chat: () => openChat(), customize: openExtensions, library: sidebarFiles }} />`}
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}

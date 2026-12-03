@@ -38,7 +38,7 @@ describe("one Session package and canonical work identity", () => {
       "web/src/server.ts", "web/src/routes/session-history.ts",
       "test/session.unit.test.ts", "test/session-history.unit.test.ts",
       "test/session-execution.unit.test.ts", "test/work-continuation.unit.test.ts",
-      "test/work-continuation-web.unit.test.ts", "test/mainsidnav.unit.test.ts",
+      "test/work-continuation-web.unit.test.ts",
       "test/codraw-project.test.ts",
       "test/formation.test.ts",
     ];

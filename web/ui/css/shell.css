@@ -527,7 +527,7 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
 }
 
 /* Phones: the old side drawer is retired. Main occupies the full width;
-   the Menu button opens the standalone mainsidnav bottom sheet instead. */
+   the Capsule is the only navigation. */
 @layer app {
   @media (max-width: 700px) {
     .app {
@@ -970,3 +970,25 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   border: 1px solid var(--paint-666); /* 描边：Explicit brush toggle control */
   background: var(--paint-242424); color: white; font: var(--fs-fixed-12px) system-ui; cursor: pointer;
 }
+
+/* Saved session screen: empty state + load-more (moved from mainsidnav.css). */
+.saved-session-empty {
+  padding: var(--space-3) var(--space-exact-18);
+  color: var(--muted);
+  font-size: var(--fs-fixed-12px);
+}
+.saved-session-more {
+  display: block;
+  width: 100%;
+  padding: var(--space-2-5) var(--space-3);
+  border: 0;
+  border-radius: var(--r-item);
+  color: var(--muted);
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: var(--fs-fixed-12px);
+  cursor: pointer;
+}
+.saved-session-more:hover { color: var(--fg); background: var(--side-hover); }
+.saved-session-more:disabled { cursor: default; opacity: .5; }
