@@ -49,9 +49,17 @@ export class Synapse {
     return this.providers.discover(owner, actor.actorId, query, limit).slice(0, limit).flatMap(item => {
       try {
         const resolved = this.resolve(item, actor);
-        return resolved.resource.owner === owner
-          ? [{ ...resolved, ...(item.display ? { display: item.display } : {}) }]
-          : [];
+        if (resolved.resource.owner !== owner) return [];
+        // Pass through any display detail the owning provider attached;
+        // owners without it simply contribute nothing extra.
+        const detail = {
+          ...(item.display ? { display: item.display } : {}),
+          ...(item.size !== undefined ? { size: item.size } : {}),
+          ...(item.modifiedAt !== undefined ? { modifiedAt: item.modifiedAt } : {}),
+          ...(item.favorite !== undefined ? { favorite: item.favorite } : {}),
+          ...(item.folderId !== undefined ? { folderId: item.folderId } : {}),
+        };
+        return [{ ...resolved, ...detail }];
       } catch {
         return [];
       }

@@ -121,23 +121,33 @@ export class Library {
       discover: (actor, query, limit) => {
         const text = query.trim().replace(/^@/, "").replace(/[\\%_]/g, char => "\\" + char);
         const pattern = "%" + text + "%";
+        // Meta assets carry no bytes (size 0, as getAsset reports); file
+        // rows carry bytes, modified time, favorite and folder from the row,
+        // so Library rows can show type · size · time with no second fetch.
         const rows = this.store.db.prepare(
-          "SELECT id, name FROM (SELECT u.id AS id, " +
+          "SELECT id, name, size, modified_at, favorite, folder_id FROM (SELECT u.id AS id, " +
           "json_extract(u.facets, '$.\"library-asset\".data.name') AS name, " +
-          "json_extract(u.facets, '$.\"library-asset\".data.updatedAt') AS updated_at " +
+          "0 AS size, " +
+          "json_extract(u.facets, '$.\"library-asset\".data.updatedAt') AS modified_at, " +
+          "json_extract(u.facets, '$.\"library-asset\".data.favorite') AS favorite, " +
+          "json_extract(u.facets, '$.\"library-asset\".data.folderId') AS folder_id " +
           "FROM meta_units u WHERE u.scope = ? " +
           "AND json_extract(u.facets, '$.\"library-asset\".version') = 1 " +
-          "UNION ALL SELECT a.unit_id AS id, a.name AS name, a.modified_at AS updated_at " +
+          "UNION ALL SELECT a.unit_id AS id, a.name AS name, a.bytes AS size, a.modified_at AS modified_at, " +
+          "a.favorite AS favorite, " +
+          "(SELECT i.folder_id FROM library_folder_items i WHERE i.file_id = a.id) AS folder_id " +
           "FROM library_files a WHERE a.bot_id = 'user') " +
           "WHERE name LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\' " +
-          "ORDER BY updated_at DESC, id LIMIT ?"
-        ).all(USER_SCOPE, pattern, pattern, limit) as { id: string; name: string }[];
+          "ORDER BY modified_at DESC, id LIMIT ?"
+        ).all(USER_SCOPE, pattern, pattern, limit) as { id: string; name: string; size: number; modified_at: number; favorite: number; folder_id: string | null }[];
         return rows.flatMap(row => {
           if (typeof row.name !== "string")
             return [];
           const name = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(row.name) &&
             !["constructor", "prototype"].includes(row.name) ? row.name : row.id;
-          return [{ unitId: row.id, label: "@" + name, display: row.name }];
+          return [{ unitId: row.id, label: "@" + name, display: row.name,
+            size: row.size, modifiedAt: row.modified_at, favorite: !!row.favorite,
+            folderId: row.folder_id ?? null }];
         });
       },
     });

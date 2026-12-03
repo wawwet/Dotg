@@ -44,7 +44,7 @@ async function fixture() {
     store.close();
     fs.rmSync(root, { recursive: true, force: true });
   };
-  return { asset, base, close };
+  return { asset, base, close, library, root };
 }
 
 describe("Essential discover route", () => {
@@ -79,6 +79,34 @@ describe("Essential discover route", () => {
       expect(res.status).toBe(200);
       const found = (await res.json()) as Array<{ unitId: string }>;
       expect(found.map((r) => r.unitId)).toContain(f.asset.unitId);
+    } finally {
+      await f.close();
+    }
+  });
+
+  it("scoped library discover carries size, time, favorite and folder", async () => {
+    const f = await fixture();
+    try {
+      fs.mkdirSync(path.join(f.root, "library", "media"), { recursive: true });
+      fs.writeFileSync(path.join(f.root, "library", "media", "test-note.txt"), "hello");
+      expect(f.library.index("media/test-note.txt")).toBeDefined();
+      type Row = { unitId: string; display?: string; size?: number; modifiedAt?: number; favorite?: boolean; folderId?: string | null };
+      const found = (await (await fetch(`${f.base}/essential/discover?owner=library&q=test-note`)).json()) as Row[];
+      const note = found.find((r) => r.display === "test-note.txt");
+      expect(note).toBeDefined();
+      expect(note!.size).toBe(5);
+      expect(typeof note!.modifiedAt).toBe("number");
+      expect(note!.favorite).toBe(false);
+      expect(note!.folderId).toBeNull();
+      const scenes = (await (await fetch(`${f.base}/essential/discover?owner=library&q=Scene`)).json()) as Row[];
+      const scene = scenes.find((r) => r.unitId === f.asset.unitId);
+      expect(scene).toBeDefined();
+      // Meta assets carry no bytes; their time, favorite and folder come
+      // from the asset facet, same shape as file rows.
+      expect(scene!.size).toBe(0);
+      expect(scene!.modifiedAt).toBe(f.asset.modifiedAt);
+      expect(scene!.favorite).toBe(false);
+      expect(scene!.folderId).toBeNull();
     } finally {
       await f.close();
     }
