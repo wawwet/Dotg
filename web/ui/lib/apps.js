@@ -1,6 +1,6 @@
 // 连接应用的界面状态：应用清单（内置应用 + 自定义连接器）、正在打开的弹窗，以及状态、认证方式、修复按钮的对应关系。
 // 清单是全局一份：应用页、机器人设置的「应用」一节、对话里的连接卡片、头像菜单上的提醒点都读它。
-import { createStore } from "./store.js";
+import { createStore, dialog } from "./store.js";
 import { api } from "./api.js";
 import { frontendOnly } from "./runtime.js";
 import { getLang, has, t } from "./i18n.js";
@@ -41,11 +41,10 @@ export function loadApps() {
 // { kind: "connect", app, accountId?, example? } 连接内置应用的一个账号（给了 accountId 是修复：重新授权、修改密钥、更新链接）
 // { kind: "manage", key }                       管理一个应用或自定义连接器
 // { kind: "custom", id? }                       添加 / 编辑自定义连接器
-export const appDialog = createStore(null);
-export const openConnect = (app, opts = {}) => appDialog.set({ kind: "connect", app, ...opts });
-export const openManage = (key) => appDialog.set({ kind: "manage", key });
-export const openCustom = (id) => appDialog.set({ kind: "custom", ...(id ? { id } : {}) });
-export const closeAppDialog = () => appDialog.set(null);
+export const openConnect = (app, opts = {}) => dialog.set((d) => ({ ...d, app: { kind: "connect", app, ...opts } }));
+export const openManage = (key) => dialog.set((d) => ({ ...d, app: { kind: "manage", key } }));
+export const openCustom = (id) => dialog.set((d) => ({ ...d, app: { kind: "custom", ...(id ? { id } : {}) } }));
+export const closeAppDialog = () => dialog.set((d) => ({ ...d, app: null }));
 
 /** 对话里的连接 / 修复卡片、「需要你」里的「去连接」：打开对应的弹窗。c = { app, custom, kind, accountId } */
 export function openRepair(c) {

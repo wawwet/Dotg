@@ -93,9 +93,10 @@ export function dismissToast(id) {
 export const saved = (scope = "") => toast(t("common.saved"), "ok", scope);
 export const failed = (e) => toast(typeof e === "string" ? e : e?.message || t("common.error"), "err");
 
-// —— confirm sheet ——
-export const dialog = createStore(null);
+// —— dialogs：全局弹窗，一个槽分两层。app 在下（connect/manage/custom)，confirm 在上（confirmSheet)；
+// confirm 经常在应用弹窗里打开，所以两层不能合成一个值 ——
+export const dialog = createStore({ app: null, confirm: null });
 /** confirm({ title, body, confirmLabel, danger, check }) → Promise<boolean>。check：{ label, value }，框里多一个勾选项，选择写回 check.value */
 export function confirmSheet(opts) {
-  return new Promise((resolve) => dialog.set({ ...opts, resolve }));
+  return new Promise((resolve) => dialog.set((d) => ({ ...d, confirm: { ...opts, resolve } })));
 }
