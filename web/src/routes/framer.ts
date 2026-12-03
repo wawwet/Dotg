@@ -91,7 +91,7 @@ export function framerRoutes({ app }: WebContext, filePreviews:FilePreviews): Ro
             const state=input as {width:number;height:number};
             (format==="webm"?validateCapturedWebm:validateCapturedPng)(bytes,state.width,state.height);
             // Reuse the existing Library upload, Session link and publish contract.
-            const item=await saveLibraryUpload(app,botId,"codraw-"+target.sourceRevision.slice(0,12)+"-"+frame+"."+format,
+            const item=await saveLibraryUpload(app,"codraw-"+target.sourceRevision.slice(0,12)+"-"+frame+"."+format,
               [bytes],maxBytes);
             await load();
             app.session.attach(botId,conversationId,{unitId:item.unitId,label:item.name});

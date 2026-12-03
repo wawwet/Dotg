@@ -5,7 +5,7 @@ import path from "node:path";
 import { Store } from "../src/meta/Store.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
-import { DotgSynapse } from "../src/synapse/Integration.js";
+import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Session } from "../src/session/session.js";
 import { Library } from "../src/library/Library.js";
@@ -33,7 +33,7 @@ function setup() {
   store.createBot({ id: "two", name: "Two" });
   const synapse = new Synapse(new Meta(store));
   const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
-  const library = new Library(store, refs, workspace);
+  const library = new Library(store, refs, path.join(root, "library"), workspace);
   const session = new Session(store, synapse);
   store.ensureConversation("one", "web", "console", "Frames");
   const metrics = { mounted: 0, released: 0, invoked: 0 };
@@ -156,7 +156,7 @@ describe("Frames capability contract over canonical Session/Library/Meta/Synapse
     const { scope, asset } = place("2d", ["draw.stroke"]);
     await frames.activate({ ...scope, capability: "draw.stroke" });
     expect(metrics.mounted).toBe(1);
-    library.updateAsset(asset.id, "one", { name: "Updated frame" }, asset.revision!);
+    library.updateAsset(asset.id, { name: "Updated frame" }, asset.revision!);
     expect(frames.describe(scope).tools[0].status).toBe("available");
     await frames.activate({ ...scope, capability: "draw.stroke" });
     expect(metrics.mounted).toBe(2);
@@ -199,18 +199,22 @@ describe("Frames capability contract over canonical Session/Library/Meta/Synapse
     const filename = path.join(workspace("one"), "media", "real.png");
     fs.mkdirSync(path.dirname(filename), { recursive: true });
     fs.writeFileSync(filename, "real bytes");
-    const image = library.index("one", "media/real.png")!;
+    const image = library.index("media/real.png", "one")!;
     session.attach("one", "one:web:console", { unitId: image.unitId, label: image.name });
-    expect(library.assetForUnit("one", image.unitId)?.id).toBe(image.id);
+    expect(library.assetForUnit(image.unitId)?.id).toBe(image.id);
     const scope = { botId: "one", conversationId: "one:web:console", assetUnitId: image.unitId };
     // A real Library file has no manually registered capabilities, yet the
     // owner-advertised brush can still be discovered (no runtime is mounted).
-    expect(library.assetForUnit("one", image.unitId)?.capabilities).toEqual([]);
+    expect(library.assetForUnit(image.unitId)?.capabilities).toEqual([]);
     expect(frames.describe(scope)).toMatchObject({
       contentKind: "image", assetUnitId: image.unitId,
       tools: [{ id: "draw.brush", status: "available", capabilities: ["draw.stroke"] }],
     });
     expect(frames.resolve({ ...scope, capability: "draw.stroke" }).tool.id).toBe("draw.brush");
-    expect(library.assetForUnit("two", image.unitId)).toBeUndefined();
+    // The Library is general, so the host-side read returns the shared file.
+    // Foreign-bot protection lives in Synapse: bot two cannot resolve bot
+    // one's workspace file through its owner.
+    expect(() => session.synapse.resolve({ unitId: image.unitId, label: image.name },
+      synapseActor("two"))).toThrow("unavailable");
   });
 });

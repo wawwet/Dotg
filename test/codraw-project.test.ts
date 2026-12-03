@@ -28,7 +28,7 @@ function fixture() {
   const workspace = (id: string) => path.join(root, "workspaces", id);
   const synapse = new Synapse(new Meta(store));
   const owner = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
-  const library = new Library(store, owner, workspace);
+  const library = new Library(store, owner, path.join(root, "library"), workspace);
   const session = new Session(store, synapse);
   const projects = new CodrawProjects(session, library, workspace, () => rootKit);
   cleanup.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
@@ -77,17 +77,19 @@ describe("Codraw project ownership", () => {
       const state = fs.readFileSync(path.join(base, "STATE.md"), "utf8");
       expect(state).toContain("Dotg Session owns conversation identity");
       expect(state).not.toContain("scripts/init_film.py . --update-tools");
-      expect(f.library.getAsset(created.project.id, "one")).toMatchObject({
+      expect(f.library.getAsset(created.project.id)).toMatchObject({
         storage: "meta", kind: "scene", sourceUnitId: created.sourceUnitId,
         properties: { engine: "codraw", mode },
       });
-      expect(f.library.getAsset(created.project.id, "two")).toBeUndefined();
-      expect(f.library.assetForUnit("one", created.sourceUnitId)?.storage).toBe("file");
+      // The Library is general: the project asset is user-owned, not bot-owned.
+      expect(f.library.getAsset(created.project.id)?.botId).toBe("user");
+      expect(f.library.assetForUnit(created.sourceUnitId)?.storage).toBe("file");
     }
     const resources = f.session.resources("one", f.conversation.id);
     expect(resources).toHaveLength(6); // project, scene source, state for each
-    expect(f.library.listAssets({ botId: "one" }).total).toBe(6);
-    expect(f.library.listAssets({ botId: "two" }).total).toBe(0);
+    // The shared catalog lists all six for every reader; there is no
+    // per-bot total anymore.
+    expect(f.library.listAssets({}).total).toBe(6);
     expect(() => f.session.resources("two", f.conversation.id)).toThrow("unavailable conversation");
   });
 
@@ -118,8 +120,8 @@ describe("Codraw project ownership", () => {
     fs.writeFileSync(replacement, "untrusted");
     fs.unlinkSync(original);
     fs.symlinkSync(replacement, original);
-    expect(f.library.resolve("one", sourcePath)).toBeUndefined();
-    expect(f.library.assetForUnit("one", item.sourceUnitId)).toBeUndefined();
+    expect(f.library.resolve(sourcePath, "one")).toBeUndefined();
+    expect(f.library.assetForUnit(item.sourceUnitId)).toBeUndefined();
     expect(f.session.resources("one", f.conversation.id)
       .some(resource => resource.unitId === item.sourceUnitId)).toBe(false);
   });

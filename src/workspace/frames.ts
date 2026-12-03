@@ -167,7 +167,7 @@ export class Frames {
     if (!linked) throw new Error("Frames: asset is not attached to this session");
     const actor = synapseActor(scope.botId);
     this.synapse.resolve({ unitId: scope.assetUnitId, label: "asset" }, actor);
-    const asset = this.library.assetForUnit(scope.botId, scope.assetUnitId);
+    const asset = this.library.assetForUnit(scope.assetUnitId);
     if (!asset || asset.unitId !== scope.assetUnitId) throw new Error("Frames: unavailable asset");
     return Object.freeze({ asset, contentKind: contentKind(asset) });
   }

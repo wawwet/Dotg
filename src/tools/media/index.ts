@@ -35,6 +35,8 @@ export interface MediaOptions {
   /** 额外请求头（调用归因） */
   headers: () => Record<string, string>;
   workspace: (botId: string) => string;
+  /** The shared Library folder. Generated media is stored here, never in a bot workspace. */
+  libraryRoot: string;
   /** Trusted notification after the actual file has been written. */
   onSaved?: (botId: string, kind: MediaKind, relativePath: string) => void;
   onReceipt?: (botId:string,requestId:string,receipt:MediaReceipt,inputs:readonly string[])=>void;
@@ -642,23 +644,26 @@ export class MediaService {
   }
 
   private workspaceFile(botId: string, rel: string): string {
-    const root = fs.realpathSync(this.o.workspace(botId));
-    let real: string;
-    try {
-      real = fs.realpathSync(path.resolve(root, rel));
-    } catch {
-      throw new MediaError(`工作区里没有这个文件：${rel}`);
+    // Input references may live in the bot workspace (legacy) or the shared
+    // Library folder (general). Try the workspace first, then the Library.
+    for (const root of [this.o.workspace(botId), this.o.libraryRoot]) {
+      let real: string;
+      try {
+        const base = fs.realpathSync(root);
+        real = fs.realpathSync(path.resolve(base, rel));
+        if (real !== base && !real.startsWith(base + path.sep)) continue;
+      } catch { continue; }
+      const st = fs.statSync(real);
+      if (!st.isFile()) throw new MediaError(`不是文件：${rel}`);
+      if (st.size > MAX_REFERENCE_BYTES) throw new MediaError(`参考素材太大（${rel}，上限 20 MB）`);
+      return real;
     }
-    if (real !== root && !real.startsWith(root + path.sep)) throw new MediaError(`只能引用工作区里的文件：${rel}`);
-    const st = fs.statSync(real);
-    if (!st.isFile()) throw new MediaError(`不是文件：${rel}`);
-    if (st.size > MAX_REFERENCE_BYTES) throw new MediaError(`参考素材太大（${rel}，上限 20 MB）`);
-    return real;
+    throw new MediaError(`工作区里没有这个文件：${rel}`);
   }
 
   /** Saved outputs may be much larger than the 20 MB *input reference* limit. */
-  private savedFile(botId: string, relative: string): string {
-    const root = fs.realpathSync(this.o.workspace(botId));
+  private savedFile(_botId: string, relative: string): string {
+    const root = fs.realpathSync(this.o.libraryRoot);
     let actual: string;
     try {
       actual = fs.realpathSync(path.resolve(root, relative));
@@ -673,7 +678,7 @@ export class MediaService {
   }
 
   private save(botId: string, kind: MediaKind, data: Buffer, mime: string): string {
-    const dir = path.join(this.o.workspace(botId), "media");
+    const dir = path.join(this.o.libraryRoot, "media");
     fs.mkdirSync(dir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
     const ext = EXT[mime.split(";")[0].trim()] ?? (kind === "image" ? "png" : "mp4");

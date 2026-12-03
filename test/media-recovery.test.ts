@@ -12,7 +12,7 @@ describe("media receipts", () => {
   let workspace: string;
   beforeEach(() => { workspace = fs.mkdtempSync(path.join(os.tmpdir(), "amb-media-recovery-")); });
   afterEach(() => fs.rmSync(workspace, { recursive: true, force: true }));
-  const service = (fetchImpl: typeof fetch) => new MediaService({ baseUrl: () => "https://example.invalid/v1", keyFor: () => "test-key", headers: () => ({}), workspace: () => workspace, fetchImpl, pollMs: 1, videoTimeoutMs: 1 });
+  const service = (fetchImpl: typeof fetch) => new MediaService({ baseUrl: () => "https://example.invalid/v1", keyFor: () => "test-key", headers: () => ({}), workspace: () => workspace, libraryRoot: workspace, fetchImpl, pollMs: 1, videoTimeoutMs: 1 });
 
   it("resumes the existing provider job after restart and reuses downloaded results", async () => {
     let posts = 0, downloads = 0;

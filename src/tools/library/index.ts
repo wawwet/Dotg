@@ -73,7 +73,7 @@ export function createWorkComponent(
       r.dependencyUnitIds.length > 64 ||
       new Set(r.dependencyUnitIds).size !== r.dependencyUnitIds.length ||
       r.dependencyUnitIds.some(id => typeof id !== "string" ||
-        !session.hasResource(botId, conversationId, id) || !library.assetForUnit(botId, id)))
+        !session.hasResource(botId, conversationId, id) || !library.assetForUnit(id)))
     throw Error("Library: invalid component or unavailable work dependency");
 
   const bindings = r.bindings ?? [];
@@ -86,7 +86,7 @@ export function createWorkComponent(
         return Object.keys(item).some(key => !["sourceUnitId", "sourceHandle", "targetHandle"].includes(key)) ||
           typeof item.sourceUnitId !== "string" || typeof item.sourceHandle !== "string" ||
           typeof item.targetHandle !== "string" || !session.hasResource(botId, conversationId, item.sourceUnitId) ||
-          !library.assetForUnit(botId, item.sourceUnitId);
+          !library.assetForUnit(item.sourceUnitId);
       }))
     throw Error("Library: invalid or unavailable initial binding");
 
@@ -120,7 +120,7 @@ export function configureWorkComponent(
   if (session.current(botId, conversationId).id !== workId ||
       !session.hasResource(botId, conversationId, unitId))
     throw Error("Library: unavailable work element");
-  const item = library.assetForUnit(botId, unitId);
+  const item = library.assetForUnit(unitId);
   if (!item || item.storage !== "meta" || item.properties.engine !== undefined ||
       typeof item.properties.implementation !== "string")
     throw Error("Library: element is not configurable");
@@ -135,7 +135,7 @@ export function configureWorkComponent(
   // Replace only the owner-defined descriptive fields. Keep other metadata intact.
   for (const key of ["implementation", "model", "runtime", "prompt", "settings"])
     delete properties[key];
-  return library.updateAsset(item.id, botId, { properties: { ...properties, ...configuration } },
+  return library.updateAsset(item.id, { properties: { ...properties, ...configuration } },
     body.expectedRevision);
 }
 
@@ -167,7 +167,7 @@ export function connectWorkComponent(
     throw Error("Library: invalid or unavailable work input");
 
   if (typed) {
-    const target = library.assetForUnit(botId, targetUnitId);
+    const target = library.assetForUnit(targetUnitId);
     if (!target || target.storage !== "meta")
       throw Error("Library: unavailable input target");
     session.connectPorts(botId, conversationId, workId, inputUnitId, data.sourceHandle as string,
@@ -191,7 +191,7 @@ export class LibraryTools {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50)
       throw new Error("Invalid library limit");
     return Object.freeze(this.library.listAssets({
-      botId, kind: input.kind, query: input.query, limit,
+      kind: input.kind, query: input.query, limit,
     }).items.map(view));
   }
   createComponent(session:Session,botId:string,conversationId:string,workId:string,input:unknown):AgentLibraryItem{
@@ -214,7 +214,7 @@ export class LibraryTools {
     return view(configureWorkComponent(this.library, session, botId, conversationId, workId, unitId, body));
   }
   asset(botId: string, id: string): AgentLibraryItem | undefined {
-    const item = this.library.getAsset(id, botId) ?? this.library.assetForUnit(botId, id);
+    const item = this.library.getAsset(id) ?? this.library.assetForUnit(id);
     return item ? view(item) : undefined;
   }
 }

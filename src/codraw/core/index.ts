@@ -13,7 +13,7 @@ import { codrawKit } from "../../skills/codraw.js";
 import type { FramerRequest } from "../../tools/framer/index.js";
 import type { Formation } from "../../formation/formation.js";
 import type { JsonValue } from "../../meta/Contract.js";
-import { synapseActor } from "../../synapse/Integration.js";
+import { synapseActor, userActor } from "../../synapse/Integration.js";
 import { effectiveParameterValues, sourceStore, normalizeSource, sourceDigest, applySourcePatch, sourceMediaInputs, type SourcePatch, type CreativeData } from "./source.js";
 import { capturedOutput, sourceResponse, browserPreview } from "./output.js";
 import { processMedia } from "./media.js";
@@ -75,8 +75,8 @@ export class CodrawProjects {
     // Register actual owned files only; preserve them if indexing fails.
     const sourcePath = relative + "/" + result.source;
     const statePath = relative + "/" + result.state;
-    const source = this.library.index(botId, sourcePath);
-    const state = this.library.index(botId, statePath);
+    const source = this.library.index(sourcePath, botId);
+    const state = this.library.index(statePath, botId);
     if (!source || !state) throw new Error("Codraw: production files could not be indexed");
     const project = this.library.createAsset(botId, {
       name: title, kind: "scene",
@@ -184,18 +184,18 @@ function verifyMediaOutputs(
         })
       : undefined;
 
-    const output = owner.library.assetForUnit(botId, outputUnitId);
+    const output = owner.library.assetForUnit(outputUnitId);
     if (receipt?.status !== "done" ||
         output?.storage !== "file" ||
         output.kind !== receipt.kind ||
-        !owner.library.resolve(botId, output.path))
+        !owner.library.resolve(output.path, botId))
       throw Error("Framer: completed media output required");
 
     for (const inputUnitId of inputUnitIds) {
-      const input = owner.library.assetForUnit(botId, inputUnitId);
+      const input = owner.library.assetForUnit(inputUnitId);
       if (input?.storage !== "file" ||
           !["image", "video", "audio"].includes(input.kind) ||
-          !owner.library.resolve(botId, input.path))
+          !owner.library.resolve(input.path, botId))
         throw Error("Framer: completed media output required");
     }
 
@@ -222,9 +222,14 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
   const response = (asset: Asset, data: CreativeData, revision = data.sourceRevision) =>
     sourceResponse(owner, botId, conversationId, store, asset, data, revision, readMedia);
   const update = async (asset: Asset, data: CreativeData, expectedRevision: number) => {
+    // The bot's right to edit was already verified by creative() through
+    // Session.hasResource: the asset is attached to this bot's active work.
+    // The commit itself runs as the trusted host (user actor) because the
+    // asset is user-owned in the general Library. Formation still binds the
+    // plan to that one actor within apply(), so a foreign plan cannot commit.
     await formation.apply({ targetUnitId: asset.unitId, kind: "asset.update", expectedRevision,
-      input: { patch: { properties: data as unknown as JsonValue } } }, synapseActor(botId));
-    const fresh = owner.library.getAsset(asset.id, botId);
+      input: { patch: { properties: data as unknown as JsonValue } } }, userActor());
+    const fresh = owner.library.getAsset(asset.id);
     if (!fresh) throw new Error("Framer: committed asset unavailable");
     return fresh;
   };
@@ -244,7 +249,7 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
     return response(asset, data);
   }
 
-  const asset = owner.library.assetForUnit(botId, request.frameUnitId);
+  const asset = owner.library.assetForUnit(request.frameUnitId);
   const data = asset?.properties as unknown as CreativeData | undefined;
   const prefix = "codraw/" + scope.id.slice(2) + "/";
   if (!asset || asset.storage !== "meta" || asset.kind !== "scene" || asset.revision === undefined ||

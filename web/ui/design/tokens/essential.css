@@ -38,6 +38,7 @@
   /* kbd: 18px box, 5px radius, 11px text. */
   --essential-kbd-size: 18px;
   --essential-kbd-radius: 5px;
+  --essential-check-radius: 5px; /* 多选复选框 18px 盒子的圆角，与按键帽同值 */
   --essential-kbd-fs: 11px;
   /* Lucide stroke widths measured on Krea: header search 1.75 (20px), filter 1.75 (16px), kbd enter 2.5. */
   --essential-search-stroke: 1.75;
@@ -59,7 +60,23 @@
   --essential-close-end: var(--space-4);
   /* Mobile sheet: below the 72px top bar, bottom corners square. */
   --essential-sheet-top: 72px;
+  /* Library composition (essential/library/): inline media preview inside the
+     row expansion — bounded in the popup, larger when the surface is fullscreen. */
+  --essential-lib-preview-h: 180px;
+  --essential-lib-preview-h-full: 320px;
+  /* Real image thumbnails get a 1px inset edge so the photo never melts into
+     the background (black 10% light, white 10% dark). */
+  --essential-lib-thumb-edge: rgb(0 0 0 / 10%);
+  /* Shell forms (essential/shell.js): one shell, form as a parameter.
+     Sizes are provisional — Beko decides final sizes and positions per form later.
+     Desktop default is the wide popup; fullscreen fills the viewport. */
+  --esx-popup-top: 12vh;
+  --esx-popup-width: min(920px, calc(100vw - 3rem));
+  --esx-wide-top: 8vh;
+  --esx-wide-width: min(1280px, calc(100vw - 2rem));
+  --esx-tall-top: 4dvh;
+  --esx-tall-width: min(560px, calc(100vw - 2rem));
 }
 /* Command-row square (Krea: bg-white text-black / dark neutral-800 text-white) */
 :root { --essential-cmd-bg: #ffffff; --essential-cmd-fg: #000000; }
-[data-theme="dark"] { --essential-cmd-bg: #262626; --essential-cmd-fg: #ffffff; }
+[data-theme="dark"] { --essential-cmd-bg: #262626; --essential-cmd-fg: #ffffff; --essential-lib-thumb-edge: rgb(255 255 255 / 10%); }

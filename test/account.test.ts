@@ -776,7 +776,7 @@ describe("生图 / 生视频", () => {
     });
     const ws = fs.mkdtempSync(path.join(os.tmpdir(), "amb-media-"));
     try {
-      const media = new MediaService({ baseUrl: () => srv.url + "/v1", keyFor: (b) => (b === "b1" ? "sk-bot" : ""), headers: () => skillHeader("0.1.3"), workspace: () => ws, pollMs: 5 });
+      const media = new MediaService({ baseUrl: () => srv.url + "/v1", keyFor: (b) => (b === "b1" ? "sk-bot" : ""), headers: () => skillHeader("0.1.3"), workspace: () => ws, libraryRoot: ws, pollMs: 5 });
       const text = await media.run("b1", "image", { prompt: "一只猫", model: "gpt-image" });
       const rel = text.match(/media\/image-[\w-]+\.png/)![0];
       expect(fs.readFileSync(path.join(ws, rel))).toEqual(png);
@@ -810,7 +810,7 @@ describe("生图 / 生视频", () => {
     fs.mkdirSync(path.join(ws, "media"));
     fs.writeFileSync(path.join(ws, "media", "ref.png"), png);
     try {
-      const media = new MediaService({ baseUrl: () => srv.url + "/v1", keyFor: () => "sk", headers: () => ({}), workspace: () => ws, pollMs: 5, videoTimeoutMs: 1 });
+      const media = new MediaService({ baseUrl: () => srv.url + "/v1", keyFor: () => "sk", headers: () => ({}), workspace: () => ws, libraryRoot: ws, pollMs: 5, videoTimeoutMs: 1 });
       await media.run("b1", "image", {
         prompt: "换成水彩",
         model: "gemini-img",
@@ -854,7 +854,7 @@ describe("生图 / 生视频", () => {
     });
     const defaults = { image: "", video: "" };
     try {
-      const media = new MediaService({ baseUrl: () => srv.url + "/v1", keyFor: () => "sk", headers: () => ({}), workspace: () => os.tmpdir(), defaults: () => defaults, pricingUrl: () => srv.url + "/api/pricing" });
+      const media = new MediaService({ baseUrl: () => srv.url + "/v1", keyFor: () => "sk", headers: () => ({}), workspace: () => os.tmpdir(), libraryRoot: os.tmpdir(), defaults: () => defaults, pricingUrl: () => srv.url + "/api/pricing" });
       const list = await media.models("b1", "video");
       expect(list.map((m) => m.id)).toEqual(["c-pro", "b-t2v", "a-i2v"]);
       expect(list[1].price).toBe("$0.05/秒（720p）");

@@ -15,6 +15,7 @@ import { Framer } from "./tools/framer/index.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
 import { Frames } from "./workspace/frames.js";
 import { Formation } from "./formation/formation.js";
+import { Essential } from "./essential/index.js";
 import { drawingTools } from "./tools/drawing/index.js";
 import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
@@ -70,6 +71,7 @@ import {MediaWork} from "./tools/media/work.js";
 import { SearchService, loadWebSearch, saveWebSearch, type SearchProvider, type WebSearchSettings, type WebSearchView } from "./tools/search.js";
 import { ConnectionService } from "./tools/accounts/connections.js";
 import { AppService } from "./tools/apps/service.js";
+import { appsProvider } from "./tools/apps/provider.js";
 import { SecretsFile } from "./tools/apps/secrets.js";
 import { UpdateChecker, isNewer, type DesktopUpdates } from "./updates/check.js";
 import { readLocalChangelog } from "./changelog.js";
@@ -216,6 +218,8 @@ export class App {
   readonly library: Library;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
   readonly formation: Formation;
+  /** The one Essential surface over Meta/Synapse and Formation; the UI reads through it. */
+  readonly essential: Essential;
   /** Tool host for authorized session resources, using the existing owners. */
   readonly frames: Frames;
   readonly magpie: MagpieSupervisor | undefined;
@@ -311,11 +315,13 @@ export class App {
     this.synapseDotg = new DotgSynapse(this.synapse, this.store, this.userSkills,
       (botId) => path.join(config.dataDir, "workspaces", botId), this.session);
     this.library = new Library(this.store, this.synapseDotg,
+      path.join(config.dataDir, "library"),
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.codraw = new CodrawProjects(this.session, this.library,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     // One Formation authority for resources; display modes never register owners.
     this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
+    this.essential = new Essential(this.synapse, this.formation);
     this.framer = new Framer(this.codraw, this.formation);
     this.frames = new Frames(this.session, this.library, this.synapse,
       drawingTools(this.library, this.synapse));
@@ -344,6 +350,9 @@ export class App {
     const secrets = SecretsFile.at(config.dataDir);
     this.connections = new ConnectionService({ kv: this.store, fetch: () => this.desktop?.fetch, secrets });
     this.apps = new AppService({ kv: this.store, secrets, connections: this.connections, fetch: () => this.desktop?.fetch, yuqueProgram: locateYuqueProgram });
+    // Connectors are searchable through Synapse without Units: the provider
+    // supplies the resource and Synapse verifies it (see appsProvider).
+    this.synapse.registerProvider(appsProvider(this.apps));
     this.updates = new UpdateChecker({ current: appVersion(), fetch: () => this.desktop?.fetch });
     this.catalog = new BotCatalog({ dataDir: config.dataDir, appVersion: appVersion(), ...catalogConfig(), fetch: () => this.desktop?.fetch });
     this.botInstaller = new BotInstaller({
@@ -421,16 +430,17 @@ export class App {
             keyFor: (botId) => this.botKey(botId),
             headers: () => this.requestHeaders(),
             workspace: (botId) => path.join(config.dataDir, "workspaces", botId),
+            libraryRoot: path.join(config.dataDir, "library"),
             onReceipt:(botId,requestId,receipt,inputs)=>mediaWork.observe(botId,requestId,receipt,inputs),
             onSaved: (botId, _kind, relativePath) => {
               try {
-                this.library.index(botId, relativePath);
-                this.synapseDotg.trackSavedFile(botId, relativePath);
+                const item = this.library.index(relativePath);
+                if (item) this.synapseDotg.trackSavedFile(botId, relativePath, item.unitId);
               }
               catch (e) { log.warn("media saved but Synapse indexing failed", { botId, message: (e as Error).message }); }
             },
             lookupSaved: (botId, relativePath) => {
-              const item = this.library.index(botId, relativePath);
+              const item = this.library.index(relativePath);
               return item ? { libraryId: item.id, unitId: item.unitId } : undefined;
             },
             defaults: () => ({ image: this.config.media.imageModel, video: this.config.media.videoModel }),

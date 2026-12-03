@@ -33,15 +33,14 @@ function streamMedia(req: import("node:http").IncomingMessage, res: import("node
   sendFileRange(req,res,file,size,headers);
 }
 
-/** Shared Library upload path; callers authorize their own operation before use. */
-export async function saveLibraryUpload(app:WebContext["app"],botId:string,raw:string,
+/** Shared Library upload path; callers authorize their own operation before use.
+ * Uploads land in the shared Library folder, never in a bot workspace. */
+export async function saveLibraryUpload(app:WebContext["app"],raw:string,
   chunks:AsyncIterable<Uint8Array>|Iterable<Uint8Array>,maxBytes=MAX_LIBRARY_UPLOAD_BYTES) {
-  if (!app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
   const name = path.basename(raw).replace(/[^\p{L}\p{N}._-]+/gu, "_").replace(/^\.+/, "").slice(0, 120) || "attachment";
-  const ws = path.join(app.config.dataDir, "workspaces", botId);
-  const directory = path.join(ws, "inbox", "uploads");
+  const directory = path.join(app.library.libraryRoot, "inbox", "uploads");
   await mkdir(directory, { recursive: true });
-  const root = await realpath(ws);
+  const root = await realpath(app.library.libraryRoot);
   const actual = await realpath(directory);
   if (!actual.startsWith(root + path.sep)) throw new HttpError(403, "Unsafe upload path");
   const relative = "inbox/uploads/" + crypto.randomUUID() + "-" + name;
@@ -60,7 +59,7 @@ export async function saveLibraryUpload(app:WebContext["app"],botId:string,raw:s
     await f.close();
     if (!ok) await unlink(target).catch(() => {});
   }
-  const item = app.library.index(botId, relative);
+  const item = app.library.index(relative);
   if (!item) throw new HttpError(500, "File saved but could not be indexed");
   return item;
 }
@@ -70,21 +69,19 @@ export function libraryRoutes(ctx: WebContext): Route {
   return async (req, res, url, seg, _path, method) => {
     if (seg[0] !== "library") return false;
     if (seg.length === 1 && method === "GET") {
-      const botId = url.searchParams.get("bot") ?? undefined;
-      if (botId && !app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
       const kind = url.searchParams.get("kind") ?? undefined;
       if (kind && (kind.length > 128 || !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(kind))) throw new HttpError(400, "Invalid asset kind");
       const query = url.searchParams.get("q") ?? "";
       if (query.length > 100) throw new HttpError(400, "Search too long");
       return send(res, 200, app.library.listAssets({
-        botId, kind, query,
+        kind, query,
         limit: nonnegative(url.searchParams.get("limit"), 48),
         offset: nonnegative(url.searchParams.get("offset"), 0),
         favorite: url.searchParams.get("favorite") === "1",
         ...(url.searchParams.has("folder") ? { folderId: url.searchParams.get("folder") || null } : {}),
       }));
     }
-    // Stream directly into the existing bot workspace; no duplicate Library blob store.
+    // Stream directly into the shared Library folder; no duplicate Library blob store.
     if (seg.length === 2 && seg[1] === "upload" && method === "POST") {
       const botId = url.searchParams.get("bot") ?? "";
       if (Number(req.headers["content-length"] ?? 0) > MAX_LIBRARY_UPLOAD_BYTES) throw new HttpError(413, "File exceeds 200 MiB");
@@ -103,7 +100,7 @@ export function libraryRoutes(ctx: WebContext): Route {
         }
       };
       if (scoped) assertWork();
-      const item = await saveLibraryUpload(app, botId, name, req);
+      const item = await saveLibraryUpload(app, name, req);
       if (scoped) {
         // Revalidate after streaming: never attach to a newly opened work.
         assertWork();
@@ -111,11 +108,9 @@ export function libraryRoutes(ctx: WebContext): Route {
       }
       return send(res,201,{item});
     }
-    // Create a real empty text document in the existing bot workspace.
+    // Create a real empty text document in the shared Library folder.
     // The Library and Synapse index it; no parallel text-file store.
     if (seg.length === 2 && seg[1] === "text" && method === "POST") {
-      const botId = url.searchParams.get("bot") ?? "";
-      if (!app.store.getBot(botId)) throw new HttpError(404, "Bot not found");
       const body = await readJson(req);
       const name = body.name === undefined ? "Untitled.txt" : body.name;
       if (typeof name !== "string" || name.length > 120 ||
@@ -124,10 +119,9 @@ export function libraryRoutes(ctx: WebContext): Route {
       const folderId = body.folderId ?? null;
       if (folderId !== null && (typeof folderId !== "string" || !app.library.folder(folderId)))
         throw new HttpError(404, "Folder not found");
-      const ws = path.join(app.config.dataDir, "workspaces", botId);
-      const directory = path.join(ws, "inbox", "uploads");
+      const directory = path.join(app.library.libraryRoot, "inbox", "uploads");
       await mkdir(directory, { recursive: true });
-      const root = await realpath(ws);
+      const root = await realpath(app.library.libraryRoot);
       const actual = await realpath(directory);
       if (!actual.startsWith(root + path.sep)) throw new HttpError(403, "Unsafe text file path");
       const relative = "inbox/uploads/" + crypto.randomUUID() + "-" + name;
@@ -136,7 +130,7 @@ export function libraryRoutes(ctx: WebContext): Route {
       await file.close();
       let item;
       try {
-        item = app.library.index(botId, relative);
+        item = app.library.index(relative);
         if (!item) throw new Error("Could not index text file");
         if (folderId) item = app.library.moveToFolder(item.id, folderId);
       } catch (e) {
@@ -230,15 +224,15 @@ export function libraryRoutes(ctx: WebContext): Route {
         }
       }
       if (seg.length === 3 && (method === "GET" || method === "PATCH")) {
-        const item = app.library.getAsset(assetId, botId || undefined);
+        const item = app.library.getAsset(assetId);
         if (!item) throw new HttpError(404, "Asset not found");
         if (method === "GET") return send(res, 200, { item });
-        if (!botId || item.storage !== "meta") throw new HttpError(400, "Non-file asset required");
+        if (item.storage !== "meta") throw new HttpError(400, "Non-file asset required");
         const body = await readJson(req);
         if (Object.keys(body).some(key => !["name", "capabilities", "properties", "favorite", "folderId", "expectedRevision"].includes(key)) ||
           !Number.isSafeInteger(body.expectedRevision)) throw new HttpError(400, "Invalid asset update");
         const { expectedRevision, ...patch } = body;
-        try { return send(res, 200, { item: app.library.updateAsset(assetId, botId,
+        try { return send(res, 200, { item: app.library.updateAsset(assetId,
           patch as AssetPatch, expectedRevision as number) }); }
         catch (error) { throw new HttpError(/stale/.test((error as Error).message) ? 409 : 400, (error as Error).message); }
       }
@@ -262,7 +256,7 @@ export function libraryRoutes(ctx: WebContext): Route {
     }
     if (seg.length === 3 && seg[2] === "file" && (method === "GET" || method === "HEAD")) {
       if (item.storage !== "file") throw new HttpError(404, "Asset has no file");
-      const f = app.library.resolve(item.botId, item.path);
+      const f = app.library.resolve(item.path, item.botId === "user" ? undefined : item.botId);
       if (!f) throw new HttpError(404, "File not found");
       const download = url.searchParams.get("download") === "1";
       const media = mediaTypes[path.extname(item.name).toLowerCase()];

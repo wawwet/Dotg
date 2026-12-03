@@ -32,8 +32,13 @@ export class Synapse {
   /** Accept stable selected IDs, never guessing from @ display text. */
   resolve(selected: SelectedReference, actor: AccessContext) {
     const unit = this.meta.graph.unit(selected.unitId, actor);
-    if (!unit || !this.visible(actor, unit)) throw new Error("Synapse: unavailable reference");
-    return resolvedReference(unit, selected.label);
+    if (unit && this.visible(actor, unit)) return resolvedReference(unit, selected.label);
+    // Providers without Units supply the resource themselves; the owning
+    // provider stays the authority on existence and readability. The Unit
+    // path above is tried first, so Unit-backed owners are untouched.
+    if (selected.resource && this.providers.readable(actor.actorId, selected.resource))
+      return Object.freeze({ unitId: selected.unitId, label: selected.label, resource: selected.resource });
+    throw new Error("Synapse: unavailable reference");
   }
 
 
@@ -44,13 +49,27 @@ export class Synapse {
     return this.providers.discover(owner, actor.actorId, query, limit).slice(0, limit).flatMap(item => {
       try {
         const resolved = this.resolve(item, actor);
-        return resolved.resource.owner === owner
-          ? [{ ...resolved, ...(item.display ? { display: item.display } : {}) }]
-          : [];
+        if (resolved.resource.owner !== owner) return [];
+        // Pass through any display detail the owning provider attached;
+        // owners without it simply contribute nothing extra.
+        const detail = {
+          ...(item.display ? { display: item.display } : {}),
+          ...(item.size !== undefined ? { size: item.size } : {}),
+          ...(item.modifiedAt !== undefined ? { modifiedAt: item.modifiedAt } : {}),
+          ...(item.favorite !== undefined ? { favorite: item.favorite } : {}),
+          ...(item.folderId !== undefined ? { folderId: item.folderId } : {}),
+          ...(item.fileId !== undefined ? { fileId: item.fileId } : {}),
+        };
+        return [{ ...resolved, ...detail }];
       } catch {
         return [];
       }
     });
+  }
+
+  /** Every registered owner, in registration order. */
+  owners(): readonly string[] {
+    return this.providers.owners();
   }
 
   /** Bind a scoped alias to a selected Unit through its actual owner. */

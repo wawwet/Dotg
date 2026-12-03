@@ -1,0 +1,170 @@
+/* Essential shell (essential/shell.js): one surface, form as a parameter.
+   .esx-scrim > .esx-panel. Forms: popup / fullscreen / tall / wide — geometry
+   lives in design/tokens/essential.css (--esx-*). Desktop = wide popup;
+   mobile (<=700px) = partial sheet under the top bar, except fullscreen.
+   Reuses the old popup's row geometry and glass tokens; only the shell
+   chrome (checkbox, detail, menu, selection bar, scope chip) is new. */
+@layer app {
+  .esx-scrim {
+    position: fixed; inset: 0; z-index: var(--z-modal); background: var(--scrim);
+    display: flex; justify-content: center; align-items: flex-start;
+    padding-top: var(--esx-top);
+    animation: fade-in var(--dur-base) var(--ease-out);
+  }
+  .esx-scrim.esx-form-popup { --esx-top: var(--esx-popup-top); --esx-width: var(--esx-popup-width); --esx-max-h: calc(100dvh - var(--esx-popup-top) - var(--float-inset)); }
+  .esx-scrim.esx-form-wide { --esx-top: var(--esx-wide-top); --esx-width: var(--esx-wide-width); --esx-max-h: calc(100dvh - var(--esx-wide-top) - var(--float-inset)); }
+  .esx-scrim.esx-form-tall { --esx-top: var(--esx-tall-top); --esx-width: var(--esx-tall-width); --esx-max-h: calc(100dvh - var(--esx-tall-top) - var(--float-inset)); }
+  .esx-scrim.esx-form-fullscreen { --esx-top: 0; --esx-width: 100%; --esx-max-h: none; padding: 0; }
+  .esx-panel {
+    display: flex; flex-direction: column; overflow: hidden;
+    width: var(--esx-width);
+    max-height: var(--esx-max-h);
+    background: var(--site-grain), var(--glass-sheet);
+    -webkit-backdrop-filter: var(--glass-filter-lg); backdrop-filter: var(--glass-filter-lg);
+    border-radius: var(--essential-panel-radius);
+    box-shadow: var(--site-card-ring), var(--shadow-modal);
+  }
+  .esx-form-fullscreen .esx-panel { height: 100dvh; border-radius: 0; }
+  /* Header: search icon + scope chip + input + round filter toggle. */
+  .esx-head { display: flex; align-items: center; gap: var(--essential-head-gap); height: var(--essential-head-h); padding-inline: var(--essential-head-px); flex: none; }
+  .esx-head-icon .ic, .esx-filter-btn .ic { --ic-w: var(--essential-search-stroke); }
+  .esx-head-icon { display: flex; align-items: center; justify-content: center; width: var(--essential-head-btn); height: var(--essential-head-btn); color: var(--muted); flex: none; }
+  .esx-input { flex: 1; min-width: 0; border: 0; background: none; padding: 0; font: inherit; font-size: var(--essential-input-fs); letter-spacing: var(--tracking-tight, -0.025em); color: var(--fg); outline: none; mask-image: var(--essential-mask); -webkit-mask-image: var(--essential-mask); }
+  .esx-input::placeholder { color: var(--muted); }
+  .esx-scope-chip {
+    display: inline-flex; align-items: center; gap: var(--space-1); flex: none;
+    height: var(--essential-chip-h); padding-inline: var(--space-2) var(--space-1);
+    border-radius: var(--r-ctl); background: var(--well-hover); color: var(--fg);
+    font-size: var(--essential-chip-fs); letter-spacing: var(--essential-chip-tracking);
+  }
+  .esx-scope-chip button { display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+  .esx-scope-chip button:hover { color: var(--fg); background: var(--well-hover); }
+  .esx-filter-btn {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: var(--essential-head-btn); height: var(--essential-head-btn);
+    border: 0; border-radius: var(--r-ctl); background: none; color: var(--muted); cursor: pointer;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .esx-filter-btn:hover, .esx-filter-btn[aria-expanded="true"] { color: var(--fg); background: var(--well-hover); }
+  /* Capture-mode guidance line under the header (composer pick). */
+  .esx-pick-hint { flex: none; padding: 0 var(--essential-head-px) var(--space-2); font-size: var(--essential-row-desc-fs); color: var(--muted); }
+  /* Hairline under the header. */
+  .esx-sep { height: var(--glass-field-border-w); margin-inline: var(--space-2-5); background: var(--line); flex: none; }
+  /* Selection bar (multi-select active). */
+  .esx-selbar {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+    flex: none; padding: var(--space-2) var(--essential-head-px);
+    font-size: var(--essential-row-desc-fs); color: var(--fg);
+    border-bottom: var(--hairline) solid var(--line-2);
+  }
+  /* Result list: flexes to the panel; rows, sections, states. */
+  .esx-list { flex: 1 1 auto; min-height: 200px; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-1) var(--space-2) var(--space-2); scrollbar-width: none; }
+  .esx-list::-webkit-scrollbar { display: none; }
+  .esx-section > h2 {
+    margin: var(--space-2) var(--space-2) var(--space-1);
+    font-size: var(--essential-row-tag-fs); font-weight: var(--fw-medium, 500);
+    color: var(--muted);
+  }
+  .esx-row {
+    display: flex; align-items: center; gap: var(--essential-row-gap); width: 100%; min-height: var(--essential-row-h);
+    padding: var(--essential-row-py) var(--essential-row-pr) var(--essential-row-py) var(--essential-row-pl);
+    border: 0; border-radius: var(--essential-row-radius); background: none; cursor: pointer; text-align: start;
+    color: var(--fg); font: inherit;
+    transition: background-color var(--essential-row-dur) var(--ease-out);
+  }
+  .esx-row + .esx-row, .esx-item + .esx-item, .esx-section + .esx-section { margin-top: 1px; }
+  .esx-row:hover { background: var(--well-hover); }
+  .esx-row.sel { background: var(--capsule-indicator); }
+  .esx-row:focus-visible, .esx-row-check:focus-visible, .esx-filter-btn:focus-visible, .esx-menu-item:focus-visible { outline: 2px solid var(--accent); box-shadow: var(--ring); }
+  /* Multi-select checkbox: 28px target, 18px box; hidden until hover, selection, or focus. */
+  .esx-row-check {
+    position: relative; display: flex; align-items: center; justify-content: center; flex: none;
+    width: 28px; height: 28px; border: 0; border-radius: var(--r-ctl); background: none;
+    color: var(--fg); cursor: pointer; opacity: 0;
+  }
+  .esx-row-check::before {
+    content: ""; position: absolute; width: 18px; height: 18px;
+    border-radius: var(--essential-check-radius); border: 1px solid var(--line); /* 描边：复选框是输入控件 */
+  }
+  .esx-row-check[aria-pressed="true"]::before { background: var(--accent); border-color: var(--accent); }
+  .esx-row-check[aria-pressed="true"] { color: var(--glass-sheet); opacity: 1; }
+  .esx-row-check .ic { position: relative; }
+  .esx-row:hover .esx-row-check, .esx-list.has-selection .esx-row-check, .esx-row-check:focus-visible { opacity: 1; }
+  .esx-row-icon {
+    display: flex; align-items: center; justify-content: center; flex: none;
+    width: var(--essential-row-icon); height: var(--essential-row-icon);
+    border-radius: var(--essential-row-icon-radius); background: var(--well);
+  }
+  .esx-row-icon.cmd { background: var(--essential-cmd-bg); color: var(--essential-cmd-fg); }
+  .esx-row-icon.thumb { background: var(--well-hover); color: var(--fg-2); }
+  .esx-solid { width: var(--essential-solid-size); height: var(--essential-solid-size); fill: currentColor; stroke: none; }
+  .esx-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .esx-row-title { font-size: var(--essential-row-title-fs); line-height: var(--lh-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .esx-row-desc { font-size: var(--essential-row-desc-fs); line-height: var(--lh-snug); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .esx-row-side { display: none; align-items: center; gap: var(--space-2); flex: none; padding-left: var(--space-2); font-size: var(--essential-row-tag-fs); color: var(--muted); }
+  .esx-row.sel .esx-row-side { display: flex; }
+  .esx-row-x { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-ctl); background: none; color: var(--muted); cursor: pointer; }
+  .esx-row-x:hover { color: var(--fg); background: var(--well-hover); }
+  .esx-kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: var(--essential-kbd-size); height: var(--essential-kbd-size);
+    border-radius: var(--essential-kbd-radius); background: var(--well-hover);
+    border: var(--essential-kbd-bd) solid var(--line); /* 描边：按键帽，边框即其形态 */
+    font-size: var(--essential-kbd-fs); font-weight: var(--fw-medium, 500); color: var(--muted); font-family: inherit;
+  }
+  .esx-kbd .ic { --ic-w: var(--essential-kbd-stroke); }
+  .esx-kbd.wide { padding-inline: var(--essential-esc-px); }
+  /* Inline expansion: details of the selected row, never a navigation. */
+  .esx-detail {
+    margin: 0 var(--space-2) var(--space-1); padding: var(--space-3);
+    border-radius: var(--essential-row-radius); background: var(--well-hover);
+    display: flex; flex-direction: column; gap: var(--space-2);
+  }
+  .esx-detail-meta { font-size: var(--essential-row-desc-fs); color: var(--muted); }
+  .esx-detail-id { font-size: var(--essential-row-tag-fs); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .esx-mono { font-family: var(--code); }
+  .esx-detail-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+  .esx-state { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--essential-row-h); padding: var(--space-4); color: var(--muted); font-size: var(--essential-row-desc-fs); }
+  .esx-foot { display: flex; align-items: center; flex: none; padding: var(--space-3) var(--essential-head-px); font-size: var(--essential-foot-fs); color: var(--muted); }
+  .esx-foot-group { display: flex; align-items: center; gap: var(--space-1-5); }
+  .esx-foot-group + .esx-foot-group { margin-inline-start: var(--essential-foot-gap); }
+  .esx-foot-keys { display: inline-flex; gap: var(--essential-foot-keys-gap); }
+  .esx-close { display: none; }
+  /* Generic context menu: one menu for any item. */
+  .esx-menu {
+    position: fixed; z-index: calc(var(--z-modal) + 1); min-width: 200px;
+    padding: var(--space-1); border-radius: var(--r-ctl);
+    background: var(--glass-sheet); border: var(--glass-field-border-w) solid var(--line); /* 描边：浮层玻璃菜单 */
+    box-shadow: var(--shadow-modal);
+  }
+  .esx-menu-item {
+    display: flex; align-items: center; gap: var(--space-1); width: 100%; min-height: 28px;
+    padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--r-ctl);
+    background: none; color: var(--fg); cursor: pointer; text-align: start; font: inherit;
+  }
+  .esx-menu-item:hover, .esx-menu-item:focus-visible { background: var(--well-hover); }
+  .esx-menu-check { display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--space-5); color: var(--accent); }
+  @supports (corner-shape: superellipse(1.2)) {
+    .esx-panel { border-radius: var(--essential-panel-radius-squircle); corner-shape: var(--essential-squircle); }
+    .esx-row { border-radius: var(--essential-row-radius-squircle); corner-shape: var(--essential-squircle); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .esx-scrim { animation: none; }
+  }
+  /* Mobile: partial sheet under the top bar, square bottom corners, list fills the rest. */
+  @media (max-width: 700px) {
+    .esx-scrim:not(.esx-form-fullscreen) { padding-top: var(--essential-sheet-top); }
+    .esx-scrim:not(.esx-form-fullscreen) .esx-panel {
+      width: 100%; height: calc(100dvh - var(--essential-sheet-top)); max-height: none;
+      border-radius: var(--essential-panel-radius) var(--essential-panel-radius) 0 0;
+    }
+    .esx-list { min-height: 0; }
+    .esx-foot { display: none; }
+    .esx-close {
+      display: flex; align-items: center; justify-content: center; position: absolute;
+      top: var(--essential-close-top); inset-inline-end: var(--essential-close-end);
+      width: var(--essential-close-size); height: var(--essential-close-size);
+      border: 0; border-radius: var(--r-ctl); background: var(--glass-sheet); color: var(--fg); cursor: pointer;
+    }
+  }
+}

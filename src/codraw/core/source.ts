@@ -371,8 +371,8 @@ export function validateSourceInput(input: unknown, composition?: FramerComposit
 export function sourceStore(owner: CodrawOwner, botId: string, conversationId: string,
   validate: (input: unknown) => void) {
   const access: SourceAccess = { asset: unitId =>
-    owner.session.hasResource(botId,conversationId,unitId) && !!owner.library.assetForUnit(botId,unitId),
-    assetKind:unitId=>owner.session.hasResource(botId,conversationId,unitId)?owner.library.assetForUnit(botId,unitId)?.kind:undefined };
+    owner.session.hasResource(botId,conversationId,unitId) && !!owner.library.assetForUnit(unitId),
+    assetKind:unitId=>owner.session.hasResource(botId,conversationId,unitId)?owner.library.assetForUnit(unitId)?.kind:undefined };
   const bundle = (composition: FramerComposition, runtime: FramerRuntime, input: unknown) =>
     normalizeBundle(composition,runtime,input,access);
   const hash = sourceDigest;
@@ -394,7 +394,7 @@ export function sourceStore(owner: CodrawOwner, botId: string, conversationId: s
     return absolute;
   };
   const read = (relative: string, maxBytes: number) => {
-    const file = owner.library.resolve(botId, relative);
+    const file = owner.library.resolve(relative, botId);
     if (!file || file.size > maxBytes) throw new Error("Framer: source or output unavailable");
     directory(path.posix.dirname(relative));
     const bytes = fs.readFileSync(file.absolute);
@@ -423,11 +423,11 @@ export function sourceStore(owner: CodrawOwner, botId: string, conversationId: s
       for (const file of snapshot.source.files) write(base + "/" + file.path,file.content);
       write(base + ".json",manifest);
       const sourcePath = base + "/" + snapshot.source.entry;
-      const source = owner.library.index(botId,sourcePath);
+      const source = owner.library.index(sourcePath, botId);
       if (!source) throw new Error("Framer: could not index source");
       // Register each real member with the existing Library provider.
       for (const file of snapshot.source.files) {
-        if (!owner.library.index(botId,base + "/" + file.path)) invalid("source member unavailable");
+        if (!owner.library.index(base + "/" + file.path, botId)) invalid("source member unavailable");
       }
       return { revision, sourcePath, sourceUnitId:source.unitId,
         artifact:{assetId:source.id,revision,digest:hash(snapshot.sourceHtml),mediaType:"text/html"} };
@@ -438,7 +438,7 @@ export function sourceStore(owner: CodrawOwner, botId: string, conversationId: s
     const sourcePath = projectPath + "/source/" + revision + ".html";
     write(sourcePath, sourceHtml);
     write(projectPath + "/source/" + revision + ".json", manifest);
-    const source = owner.library.index(botId, sourcePath);
+    const source = owner.library.index(sourcePath, botId);
     if (!source) throw new Error("Framer: could not index source");
     return { revision, sourcePath, sourceUnitId: source.unitId,
       artifact: { assetId: source.id, revision, digest: hash(sourceHtml), mediaType: "text/html" } };
@@ -468,7 +468,7 @@ export function sourceStore(owner: CodrawOwner, botId: string, conversationId: s
       const snapshot = bundle(spec.composition as FramerComposition,spec.runtime as FramerRuntime,input);
       if (!entry || canonical(snapshot.definition) !== canonical(definition)) invalid("source definition changed");
       const sourcePath = base + "/" + definition.entry;
-      const source = owner.library.index(botId,sourcePath);
+      const source = owner.library.index(sourcePath, botId);
       if (!source) invalid("source unavailable");
       return { ...snapshot, sourceRevision:revision,sourcePath,sourceUnitId:source.unitId,
         artifact:{assetId:source.id,revision,digest:hash(entry.content),mediaType:"text/html"} };
@@ -479,7 +479,7 @@ export function sourceStore(owner: CodrawOwner, botId: string, conversationId: s
     validate({ operation: "create", title: "Stored scene", composition: spec.composition, runtime: spec.runtime, sourceHtml });
     const snapshot = normalizeSource(spec.composition, spec.runtime, sourceHtml);
     if (hash(JSON.stringify(snapshot)) !== revision) throw new Error("Framer: source revision has changed");
-    const source = owner.library.index(botId, sourcePath);
+    const source = owner.library.index(sourcePath, botId);
     if (!source) throw new Error("Framer: source unavailable");
     const digest = hash(sourceHtml), bytes = Buffer.byteLength(sourceHtml, "utf8");
     // Present the legacy manifest through the new contract without rewriting its

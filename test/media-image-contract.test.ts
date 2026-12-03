@@ -47,6 +47,7 @@ describe("image service compatibility without billable requests", () => {
       keyFor: () => "mock-key",
       headers: () => ({}),
       workspace: () => workspace,
+      libraryRoot: workspace,
       fetchImpl,
       lookupSaved: (_bot, relative) => ({ libraryId: "library:" + relative, unitId: "synapse:" + relative }),
       ...extra,

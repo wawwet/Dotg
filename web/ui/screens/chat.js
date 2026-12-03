@@ -391,6 +391,21 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   const [selectedRefs, setSelectedRefs] = useState([]);
   useEffect(() => setSelectedRefs([]), [bot?.id]);
   const selectReference = (ref) => setSelectedRefs((items) => [...items.filter(x => x.label !== ref.label), ref]);
+  // A Library pick from Essential (composer capture mode): register the Unit
+  // as a selected reference and insert its label into the draft, exactly
+  // like picking a reference from the command picker. Sending attaches the
+  // references whose label is still in the message.
+  useEffect(() => {
+    const pick = (event) => {
+      const ref = event.detail;
+      if (!ref?.unitId || !ref?.label) return;
+      selectReference(ref);
+      setText((cur) => (cur && !/[\s\n]$/.test(cur) ? cur + " " : cur || "") + ref.label);
+      requestAnimationFrame(() => ta.current?.focus());
+    };
+    window.addEventListener("amb-essential-pick", pick);
+    return () => window.removeEventListener("amb-essential-pick", pick);
+  }, []);
   const [findOpen, setFindOpen] = useState(false);
   // generating：正在跟着一条消息（本页发出的，或切回 / 刷新后接上的）；stopping：按了停止，等服务端收尾
   const [generating, setGenerating] = useState(false);
