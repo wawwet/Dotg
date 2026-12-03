@@ -29,7 +29,6 @@ import { QQ_GROUP } from "../lib/community.js";
 import { openFeedback } from "../lib/feedback.js";
 import { CollabPane } from "../components/collab.js";
 import { ConnectionSheets, connectionRows, useConnections } from "./connections.js";
-import { PwshHint } from "../components/pwsh-hint.js";
 import { OfficialKeyForm, officialName } from "../components/official-keys.js";
 import { AccountLogin } from "./onboarding.js";
 import { t, has, useLang, getLangPref, onLangChange, changeLang, LANGS, LANG_NAMES } from "../lib/i18n.js";
@@ -683,7 +682,6 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
     <div class="set-body">
       ${!s && html`<div class="list settings-card settings-card-rows"><div class="row"><${Skeleton} w="40%" /></div><div class="row"><${Skeleton} w="55%" /></div></div>`}
       ${s && !shown.length && (needle || (tab !== "aboutMe" && tab !== "collab")) && html`<p class="set-none">${t("settings.noMatch")}</p>`}
-      ${s && !needle && tab === "general" && html`<${PwshHint} inSettings />`}
       ${s && !needle && tab === "appearance" && html`<div class="set-part">${t("settings.groups.theme")}</div>
         <${ThemeCards} value=${mode} flash=${flash === "theme"} onChange=${(m) => { setThemeMode(m); saved(); }} />`}
       ${s && !needle && tab === "modelflare" && acctRow && html`<div class="list settings-card settings-card-rows acct-card">

@@ -134,4 +134,3 @@ export function pwshHint(s) {
   if (p && !p.supported && p.reason) return "unsupported";
   return "missing";
 }
-export const showPwshHint = (s) => !!pwshHint(s);

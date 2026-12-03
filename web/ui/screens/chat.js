@@ -9,7 +9,6 @@ import { officialSource } from "../lib/models.js";
 import { classifyError, redact, uiActionOf } from "../lib/errors.js";
 import { openFeedback } from "../lib/feedback.js";
 import { MF_TOPUP } from "../lib/links.js";
-import { PwshHint } from "../components/pwsh-hint.js";
 import { ActivityLine, currentStep, upsertStep } from "../components/activity.js";
 import { TaskChip } from "../components/tasks.js";
 import { DeliveredFiles } from "../components/files.js";
@@ -1022,7 +1021,6 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
                   ? starters.map((x) => html`<button type="button" class="chip" key=${x} onClick=${() => send(x)}>${x}</button>`)
                   : html`<button type="button" class="chip" onClick=${() => send(t("chat.empty.sample"))}>${t("chat.empty.sample")}</button>`}
               </div>`}`}
-          ${bot && html`<${PwshHint} />`}
         </div>`}
         ${rows}
         ${bot && html`<${GuideCompletion} bot=${bot} account=${account} />`}
