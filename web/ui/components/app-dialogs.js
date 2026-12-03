@@ -15,7 +15,6 @@ import { confirmSheet, failed, saved } from "../lib/store.js";
 import { copyExample, fillChat } from "../lib/usage.js";
 import { has, t, useLang } from "../lib/i18n.js";
 import { CustomConnectorSheet } from "./custom-connector.js";
-import { KreaIntegrationDialog } from "./krea-integration-dialog.js";
 
 const POLL_MS = 2000;
 /** 等浏览器里授权最多这么久，和授权页的有效期一致 */

@@ -170,10 +170,6 @@
   font-size: var(--fs-fixed-14px); font-weight: 500; line-height: 20px;
 }
 .lib-folder-detail { display: flex; min-width: 0; align-items: center; gap: var(--space-1); font-size: var(--fs-fixed-12px); color: var(--muted); }
-.lib-folder-glyph {
-  flex: none; width: 28px; height: 28px; filter: hue-rotate(var(--folder-hue));
-  transition: opacity var(--dur-feedback) var(--ease-native-ease-out), filter var(--dur-feedback) var(--ease-native-ease-out), scale var(--dur-feedback) var(--ease-native-ease-out);
-}
 .lib-folder-selection {
   position: absolute; inset-inline-start: var(--space-exact-18); top: 50%;
   display: flex; transform: translateY(-50%); scale: .8;
@@ -203,7 +199,6 @@
 .lib-folder-more:hover, .lib-folder-more[aria-expanded="true"] { color: var(--fg); background: var(--well-hover); }
 .lib-folder-more:focus-visible { outline: 2px solid var(--fg); }
 @media (pointer: fine) {
-  .lib-folder:hover .lib-folder-glyph { scale: .8; opacity: 0; filter: hue-rotate(var(--folder-hue)) blur(4px); }
   .lib-folder:hover .lib-folder-selection { scale: 1; opacity: 1; filter: none; pointer-events: auto; }
 }
 .lib-folder.selected .lib-folder-glyph, .lib-folder:focus-within .lib-folder-glyph { scale: .8; opacity: 0; }

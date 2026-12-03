@@ -22,7 +22,6 @@ import { NeedsYouScreen } from "./screens/needs-you.js";
 import { BotAppScreen } from "./screens/bot-app.js";
 import { DiscoverScreen } from "./screens/home.js";
 import { AppsScreen } from "./screens/apps.js";
-import { LibraryScreen } from "./screens/library.js";
 import { ExtensionsScreen } from "./screens/extensions.js";
 import { DialogHost } from "./components/dialogs.js";
 import { PairChatHost } from "./components/collab.js";
@@ -70,7 +69,6 @@ function parseHash() {
   if (kind === "new") return { view: "new", query };
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
-  if (kind === "library") return { view: "library" };
   if (kind === "essential") return { view: "essential" }; // Essential 外壳的临时预览入口（正式入口是悬浮层：快捷键 / 侧栏搜索 / open-essential 命令）
   if (kind === "extensions") return { view: "extensions" };
   if (kind === "home" || kind === "studio" || kind === "discover") return { view: "home" }; // #/studio and #/discover are old links: they land on Home
@@ -557,7 +555,7 @@ function App() {
     setSidebarSessionRequest({ botId: target, nonce: Date.now() });
     openChat(target);
   };
-  const sidebarFiles = () => go("/library");
+  const sidebarFiles = () => openEssential({ owner: "library" });
   // 清单里点一项：回到对话页，引导卡片指着要点的地方
   // 清单步骤（侧栏的上手清单菜单）：切到当前机器人的对话页显示这一步的引导；被挡住时只提示原因
   const startGuide = (id) => {
@@ -734,7 +732,7 @@ function App() {
     if (a === "route:home") return openDiscover();
     if (a === "route:apps") return openApps();
     if (a === "open-essential") return openEssential();
-    if (a === "open-file" || a === "open-folder") return go("/library");
+    if (a === "open-file" || a === "open-folder") return openEssential({ owner: "library" });
   };
 
   const setLang = (l) => changeLang(l).then(() => toast(t("common.saved"))).catch(failed);
@@ -794,7 +792,6 @@ function App() {
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
-      ${view === "library" && html`<${LibraryScreen} bots=${bots || []} />`}
       ${view === "essential" && html`<${EssentialShell} context=${{}} form="popup" onClose=${() => go("/home")} onAction=${runEssentialAction} onPick=${onEssentialPick} />`}
       ${view === "extensions" && html`<${ExtensionsScreen} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}

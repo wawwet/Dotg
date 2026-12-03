@@ -8,7 +8,6 @@ import { Gallery } from "../components/gallery.js";
 import { Composer } from "../components/composer.js";
 import { HomeHeader } from "../components/home-header.js";
 import { MakeItInLine } from "../components/make-it-in.js";
-import { RecentSessions } from "../components/recent-sessions.js";
 import { tiltedCards, tiltedCardsConfig } from "../content/tilted-cards-content.js";
 import { homeGalleryPress } from "./home-gallery.js";
 
@@ -24,7 +23,6 @@ export function DiscoverScreen({ bot, models, modelsError, reloadModels, default
       <${Composer} alwaysExpanded bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel}
         text=${text} setText=${setText} label="Prompt" showPerm=${false} onSend=${() => onGenerate?.(text.trim())} />
       <${MakeItInLine} />
-      <${RecentSessions} bots=${bots} onSession=${onSession} />
     </div>
     ${view && html`<${Gallery} items=${view.items} index=${view.index} onClose=${() => setView(null)} />`}
   </section>`;

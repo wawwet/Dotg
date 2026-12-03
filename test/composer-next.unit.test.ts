@@ -70,7 +70,7 @@ describe("source-based Composer replacement", () => {
     }
     expect(parse({hash: "#/chat"}, []).view).toBe("chat");
     expect(parse({hash: "#/chat/test-bot"}, []).botId).toBe("test-bot");
-    expect(parse({hash: "#/library"}, []).view).toBe("library");
+    expect(parse({hash: "#/library"}, []).view).toBe("chat"); // the old Library screen is gone; old links fall through to Chat
   });
 
   it("Home's existing send handler opens Chat with a bot, and errors without one", () => {
