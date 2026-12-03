@@ -1,4 +1,4 @@
-// 连接应用的三个弹窗（全局一个，见 main.js 的 AppDialogHost；从应用页、机器人设置、对话里的卡片、「需要你」都能打开）：
+// 连接应用的三个弹窗（全局一个，见 components/dialogs.js 的 DialogHost；从应用页、机器人设置、对话里的卡片、「需要你」都能打开）：
 // - 连接内置应用（ConnectSheet）：按应用预置好默认的认证方式和说明；授权登录点开就去浏览器，其余粘贴令牌 / Key / 专属链接。
 //   给了 accountId 是修复已有的账号（重新授权、修改密钥、更新链接），别名和序号不变。
 // - 管理（ManageSheet）：状态和账号、别名、主账号、谁能用、修复、断开；自定义连接器还有开关、编辑、每个工具的类别。
@@ -10,8 +10,8 @@ import { Dropdown } from "./dropdown.js";
 import { Switch } from "./switch.js";
 import { AppMark } from "./app-mark.js";
 import { api } from "../lib/api.js";
-import { ATTENTION, appDialog, appLabel, appsStore, builtinName, closeAppDialog, methodLabel, openConnect, openCustom, repairActions, setApps, stateText, stateTone, stepsOf } from "../lib/apps.js";
-import { confirmSheet, failed, saved, useStore } from "../lib/store.js";
+import { ATTENTION, appLabel, appsStore, builtinName, closeAppDialog, methodLabel, openConnect, openCustom, repairActions, setApps, stateText, stateTone, stepsOf } from "../lib/apps.js";
+import { confirmSheet, failed, saved } from "../lib/store.js";
 import { copyExample, fillChat } from "../lib/usage.js";
 import { has, t, useLang } from "../lib/i18n.js";
 import { CustomConnectorSheet } from "./custom-connector.js";
@@ -184,7 +184,7 @@ function repairTitle(state, name) {
 }
 
 /** 连接内置应用的一个账号 */
-function ConnectSheet({ dialog, catalog, apps, chatBot, onClose }) {
+export function ConnectSheet({ dialog, catalog, apps, chatBot, onClose }) {
   const lang = useLang();
   const entry = catalog.find((c) => c.id === dialog.app);
   const view = apps.find((a) => a.key === dialog.app);
@@ -448,7 +448,7 @@ function ToolList({ view, editable }) {
 }
 
 /** 管理一个内置应用或一个自定义连接器 */
-function ManageSheet({ dialog, catalog, apps, bots, onClose, onOpenSettings }) {
+export function ManageSheet({ dialog, catalog, apps, bots, onClose, onOpenSettings }) {
   const lang = useLang();
   const view = apps.find((a) => a.key === dialog.key);
   const [busy, setBusy] = useState(false);
@@ -482,22 +482,4 @@ function ManageSheet({ dialog, catalog, apps, bots, onClose, onOpenSettings }) {
     </div>
     <div class="actions"><${Button} variant="primary" data-autofocus onClick=${onClose}>${t("apps.connect.finish")}<//></div>
   <//>`;
-}
-
-/** 全局的弹窗出口。chatBot：主区正在和哪个机器人对话（连接成功后的示例句可以直接发给它） */
-export function AppDialogHost({ bots, chatBot, onOpenSettings }) {
-  const dialog = useStore(appDialog);
-  const s = useStore(appsStore);
-  if (!dialog) return null;
-  const close = () => {
-    // 回到管理弹窗的场合（从管理里点了修复、添加账号）不做：关了就是关了，清单已经是最新的
-    closeAppDialog();
-  };
-  if (!s.loaded) return null;
-  if (dialog.kind === "connect") return html`<${ConnectSheet} key=${`${dialog.app}:${dialog.accountId || ""}`} dialog=${dialog} catalog=${s.catalog} apps=${s.apps} chatBot=${chatBot} onClose=${close} />`;
-  if (dialog.kind === "manage") return html`<${ManageSheet} key=${dialog.key} dialog=${dialog} catalog=${s.catalog} apps=${s.apps} bots=${bots} onClose=${close} onOpenSettings=${onOpenSettings} />`;
-  if (dialog.kind === "custom") return dialog.id
-    ? html`<${CustomConnectorSheet} key=${dialog.id} id=${dialog.id} apps=${s.apps} full=${s.customCount >= s.maxCustom} chatBot=${chatBot} onClose=${close} />`
-    : html`<${KreaIntegrationDialog} key="new" full=${s.customCount >= s.maxCustom} chatBot=${chatBot} onClose=${close} />`;
-  return null;
 }

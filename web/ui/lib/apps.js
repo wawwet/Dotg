@@ -37,7 +37,7 @@ export function loadApps() {
   return loading;
 }
 
-// —— 弹窗：全局一个（main.js 的 AppDialogHost），哪里都能打开 ——
+// —— 弹窗：全局一个（components/dialogs.js 的 DialogHost），哪里都能打开 ——
 // { kind: "connect", app, accountId?, example? } 连接内置应用的一个账号（给了 accountId 是修复：重新授权、修改密钥、更新链接）
 // { kind: "manage", key }                       管理一个应用或自定义连接器
 // { kind: "custom", id? }                       添加 / 编辑自定义连接器

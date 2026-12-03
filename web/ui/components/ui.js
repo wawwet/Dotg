@@ -5,14 +5,12 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback } from "preac
 import htm from "htm";
 import { HEROICONS } from "../icons/heroicons.js";
 import { LUCIDE_ICONS } from "../icons/lucide.js";
-import { useStore, toasts, dismissToast, pauseToast, resumeToast, dialog } from "../lib/store.js";
-import { usePresence } from "../design/motion.js";
+import { useStore, toasts, dismissToast, pauseToast, resumeToast } from "../lib/store.js";
 import { has, t } from "../lib/i18n.js";
 
 export const html = htm.bind(h);
 import { Tabs } from "./tabs.js";
 export { Tabs } from "./tabs.js";
-import { Switch } from "./switch.js";
 
 // 通用图标用 Heroicons；左右侧栏使用原来的 Lucide 分栏图形，共用尺寸与线宽。
 const ICON_SHAPES = { ...HEROICONS, ...LUCIDE_ICONS };
@@ -534,29 +532,6 @@ export function Sheet({ title, onClose, children, wide, label, leaving, closable
       ${framed ? html`<div class="sheet-body" onScroll=${(e) => setScrolled(e.currentTarget.scrollTop > 0)}>${children}</div>${footer && html`<footer class="sheet-footer">${footer}</footer>`}` : children}
     </div>
   </div>`;
-}
-
-export function DialogHost() {
-  const cur = useStore(dialog);
-  const last = useRef(cur);
-  if (cur) last.current = cur;
-  const { mounted, leaving } = usePresence(!!cur);
-  const [, bump] = useState(0);
-  if (!mounted) return null;
-  const d = last.current;
-  const done = (v) => {
-    if (leaving) return;
-    dialog.set(null);
-    d.resolve(v);
-  };
-  return html`<${Sheet} title=${d.title} leaving=${leaving} closable=${false} onClose=${() => done(false)}>
-    ${d.body && html`<p class="body">${d.body}</p>`}
-    ${d.check && html`<label class="sheet-check"><${Switch} label=${d.check.label} value=${d.check.value} onChange=${(v) => { d.check.value = v; bump((x) => x + 1); }} /><span>${d.check.label}</span></label>`}
-    <div class="actions">
-      <${Button} variant=${d.cancelVariant} data-autofocus onClick=${() => done(false)}>${d.cancelLabel || t("common.cancel")}<//>
-      <${Button} variant=${d.confirmVariant || (d.danger ? "danger" : "primary")} onClick=${() => done(true)}>${d.confirmLabel || t("common.confirm")}<//>
-    </div>
-  <//>`;
 }
 
 export function Toasts({ scope }) {

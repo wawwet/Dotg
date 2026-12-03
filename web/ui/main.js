@@ -2,7 +2,7 @@
 // 没有任何模型来源（Modelflare 或官方 API Key）→ 整页引导；已连接 → 侧栏 + 对话（信息面板按需），设置与机器人设置占满主区。
 import { render } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Icon, IconButton, DialogHost, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
+import { html, Icon, IconButton, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
 import { Capsule } from "./components/capsule.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
 import { ChatScreen } from "./screens/chat.js";
@@ -24,7 +24,7 @@ import { DiscoverScreen } from "./screens/home.js";
 import { AppsScreen } from "./screens/apps.js";
 import { LibraryScreen } from "./screens/library.js";
 import { ExtensionsScreen } from "./screens/extensions.js";
-import { AppDialogHost } from "./components/app-dialogs.js";
+import { DialogHost } from "./components/dialogs.js";
 import { PairChatHost } from "./components/collab.js";
 import { setKnownBots } from "./lib/collab.js";
 import { appsStore, loadApps } from "./lib/apps.js";
@@ -851,9 +851,8 @@ function App() {
     ${!frontendOnly && html`<${WhatsNewHost} update=${update} onUpdateChanged=${reloadUpdate} />`}
     <${PairChatHost} />
     <${RoutineHost} bots=${bots || []} models=${models} defaultModel=${settings?.defaultModel || ""} account=${managed ? account : null} onBotsChanged=${reloadBots} />
-    <${AppDialogHost} bots=${bots || []} chatBot=${!searchOpen ? appChatTarget : null} onOpenSettings=${(tab) => openSettings(tab)} />
+    <${DialogHost} bots=${bots || []} chatBot=${!searchOpen ? appChatTarget : null} onOpenSettings=${(tab) => openSettings(tab)} />
     <${FeedbackHost} />
-    <${DialogHost} />
   </div>`;
 }
 

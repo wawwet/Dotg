@@ -1,7 +1,8 @@
 // 设计库样例页：token 表直接解析 tokens/*.css（单一来源，不会和代码脱节），组件用真实实现渲染。
 import { render, createContext } from "preact";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import {html, Icon, ICONS, Button, IconButton, Seg, Stops, Menu, Badge, Notice, Skeleton, Spinner, CopyButton, Toasts, DialogHost, Splitter} from "../components/ui.js";
+import {html, Icon, ICONS, Button, IconButton, Seg, Stops, Menu, Badge, Notice, Skeleton, Spinner, CopyButton, Toasts, Splitter} from "../components/ui.js";
+import { DialogHost } from "../components/dialogs.js";
 import { Dropdown } from "../components/dropdown.js";
 import { Switch } from "../components/switch.js";
 import { BotAvatar, AvatarPicker, AppMark, BOT_CHARS, CHAR_KEYS, MAIN_CHAR } from "../components/avatar.js";
