@@ -18,7 +18,6 @@ const ALLOW_MISSING = process.argv.includes("--allow-missing");
 const READMES = { main: "README.md" };
 const LINKED_DOCS = [
   ...Object.values(READMES),
-  ...["ja", "ko", "ru", "es", "pt", "tr"].flatMap((l) => [`docs/development_${l}.md`, `docs/privacy_${l}.md`, `docs/skills_${l}.md`]),
   "CHANGELOG.md",
   "docs/development.md",
   "docs/development_en.md",
