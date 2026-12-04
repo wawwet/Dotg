@@ -7,7 +7,10 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import type { Store } from "../meta/Store.js";
 import type { AccessContext } from "../meta/Policy.js";
-import { resourceOf, type ResourceRef } from "../meta/Resource.js";
+import { resourceOf, RESOURCE_FACET, type ResourceRef } from "../meta/Resource.js";
+import { createUnit, changeFacet } from "../meta/Unit.js";
+import { createFacet, type Facet } from "../meta/Facet.js";
+import { portFacet } from "./ports.js";
 import type { UserSkills } from "../skills/service.js";
 import type { InboundEvent } from "../core/types.js";
 import { Synapse } from "./Synapse.js";
@@ -54,6 +57,9 @@ export function userActor(): AccessContext {
   return { actorId: USER_SCOPE, scopes: [USER_SCOPE] };
 }
 
+/** Bot profile lives on the bot Unit itself; the bots table stays canonical. */
+export const BOT_PROFILE_FACET = "bot-profile";
+
 export function resourceNodeId(owner: string, entityId: string): string {
   return "r:" + createHash("sha256").update(owner).update("\0").update(entityId).digest("hex").slice(0, 40);
 }
@@ -86,7 +92,9 @@ export class DotgSynapse {
     synapse.registerProvider({
       owner: "agents",
       exists: id => !!store.getBot(id),
-      canRead: (actor, id) => actor === SCOPE(id),
+      // Bots are user-owned: the user reads every bot Unit (board, picker,
+      // workflow). Only the bot itself may write its own resource.
+      canRead: (actor, id) => actor === SCOPE(id) || actor === USER_SCOPE,
       canWrite: (actor, id) => actor === SCOPE(id),
     });
     synapse.registerProvider({
@@ -252,11 +260,59 @@ export class DotgSynapse {
     if (!this.synapse.meta.graph.link(id, actor)) this.synapse.link(id, from, to, relation, actor);
   }
 
-  private botUnit(botId: string): string {
+  /**
+   * A Bot is a full user-scoped Synapse Unit: resource identity, profile
+   * facets (name/avatar/model/prompt + store revision) and declared ports
+   * (text message in, text reply out), so a board, a chat and a workflow can
+   * resolve and connect it like any other resource. Idempotent; syncs the
+   * facets when the bots row changed.
+   */
+  syncBot(botId: string): string {
     const bot = this.store.getBot(botId);
     if (!bot) throw new Error("Synapse: unavailable bot");
-    return this.ensure(botId, { owner: "agents", entityId: botId, kind: "bot" },
-      token.test(bot.name) ? bot.name : botId);
+    const id = resourceNodeId("agents", botId);
+    const ref: ResourceRef = { owner: "agents", entityId: botId, kind: "bot" };
+    const user = userActor();
+    const wanted: Record<string, Facet> = {
+      [RESOURCE_FACET]: createFacet(1, ref),
+      [BOT_PROFILE_FACET]: createFacet(1, {
+        name: bot.name, avatar: bot.settings.avatar || "",
+        model: bot.defaultModel, prompt: bot.systemPrompt, revision: bot.revision,
+      }),
+      "graph-ports": portFacet({
+        inputs: [{ id: "message", type: "text" }],
+        outputs: [{ id: "reply", type: "text" }],
+      }),
+    };
+    // Legacy Units sit in the bot scope, invisible to the user actor: look there too.
+    const existing = this.synapse.meta.graph.unit(id, user)
+      ?? this.synapse.meta.graph.unit(id, synapseActor(botId));
+    if (!existing) {
+      this.synapse.meta.graph.createUnit(createUnit(id, USER_SCOPE, wanted), user);
+    } else if (existing.scope !== USER_SCOPE) {
+      // Legacy bot-scoped Unit: move it to the user scope when no link holds it.
+      try {
+        this.synapse.meta.graph.deleteUnit(id, existing.revision, synapseActor(botId));
+        this.synapse.meta.graph.createUnit(createUnit(id, USER_SCOPE, wanted), user);
+      } catch { /* Linked legacy Units stay in the bot scope until their links clear. */ }
+    } else {
+      let unit = existing;
+      for (const [name, facet] of Object.entries(wanted))
+        if (JSON.stringify(unit.facets[name]?.data) !== JSON.stringify(facet.data))
+          unit = changeFacet(unit, name, facet);
+      if (unit.revision !== existing.revision)
+        this.synapse.meta.graph.updateUnit(unit, existing.revision, user);
+    }
+    const alias = token.test(bot.name) ? bot.name : botId;
+    if (!isLocalReference(alias)) this.synapse.alias(SCOPE(botId), alias, id, synapseActor(botId));
+    return id;
+  }
+
+  /** Sync every existing Bot into its user-scoped Unit (boot and after changes). */
+  syncBots(): void { for (const bot of this.store.listBots()) this.syncBot(bot.id); }
+
+  private botUnit(botId: string): string {
+    return this.syncBot(botId);
   }
 
   /** Register a real workspace file without copying its bytes or inventing its owner. */

@@ -88,6 +88,7 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
             ...(b.systemPrompt !== undefined ? { systemPrompt: String(b.systemPrompt) } : {}),
             ...(b.defaultModel !== undefined ? { defaultModel: String(b.defaultModel) } : {}),
           })!;
+          app.synapseDotg.syncBot(id);
           return send(res, 200, { bot: publicBot(next) });
         }
         if (m === "DELETE") {

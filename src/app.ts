@@ -310,6 +310,7 @@ export class App {
     this.userSkills = new UserSkills(config.dataDir, this.store);
     this.synapseDotg = new DotgSynapse(this.synapse, this.store, this.userSkills,
       (botId) => path.join(config.dataDir, "workspaces", botId), this.session);
+    this.synapseDotg.syncBots();
     this.library = new Library(this.store, this.synapseDotg,
       path.join(config.dataDir, "library"),
       (botId) => path.join(config.dataDir, "workspaces", botId));
@@ -1388,6 +1389,7 @@ export class App {
 
   /** 启动一个 key 下的所有渠道账号（升级前同一个 key 可能有好几个渠道） */
   async startBot(key: string): Promise<void> {
+    if (this.store.getBot(key)) this.synapseDotg.syncBot(key);
     this.adoptBotChannels(key);
     const ch: BotChannels = this.channels.get(key) ?? {};
     this.channels.set(key, ch);

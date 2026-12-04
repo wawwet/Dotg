@@ -32,6 +32,8 @@ export interface Bot {
   app: BotAppRef | null;
   createdAt: number;
   updatedAt: number;
+  /** 乐观锁版本：createBot 从 1 开始，每次 updateBot 加 1（Formation/界面编辑用） */
+  revision: number;
 }
 
 export interface Conversation {
@@ -651,6 +653,7 @@ const COLUMNS: Array<[string, string, string]> = [
   ["bots", "app", "TEXT NOT NULL DEFAULT ''"],
   ["bots", "template_id", "TEXT NOT NULL DEFAULT ''"],
   ["bots", "template_version", "INTEGER NOT NULL DEFAULT 0"],
+  ["bots", "revision", "INTEGER NOT NULL DEFAULT 1"],
   ["conversations", "kind", "TEXT NOT NULL DEFAULT 'dm'"],
   // 全局渠道账号（core/routes.ts）
   ["conversations", "account", "TEXT NOT NULL DEFAULT ''"],
@@ -815,6 +818,7 @@ export class Store {
       templateId: String(r.template_id || ""), templateVersion: Number(r.template_version || 0),
       createdAt: Number(r.created_at),
       updatedAt: Number(r.updated_at),
+      revision: Number(r.revision || 1),
     };
   }
   listBots(): Bot[] {
@@ -842,7 +846,7 @@ export class Store {
     const next = { ...cur, ...patch };
     this.db
       .prepare(
-        `UPDATE bots SET name=?, system_prompt=?, default_model=?, feishu_app_id=?, feishu_app_secret=?, weixin_enabled=?, settings=?, app=?, updated_at=? WHERE id=?`,
+        `UPDATE bots SET name=?, system_prompt=?, default_model=?, feishu_app_id=?, feishu_app_secret=?, weixin_enabled=?, settings=?, app=?, updated_at=?, revision=revision+1 WHERE id=?`,
       )
       .run(next.name, next.systemPrompt, next.defaultModel, next.feishuAppId, next.feishuAppSecret, next.weixinEnabled ? 1 : 0, JSON.stringify(normalizeSettings(next.settings)), next.app ? JSON.stringify(next.app) : "", Date.now(), id);
     return this.getBot(id);
