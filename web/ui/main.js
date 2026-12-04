@@ -1,7 +1,7 @@
 // DotG interface: React runtime with a transitional htm bridge for existing screens.
 // 没有任何模型来源（Modelflare 或官方 API Key）→ 整页引导；已连接 → 侧栏 + 对话（信息面板按需），设置与机器人设置占满主区。
 import { render } from "preact";
-import { Action, HomeHero, Dock, RouteFrame, Topbar } from "/amb/vendor/hairline-live.mjs";
+import { Button as HairlineButton, HomeHero, Dock, RouteFrame, Topbar } from "/amb/vendor/hairline-live.mjs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, Notice, Toasts, Splitter, tokenPx, setLiveAction } from "./components/ui.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
@@ -853,8 +853,5 @@ function App() {
   </div>`;
 }
 
-setLiveAction(Action);
+setLiveAction(HairlineButton);
 render(html`<${App} />`, document.getElementById("app"));
-  
-
-

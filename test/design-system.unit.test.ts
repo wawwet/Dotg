@@ -316,6 +316,31 @@ describe("the live Hairline theme", () => {
     expect(preview).toContain('href="#figures"');
   });
 
+  it("uses the Hairline button module for all shared button variants", async () => {
+    const { prepareLiveUi } = await import("../ui/live/build.mjs");
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const bundle = await prepareLiveUi();
+    const { Button } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
+    const css = await prepareGlobalCss();
+    const variants = ["primary", "secondary", "outline", "ghost", "danger", "danger-soft", "glass", "link"];
+    for (const variant of variants) {
+      const rendered = renderToStaticMarkup(createElement(Button, { variant, size: "lg", type: "submit" }, "Confirm"));
+      expect(rendered).toContain(`data-variant="${variant}"`);
+      expect(rendered).toContain('data-size="lg"');
+      expect(rendered).toContain('type="submit"');
+      if (variant !== "secondary") expect(css).toContain(`[data-variant="${variant}"]`);
+    }
+    const loading = renderToStaticMarkup(createElement(Button, { loading: true, block: true }, "Saving"));
+    expect(loading).toContain('aria-busy="true"');
+    expect(loading).toContain('disabled=""');
+    expect(loading).toContain('data-block="true"');
+    expect(loading).toContain("ui-button-spinner");
+    const main = fs.readFileSync(path.join(UI, "main.js"), "utf8");
+    expect(main).toContain("setLiveAction(HairlineButton)");
+  });
+
   it("loads only the compiled root globals.css on every app route", async () => {
     const html = fs.readFileSync(path.join(UI, "index.html"), "utf8");
     const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
