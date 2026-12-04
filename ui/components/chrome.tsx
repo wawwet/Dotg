@@ -1,4 +1,3 @@
-import pkg from "@lucasmarkes/hairline/package.json";
 import { LINKS } from "../lib/figures";
 
 export function GitHub() {
@@ -9,18 +8,25 @@ export function GitHub() {
   );
 }
 
-/** The bar on every page: the name home with the version beside it, then the figures, the skills, the docs, the story, GitHub. */
-export function Topbar() {
+/** The shared Hairline header. Only the catalogue preview renders links. */
+export function Topbar({ previewVersion, inactive = false }: { previewVersion?: string; inactive?: boolean } = {}) {
+  const nameClass = "topbar-name text-[15px] font-medium tracking-[-0.02em]";
   return (
-    <header className="topbar">
+    <header className="topbar" inert={inactive || undefined} data-hairline-component="topbar">
       <div className="flex items-baseline gap-2">
-        <a href="#top" className="topbar-name text-[15px] font-medium tracking-[-0.02em]">DotG UI</a>
-        <span className="topbar-version" data-version>Hairline {pkg.version}</span>
+        {previewVersion ? (
+          <>
+            <a href="#top" className={nameClass}>DotG UI</a>
+            <span className="topbar-version" data-version>Hairline {previewVersion}</span>
+          </>
+        ) : <span className={nameClass}>DotG</span>}
       </div>
-      <nav className="flex items-center">
-        <a className="topbar-link" href="#figures">Figures</a>
-        <a className="topbar-link" href={LINKS.github} aria-label="GitHub"><GitHub /></a>
-      </nav>
+      {previewVersion && (
+        <nav className="flex items-center">
+          <a className="topbar-link" href="#figures">Figures</a>
+          <a className="topbar-link" href={LINKS.github} aria-label="GitHub"><GitHub /></a>
+        </nav>
+      )}
     </header>
   );
 }

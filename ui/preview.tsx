@@ -2,6 +2,7 @@ import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./globals.css";
+import hairline from "@lucasmarkes/hairline/package.json";
 import type { CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { Assembly } from "./components/assembly";
@@ -24,7 +25,7 @@ const at = (index: number) => ({ "--i": index }) as CSSProperties;
 function Preview() {
   return (
     <>
-      <Topbar />
+      <Topbar previewVersion={hairline.version} />
       <div id="top" className="mx-auto max-w-[1080px] px-[clamp(18px,5vw,28px)] pt-[clamp(48px,9vh,96px)]">
         <section aria-labelledby="preview-title" className="hero-rise grid grid-cols-[minmax(0,1fr)] justify-items-center text-center">
           <h1 id="preview-title" className="hero-title" style={at(0)}>A new interface for <em>DotG</em>.</h1>

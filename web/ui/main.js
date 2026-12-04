@@ -555,7 +555,6 @@ function App() {
     setSidebarSessionRequest({ botId: target, nonce: Date.now() });
     openChat(target);
   };
-  const sidebarFiles = () => openEssential({ owner: "library" });
   // 清单里点一项：回到对话页，引导卡片指着要点的地方
   // 清单步骤（侧栏的上手清单菜单）：切到当前机器人的对话页显示这一步的引导；被挡住时只提示原因
   const startGuide = (id) => {
@@ -780,13 +779,7 @@ function App() {
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class=${`main${view === "home" ? " discover-edge-to-edge" : ""}`} data-view=${view}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
-      <${Topbar} view=${view} hidden=${!!(searchOpen || essentialState)} links=${[
-        { id: "home", title: "Home", href: "#/home" },
-        { id: "chat", title: t("sidebar.chat"), action: () => openChat() },
-        { id: "apps", title: "Apps", href: "#/apps" },
-        { id: "library", title: "Library", action: sidebarFiles },
-        { id: "settings", title: t("sidebar.settings"), href: "#/settings/general" },
-      ]} />
+      <${Topbar} inactive=${!!(searchOpen || essentialState)} />
       <${RouteFrame} view=${view} inactive=${!!(searchOpen || essentialState)}>
       ${view === "chat" && (bot || frontendOnly) && html`<${ChatScreen} key=${bot?.id || "unconnected"} bot=${bot} newSessionRequest=${sidebarSessionRequest} onNewSessionHandled=${() => setSidebarSessionRequest(null)} discoverRun=${discoverRun} onDiscoverRunHandled=${() => setDiscoverRun(null)} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
         initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBackToSearch=${fromSearch ? () => openSearch() : undefined}

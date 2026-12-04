@@ -18,7 +18,6 @@ describe("mobile bottom navigation", () => {
     expect(main.match(/<\$\{MobileDock\}/g)).toHaveLength(1);
     expect(main).toContain('${mobile && html`<${MobileDock} view=${view}');
     expect(main).toContain('home: openDiscover, chat: () => openChat(), customize: openExtensions');
-    expect(main).toContain('id: "library", title: "Library", action: sidebarFiles');
     expect(html).not.toContain('/amb/vendor/hairline-dock.css');
     expect(style).toContain('.hl-dock { display: none; }');
     expect(main).not.toContain("Capsule");

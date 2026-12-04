@@ -298,6 +298,24 @@ describe("设计规范", () => {
 });
 
 describe("the live Hairline theme", () => {
+  it("renders the shared Hairline Topbar without site navigation links", async () => {
+    const main = fs.readFileSync(path.join(UI, "main.js"), "utf8");
+    expect(main.match(/<\$\{Topbar\}[^\n]+/g)).toEqual([
+      '<${Topbar} inactive=${!!(searchOpen || essentialState)} />',
+    ]);
+    const { prepareLiveUi } = await import("../ui/live/build.mjs");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const bundle = await prepareLiveUi();
+    const { Topbar } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
+    const html = renderToStaticMarkup(createElement(Topbar));
+    expect(html).toContain('<header class="topbar"');
+    expect(html).toContain(">DotG</span>");
+    expect(html).not.toMatch(/<a\b|<nav\b|<button\b/);
+    const preview = renderToStaticMarkup(createElement(Topbar, { previewVersion: "0.5.1" }));
+    expect(preview).toContain('href="#figures"');
+  });
+
   it("loads only the compiled root globals.css on every app route", async () => {
     const html = fs.readFileSync(path.join(UI, "index.html"), "utf8");
     const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];

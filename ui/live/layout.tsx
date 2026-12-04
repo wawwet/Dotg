@@ -2,25 +2,6 @@ import type { ReactNode } from "react";
 import { Assembly } from "../components/assembly";
 import { h } from "./compat";
 
-type Link = { title: string; id: string; href?: string; action?: () => void };
-const chatViews = new Set(["chat", "group", "saved-session", "conversation", "bot-settings", "bot-app", "new", "templates", "template-preview"]);
-
-export function Topbar({ view, links, brand = "DotG", hidden = false }: { view: string; links: Link[]; brand?: string; hidden?: boolean }) {
-  const active = chatViews.has(view) ? "chat" : view === "extensions" ? "apps" : view;
-  return (
-    <header className="hl-app-topbar" inert={hidden} data-hairline-component="topbar">
-      <a className="hl-topbar-name" href="#/home">{brand}</a>
-      <nav className="hl-topbar-nav" aria-label="Workspace">
-        {links.map(({ title, id, href, action }) => href ? (
-          <a className="hl-topbar-link" key={id} href={href} aria-current={active === id ? "page" : undefined}>{title}</a>
-        ) : (
-          <button type="button" className="hl-topbar-link" key={id} data-link={id} aria-current={active === id ? "page" : undefined} onClick={action}>{title}</button>
-        ))}
-      </nav>
-    </header>
-  );
-}
-
 export function RouteFrame({ view, children, inactive = false }: { view: string; children?: ReactNode; inactive?: boolean }) {
   return <div className="route-content hl-route" data-hairline-route={view} inert={inactive || undefined}>{children}</div>;
 }
