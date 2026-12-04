@@ -76,13 +76,26 @@ describe("source-based Composer replacement", () => {
     const { prepareGlobalCss } = await import("../ui/build-css.mjs");
     const css = await prepareGlobalCss();
     expect(css).toContain(".composer-next[data-composer-state=\"expanded\"]");
-    expect(css).toContain("--compressor-shadow: var(--card)");
+    expect(css).toContain("box-shadow: var(--card)");
     expect(css).toContain("height: 52px");
     expect(css).toContain("height: calc(116px + var(--compressor-reference-height) + var(--composer-next-extra-height, 0px))");
     expect(css).toContain(".pop.compressor-pop");
     expect(read("../../ui/live/runtime.ts")).toContain('export { Compressor } from "../components/compressor"');
     expect(composer).toContain("return html`<${Compressor}");
     expect(compressor).toContain('from "react"');
+  });
+
+  it("uses the UI system primitives instead of a Compressor palette", () => {
+    expect(compressor).toContain('import { Button } from "../../modules/button"');
+    expect(compressor).toContain('import { IconButton } from "../../modules/icon-button"');
+    expect(compressor).toContain('import { Icon } from "../../modules/icon"');
+    expect(compressor).toContain('<Button variant="primary" className="composer-next-send"');
+    expect(compressor).toContain('<Button variant="ghost" size="sm" className="composer-next-model"');
+    expect(compressor).toContain('<IconButton className="composer-next-add"');
+    const style = read("../../ui/css/compressor.css");
+    expect(style).toContain("background: var(--color-canvas)");
+    expect(style).toContain("box-shadow: var(--card)");
+    expect(style).not.toMatch(/--compressor-(ink|bg|muted|fill|line|shadow)/);
   });
 
   it("routes an empty hash to Home while keeping explicit Chat and legacy Home links", () => {

@@ -1,7 +1,7 @@
 // 输入框（参考 Codex 的输入框）：对话页和目录 Bot 的专属界面用的是同一个。上面是文字；下面一行左边 ＋ 菜单和文件权限，
 // 右边模型和发送 / 停止；打 / 弹出命令。草稿、发送和停止由页面管（发出去以后两边显示的地方不一样）；模型和文件权限在这里读写。
 import { Compressor, useEffect, useRef, useState } from "/amb/vendor/hairline-live.mjs";
-import { html, Icon, Menu, Popover, Spinner, autoGrow } from "./ui.js";
+import { html, Icon, Menu, Popover, autoGrow } from "./ui.js";
 import { ModelPicker, prefetchModelInfo, shortModel, sameModel } from "./model-picker.js";
 import { api } from "../lib/api.js";
 import { frontendOnly } from "../lib/runtime.js";
@@ -292,7 +292,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
       title: generating ? t("chat.composer.stopTitle") : hero ? "Generate" : t("chat.composer.sendTitle", { key }),
       disabled: generating ? stopping : !hero && !text.trim(),
       busy: stopping, onClick: generating ? onStop : () => onSend(),
-      status: generating ? (stopping ? html`<${Spinner} />` : html`<${Icon} name="stop" size="md" />`) : undefined,
+      status: generating && !stopping ? html`<${Icon} name="stop" size="md" />` : undefined,
       steer: steer && generating && text.trim() && !text.trim().startsWith("/") && !stopping
         ? { title: t("chat.composer.steerTitle", { key }), label: t("chat.composer.steer"), onClick: () => onSend(),
           icon: html`<${Icon} name="arrowUp" size="sm" />` } : undefined,
