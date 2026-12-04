@@ -280,14 +280,6 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     container.style.setProperty("--composer-h", (expanded ? 116 + editorHeight - 48 : 52) + "px");
     return () => container.style.removeProperty("--composer-h");
   }, [expanded, editorHeight]);
-  const microphone = (compact) => html`<button type="button" class=${compact ? "composer-next-mic hl-idle-mic" : "composer-next-mic"}
-    data-view-composer-microphone="true" aria-label="Dictate" title="Voice input is not connected" disabled>
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-      stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="9" y="2" width="6" height="13" rx="3"></rect>
-      <path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"></path>
-    </svg>
-  </button>`;
   return html`<div class=${`composer composer-next${hero ? " discover-composer" : ""}`}
       ref=${shellRef} style=${{ "--composer-next-extra-height": (editorHeight - 48) + "px" }}
       data-view-composer="true" data-composer-state=${expanded ? "expanded" : "initial"}
@@ -348,9 +340,15 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
             <path d="m6 9 6 6 6-6"></path>
           </svg>
         </button>
-        ${expanded && microphone(false)}
+        <button type="button" class="composer-next-mic" data-view-composer-microphone="true"
+          aria-label="Dictate" title="Voice input is not connected" disabled tabIndex=${expanded ? 0 : -1}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="13" rx="3"></rect>
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"></path>
+          </svg>
+        </button>
       </div>
-      ${!expanded && !generating && !hero && microphone(true)}
       <div class="composer-next-send-wrap" data-view-composer-send-wrap="true"
         data-compressor-expansion-region="actions" data-expanded="true" aria-hidden="false">
         ${steer && generating && text.trim() && !text.trim().startsWith("/") && !stopping && html`<button

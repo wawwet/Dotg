@@ -1,7 +1,7 @@
 @layer tokens, base, components, app, utilities, hairline;
 
 @layer hairline {
-  .hl-dock, .composer-next .hl-idle-mic { display: none; }
+  .hl-dock { display: none; }
 
   @media (max-width: 700px) {
     :root {
@@ -9,8 +9,6 @@
       --hl-dock-icon-size: 20px;
       --hl-dock-chat-size: 22px;
       --hl-dock-lift: max(var(--space-2), env(safe-area-inset-bottom, 0px));
-      --mobile-bottom-nav-h: calc(var(--hl-dock-height) + var(--space-2));
-      --mobile-composer-nav-gap: var(--space-2);
     }
 
     .hl-dock {
@@ -37,28 +35,10 @@
     .hl-dock-item[aria-current="page"] { background: var(--pill); color: var(--fg); }
     .hl-dock-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .hl-dock-chat-eyes { stroke: var(--bg); }
-    .app.panel-expanded .hl-dock, :root[data-dock-keyboard] .hl-dock { display: none; }
+    .app.panel-expanded .hl-dock, .hl-dock[hidden] { display: none; }
 
     /* Library still opens the exact same overlay through the existing top bar. */
     .hl-topbar-nav [data-link="library"] { display: inline-flex; }
-
-    .chat .composer-next[data-composer-state="initial"] {
-      border-radius: var(--r-pill); background: var(--surface); box-shadow: var(--hl-card);
-    }
-    .chat .composer-next[data-composer-state="initial"] .composer-next-placeholder { text-align: center; inset-inline: 0; }
-    .chat .composer-next[data-composer-state="initial"] .composer-next-add { border: 0; background: transparent; box-shadow: none; }
-    .chat .composer-next[data-composer-state="initial"] .hl-idle-mic {
-      display: flex; position: absolute; inset-inline-end: var(--space-2); bottom: var(--space-2);
-      width: var(--ctl-lg); height: var(--ctl-lg);
-    }
-    .chat .composer-next[data-composer-state="initial"] .hl-idle-mic svg { width: var(--ic-xl); height: var(--ic-xl); }
-    .chat .composer-next[data-composer-state="initial"]:has(.hl-idle-mic) .composer-next-send-wrap { display: none; }
-
-
-    :root[data-dock-keyboard] {
-      --mobile-bottom-nav-h: var(--hl-dock-keyboard-inset);
-      --mobile-composer-nav-gap: 0px;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {

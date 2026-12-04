@@ -9,7 +9,6 @@ const nav = fs.readFileSync(path.join(dock, "mobile-dock.tsx"), "utf8");
 const style = fs.readFileSync(path.join(dock, "mobile-dock.css"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const chat = fs.readFileSync(path.join(root, "css/chat.css"), "utf8");
-const composer = fs.readFileSync(path.join(root, "components/composer.js"), "utf8");
 const settings = fs.readFileSync(path.join(root, "screens/settings.js"), "utf8");
 const settingsCss = fs.readFileSync(path.join(root, "css/settings.css"), "utf8");
 
@@ -20,7 +19,7 @@ describe("mobile bottom navigation", () => {
     expect(main).toContain('home: openDiscover, chat: () => openChat(), customize: openExtensions');
     expect(main).toContain('id: "library", title: "Library", action: sidebarFiles');
     expect(html).toContain('href="/amb/vendor/hairline-dock.css"');
-    expect(style).toContain('.hl-dock, .composer-next .hl-idle-mic { display: none; }');
+    expect(style).toContain('.hl-dock { display: none; }');
     expect(main).not.toContain("Capsule");
   });
 
@@ -39,15 +38,13 @@ describe("mobile bottom navigation", () => {
     expect(style).toContain('prefers-reduced-motion');
   });
 
-  it("preserves the real Composer and adjusts its space for the keyboard", () => {
+  it("hides only the dock for the keyboard without styling the Composer", () => {
     expect(nav).toContain('window.visualViewport');
     expect(nav).toContain('removeEventListener("resize", update)');
     expect(style).toContain('env(safe-area-inset-bottom, 0px)');
-    expect(style).toContain(':root[data-dock-keyboard] .hl-dock { display: none; }');
-    expect(style).toContain('--mobile-bottom-nav-h: var(--hl-dock-keyboard-inset);');
-    expect(style).toContain('[data-composer-state="initial"]');
-    expect(composer).toContain('!expanded && !generating && !hero && microphone(true)');
-    expect(composer).toContain('Voice input is not connected');
+    expect(style).toContain('.hl-dock[hidden] { display: none; }');
+    expect(nav).toContain('hidden={keyboardOpen}');
+    expect(style).not.toMatch(/composer|--mobile-bottom-nav-h\s*:/i);
     expect(chat).toContain('bottom: calc(var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + env(safe-area-inset-bottom, 0px));');
   });
 

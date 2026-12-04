@@ -1,4 +1,4 @@
-import { useEffect, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 
 const items = [
   { id: "home", label: "Home", href: "#/home", views: ["home", "needs"] },
@@ -22,7 +22,8 @@ const plainClick = (e: MouseEvent<HTMLAnchorElement>) =>
   e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 /** The visual viewport shrinks for a software keyboard without changing the layout viewport on some phones. */
-function useKeyboardInset() {
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const viewport = window.visualViewport;
     if (!viewport) return;
@@ -31,9 +32,7 @@ function useKeyboardInset() {
       const editorFocused = document.activeElement?.matches('input:not([type="button"],[type="file"],[type="checkbox"],[type="radio"],[type="range"]), textarea, [contenteditable="true"], [contenteditable="plaintext-only"]');
       const inset = Math.max(0, root.clientHeight - viewport.height - viewport.offsetTop);
       const keyboard = !!editorFocused && viewport.scale === 1 && inset >= 120;
-      root.toggleAttribute("data-dock-keyboard", keyboard);
-      if (keyboard) root.style.setProperty("--hl-dock-keyboard-inset", `${Math.round(inset)}px`);
-      else root.style.removeProperty("--hl-dock-keyboard-inset");
+      setOpen(keyboard);
     };
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
@@ -45,16 +44,15 @@ function useKeyboardInset() {
       viewport.removeEventListener("scroll", update);
       window.removeEventListener("focusin", update);
       window.removeEventListener("focusout", update);
-      root.removeAttribute("data-dock-keyboard");
-      root.style.removeProperty("--hl-dock-keyboard-inset");
     };
   }, []);
+  return open;
 }
 
 export function MobileDock({ view, actions }: { view: string; actions: Record<Tab, () => void> }) {
-  useKeyboardInset();
+  const keyboardOpen = useKeyboardOpen();
   return (
-    <nav className="hl-dock" aria-label="Main navigation" data-hairline-component="mobile-dock">
+    <nav className="hl-dock" hidden={keyboardOpen} aria-label="Main navigation" data-hairline-component="mobile-dock">
       {items.map(({ id, label, href, views }) => (
         <a key={id} className="hl-dock-item" href={href} draggable={false} aria-label={label} title={label}
           aria-current={views.some(v => v === view) ? "page" : undefined}
