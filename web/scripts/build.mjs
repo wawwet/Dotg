@@ -7,7 +7,6 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { prepareLiveUi } from "../../ui/live/build.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(root, "ui");
@@ -22,6 +21,10 @@ if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
     cwd: join(root, ".."), stdio: "inherit",
   });
 }
+
+// On Pages with Root Directory = web, the validation step installs root dependencies.
+// Resolve the shared runtime builder only after that install.
+const { prepareLiveUi } = await import("../../ui/live/build.mjs");
 
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
