@@ -17,6 +17,9 @@ it("creates and moves free elements, resolves inline mentions, and attaches a re
   try {
     await app.start();
     const base = app.web!.url.replace(/\/$/, "");
+    for (const asset of ["/amb/static/board/board.js", "/amb/static/board/board.css"]) {
+      expect((await fetch(base + asset)).status).toBe(404);
+    }
     const api = async (route: string, body?: unknown) => {
       const r = await fetch(base + "/amb/api" + route, {
         method: body !== undefined ? "POST" : "GET",

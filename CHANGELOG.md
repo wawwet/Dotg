@@ -6,7 +6,7 @@
 
 ## Unreleased
 
-- Boards are free spatial workspaces. Write or move text directly on the canvas, reference real resources with `@`, move an image and its brief together, and send selected elements to a bot.
+- Add a headless Boards API for spatial placement, shared text and Synapse references. Send selected elements through the existing bot and Session runtime, and save the result beside the selection. No Board UI is included.
 
 - Publish a saved composition as a read-only bot from the local API. Mention it by name in group chat; it uses the composition's instructions and model, with optional read-only Library access.
 

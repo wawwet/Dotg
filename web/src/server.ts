@@ -1,5 +1,3 @@
-import { stripTypeScriptTypes } from "node:module";
-import { readFileSync } from "node:fs";
 import { boardRoutes } from "./routes/boards.js";
 import { workBinding } from "../../src/session/continuation.js";
 import http from "node:http";
@@ -355,13 +353,6 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     }
     if (serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog })) return;
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
-    if (url.pathname === "/amb/static/board/board.js") {
-      try {
-        const source = stripTypeScriptTypes(readFileSync(path.join(uiDir, "board", "board.ts"), "utf8"));
-        res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" }).end(source);
-      } catch { res.writeHead(500).end("Board source unavailable"); }
-      return;
-    }
     if (url.pathname.startsWith("/amb/static/")) {
       const rel = path.normalize(url.pathname.slice("/amb/static/".length)).replace(/^(\.\.[/\\])+/, "");
       return serveFile(res, path.join(uiDir, rel));

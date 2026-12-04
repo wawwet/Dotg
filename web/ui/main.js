@@ -1,4 +1,3 @@
-import "./board/board.js";
 // AnyModelBot 界面：Preact + htm，无构建步骤（原生 ES 模块）。
 // 没有任何模型来源（Modelflare 或官方 API Key）→ 整页引导；已连接 → 侧栏 + 对话（信息面板按需），设置与机器人设置占满主区。
 import { render } from "preact";
@@ -67,7 +66,6 @@ function parseHash() {
     const conversationId = new URLSearchParams(query).get("conversation") || "";
     if (conversationId) return { view: "saved-session", botId: a, sessionId: b, conversationId };
   }
-  if (kind === "boards") return { view: "boards", boardId: a };
   if (kind === "new") return { view: "new", query };
   if (kind === "templates") return { view: a ? "template-preview" : "templates", catalogId: a };
   if (kind === "needs") return { view: "needs" };
@@ -764,11 +762,11 @@ function App() {
   // 宽度跟着当前标签（工作台、有标签的预览用宽尺寸），换宽度不做动画；关闭过渡保持原宽度。
   const wide = !!shownPanel?.wide;
   const routedBot = view === "bot-settings" && bots ? bots.find((b) => b.id === route.botId) : null;
-  const sideOff = mobile || view === "boards" ? true : sideHidden;
+  const sideOff = mobile ? true : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
   return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
-    ${view !== "boards" && !mobile && (view === "settings"
+    ${!mobile && (view === "settings"
       ? html`<${SettingsSide} tab=${route.tab} query=${settingsQ} onQuery=${setSettingsQ} onTab=${(t) => openSettings(t)} onBack=${() => openChat()}
           nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openEssential, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
           username=${status && status.username} account=${managed ? account : null} update=${update} onUpdateChanged=${reloadUpdate} />`
@@ -779,11 +777,10 @@ function App() {
           groups=${groups} groupsLoaded=${!!groupsData} groupId=${route.groupId} onNewGroup=${() => setGroupSheet({})} onSelectGroup=${openGroup} onEditGroup=${(group) => setGroupSheet({ group })} onDeletedGroup=${onDeletedGroup}
           catalog=${catalog} catalogId=${route.catalogId} onOpenCatalog=${openCatalog}
           onOpenSearch=${openEssential} onNewSession=${sidebarNewSession} />`)}
-    ${view !== "boards" && !sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
+    ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class=${`main${view === "home" ? " discover-edge-to-edge" : ""}`} data-view=${view}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
       <div class="route-content" inert=${searchOpen || essentialState ? true : undefined}>
-      ${view === "boards" && html`<dotg-board key=${route.boardId || "list"} board-id=${route.boardId || undefined}></dotg-board>`}
       ${view === "chat" && (bot || frontendOnly) && html`<${ChatScreen} key=${bot?.id || "unconnected"} bot=${bot} newSessionRequest=${sidebarSessionRequest} onNewSessionHandled=${() => setSidebarSessionRequest(null)} discoverRun=${discoverRun} onDiscoverRunHandled=${() => setDiscoverRun(null)} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
         initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBackToSearch=${fromSearch ? () => openSearch() : undefined}
         defaultModel=${settings && settings.defaultModel} infoOpen=${panelOpen} onToggleInfo=${togglePanel} onOpenSearch=${openSearch}
@@ -826,8 +823,8 @@ function App() {
     ${essentialState && html`<${EssentialShell} context=${essentialState} form=${essentialState.form || "popup"} onClose=${closeEssential} onAction=${runEssentialAction} onPick=${onEssentialPick} />`}
       <${Toasts} />
     </main>
-    ${view !== "boards" && sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openEssential} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
-    ${view !== "boards" && mobile && html`<${Capsule} view=${view} actions=${{ home: openDiscover, chat: () => openChat(), customize: openExtensions, library: sidebarFiles }} />`}
+    ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openEssential} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
+    ${mobile && html`<${Capsule} view=${view} actions=${{ home: openDiscover, chat: () => openChat(), customize: openExtensions, library: sidebarFiles }} />`}
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}
     ${shownPanel && html`<div class=${`panel-scrim${panelFx.leaving ? " leaving" : ""}`} onClick=${() => setPanelOpen(false)}></div>`}

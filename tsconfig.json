@@ -19,7 +19,6 @@
     "src/**/*.ts",
     "test/**/*.ts",
     "web/src/**/*.ts",
-    "web/ui/board/**/*.ts",
     "gateway/**/*.ts"
   ]
 }

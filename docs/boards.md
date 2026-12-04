@@ -1,34 +1,33 @@
-# Boards
+# Boards API
 
-Open **Boards** in the web sidebar, or navigate to `#/boards` in the DotG
-web app. Name a board, then double-click an empty place to write, or select
-**Text** and choose a position. Inside text, type `@` to pick a Synapse
-reference available to the selected bot. A mention does not send a request.
+Board is a headless spatial module in `src/board/`. It has no UI, shell page,
+browser assets, or build step. The trusted DotG backend serves its JSON API at
+`/amb/api/boards` using the existing web authorization boundary.
 
-- **Image** uploads through the shared Library. **Library** places an existing
-  resource without duplicating it. Images can also be dropped onto the canvas.
-- Drag any element to move it. Drag from empty space to select with a marquee,
-  or Shift-click to add and remove individual items. Drag selected items
-  together to retain their spacing. Use **Pan** or the middle mouse button
-  for navigation, and the zoom controls to change the view.
-- Select up to ten elements and submit an explicit request. The normal bot
-  runtime receives their verified Synapse references and selected text.
-  Vision-capable models also receive up to four selected raster images within
-  the runtime's 10 MiB budget. The reply is placed to the right of the
-  selection and remains in the same work's chat. Shared Library files delivered
-  by the runtime can be placed next to the text result.
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /boards` | List persisted boards. |
+| `POST /boards` | Create a board with `{ name, botId }`. |
+| `GET /boards/mentions?bot=…&q=…` | Discover Synapse references available to the bot. |
+| `GET /boards/:id` | Fetch the board, placements, and revision. |
+| `POST /boards/:id/place` | Place a shared Library Unit with `{ revision, unitId, bounds }`. |
+| `POST /boards/:id/text` | Create a shared text element with `{ revision, botId, bounds, text, mentions }`. Edit with `elementId` and `assetRevision` instead of `bounds`. |
+| `POST /boards/:id/move` | Move one or more placements with `{ revision, elements: [{ id, x, y }] }`. |
+| `POST /boards/:id/run` | Submit `{ revision, botId, selected, prompt }` and return the confirmed result on the board. |
 
-`src/board/` owns placement. A Board is a user-owned Meta-backed Library
-asset containing positions and references. A text element is a separate
-Library asset reused by identity, not a copy of text in the layout. Board
-and text writes check their respective revisions. Opening or moving
-elements does not create a chat. The first run uses the existing Session and
-chat machinery and associates that work with the board. This first version
-keeps the same bot for subsequent runs in that work. No execution bindings
-are inferred from visual position, and Board is not a workflow runner.
+All endpoint paths in the table are relative to `/amb/api`. Placement bounds
+are `{ x, y, width, height }`; `selected` contains placement IDs. Positions
+belong to a Board. Text and pictures remain their original Library Units,
+so multiple boards can refer to the same resource without a copy. Writes
+check revisions, and selected mentions must resolve through Synapse.
 
-The runtime is required to save and run boards. The Pages-only build serves
-the interface, not a simulated backend.
+Moving things does not start a session or create execution bindings. An
+explicit run sends at most ten selected elements through the existing
+Session and bot runtime. A vision-capable model can receive up to four
+selected raster images within the 10 MiB request budget. Confirmed results
+are also retained in that work's chat. The initial version retains the
+same bot for subsequent runs on that work.
 
-Run `npm test -- test/board.e2e.test.ts` for coverage of the actual HTTP
-and chat path. This test uses a local mock model, with no remote model calls.
+Verify with `npm test -- test/board.e2e.test.ts`. It exercises the real HTTP
+and chat paths against a local mock model and verifies that Board browser
+assets are not served.

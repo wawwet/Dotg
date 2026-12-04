@@ -517,7 +517,6 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
         <${ReferenceSidebarIcon} kind="chat" /><span class="label">${t("sidebar.chat")}</span>
       </button>`}
       <${ScheduledButton} active=${view === "scheduled"} />
-      <a class="nav-item" href="#/boards"><span aria-hidden="true">◈</span> Boards</a>
       <${NeedsRow} count=${needs.n} on=${view === "needs"} onClick=${onNeeds} showEmpty=${frontendOnly} />
     </div>
     <nav data-slot="sidebar-group-content" data-sidebar="group-content" class="side-list side-reference-history" aria-label=${t("sidebar.list")} onDragLeave=${(e) => drag && !e.currentTarget.contains(e.relatedTarget) && setDrop(null)}>

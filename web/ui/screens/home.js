@@ -17,7 +17,6 @@ export function DiscoverScreen({ bot, models, modelsError, reloadModels, default
   const [view, setView] = useState(null);
   return html`<section class="discover" data-screen="discover">
     <${HomeHeader} />
-    <a class="dg-board-home-entry" href="#/boards">Boards</a>
     <${TiltedCards} cards=${tiltedCards} config=${tiltedCardsConfig} ...${homeGalleryPress(setView)} />
     <div class="home-composer">
       <h1 class="home-title">Make anything you can describe</h1>
