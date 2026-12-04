@@ -6,6 +6,7 @@ const root = path.resolve(import.meta.dirname, "../web/ui");
 const main = fs.readFileSync(path.join(root, "main.js"), "utf8");
 const dock = path.join(import.meta.dirname, "../ui/live");
 const nav = fs.readFileSync(path.join(dock, "mobile-dock.tsx"), "utf8");
+const icons = fs.readFileSync(path.join(dock, "mobile-dock-icons.tsx"), "utf8");
 const style = fs.readFileSync(path.join(dock, "mobile-dock.css"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const chat = fs.readFileSync(path.join(root, "css/chat.css"), "utf8");
@@ -27,14 +28,16 @@ describe("mobile bottom navigation", () => {
     expect(nav.match(/id: "(home|chat|customize)"/g)).toHaveLength(3);
     expect(nav).toContain('aria-label="Main navigation"');
     expect(nav).toContain('aria-label={label}');
-    expect(nav).toContain('aria-current={views.some');
-    expect(nav).toContain('viewBox="0 0 24 24"');
+    expect(nav).toContain('aria-current={active ? "page" : undefined}');
+    expect(nav).toContain('<DockIcon tab={id} active={active} />');
+    expect(icons).toContain('const fill = active ? "currentColor" : "none"');
+    expect(icons).toContain('viewBox="0 0 24 24"');
     expect(style).toContain('[aria-current="page"]');
     expect(style).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
     expect(style).toContain('height: 44px');
     expect(style).toContain('--hl-dock-icon-size: 20px;');
     expect(style).toContain('--hl-dock-chat-size: 22px;');
-    expect(nav).toContain('hl-dock-icon--${tab}');
+    expect(icons).toContain('hl-dock-icon--${tab}');
     expect(style).toContain('prefers-reduced-motion');
   });
 
@@ -46,6 +49,14 @@ describe("mobile bottom navigation", () => {
     expect(nav).toContain('hidden={keyboardOpen}');
     expect(style).not.toMatch(/composer|--mobile-bottom-nav-h\s*:/i);
     expect(chat).toContain('bottom: calc(var(--mobile-bottom-nav-h) + var(--mobile-composer-nav-gap) + env(safe-area-inset-bottom, 0px));');
+  });
+
+  it("applies a fading non-interactive backdrop only on mobile", () => {
+    expect(style).toContain(".hl-dock::before");
+    expect(style).toContain("pointer-events: none");
+    expect(style).toContain("backdrop-filter: var(--hl-dock-veil-blur)");
+    expect(style).toContain("mask-image: linear-gradient(to bottom, transparent, #000 72%)");
+    expect(style).toContain('[data-glass="off"] .hl-dock::before');
   });
 
   it("uses one mobile Settings dropdown linked to existing TABS, while keeping the desktop sidebar", () => {

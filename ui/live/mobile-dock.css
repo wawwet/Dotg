@@ -8,8 +8,14 @@
       --hl-dock-height: 49px;
       --hl-dock-icon-size: 20px;
       --hl-dock-chat-size: 22px;
+      --hl-dock-veil-color: #f6f6f6;
+      --hl-dock-selected: #ebebeb;
+      --hl-dock-veil-height: clamp(180px, 33dvh, 230px);
+      --hl-dock-veil-blur: blur(12px);
       --hl-dock-lift: max(var(--space-2), env(safe-area-inset-bottom, 0px));
     }
+
+    [data-theme="dark"] { --hl-dock-veil-color: #141414; --hl-dock-selected: #292929; }
 
     .hl-dock {
       position: fixed; z-index: var(--mobile-bottom-nav-z);
@@ -17,7 +23,24 @@
       width: min(calc(100% - var(--space-10)), 390px); height: var(--hl-dock-height);
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
       align-items: center; justify-items: center;
-      background: var(--bg); border-radius: var(--r-pill);
+      background: transparent; border-radius: var(--r-pill);
+    }
+
+    /* Fade only the backdrop behind the controls. It never accepts input. */
+    .hl-dock::before {
+      content: "";
+      position: fixed; z-index: -1; pointer-events: none;
+      inset-inline: 0; bottom: 0;
+      height: calc(var(--hl-dock-veil-height) + env(safe-area-inset-bottom, 0px));
+      background: color-mix(in srgb, var(--hl-dock-veil-color) 96%, transparent);
+      -webkit-backdrop-filter: var(--hl-dock-veil-blur);
+      backdrop-filter: var(--hl-dock-veil-blur);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 72%);
+      mask-image: linear-gradient(to bottom, transparent, #000 72%);
+    }
+
+    :root[data-glass="off"] .hl-dock::before {
+      -webkit-backdrop-filter: none; backdrop-filter: none;
     }
 
     .hl-dock-item {
@@ -32,9 +55,9 @@
     .hl-dock-icon { display: block; inline-size: var(--hl-dock-icon-size); block-size: var(--hl-dock-icon-size); }
     .hl-dock-icon--chat { inline-size: var(--hl-dock-chat-size); block-size: var(--hl-dock-chat-size); }
 
-    .hl-dock-item[aria-current="page"] { background: var(--pill); color: var(--fg); }
+    .hl-dock-item[aria-current="page"] { background: var(--hl-dock-selected); color: var(--fg); }
     .hl-dock-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .hl-dock-chat-eyes { stroke: var(--bg); }
+    .hl-dock-chat-eyes { stroke: var(--hl-dock-selected); }
     .app.panel-expanded .hl-dock, .hl-dock[hidden] { display: none; }
 
     /* Library still opens the exact same overlay through the existing top bar. */
