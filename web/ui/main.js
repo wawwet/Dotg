@@ -21,7 +21,6 @@ import { NewBotScreen } from "./screens/new-bot.js";
 import { NeedsYouScreen } from "./screens/needs-you.js";
 import { BotAppScreen } from "./screens/bot-app.js";
 import { Composer } from "./components/composer.js";
-import { MakeItInLine } from "./components/make-it-in.js";
 import { Gallery } from "./components/gallery.js";
 import { AppsScreen } from "./screens/apps.js";
 import { ExtensionsScreen } from "./screens/extensions.js";
@@ -789,7 +788,7 @@ function App() {
         onWorking=${onWorking} pending=${bot ? pending[bot.id] || 0 : 0} serverBusy=${!!(bot && agentWorking[bot.id])} onOpenSettings=${openSettings} onOpenBotSettings=${openBotSettings} onBotUpdated=${onBotUpdated}
         account=${managed ? account : null} onAccount=${setAccount} cuBlocked=${!!(bot && cuBlocked.includes(bot.id))} />`}
       ${view === "home" && html`<${HomePage} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
-        onGenerate=${generateFromDiscover} Composer=${Composer} MakeItInLine=${MakeItInLine} Gallery=${Gallery} />`}
+        onGenerate=${generateFromDiscover} Composer=${Composer} Gallery=${Gallery} />`}
       ${view === "templates" && html`<${TemplateGallery} bots=${bots || []} />`}
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}

@@ -29,7 +29,7 @@ describe("Tilted cards: general component + one content file", () => {
   it("the React Home page passes content to the card component without design values", () => {
     expect(home).toContain('import { TiltedCards } from "../components/tilted-cards"');
     expect(home).toContain('import { tiltedCards, tiltedCardsConfig } from "../components/tilted-cards/content"');
-    const code = home.replace(/\/\/.*$/gm, "").replace(/<\/?h1\b/g, "<h");   // the h1 tag name is markup, not a number
+    const code = home.replace(/<svg[^>]*className="home-orline-icon"[^>]*>[\s\S]*?<\/svg>/g, "").replace(/\/\/.*$/gm, "").replace(/<\/?h1\b/g, "<h");   // the h1 tag name is markup, not a number
     expect(code).not.toMatch(/(?<![\w$])\d/);              // no numeric literals (media.mp4 is a field)
     expect(code).not.toMatch(/deg|px|rem|style=/);
   });

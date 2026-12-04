@@ -49,10 +49,12 @@ describe("source-based Composer replacement", () => {
     expect(home).toContain('<HomeHero title="Make something" accent="new"');
     expect(read("assets/fonts/fraunces-light-latin.woff2").length).toBeGreaterThan(0);
     expect(page).not.toContain('/amb/static/css/home.css');
-    const orline = read("components/make-it-in.js");
+    const orline = home;
     expect(home).toContain("<MakeItInLine />");
     expect(home.indexOf("<Composer")).toBeLessThan(home.indexOf("<MakeItInLine"));
+    expect(orline).toContain("function MakeItInLine()");
     expect(orline).toContain("or make it in");
+    expect(read("main.js")).not.toContain("MakeItInLine");
     expect(orline).toMatch(/href="https:\/\/chatgpt\.com\/" target="_blank" rel="noopener"/);
     expect(orline).toMatch(/href="https:\/\/claude\.ai\/" target="_blank" rel="noopener"/);
     expect(orline).toContain('dir="ltr"');
