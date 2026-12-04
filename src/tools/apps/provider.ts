@@ -5,14 +5,14 @@ import type { AppService } from "./service.js";
  * Connectors as a Synapse provider: searchable, never Units.
  *
  * Global search must find connections, but connectors stay outside
- * Formation by decision (no Units, no owner adapter, no mirror). So the
+ * CollabOperations by decision (no Units, no owner adapter, no mirror). So the
  * provider supplies the resource itself and Synapse.resolve() verifies it
  * against this provider instead of the graph. Matching runs live against
  * the store at search time, so results are never stale.
  *
  * Labels and live state are not secrets; any actor may read them. Nothing
  * is writable through Synapse: connecting and disconnecting stay on the
- * /apps API, and Formation refuses these references (no Unit to observe).
+ * /apps API, and CollabOperations refuses these references (no Unit to observe).
  */
 export function appsProvider(apps: AppService): ResourceProvider {
   return {

@@ -55,5 +55,5 @@ directory; there is no separate Workflow code, graph, or `/workflow/` page.
 The Board stays generic and free to pan, zoom, select and drag resources;
 hosts can switch `BoardHandle.setPresentation()` without changing the graph.
 Resource content, links and mutations continue to use Meta, Synapse,
-Formation and Library; shared frame tool capabilities remain in
+Colab operations and Library; shared frame tool capabilities remain in
 `src/workspace/frames.ts`.

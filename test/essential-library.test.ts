@@ -7,8 +7,8 @@ import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse, synapseActor, userActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
-import { Library, libraryFormationOwner } from "../src/library/Library.js";
-import { Formation } from "../src/formation/formation.js";
+import { Library, libraryOperationOwner } from "../src/library/Library.js";
+import { CollabOperations } from "../src/collab/operations.js";
 import { Essential } from "../src/essential/index.js";
 
 const cleanup: Array<() => void> = [];
@@ -23,10 +23,10 @@ function setup() {
   const synapse = new Synapse(new Meta(store));
   const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
   const library = new Library(store, refs, path.join(root, "library"), workspace);
-  const formation = new Formation(synapse, [libraryFormationOwner(library)]);
-  const essential = new Essential(synapse, formation);
+  const operations = new CollabOperations(synapse, [libraryOperationOwner(library)]);
+  const essential = new Essential(synapse, operations);
   cleanup.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
-  return { store, synapse, library, formation, essential,
+  return { store, synapse, library, operations, essential,
     actor: userActor(), stranger: synapseActor("two") };
 }
 

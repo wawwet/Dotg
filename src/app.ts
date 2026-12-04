@@ -12,8 +12,10 @@ import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session/session.js";
 import { CodrawProjects } from "./codraw/core/index.js";
 import { Framer } from "./tools/framer/index.js";
-import { Library, libraryFormationOwner } from "./library/Library.js";
-import { Formation } from "./formation/formation.js";
+import { Library, libraryOperationOwner } from "./library/Library.js";
+import { CollabOperations } from "./collab/operations.js";
+import { CollabWorkspaces } from "./collab/workspace.js";
+import { CollabEvents } from "./collab/events.js";
 import { Essential } from "./essential/index.js";
 import { LibraryTools } from "./tools/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
@@ -215,8 +217,10 @@ export class App {
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
-  readonly formation: Formation;
-  /** The one Essential surface over Meta/Synapse and Formation; the UI reads through it. */
+  readonly operations: CollabOperations;
+  readonly collabWorkspaces: CollabWorkspaces;
+  readonly collabEvents: CollabEvents;
+  /** The one Essential surface over Meta/Synapse and CollabOperations; the UI reads through it. */
   readonly essential: Essential;
   readonly magpie: MagpieSupervisor | undefined;
   readonly models: ModelClient;
@@ -315,10 +319,12 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId));
     this.codraw = new CodrawProjects(this.session, this.library,
       (botId) => path.join(config.dataDir, "workspaces", botId));
-    // One Formation authority for resources; display modes never register owners.
-    this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
-    this.essential = new Essential(this.synapse, this.formation);
-    this.framer = new Framer(this.codraw, this.formation);
+    // One CollabOperations authority for resources; display modes never register owners.
+    this.operations = new CollabOperations(this.synapse, [libraryOperationOwner(this.library)]);
+    this.collabWorkspaces = new CollabWorkspaces(this.store, this.operations);
+    this.collabEvents = new CollabEvents(this.store.collab, this.collabWorkspaces);
+    this.essential = new Essential(this.synapse, this.operations);
+    this.framer = new Framer(this.codraw, this.operations);
     this.outbox = new Outbox(this.store);
     this.delivery = new Delivery({ store: this.store, outbox: this.outbox, timeZone: opts.timeZone, ...opts.deliveryLimits });
     this.access = new AccessControl(this.store, { notify: (to, text, id) => this.reach(to, text, id) });
@@ -547,6 +553,8 @@ export class App {
       agent: this.agent,
       session: this.session,
       synapse: (ev, conversationId) => this.synapseDotg.prepare(ev, conversationId),
+      sharedWorkContext: (botId, conversationId, workId) =>
+        this.collabWorkspaces.botContext(this.session, botId, conversationId, workId),
       store: this.store,
       models: this.models,
       defaultModel: () => this.config.llm.defaultModel,

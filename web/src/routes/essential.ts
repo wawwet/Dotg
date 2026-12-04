@@ -1,6 +1,6 @@
 /** Essential transport: the discover read path for the Essential surface.
  * Existing web auth blocks untrusted agent child processes. The surface
- * calls this to find real resources; edits still go through Formation. */
+ * calls this to find real resources; edits still go through CollabOperations. */
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import { synapseActor, userActor } from "../../../src/synapse/Integration.js";
 
@@ -35,7 +35,7 @@ export function essentialRoutes(ctx: WebContext): Route {
       const actor = bot ? synapseActor(bot) : userActor();
       return send(res, 200, app.essential.discover(owner ? { owner } : {}, actor, query, limit));
     }
-    // POST /essential/act — one Formation intent from the Essential surface.
+    // POST /essential/act — one CollabOperations intent from the Essential surface.
     // The UI sends kind/targetUnitId/input without a revision; the server
     // observes the target first and applies with the fresh revision, so the
     // surface never holds revisions. Only the intents a built composition
@@ -60,7 +60,7 @@ export function essentialRoutes(ctx: WebContext): Route {
           ...(result.output !== undefined ? { output: result.output } : {}) });
       } catch (error) {
         if (error instanceof HttpError) throw error;
-        const message = (error as Error).message || "Formation failed";
+        const message = (error as Error).message || "CollabOperations failed";
         throw new HttpError(/stale/.test(message) ? 409 : 400, message);
       }
     }

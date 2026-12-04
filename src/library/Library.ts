@@ -9,7 +9,7 @@ import { createUnit, changeFacet, type Unit } from "../meta/Unit.js";
 import type { AccessContext } from "../meta/Policy.js";
 import { assertToken } from "../meta/Contract.js";
 import { ASSET_FACET, assetData, assetFacet, assetOf, type Asset, type AssetInput, type AssetPatch } from "./Asset.js";
-import type { FormationOwner } from "../formation/contracts.js";
+import type { OperationOwner } from "../collab/operations.js";
 import { RELATIONS } from "../synapse/Relations.js";
 import { creativeLinkId, portFacet, resourcePorts } from "../synapse/ports.js";
 
@@ -694,39 +694,39 @@ export class Library {
 
 
 /**
- * Existing Library owner participates in Formation without giving Formation
+ * Existing Library owner participates in CollabOperations without giving CollabOperations
  * a second asset catalogue or direct access to the Store.
  */
-export function libraryFormationOwner(library: Library): FormationOwner {
-  function request(intent: import("../formation/contracts.js").FormationIntent,
+export function libraryOperationOwner(library: Library): OperationOwner {
+  function request(intent: import("../collab/operations.js").OperationIntent,
     actor: import("../meta/Policy.js").AccessContext): { asset: Asset; patch?: AssetPatch } {
     // The Library is general: only the user (the trusted host) may edit it.
     if (actor.actorId !== USER_SCOPE || !actor.scopes.includes(USER_SCOPE))
-      throw new Error("Library: unauthorized Formation operation");
+      throw new Error("Library: unauthorized CollabOperations operation");
     if (intent.kind !== "asset.update" && intent.kind !== "asset.delete")
-      throw new Error("Library: unauthorized Formation operation");
+      throw new Error("Library: unauthorized CollabOperations operation");
     const asset = library.getAsset(intent.targetUnitId);
     if (!asset || asset.storage !== "meta" || asset.revision === undefined)
-      throw new Error("Library: unavailable Formation asset");
+      throw new Error("Library: unavailable CollabOperations asset");
     const value = intent.input;
     if (!value || typeof value !== "object" || Array.isArray(value))
-      throw new Error("Library: invalid Formation input");
+      throw new Error("Library: invalid CollabOperations input");
     if (intent.kind === "asset.delete") {
       if (Object.keys(value).length !== 0)
-        throw new Error("Library: invalid Formation input");
+        throw new Error("Library: invalid CollabOperations input");
       return { asset };
     }
     if (!("patch" in value) || Object.keys(value).some(key => key !== "patch"))
-      throw new Error("Library: invalid Formation input");
+      throw new Error("Library: invalid CollabOperations input");
     const patch = value.patch;
     if (!patch || typeof patch !== "object" || Array.isArray(patch) ||
         Object.keys(patch).length === 0 ||
         Object.keys(patch).some(key =>
           !["name", "capabilities", "properties", "favorite", "folderId"].includes(key)))
-      throw new Error("Library: invalid Formation patch");
+      throw new Error("Library: invalid CollabOperations patch");
     const edit = patch as unknown as AssetPatch;
     if (edit.folderId != null && !library.folder(edit.folderId))
-      throw new Error("Library: invalid Formation folder");
+      throw new Error("Library: invalid CollabOperations folder");
     assetData({
       name: edit.name ?? asset.name, kind: asset.kind,
       capabilities: edit.capabilities ?? asset.capabilities,
@@ -736,7 +736,7 @@ export function libraryFormationOwner(library: Library): FormationOwner {
       edit.folderId === undefined ? asset.folderId : edit.folderId);
     return { asset, patch: edit };
   }
-  return Object.freeze<FormationOwner>({
+  return Object.freeze<OperationOwner>({
     owner: "library",
     preview(intent, actor) {
       const { asset } = request(intent, actor);

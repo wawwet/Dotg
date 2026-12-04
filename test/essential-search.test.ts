@@ -7,8 +7,8 @@ import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse, synapseActor, userActor } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
-import { Library, libraryFormationOwner } from "../src/library/Library.js";
-import { Formation } from "../src/formation/formation.js";
+import { Library, libraryOperationOwner } from "../src/library/Library.js";
+import { CollabOperations } from "../src/collab/operations.js";
 import { Essential } from "../src/essential/index.js";
 import { AppService } from "../src/tools/apps/service.js";
 import { appsProvider } from "../src/tools/apps/provider.js";
@@ -29,8 +29,8 @@ function setup() {
   const userSkills = new UserSkills(root, store);
   const refs = new DotgSynapse(synapse, store, userSkills, workspace);
   const library = new Library(store, refs, path.join(root, "library"), workspace);
-  const formation = new Formation(synapse, [libraryFormationOwner(library)]);
-  const essential = new Essential(synapse, formation);
+  const operations = new CollabOperations(synapse, [libraryOperationOwner(library)]);
+  const essential = new Essential(synapse, operations);
   const secrets = SecretsFile.at(root);
   const connections = new ConnectionService({ kv: store, fetch: () => undefined, secrets });
   const apps = new AppService({ kv: store, secrets, connections, fetch: () => undefined });
@@ -136,7 +136,7 @@ describe("Essential global search finds everything, without Units", () => {
     expect(essential.discover({ owner: "skills" }, two, "")).toHaveLength(0);
   });
 
-  it("Formation still refuses provider-only references", () => {
+  it("CollabOperations still refuses provider-only references", () => {
     const { root, essential, apps, user } = setup();
     writeSkillIndex(root, "one", [
       { name: "weekly-report", description: "Prepare weekly reports", digest: "d1", enabled: true, files: 1, bytes: 10 },
@@ -144,8 +144,8 @@ describe("Essential global search finds everything, without Units", () => {
     addConnection(apps, { id: "conn-notion" });
     const found = essential.discover({}, user, "");
     expect(found.length).toBeGreaterThan(0);
-    // Searchable, but not observable through Formation: there is no Unit,
-    // so resolve itself refuses before Formation even sees the reference.
+    // Searchable, but not observable through CollabOperations: there is no Unit,
+    // so resolve itself refuses before CollabOperations even sees the reference.
     for (const item of found.filter((r) => r.resource.owner !== "library"))
       expect(() => essential.observe(item.unitId, user)).toThrow("Synapse: unavailable reference");
   });

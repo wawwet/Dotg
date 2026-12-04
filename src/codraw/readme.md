@@ -10,7 +10,7 @@ repository root `cincode/` to `src/codraw/` without splitting its source.
 - `templates/`, `styles/`, `references/`, `docs/`, `tests/`: original source groups.
 - `SKILL.md`: local skill identifier `codraw`.
 
-Formation coordinates edits; Library owns assets and files; Synapse/Meta
+Colab operations coordinates edits; Library owns assets and files; Synapse/Meta
 authorize and identify resources; Session scopes work; Codraw Output records
 published results in Library without a workspace board.
 

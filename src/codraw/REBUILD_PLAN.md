@@ -26,7 +26,7 @@ We do not reinvent drawing engines, impose a single library, or create an indepe
 | --- | --- |
 | Framer | Provide creative capabilities to the user and the agent |
 | Codraw | Execute authoring, drawing, and production by code |
-| Formation | Coordinate edits |
+| Colab operations | Coordinate edits |
 | Meta | Identity and structure |
 | Synapse | Relationships and links |
 | Library | Assets, files, and outputs |
@@ -100,7 +100,7 @@ The concrete test matrix, result definitions, evidence requirements and completi
 - The author (agent or user) chooses how to split files and folders. A Source may grow from one HTML file to a large modular work without changing its identity, API or execution contract. No forced folders, file naming scheme, framework or build system.
 - A single declarative definition describes the entry, file membership, dimensions, optional timeline, exposed parameters, declared capabilities, dependencies and asset references. Framer can read it without evaluating HTML or JavaScript. Extend the existing Source definition rather than creating a competing metadata authority.
 - Parameters are typed, validated data. Capabilities are declarations of intended support, not proof of implementation or permission. Actual browser support is verified only during authorised execution. Static and temporal sources expose only relevant operations.
-- Library owns files and assets, Meta owns identity, Synapse owns relationships, Formation coordinates edits, and Session supplies authorised context. Codraw executes; Framer remains the sole creative access point. No new store, graph, project manager or workflow engine.
+- Library owns files and assets, Meta owns identity, Synapse owns relationships, Colab operations coordinates edits, and Session supplies authorised context. Codraw executes; Framer remains the sole creative access point. No new store, graph, project manager or workflow engine.
 - Each committed Source revision identifies the complete file set, definition and parameter values; outputs identify the exact revision and actual resolved inputs. Changing one file must not mutate earlier revisions or change the work's identity.
 
 The detailed contract, storage boundary, illustrative organisation and acceptance criteria are in Phase 3. The precise serialized field names and API signatures are implementation details, not a second open architectural decision.
@@ -402,7 +402,7 @@ In the actual definition, file paths resolve to authorised revision members, not
 
 - Parameters use a small data-only vocabulary: numbers with optional finite bounds, booleans, strings, colours and enumerated choices. Validate defaults, current values, type, range, length and unknown parameter IDs. No executable validators, expressions, callbacks or code fragments in the definition.
 - Framer reads the declaration through Codraw without loading or evaluating the Source. User and agent use the same parameter interface. Runtime passes validated values through the approved execution contract; authors decide how those values affect the work.
-- A parameter change may update a running preview if supported or require reinitialisation. Do not silently claim live update support. A transient preview does not mutate durable Source state; a committed parameter change creates a coherent revision through Formation.
+- A parameter change may update a running preview if supported or require reinitialisation. Do not silently claim live update support. A transient preview does not mutate durable Source state; a committed parameter change creates a coherent revision through Colab operations.
 - Separate declared support, runtime-verified support and caller authorisation. A declaration cannot grant capabilities, access or successful execution. Missing implementations, unsupported operations and failed checks return clear diagnostics.
 - Structural changes are ordinary code/file edits; do not infer a generic scene graph or expose every JavaScript variable as a parameter.
 
@@ -410,19 +410,19 @@ In the actual definition, file paths resolve to authorised revision members, not
 
 Generated work belongs in the existing authorised bot file area under Library management, never in the repository's `src/codraw/` implementation directory. Reuse the current scoped allocation where appropriate: `codraw/<session-id>/<project-id>/`. The project ID here is the existing work identity/allocation reference, not a new project database. Illustrative `source/` and `outputs/` subpaths describe logical separation only; preserve existing allocations and compatibility during migration.
 
-Library stores/registers file and asset content and resolves access. Meta retains the stable work identity and Synapse records authorised relationships and lineage. Session supplies scope and continuity; Formation coordinates committed mutations. Codraw resolves the definition and runs the selected revision through Framer's authorised request. No new database, independent catalog, duplicate file store or graph.
+Library stores/registers file and asset content and resolves access. Meta retains the stable work identity and Synapse records authorised relationships and lineage. Session supplies scope and continuity; Colab operations coordinates committed mutations. Codraw resolves the definition and runs the selected revision through Framer's authorised request. No new database, independent catalog, duplicate file store or graph.
 
 #### Revisions, edits and resolution
 
 - Freeze one coherent logical revision from the definition and the full linked file set before execution. Record file paths and content digests or immutable content references. Reuse unchanged content through existing storage where possible; do not require copying every file or adding a parallel history system.
-- Editing, adding, removing or renaming a file updates the complete revision membership. Validate entry and references, use the existing expected-revision/concurrency checks, and commit through Formation. Conflicts must not silently overwrite a newer revision.
+- Editing, adding, removing or renaming a file updates the complete revision membership. Validate entry and references, use the existing expected-revision/concurrency checks, and commit through Colab operations. Conflicts must not silently overwrite a newer revision.
 - The existing backend resolves relative paths inside the authorised revision, rejects absolute paths, traversal and symlink escapes, and delivers only authorised files/assets through scoped grants. Declared supported CDN dependencies load directly in the browser. Missing or denied imports are diagnostic failures, not invitations to read another project's files.
 - Running and exporting use a selected immutable revision rather than mutable working files. Keep the same work identity across revisions. Outputs record the revision, effective parameters, execution settings, resolved dependencies and asset identities/digests as available. Recording this evidence improves reproducibility but does not guarantee identical pixels or samples.
 - Existing single-HTML works retain their identity and remain valid; migrate their existing definition and revision history without requiring a directory expansion or breaking Quick/Film compatibility.
 
 #### Phase 3 implementation status
 
-**Implementation checkpoint:** The initial core migration extracted the existing revision store into `source.ts`, execution planning into `runtime.ts` and output publication into `output.ts`; the previous project/scene files were removed after responsibility transfer. Structured Source create/edit stores a canonical manifest and verified UTF-8 members under the same identity; legacy HTML hashes/paths and Formation expected-revision checks are preserved. Inspect exposes a derived validated definition, not a second metadata authority. The Codraw-specific Frames adapter and preview bridge were removed by owner decision; the system-wide Frames service is unchanged. As of f3026a9, the browser delivery, multi-file resources, parameters, timeline, PNG and bounded WebM paths are implemented as described in Phase 4. Server Runtime is data-only; container validation and client-reported provenance are not decoded-pixel or execution attestation. Actual browser, typecheck and full integration acceptance remain open.
+**Implementation checkpoint:** The initial core migration extracted the existing revision store into `source.ts`, execution planning into `runtime.ts` and output publication into `output.ts`; the previous project/scene files were removed after responsibility transfer. Structured Source create/edit stores a canonical manifest and verified UTF-8 members under the same identity; legacy HTML hashes/paths and Colab operations expected-revision checks are preserved. Inspect exposes a derived validated definition, not a second metadata authority. The Codraw-specific Frames adapter and preview bridge were removed by owner decision; the system-wide Frames service is unchanged. As of f3026a9, the browser delivery, multi-file resources, parameters, timeline, PNG and bounded WebM paths are implemented as described in Phase 4. Server Runtime is data-only; container validation and client-reported provenance are not decoded-pixel or execution attestation. Actual browser, typecheck and full integration acceptance remain open.
 
 ### Phase 3 acceptance
 
@@ -480,7 +480,7 @@ Canvas2D, WebGL2 and Web Audio are browser-native. Three.js, p5.js and other lib
 
 ### Multi-file execution
 
-Use one entry and exact revision membership, ordinary relative paths and scoped existing resource grants. Reject unsafe paths, unauthorised assets and unsupported member types. Keep one Source identity and existing Formation/Library ownership.
+Use one entry and exact revision membership, ordinary relative paths and scoped existing resource grants. Reject unsafe paths, unauthorised assets and unsupported member types. Keep one Source identity and existing Colab operations/Library ownership.
 
 ### Isolation and safety
 
@@ -510,7 +510,7 @@ Source.assets now supplies the already-linked Library Unit IDs to the same stand
 
 ### Browser rendering — parameters
 
-The existing validated Source parameter definitions and effective values now reach the document as the immutable initial input map window.CODRAW_PARAMETERS, before scene scripts run. Number, boolean, string, color and enum validation remain in Source. Transfer values are checked against their digest and JSON-escaped before embedding. The committed document route uses saved values; an authenticated preview POST with parameterValues instead returns an expiring FilePreviews URL for that patch, with scope, revision and input digest rechecked on each request. No patch in URL query strings, new persistent state, new schema, engine or process. Existing Formation edits still create new revisions without rewriting scene member content. This increment provides fresh-preview input control, not a live control panel or an in-place scene update protocol. Actual browser execution and CI verification remain pending. Timeline and export followed.
+The existing validated Source parameter definitions and effective values now reach the document as the immutable initial input map window.CODRAW_PARAMETERS, before scene scripts run. Number, boolean, string, color and enum validation remain in Source. Transfer values are checked against their digest and JSON-escaped before embedding. The committed document route uses saved values; an authenticated preview POST with parameterValues instead returns an expiring FilePreviews URL for that patch, with scope, revision and input digest rechecked on each request. No patch in URL query strings, new persistent state, new schema, engine or process. Existing Colab operations edits still create new revisions without rewriting scene member content. This increment provides fresh-preview input control, not a live control panel or an in-place scene update protocol. Actual browser execution and CI verification remain pending. Timeline and export followed.
 
 ### Browser rendering — timeline
 
@@ -518,7 +518,7 @@ The existing timeline duration, FPS and frame bounds are carried into the standa
 
 ### Browser rendering — PNG export
 
-An explicit authenticated POST to /amb/api/framer/export with a committed Framer preview request returns a standalone export URL. The existing FilePreviews capability now optionally admits a single PNG submission for five minutes, consumed before asynchronous work. Normal read grants never write. Only the exact capability endpoint handles opaque-origin OPTIONS/POST, without cookies or broad API access. Browser code awaits the scene's readiness and requested frame, uses its captureFrame hook or single canvas.toBlob, and submits up to 32 MiB. Server validates PNG container and composition dimensions, reuses the existing Library upload path, attaches the resulting Unit in Session and invokes existing Framer publish/Formation. No renderer, new database, dependency, video encoder or automatic export on ordinary preview. If a subsequent association fails, a saved Library file may remain; the caller must check Library before requesting another export. Output is client-reported, not a pixel decode or rendering attestation. Transient parameters must be committed before export because publish does not store their digest. The export entry point is an API; no new app UI button was introduced. Browser and full CI validation remain pending, and WebM export followed.
+An explicit authenticated POST to /amb/api/framer/export with a committed Framer preview request returns a standalone export URL. The existing FilePreviews capability now optionally admits a single PNG submission for five minutes, consumed before asynchronous work. Normal read grants never write. Only the exact capability endpoint handles opaque-origin OPTIONS/POST, without cookies or broad API access. Browser code awaits the scene's readiness and requested frame, uses its captureFrame hook or single canvas.toBlob, and submits up to 32 MiB. Server validates PNG container and composition dimensions, reuses the existing Library upload path, attaches the resulting Unit in Session and invokes existing Framer publish/Colab operations. No renderer, new database, dependency, video encoder or automatic export on ordinary preview. If a subsequent association fails, a saved Library file may remain; the caller must check Library before requesting another export. Output is client-reported, not a pixel decode or rendering attestation. Transient parameters must be committed before export because publish does not store their digest. The export entry point is an API; no new app UI button was introduced. Browser and full CI validation remain pending, and WebM export followed.
 
 ### Browser rendering — WebM export
 
@@ -527,7 +527,7 @@ The same explicit authenticated export endpoint accepts an optional outer format
 ### Remaining acceptance
 
 - Verify source contracts and the full Cloudflare Pages test/build pipeline; resolve failures without weakening guards.
-- Verify real browser rendering, authorised dependencies/resources, parameters, timeline, decoded PNG content and real WebM playback/duration/content; confirm Library/Session/Formation integration and failure handling. A header-only test is not actual output evidence.
+- Verify real browser rendering, authorised dependencies/resources, parameters, timeline, decoded PNG content and real WebM playback/duration/content; confirm Library/Session/Colab operations integration and failure handling. A header-only test is not actual output evidence.
 - Verify the least-privilege boundary, including navigation and grant expiry limitations. Browser safety, UI integration, audio synchronisation/export and advanced video export remain open; do not infer them from the implemented WebM path.
 - Reuse the creative implementations in Phase 2; no additional engine, process manager, dependency proxy or store.
 
@@ -572,7 +572,7 @@ The existing guard is a Claude Code event hook (`prompt`, `tool`, `stop`), opera
 | `card_unwritten`, `build_rules_unread`, `writes_picture` | Preserve intentional choices of medium, finishing and motion devices, including a deliberate choice of none; reuse existing `references/finish.md`, `motion-design.md`, `craft.md` and film guidance where covered. Preserve any missing useful guidance there. Do not require STATE.md, a director card or a pre-code approval for general Sources. |
 | `ideas_unprepared`, `idea_prep_missing`, `idea_unprepared`, `overlap_checked`, `habit_image_unasked` | Preserve exploration of distinct ideas, avoiding unrequested habitual imagery, and respecting the user's own direction; use existing creative references and `deal.py`/style knowledge. No mandatory rounds, keyword gates, prediction workflow or transcript heuristics. |
 | `board_unprepared` | Preserve reference diversity and the user's choice of medium/look; existing `direction.py`, `deal.py` and style resources are relevant. A direction board is optional creative work, not the Dotg Board or a runtime prerequisite. |
-| `gates` keep-list check for revision notes | Preserve explicitly requested unchanged parts when editing. Apply through existing task context, Source revision and Formation edit scope. No forced notes/round-N.md format. |
+| `gates` keep-list check for revision notes | Preserve explicitly requested unchanged parts when editing. Apply through existing task context, Source revision and Colab operations edit scope. No forced notes/round-N.md format. |
 | `cold_read_missing`, `script_sha`, `noted`, `script_rows`, `script_unread` | Preserve independent script comprehension, complete material shown for review, and review tied to the actual revision. Use existing Session/task context and optional film-review guidance; no transcript polling, minimum report byte counts or unconditional film approval gate. |
 | `gates` draft checks and long-film comprehension review | Retain relevant technical cut checks via existing quality tools, and optional independent comprehension review for narrative work. Report unresolved issues honestly. Do not treat duration thresholds or review-file timestamps as general publication authority. |
 | `unshown`, `delivery_choices`, `open_gate`, `stop`, `approved_and_idle` | Preserve the intent of showing the actual deliverable before asking for feedback and respecting approval/stop requests. Existing Session, agent and UI ownership; no Claude SendUserFile/wrap_up protocol, forced review buttons or automatic next-stage progression. |
@@ -590,7 +590,7 @@ The current script orchestrates stills, draft, final and cut checking. It invoke
 | --- | --- | --- |
 | `frame_size`, `even`, `probe`, `variant_of` | Intrinsic output size, optional aspect variants, encoder-compatible dimensions and source probing | Source definition / Runtime / Output; do not impose film aspect presets on all works |
 | `render`, `stills`, `check`, `Step.run` | Capture selected frames, render picture, capture audio, mix/master, mux, inspect and report | Existing optional standalone `capture.mjs`, `mix.py`, `master_audio.py`, `qc.py`; browser exports use the existing Framer/Library association instead. Retain useful optional operations without imposing stills→draft→final |
-| `delivers`, temporary delivery copy and atomic `os.replace` | Valid output is published only after checks; failed/partial output must not replace the last valid result | Output / Library, with exact Source revision and Formation commit where appropriate; do not transplant film-specific gate predicates as a universal validity test |
+| `delivers`, temporary delivery copy and atomic `os.replace` | Valid output is published only after checks; failed/partial output must not replace the last valid result | Output / Library, with exact Source revision and Colab operations commit where appropriate; do not transplant film-specific gate predicates as a universal validity test |
 | `disk_short`, `missing_tools`, `unplugged_line`, `read_json` | Resource/prerequisite diagnostics, safe input validation and explicit failures | Runtime and existing authorised environment checks; validate estimates/limits against Decision 3, rather than inheriting film-specific budgets |
 | `too_dark_line`, `blank_line`, `report_lines`, `small_sheet` | Measured darkness/blank/freeze/repetition diagnostics, contact sheets and useful QC reports | Compare with `qc.py` black/bright/freeze/dup/hook/sheet and `scene_check.py` action/repeats. Preserve missing measurements once; intentional black/static content must not be universally rejected |
 | `av_start_line`, `sound_sync_line`, `lead_silence` | A/V start alignment, effect onset timing and trim-aware silence detection | Technical audio/quality tools (`master_audio.py`, `qc.py`, `scene_check.py`, `mix.py`) where equivalent; retain missing executable checks in the relevant existing script. Legacy 20/40 ms thresholds are contextual defaults, not fixed universal limits |
@@ -626,7 +626,7 @@ Preserve provider resolution and clear non-secret missing-key diagnostics; do no
 | --- | --- | --- |
 | `hook.cjs` | Claude hook bridge, Python executable discovery and global cache | Retire Dotg hook integration; reuse existing Runtime prerequisite checks. Preserve standalone compatibility only until consumers/inventory are addressed |
 | `handoff.py` | Claude session handoff, terminal/editor/clipboard integration | Session and existing agent continuity; no Claude-specific child-session or clipboard mechanism in Codraw |
-| `snapshot.py` | Local per-film Git snapshots of text | Use existing Source revision integrity, Formation and Library; no nested Git repositories or second history mechanism |
+| `snapshot.py` | Local per-film Git snapshots of text | Use existing Source revision integrity, Colab operations and Library; no nested Git repositories or second history mechanism |
 | `usage.py` | Reads Claude transcripts and estimates token usage/cost | Outside Codraw; existing agent/model usage facilities own accounting. Do not copy pricing tables or transcript access |
 | `brief.py` | Formats helper/task briefs; existing `--dotg` mode emits a compact brief for `task_start` | Keep the useful side-effect-free Dotg brief; do not reintroduce model/agent routing or a new task manager |
 | `formats.py` | Reusable creative formats/styles, currently with a legacy global saved-format location | Preserve creative reuse as existing authorised Library/skill/reference content, not a new style store or training system |
@@ -649,7 +649,7 @@ The native section of `SKILL.md` already disallows using Claude hooks/handoff/us
 - Technical checks retained from `make.py` have representative positive and negative fixtures, including output failure preserving the previous valid result, A/V and audio timing where supported, and diagnostic reporting. Compare equivalent implementations before removing duplicates.
 - Optional film creative guidance remains accessible; static, modular, 3D and other non-film Sources are not forced through film stages, script approvals, direction cards, fixed taste rules or legacy session gates.
 - Asset search and TTS use authorised scoped provider credentials, report missing credentials without secret values, and cannot bypass the runtime isolation policy. `keys.py` cannot be retired while unresolved live consumers remain.
-- Dotg Session, agent task/permission machinery, Formation, Meta, Synapse, Library, Source revisions and Runtime retain their existing respective ownership. No independent Claude lifecycle, usage/accounting, local Git history, credential store, project manager, scheduler or parallel graphics runner is introduced.
+- Dotg Session, agent task/permission machinery, Colab operations, Meta, Synapse, Library, Source revisions and Runtime retain their existing respective ownership. No independent Claude lifecycle, usage/accounting, local Git history, credential store, project manager, scheduler or parallel graphics runner is introduced.
 - Existing useful Quick/Film works and tool entry points remain compatible or have an explicit tested migration. Removed paths have no unresolved required references; regression tests and architectural guards remain intact.
 
 Decision 4 authorises this migration policy, not immediate deletion or implementation. No legacy script has been changed by adopting this plan, and no behavioural equivalence or runtime success is claimed.
@@ -692,7 +692,7 @@ Develop them gradually to fit general authoring instead of films only. Link sear
 
 ## 12. Phase 8 — Continuous Editing of the Same Work
 
-This is a core phase for the vision. A frame is not just a resulting image; it is a continuing work whose source can be revisited and edited. When the user or the agent edits the work, keep its identity, produce a new Source version when needed, and link the output to the version that produced it. Do not attempt to extract a general Scene Graph from arbitrary code. A Source may expose controllable parameters such as colours, sizes, lighting, and speed. Structural edits are done by editing the Source itself. Support individual file edits, additions, removals and renames without rewriting unrelated files. A single-file Source may grow into a modular work under the same identity; every committed revision records the complete coherent file set and validated parameter values. Use existing Formation conflict checks and Library-backed history, not a separate source repository or history engine.
+This is a core phase for the vision. A frame is not just a resulting image; it is a continuing work whose source can be revisited and edited. When the user or the agent edits the work, keep its identity, produce a new Source version when needed, and link the output to the version that produced it. Do not attempt to extract a general Scene Graph from arbitrary code. A Source may expose controllable parameters such as colours, sizes, lighting, and speed. Structural edits are done by editing the Source itself. Support individual file edits, additions, removals and renames without rewriting unrelated files. A single-file Source may grow into a modular work under the same identity; every committed revision records the complete coherent file set and validated parameter values. Use existing Colab operations conflict checks and Library-backed history, not a separate source repository or history engine.
 
 ---
 
@@ -745,7 +745,7 @@ We need real runtime tests, not tests that only verify that files exist.
 9. **Diagnostics** — report code, loading, dependency/version, policy, unsupported-operation and applicable limit errors with the affected execution stage; verify fail-closed behaviour without losing the last valid output.
 10. **Isolation** — reject unsafe paths, unauthorised assets and undeclared imports; verify opaque-origin app isolation, exact scoped grants, credential non-disclosure, explicit execution triggers, grant/input/export bounds and cleanup. No server process containment requirement for browser execution; optional native helpers require separate controls if used.
 11. **Export** — produce and validate real images, video and audio. PNG and bounded silent WebM are implemented; browser verification and audio export remain open. Exact offline encoding and MP4 are not currently supported.
-12. **Integration** — working in harmony with Formation, Library, Session, and Synapse.
+12. **Integration** — working in harmony with Colab operations, Library, Session, and Synapse.
 
 Add architectural guards that prevent repeating drawing engines, creating independent stores, duplicating Framer capabilities, returning old administrative responsibilities, and imposing the film production cycle on all work.
 
@@ -845,7 +845,7 @@ The former `project.ts` and `scene.ts` responsibilities were transferred as reco
 | 5. Scripts | Original inventory/preservation policy retained; current caller audit and compatibility acceptance not established |
 | 6. Templates | Original scope retained; shared-module/scaffold work recorded in Phase 2; full acceptance not established |
 | 7. Knowledge and assets | Original scope retained; scoped Library resources implemented; broader creative knowledge migration not established |
-| 8. Continuous editing | Source revisions, parameters and Formation edits implemented as recorded; complete continuity acceptance open |
+| 8. Continuous editing | Source revisions, parameters and Colab operations edits implemented as recorded; complete continuity acceptance open |
 | 9. Framer integration | Existing creative request surface and browser preview/export API integration implemented; final integration/UI acceptance open |
 | 10. Validation | Twelve original acceptance criteria retained; final pass count not established |
 

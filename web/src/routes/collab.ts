@@ -2,6 +2,9 @@
 import path from "node:path";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import { describeFile } from "../files.js";
+import { SseReply } from "../sse-reply.js";
+import { userActor } from "../../../src/synapse/Integration.js";
+import { WorkspaceUnavailable } from "../../../src/collab/workspace.js";
 import { t } from "../../../src/i18n/index.js";
 
 export function collabRoutes(ctx: WebContext): Route {
@@ -10,6 +13,84 @@ export function collabRoutes(ctx: WebContext): Route {
     if (seg[0] !== "collab") return false;
     const c = app.collab;
     const rest = seg.slice(1);
+    // The trusted web host identifies the user. Workspace access is independent of Modelflare.
+    if (rest[0] === "workspaces") {
+      const actor = userActor();
+      const workspaces = app.collabWorkspaces;
+      const events = app.collabEvents;
+      const id = rest[1] ?? "";
+      try {
+        if (m === "POST" && rest.length === 1) return send(res, 201, workspaces.create(actor));
+        if (m === "GET" && rest.length === 1) return send(res, 200, { workspaces: workspaces.listOwned(actor) });
+        if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id)) throw new HttpError(404, "Workspace unavailable");
+        if (m === "GET" && rest.length === 2) {
+          const workspace = workspaces.access(id, actor);
+          return send(res, 200, {
+            ...workspace,
+            members: workspaces.members(id, actor),
+            resources: workspaces.resources(id, actor),
+          });
+        }
+        if ((m === "PUT" || m === "DELETE") && rest.length === 4) {
+          const key = decodeURIComponent(rest[3]);
+          if (rest[2] === "sessions") {
+            if (!key || key.length > 512 || /[\u0000-\u001f\u007f]/.test(key)) throw new HttpError(400, "Invalid conversation ID");
+            const workId = workspaces.setWebSession(id, app.session, key, m === "PUT", actor);
+            return send(res, 200, { workId, linked: m === "PUT" });
+          }
+          if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(key)) throw new HttpError(400, "Invalid identifier");
+          if (rest[2] === "resources") {
+            workspaces.setResource(id, key, m === "PUT", actor);
+            return send(res, 200, { resources: workspaces.resources(id, actor) });
+          }
+          if (rest[2] === "members") {
+            workspaces.setBot(id, key, m === "PUT", actor);
+            return send(res, 200, { ok: true });
+          }
+        }
+        if (m === "GET" && rest.length === 3 && ["events", "stream"].includes(rest[2])) {
+          const last = req.headers["last-event-id"];
+          const raw = typeof last === "string" && last !== "" && rest[2] === "stream"
+            ? last : (url.searchParams.get("after") ?? "0");
+          const after = Number(raw);
+          if (!/^\d+$/.test(raw) || !Number.isSafeInteger(after)) throw new HttpError(400, "Invalid event cursor");
+          const initial = events.since(id, after, actor);
+          if (rest[2] === "events") {
+            return send(res, 200, { events: initial, cursor: initial.at(-1)?.sequence ?? after });
+          }
+          const stream = new SseReply(res);
+          res.flushHeaders();
+          let cursor = after;
+          const emit = (batch: typeof initial) => {
+            for (const item of batch) {
+              stream.send("workspace.changed", item, item.sequence);
+              cursor = item.sequence;
+            }
+          };
+          emit(initial);
+          // Poll the shared database, not an in-process queue, so commits from
+          // any canonical owner and events missed on reconnect follow one path.
+          const timer = setInterval(() => {
+            if (stream.isClosed || res.writableNeedDrain) return;
+            try {
+              emit(events.since(id, cursor, actor));
+            } catch {
+              stream.end("error", { error: "Workspace stream unavailable" });
+            }
+          }, 500);
+          timer.unref();
+          res.once("close", () => clearInterval(timer));
+          return;
+        }
+        throw new HttpError(404, "Workspace route unavailable");
+      } catch (error) {
+        if (error instanceof WorkspaceUnavailable) throw new HttpError(404, "Workspace unavailable");
+        if (error instanceof URIError) throw new HttpError(400, "Invalid identifier");
+        if (error instanceof Error && /^(Synapse: unavailable reference|CollabOperations: unavailable resource)$/.test(error.message))
+          throw new HttpError(404, "Resource unavailable");
+        throw error;
+      }
+    }
     const page = () => {
       const signedIn = !!app.account?.signedIn;
       return {

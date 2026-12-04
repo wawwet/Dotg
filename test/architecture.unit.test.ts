@@ -20,7 +20,7 @@ const ALLOWED: Record<string, string[]> = {
   updates: ["i18n", "log.ts"],
 };
 
-// Specific adapters admitted by the Meta / Library / Synapse / Formation / Codraw
+// Specific adapters admitted by the Meta / Library / Synapse / CollabOperations / Codraw
 // architecture. Do not grant these modules to every other tool.
 const OWNER_EDGES: Readonly<Record<string, readonly string[]>> = {
   "store/db.ts": ["meta"],
@@ -28,7 +28,7 @@ const OWNER_EDGES: Readonly<Record<string, readonly string[]>> = {
   "store/collab.ts": ["meta"],
   "store/lock.ts": ["meta"],
   "tools/framer/caps.ts": ["meta", "codraw"],
-  "tools/framer/index.ts": ["codraw", "formation", "meta", "skills"],
+  "tools/framer/index.ts": ["codraw", "collab", "meta", "skills"],
   "tools/apps/provider.ts": ["synapse"],
   "tools/library/index.ts": ["library", "session"], // explicit scoped component admission; type-only Session port
   // Media Work observes real receipts into existing canonical owners only.

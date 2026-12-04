@@ -11,7 +11,7 @@ import type { Asset } from "../../library/Asset.js";
 import type { Session } from "../../session/session.js";
 import { codrawKit } from "../../skills/codraw.js";
 import type { FramerRequest } from "../../tools/framer/index.js";
-import type { Formation } from "../../formation/formation.js";
+import type { CollabOperations } from "../../collab/operations.js";
 import type { JsonValue } from "../../meta/Contract.js";
 import { synapseActor, userActor } from "../../synapse/Integration.js";
 import { effectiveParameterValues, sourceStore, normalizeSource, sourceDigest, applySourcePatch, sourceMediaInputs, type SourcePatch, type CreativeData } from "./source.js";
@@ -120,12 +120,12 @@ export class CodrawProjects {
   }
 
   creative(botId: string, conversationId: string, request: FramerRequest,
-    formation: Formation, validate: (input: unknown) => void, readMedia?:MediaOperationReader) {
-    return creative(this.owner, botId, conversationId, request, formation, validate, readMedia);
+    operations: CollabOperations, validate: (input: unknown) => void, readMedia?:MediaOperationReader) {
+    return creative(this.owner, botId, conversationId, request, operations, validate, readMedia);
   }
 
   /** The existing Framer owner admits both work-only and committed-source reads. */
-  async queryWorkflow(botId:string,conversationId:string,input:unknown,formation:Formation,validate:(input:unknown)=>void,readMedia?:MediaOperationReader){
+  async queryWorkflow(botId:string,conversationId:string,input:unknown,operations:CollabOperations,validate:(input:unknown)=>void,readMedia?:MediaOperationReader){
     const query=parseAgentQuery(input),scope=this.session.current(botId,conversationId);
     if(query.workId!==undefined&&query.workId!==scope.id)throw Error("Workflow: changed; refresh overview");
     if(!query.frameUnitId){
@@ -133,7 +133,7 @@ export class CodrawProjects {
       const view=projectWork(workIdentity(this.session,this.library,botId,conversationId,scope.id,title,this.workspace,readMedia));
       return runAgentQuery(query,view);
     }
-    const result=await this.creative(botId,conversationId,{operation:"inspect",frameUnitId:query.frameUnitId},formation,validate,readMedia);
+    const result=await this.creative(botId,conversationId,{operation:"inspect",frameUnitId:query.frameUnitId},operations,validate,readMedia);
     if(!("workflow" in result)||!result.workflow||result.workflow.workId!==scope.id||this.session.current(botId,conversationId).id!==scope.id)
       throw Error("Workflow: changed; refresh overview");
     const view={...result.workflow,workId:scope.id,revision:result.revision,currentSourceRevision:result.currentSourceRevision};
@@ -215,7 +215,7 @@ function verifyMediaOutputs(
 }
 
 async function creative(owner: CodrawOwner, botId: string, conversationId: string,
-  request: FramerRequest, formation: Formation, validate: (input: unknown) => void, readMedia?:MediaOperationReader) {
+  request: FramerRequest, operations: CollabOperations, validate: (input: unknown) => void, readMedia?:MediaOperationReader) {
   const scope = owner.session.current(botId, conversationId);
   const store = sourceStore(owner, botId, conversationId, validate);
   const { save, open } = store;
@@ -225,9 +225,9 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
     // The bot's right to edit was already verified by creative() through
     // Session.hasResource: the asset is attached to this bot's active work.
     // The commit itself runs as the trusted host (user actor) because the
-    // asset is user-owned in the general Library. Formation still binds the
+    // asset is user-owned in the general Library. CollabOperations still binds the
     // plan to that one actor within apply(), so a foreign plan cannot commit.
-    await formation.apply({ targetUnitId: asset.unitId, kind: "asset.update", expectedRevision,
+    await operations.apply({ targetUnitId: asset.unitId, kind: "asset.update", expectedRevision,
       input: { patch: { properties: data as unknown as JsonValue } } }, userActor());
     const fresh = owner.library.getAsset(asset.id);
     if (!fresh) throw new Error("Framer: committed asset unavailable");
@@ -266,7 +266,7 @@ async function creative(owner: CodrawOwner, botId: string, conversationId: strin
     if (asset.revision !== request.expectedRevision) throw new Error("Framer: stale revision");
     if(request.sourcePatch&&(request.sourcePatch.workId!==scope.id||request.sourcePatch.sourceRevision!==data.sourceRevision))throw Error("Framer: stale source patch revision");
     if(request.restoreRevision!==undefined){
-      // Verify immutable members and current asset access before the existing Formation commit.
+      // Verify immutable members and current asset access before the existing CollabOperations commit.
       open(data,request.restoreRevision);
       if(request.restoreRevision===data.sourceRevision)return response(asset,data);
       const restored={...data,sourceRevision:request.restoreRevision};

@@ -56,8 +56,9 @@ export class SseReply implements ReplySession {
     return this.closed;
   }
 
-  send(event: string, data: unknown): void {
-    this.raw(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  send(event: string, data: unknown, id?: number): void {
+    if (id !== undefined && (!Number.isSafeInteger(id) || id < 0)) throw new RangeError("Invalid SSE ID");
+    this.raw(`${id === undefined ? "" : `id: ${id}\n`}event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   }
 
   private raw(chunk: string): void {

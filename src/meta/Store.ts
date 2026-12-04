@@ -728,6 +728,7 @@ export class Store {
     this.chatSearch = new ChatSearch(this.db, (row) => this.toMessage(row));
     this.collab = new CollabStore(this.db);
     this.graph = new Graph(this.db);
+    this.collab.installWorkspaceEvents();
     this.migrateComputerUseAuto();
     this.migrateAccess();
   }
