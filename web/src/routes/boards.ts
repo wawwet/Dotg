@@ -44,14 +44,14 @@ export function boardRoutes(ctx: WebContext): Route {
       if (seg.length === 2 && method === "GET") return send(res, 200, { board: boards.read(id) });
       if (seg.length !== 3 || method !== "POST") return false;
       const body = await readJson(req);
-      if (seg[2] === "move") return send(res, 200, { board: boards.move(id, body.revision, body.elements) });
-      if (seg[2] === "place") return send(res, 200, { board: boards.place(id, body.revision, body.unitId, body.bounds) });
+      if (seg[2] === "reorder") return send(res, 200, { board: boards.reorder(id, body.revision, body.order) });
+      if (seg[2] === "elements") return send(res, 200, { board: boards.add(id, body.revision, body.unitId) });
       if (seg[2] === "text") {
         boards.check(id, body.revision);
         const botId = bot(body.botId);
         const mentions = refs(botId, body.text, body.mentions);
         const board = body.elementId === undefined
-          ? boards.createText(id, body.revision, botId, body.bounds, body.text, mentions)
+          ? boards.createText(id, body.revision, botId, body.text, mentions)
           : boards.updateText(id, body.revision, body.elementId, body.assetRevision, body.text, mentions);
         return send(res, 200, { board });
       }
@@ -142,10 +142,10 @@ export function boardRoutes(ctx: WebContext): Route {
         if (out.text.trimStart().startsWith("⚠")) throw new HttpError(409, out.text);
         if (app.session.current(botId, conv.id).id !== workId)
           throw new HttpError(409, "The work changed during the request; the reply remains in its chat");
-        const result = boards.appendReply(id, botId, out.text, selected,
+        const result = boards.appendReply(id, botId, out.text,
           { botId, conversationId: conv.id, workId }, [...files]);
-        for (const placed of result.added)
-          app.session.attach(botId, conv.id, { unitId: placed.unitId, label: "Board result" });
+        for (const element of result.added)
+          app.session.attach(botId, conv.id, { unitId: element.unitId, label: "Board result" });
         return send(res, 200, { board: result.board });
       } finally { active.delete(id); }
     } catch (error) {

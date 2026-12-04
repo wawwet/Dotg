@@ -6,7 +6,7 @@
 
 ## Unreleased
 
-- Add a headless Boards API for spatial placement, shared text and Synapse references. Send selected elements through the existing bot and Session runtime, and save the result beside the selection. No Board UI is included.
+- Boards are headless workspaces: add or reorder shared resources and text without coordinates. Send selected elements through the existing bot and Session runtime and append the result to the workspace. Existing Board resources are preserved; no Board UI is included.
 
 - Publish a saved composition as a read-only bot from the local API. Mention it by name in group chat; it uses the composition's instructions and model, with optional read-only Library access.
 
