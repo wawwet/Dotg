@@ -392,6 +392,18 @@ describe("the live Hairline theme", () => {
     expect(screen).toContain('<textarea class="field"');
   });
 
+  it("uses one bounded app layout and reserves room for the mobile dock", async () => {
+    const main = fs.readFileSync(path.join(UI, "main.js"), "utf8");
+    expect(main.match(/data-app-layout/g)).toHaveLength(1);
+    expect(main.match(/<\$\{RouteFrame\}/g)).toHaveLength(1);
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toContain("grid-template-columns: var(--side-col) minmax(0, 1fr) var(--panel-track)");
+    expect(css).toContain(".route-content > * > .chat-scroll");
+    expect(css).toContain("var(--layout-dock-height) + var(--layout-dock-lift)");
+    expect(css).toContain("[data-app-layout].panel-expanded");
+  });
+
   it("loads only the compiled root globals.css on every app route", async () => {
     const html = fs.readFileSync(path.join(UI, "index.html"), "utf8");
     const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];

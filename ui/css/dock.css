@@ -2,7 +2,7 @@
 
 @media (max-width: 700px) {
   .hl-dock {
-    --hl-dock-height: 49px;
+    --hl-dock-height: var(--layout-dock-height, 49px);
     --hl-dock-width: min(calc(var(--hl-dock-viewport-width, 100vw) * 0.65), 252px);
     --hl-dock-icon-size: 24px;
     --hl-dock-chat-size: 23px;
@@ -12,7 +12,7 @@
     --hl-dock-muted: var(--color-muted);
     --hl-dock-veil-height: clamp(180px, calc(var(--hl-dock-viewport-height, 100dvh) * 0.33), 230px);
     --hl-dock-veil-blur: blur(12px);
-    --hl-dock-lift: max(16px, env(safe-area-inset-bottom, 0px));
+    --hl-dock-lift: var(--layout-dock-lift, max(16px, env(safe-area-inset-bottom, 0px)));
   }
 
   [data-theme="dark"] .hl-dock {
