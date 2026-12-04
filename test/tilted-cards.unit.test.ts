@@ -9,6 +9,7 @@ const component = fs.readFileSync(path.join(ROOT_UI, "components/tilted-cards/in
 const css = fs.readFileSync(path.join(ROOT_UI, "css/tilted-cards.css"), "utf8");
 const content = fs.readFileSync(path.join(ROOT_UI, "components/tilted-cards/content.ts"), "utf8");
 const home = read("screens/home.js");
+const layout = fs.readFileSync(path.join(ROOT_UI, "live/layout.tsx"), "utf8");
 
 describe("Tilted cards: general component + one content file", () => {
   it("the content file starts with the placeholder notice and has the five reference cards", async () => {
@@ -31,6 +32,13 @@ describe("Tilted cards: general component + one content file", () => {
     const code = home.replace(/\/\/.*$/gm, "").replace(/<\/?h1\b/g, "<h");   // the h1 tag name is markup, not a number
     expect(code).not.toMatch(/\d/);                       // no numbers at all
     expect(code).not.toMatch(/deg|px|rem|style=|onPress/);
+  });
+
+  it("renders the original cards immediately between the Home copy and composer", () => {
+    expect(home).toContain('examples=${examples}');
+    expect(home).not.toContain("<details");
+    expect(layout.indexOf('className="hl-home-copy"')).toBeLessThan(layout.indexOf("{examples}"));
+    expect(layout.indexOf("{examples}")).toBeLessThan(layout.indexOf('className="hl-home-composer"'));
   });
 
   it("the component holds no content numbers and does not import Home or discover code", () => {

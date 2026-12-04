@@ -10,16 +10,13 @@ export function DiscoverScreen({ bot, models, modelsError, reloadModels, default
   const [text, setText] = useState("");
   // Pressing a card opens it in the shared Gallery lightbox; the wiring lives in home-gallery.js.
   const [view, setView] = useState(null);
+  const examples = html`<${TiltedCards} cards=${tiltedCards} config=${tiltedCardsConfig} ...${homeGalleryPress(setView)} />`;
   return html`<section class="discover" data-screen="discover">
-    <${Hero} title="Make something" accent="new" text="Chat with your bots, work with files, and turn an idea into a project.">
+    <${Hero} title="Make something" accent="new" text="Chat with your bots, work with files, and turn an idea into a project." examples=${examples}>
       <${Composer} alwaysExpanded bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${defaultModel}
         text=${text} setText=${setText} label="Prompt" showPerm=${false} onSend=${() => onGenerate?.(text.trim())} />
       <${MakeItInLine} />
     <//>
-    <details class="hl-home-examples">
-      <summary>See examples</summary>
-      <${TiltedCards} cards=${tiltedCards} config=${tiltedCardsConfig} ...${homeGalleryPress(setView)} />
-    </details>
     ${view && html`<${Gallery} items=${view.items} index=${view.index} onClose=${() => setView(null)} />`}
   </section>`;
 }
