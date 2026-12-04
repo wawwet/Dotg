@@ -6,6 +6,8 @@
 
 ## Unreleased
 
+- Save reusable compositions that combine text, shared resources, capability references, and nested compositions. The Library API, bot Library tools, and the workflow work snapshot use the same definition.
+
 - Colab now coordinates shared resource edits and provides durable workspace updates through the web API, without requiring a chat or a Modelflare sign-in. Existing bot handoffs are unchanged.
 
 ## 0.1.42 - 2026-11-18

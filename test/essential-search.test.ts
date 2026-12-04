@@ -10,11 +10,11 @@ import { UserSkills } from "../src/skills/service.js";
 import { Library, libraryOperationOwner } from "../src/library/Library.js";
 import { CollabOperations } from "../src/collab/operations.js";
 import { Essential } from "../src/essential/index.js";
-import { AppService } from "../src/tools/apps/service.js";
-import { appsProvider } from "../src/tools/apps/provider.js";
-import { ConnectionService } from "../src/tools/accounts/connections.js";
-import { SecretsFile } from "../src/tools/apps/secrets.js";
-import type { McpConnection } from "../src/tools/apps/types.js";
+import { AppService } from "../src/composition/apps/service.js";
+import { appsProvider } from "../src/composition/apps/provider.js";
+import { ConnectionService } from "../src/composition/accounts/connections.js";
+import { SecretsFile } from "../src/composition/apps/secrets.js";
+import type { McpConnection } from "../src/composition/apps/types.js";
 
 const cleanup: Array<() => void> = [];
 afterEach(() => { for (const fn of cleanup.splice(0)) fn(); });

@@ -1,5 +1,5 @@
 {
-  "notice": "Third-party brand trademarks remain with their owners. These images identify integrations; an icon alone never enables a connector. Native availability and auth are governed by src/tools/apps/catalog.ts.",
+  "notice": "Third-party brand trademarks remain with their owners. These images identify integrations; an icon alone never enables a connector. Native availability and auth are governed by src/composition/apps/catalog.ts.",
   "icons": {
     "krea": "User-supplied reference DOM inline SVG",
     "linear": "https://github.com/simple-icons/simple-icons/blob/develop/icons/linear.svg",

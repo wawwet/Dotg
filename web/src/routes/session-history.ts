@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { workIdentity } from "../../../src/session/resources.js";
 import { projectWork } from "../../../src/session/projection.js";
-import { mediaOperation } from "../../../src/tools/media/work.js";
+import { mediaOperation } from "../../../src/composition/media/work.js";
 import { readWorkBinding } from "../../../src/session/continuation.js";
 import { SseReply } from "../sse-reply.js";
 import {parseWorkflowRequest,workflowPrompt,type WorkflowAdmission} from "../../../src/codraw/core/request.js";

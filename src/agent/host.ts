@@ -13,9 +13,9 @@ import { ApiFallbacks, shapeRejection, type ApiFallback } from "./api-fallback.j
 import { ControlChannel } from "./control.js";
 import os from "node:os";
 import { findAppRoot } from "../magpie/supervisor.js";
-import { adaptSkill, mcpPatchLines, resolveComputerUse, type CuResolved } from "../tools/computer-use/index.js";
-import { cuaConfig, cuaMcpEnv, discoverAppsCached, type CuaApp } from "../tools/computer-use/cua-driver.js";
-import { pwshPatchLines, pwshProbe } from "../tools/pwsh/index.js";
+import { adaptSkill, mcpPatchLines, resolveComputerUse, type CuResolved } from "../composition/computer-use/index.js";
+import { cuaConfig, cuaMcpEnv, discoverAppsCached, type CuaApp } from "../composition/computer-use/cua-driver.js";
+import { pwshPatchLines, pwshProbe } from "../composition/pwsh/index.js";
 import { hasEnvProxy, networkEnv, systemProxyEnv } from "./proxy-env.js";
 import { DEFAULT_SETTINGS, permissionMode, type BotSettings } from "./settings.js";
 import type { BotPermission } from "../domain/app-ref.js";

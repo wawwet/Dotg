@@ -12,7 +12,7 @@ import { shapeRejection } from "./agent/api-fallback.js";
 import { logFilePath, logger, readLogTail, redactText, redactValue } from "./log.js";
 import { bareModel } from "./providers/modelflare.js";
 import { officialModelName, officialOf } from "./providers/official.js";
-import { pwshProbe, pwshReportLine } from "./tools/pwsh/index.js";
+import { pwshProbe, pwshReportLine } from "./composition/pwsh/index.js";
 import { t, type MessageKey, t as tr } from "./i18n/index.js";
 import { explainLocalProxyError, localProxyFailureHint } from "./network-error.js";
 

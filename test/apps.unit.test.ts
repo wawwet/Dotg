@@ -1,5 +1,5 @@
 /**
- * 连接应用（src/tools/apps）：凭证文件和旧令牌的搬迁、工具分类、主程序这边的 MCP 连接（Streamable HTTP、旧式 SSE、本地命令）、
+ * 连接应用（src/composition/apps）：凭证文件和旧令牌的搬迁、工具分类、主程序这边的 MCP 连接（Streamable HTTP、旧式 SSE、本地命令）、
  * 授权登录、内置应用和自定义连接器的连接与状态、按机器人分配、审批判定。
  * 对面是这里起的假 MCP 服务器和假授权服务器，不连外网。
  */
@@ -9,14 +9,14 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
-import { ACCOUNTS_KV, AccountStore } from "../src/tools/accounts/index.js";
-import { ConnectionService } from "../src/tools/accounts/connections.js";
-import { MemorySecrets, SecretsFile } from "../src/tools/apps/secrets.js";
-import { classifyTool, describeTools, keyParams, toolHash, verbCategory } from "../src/tools/apps/classify.js";
-import { BUILTIN_APPS, MAX_CUSTOM, customKey } from "../src/tools/apps/catalog.js";
-import { AppService, AppUserError, MASK, MAX_RESULT, maskedUrl, type GateInput } from "../src/tools/apps/service.js";
-import { AppError, mcpSecretId } from "../src/tools/apps/types.js";
-import { CONNECTIONS_KV } from "../src/tools/apps/store.js";
+import { ACCOUNTS_KV, AccountStore } from "../src/composition/accounts/index.js";
+import { ConnectionService } from "../src/composition/accounts/connections.js";
+import { MemorySecrets, SecretsFile } from "../src/composition/apps/secrets.js";
+import { classifyTool, describeTools, keyParams, toolHash, verbCategory } from "../src/composition/apps/classify.js";
+import { BUILTIN_APPS, MAX_CUSTOM, customKey } from "../src/composition/apps/catalog.js";
+import { AppService, AppUserError, MASK, MAX_RESULT, maskedUrl, type GateInput } from "../src/composition/apps/service.js";
+import { AppError, mcpSecretId } from "../src/composition/apps/types.js";
+import { CONNECTIONS_KV } from "../src/composition/apps/store.js";
 import { DEFAULT_SETTINGS, normalizeBotApps } from "../src/domain/bot-settings.js";
 import { redactText } from "../src/log.js";
 

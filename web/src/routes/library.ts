@@ -6,7 +6,7 @@ import { mkdir, open, realpath, unlink } from "node:fs/promises";
 import { fileHeaders, sendFile, sendFileRange } from "../files.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";
 import type { AssetInput, AssetPatch } from "../../../src/library/Asset.js";
-import { configureWorkComponent, connectWorkComponent, createWorkComponent } from "../../../src/tools/library/index.js";
+import { configureWorkComponent, connectWorkComponent, createWorkComponent } from "../../../src/composition/library/index.js";
 
 export const MAX_LIBRARY_UPLOAD_BYTES = 200 * 1024 * 1024;
 const mediaTypes: Record<string, string> = {
@@ -187,7 +187,7 @@ export function libraryRoutes(ctx: WebContext): Route {
           try{return send(res,201,{item:createWorkComponent(app.library,app.session,botId,conversationId,workId,body)});}
           catch(error){throw new HttpError(400,(error as Error).message);}
         }
-        if (Object.keys(body).some(key => !["name", "kind", "capabilities", "properties", "sourceUnitId"].includes(key)))
+        if (Object.keys(body).some(key => !["name", "kind", "capabilities", "properties", "sourceUnitId", "composition"].includes(key)))
           throw new HttpError(400, "Invalid asset fields");
         try { return send(res, 201, { item: app.library.createAsset(botId, body as unknown as AssetInput) }); }
         catch (error) { throw new HttpError(400, (error as Error).message); }

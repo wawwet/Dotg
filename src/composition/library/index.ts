@@ -1,6 +1,7 @@
 import type { Library } from "../../library/Library.js";
 import type { Asset } from "../../library/Asset.js";
 import type { Session } from "../../session/session.js";
+import { defineComposition, compositionDependencies } from "../index.js";
 import { creativeConfiguration } from "../../library/configuration.js";
 
 export interface LibrarySearch {
@@ -23,6 +24,7 @@ export interface AgentLibraryItem {
   sourceUnitId?: string;
   revision?: number;
   ports?: Asset["ports"];
+  composition?: Asset["composition"];
   dependencyUnitIds?: readonly string[];
 }
 
@@ -34,6 +36,7 @@ function view(item: Asset): AgentLibraryItem {
     ...(item.storage === "file" ? { path: "workspace:" + item.path } : {}),
     ...(item.sourceUnitId ? { sourceUnitId: item.sourceUnitId } : {}),
     ...(item.revision!==undefined?{revision:item.revision}:{}),
+    ...(item.composition ? { composition: item.composition } : {}),
     ...(item.ports ? { ports: item.ports } : {}),
     ...(item.dependencyUnitIds?{dependencyUnitIds:item.dependencyUnitIds}:{}),
   };
@@ -56,6 +59,17 @@ export function createWorkComponent(
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw Error("Library: invalid component");
   const r = input as Record<string, unknown>;
+  if (Object.hasOwn(r, "composition")) {
+    if (r.kind !== "composition" || typeof r.name !== "string" ||
+        Object.keys(r).some(key => !["name", "kind", "composition"].includes(key)))
+      throw Error("Library: invalid composition fields");
+    const definition = defineComposition(r.composition);
+    if (compositionDependencies(definition).some(id => !session.hasResource(botId, conversationId, id)))
+      throw Error("Library: unavailable work dependency");
+    const asset = library.createAsset(botId, { name: r.name, kind: "composition", composition: definition });
+    session.attach(botId, conversationId, { unitId: asset.unitId, label: asset.name });
+    return asset;
+  }
   const kinds = [
     "character", "environment", "motion", "effect", "geometry", "material", "component",
     "image", "video", "audio", "text", "camera", "scene", "composition"

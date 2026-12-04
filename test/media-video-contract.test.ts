@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { MediaService, type MediaModel } from "../src/tools/media/index.js";
-import { MediaJournal, mediaFingerprint } from "../src/tools/media/journal.js";
+import { MediaService, type MediaModel } from "../src/composition/media/index.js";
+import { MediaJournal, mediaFingerprint } from "../src/composition/media/journal.js";
 import {
   VIDEO_SERVICE_CAPABILITIES, videoModelCapabilities, validateVideoRequest, videoJobSnapshot,
-} from "../src/tools/media/video.js";
+} from "../src/composition/media/video.js";
 
 const model: MediaModel = {
   id: "video-test", kind: "video", route: "videos", requiresReference: false, price: "", priority: 1,

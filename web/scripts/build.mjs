@@ -27,7 +27,7 @@ await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
-const appSource = await readFile(join(root, "..", "src", "tools", "apps", "catalog.ts"), "utf8");
+const appSource = await readFile(join(root, "..", "src", "composition", "apps", "catalog.ts"), "utf8");
 const matches = [...appSource.matchAll(/^    id: "([^"]+)",\s*\n    name: \{ zh: "([^"]+)", en: "([^"]+)" \},/gm)];
 if (matches.length !== 10) throw new Error("Builtin app catalog changed; review the Pages metadata extractor");
 const builtinApps = matches.flatMap((m, i) => {

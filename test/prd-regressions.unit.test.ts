@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { previewSchedule } from "../src/tasks/schedule.js";
-import { CuPermissions } from "../src/tools/computer-use/permissions.js";
+import { CuPermissions } from "../src/composition/computer-use/permissions.js";
 import { Store } from "../src/store/db.js";
 
 afterEach(() => vi.unstubAllGlobals());

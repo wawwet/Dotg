@@ -8,7 +8,7 @@ import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
 import { Library, kindOf } from "../src/library/Library.js";
-import { LibraryTools } from "../src/tools/library/index.js";
+import { LibraryTools } from "../src/composition/library/index.js";
 
 const done: Array<() => void> = [];
 afterEach(() => { for (const f of done.splice(0)) f(); });

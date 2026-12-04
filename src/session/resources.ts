@@ -6,7 +6,7 @@ import type { ElementImplementation, GraphResource } from '../synapse/query.js';
 import { synapseActor } from '../synapse/Integration.js';
 import { resourcePorts } from '../synapse/ports.js';
 import { readCreativeConfiguration } from '../library/configuration.js';
-/** Read-only Media Journal port, supplied by Framer; no dependency on tools. */
+/** Read-only Media Journal port, supplied by Framer; no dependency on the Media adapter. */
 export type MediaOperationReader = (workspace: (botId: string) => string, entityId: string, botId: string,
   scope: {
     readonly conversationId: string;
@@ -50,6 +50,7 @@ function readIdentity(session: Session, library: Library, botId: string, convers
     const ports = resourcePorts(unit),
       asset = assets.get(ref.unitId);
     const kind = asset?.kind;
+    const composition = asset?.composition;
     const operation = operations.get(ref.unitId);
     const explicit = asset?.properties.implementation;
     const sourceBacked = asset?.kind === 'scene' && asset.properties.engine === 'codraw' &&
@@ -59,7 +60,7 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       asset?.properties.engine === 'codraw' ? 'code' :
       explicit === 'model' || explicit === 'code' || explicit === 'asset' ||
       explicit === 'hybrid' || explicit === 'composition' ? explicit :
-      asset?.dependencyUnitIds?.length ? 'composition' : undefined;
+      composition || asset?.dependencyUnitIds?.length ? 'composition' : undefined;
     const configuration = asset?.storage === 'meta' && !asset.properties.engine
       ? readCreativeConfiguration(asset.properties) : undefined;
     const implementationOnly = asset?.storage === 'file' &&
@@ -98,6 +99,7 @@ function readIdentity(session: Session, library: Library, botId: string, convers
       ...(sourceBacked ? { sourceBacked: true } : {}),
       ...(implementationOnly ? { implementationOnly: true } : {}),
       ...(ports ? { ports } : {}),
+      ...(composition ? { composition } : {}),
       ...(preview ? { preview } : {}),
       ...(publishedOutputUnitId ? { publishedOutputUnitId } : {}),
       ...(operation ? { operation } : {})
