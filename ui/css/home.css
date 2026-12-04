@@ -1,0 +1,34 @@
+/* Restore the live Hairline Home copy without importing the legacy theme. */
+.hl-home-copy {
+  padding-inline: var(--gutter);
+  text-align: center;
+}
+
+.hl-home-copy .home-title {
+  display: block;
+  min-block-size: 0;
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: clamp(46px, 6.8vw, 104px);
+  font-weight: 500;
+  line-height: .93;
+  letter-spacing: -.068em;
+}
+
+.hl-home-copy .home-title em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.hl-home-copy .hl-home-sub {
+  margin: 16px auto 0;
+  color: var(--color-muted);
+  font-size: calc(16px * var(--home-copy-scale, 1));
+}
+
+:root[data-text="sm"] .hl-home-copy { --home-copy-scale: .92; }
+:root[data-text="lg"] .hl-home-copy { --home-copy-scale: 1.1; }
+:root[data-text="xl"] .hl-home-copy { --home-copy-scale: 1.2; }

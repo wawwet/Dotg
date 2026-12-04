@@ -6,6 +6,7 @@
 @import "./css/menu.css";
 @import "./css/layout.css";
 @import "./css/tilted-cards.css";
+@import "./css/home.css";
 @source "./components";
 @source "./pages";
 @source "./live";

@@ -61,6 +61,16 @@ describe("source-based Composer replacement", () => {
     expect(homeTokens).toContain("--home-or-line-gap: 18px");
   });
 
+  it("restores the Home copy's Hairline typography from the active root CSS", async () => {
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toContain(".hl-home-copy .home-title");
+    expect(css).toContain("font-size: clamp(46px, 6.8vw, 104px)");
+    expect(css).toContain("letter-spacing: -.068em");
+    expect(css).toContain(".hl-home-copy .home-title em");
+    expect(css).toContain(".hl-home-copy .hl-home-sub");
+  });
+
   it("routes an empty hash to Home while keeping explicit Chat and legacy Home links", () => {
     const main = read("main.js");
     const body = main.slice(main.indexOf("function parseHash()"), main.indexOf("const go ="));
