@@ -7,6 +7,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { lineLogger, logger } from "../log.js";
+import type { CompositionBotConfig } from "../composition/bots.js";
 import type { Store } from "../store/db.js";
 import { BOT_HEADER, type AgentBridge, type Rejection } from "./bridge.js";
 import { ApiFallbacks, shapeRejection, type ApiFallback } from "./api-fallback.js";
@@ -212,6 +213,7 @@ export interface AgentHostOptions {
   store: Store;
   /** 当前机器人设置（权限预设、记忆开关）；变化后空闲时重启子进程 */
   settings?: () => BotSettings;
+  composition?: () => CompositionBotConfig | undefined;
   /** 单回合上限，超时则重启子进程（SDK 无中断接口） */
   turnTimeoutMs?: number;
   /** 需要让用户看到的提示（界面通知） */
@@ -778,7 +780,8 @@ export class AgentHost {
     const memory = path.join(this.o.runtimeDir, "plugins", "amb-memory.mjs");
     this.writeMediaSkill();
     // Use the existing DSH skill filesystem; never launch a Codraw agent or hooks.
-    deployCodrawSkill(path.join(this.home, "skills"));
+    const composition = this.o.composition?.();
+    if (!composition) deployCodrawSkill(path.join(this.home, "skills"));
     const cuOn = !!this.computerUseActive();
     const text = [
       "# 由 anymodel bot 每次启动生成；请勿手改。",
@@ -810,13 +813,13 @@ export class AgentHost {
       "    - id: amb-memory",
       `      name: ${yamlStr(memory)}`,
       // 生图 / 生视频：宿主带着本机器人的 Key 调 Modelflare，文件存进工作区 media/；技能说明在 skills/media
-      "    - id: amb-media",
-      `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-media.mjs"))}`,
-      "    - id: amb-library",
-      `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-library.mjs"))}`,
+      ...(!composition ? ["    - id: amb-media",
+        `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-media.mjs"))}`] : []),
+      ...(!composition || composition.tools.includes("library:read") ? ["    - id: amb-library",
+        `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-library.mjs"))}`] : []),
       // Canonical Codraw creation is authorized and registered by the host.
-      "    - id: amb-codraw",
-      `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-codraw.mjs"))}`,
+      ...(!composition ? ["    - id: amb-codraw",
+        `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-codraw.mjs"))}`] : []),
       // 按 GitHub 链接安装技能：install_skill 让宿主读取、预检并在对话里出确认卡片，用户点「安装」才写入（skills/installs.ts）
       "    - id: amb-skills",
       `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-skills.mjs"))}`,
@@ -828,7 +831,7 @@ export class AgentHost {
       // 连接应用（内置应用连接器、自定义 MCP、现有的 Notion / 飞书账号）：注册什么看 AMB_CONNECTIONS，凭证只在宿主这边（tools/apps/service.ts）
       ...(this.allows("accounts") ? ["    - id: amb-connections", `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-connections.mjs"))}`] : []),
       // 目录 Bot：没声明的权限一律拒绝，声明了的第一次用时问用户（amb-bot-gate.mjs）
-      ...(this.o.store.getBot(this.o.botId)?.app ? ["    - id: amb-bot-gate", `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-bot-gate.mjs"))}`] : []),
+      ...(composition || this.o.store.getBot(this.o.botId)?.app ? ["    - id: amb-bot-gate", `      name: ${yamlStr(path.join(this.o.runtimeDir, "plugins", "amb-bot-gate.mjs"))}`] : []),
       // sdk 配置默认不带这两个工具：ask_user_question 走 user-questions → 插件 → 审批中心；
       // present 只声明交付文件，由宿主在回合结束后经渠道发送。
       "    - id: amb-tool-ask-user",
@@ -877,6 +880,7 @@ export class AgentHost {
 
   /** 目录 Bot 是否声明了这项权限；用户自建的机器人不受限 */
   private allows(p: BotPermission): boolean {
+    if (this.o.composition?.()) return false;
     const app = this.o.store.getBot(this.o.botId)?.app;
     return !app || app.permissions.includes(p);
   }
@@ -1038,6 +1042,7 @@ exec "$REAL" "$@"
       LANG: "C.UTF-8",
       DSH_PERMISSION_MODE: permissionMode(this.settings().permission),
       AMB_MEMORY: this.settings().memory.enabled ? "1" : "0",
+      AMB_LIBRARY_READONLY: this.o.composition?.() ? "1" : "0",
       AMB_CONNECTIONS: this.connectionsEnv(),
       AMB_CU_APPROVAL: this.settings().computerUse.approval,
       AMB_CU_READ_TOOLS: this.cuReadTools,
@@ -1188,8 +1193,9 @@ exec "$REAL" "$@"
     // 「我的技能」：全部列出（标同一件事时要用名字），没在这里打开的注明
     const mine = mySkillsPrompt({ bot: bot?.name ?? "", skills: this.userSkills.mine.list().map((s) => ({ name: s.name, title: s.title, on: s.bots.includes(this.o.botId) })) });
     // 机器人之间发消息：已登录、开着时才建议交给别的机器人（登录状态、开关变了下一次模型请求就跟着变）
-    const collab = this.o.collab?.();
-    const text = [botPrompt({ name: bot?.name ?? "", persona: bot?.systemPrompt ?? "", memory: this.settings().memory.enabled, others, collab }), apps, botSkills(this.liveSkills(), !!apps), mine].filter(Boolean).join("\n\n");
+    const definition = this.o.composition?.();
+    const collab = !definition && this.o.collab?.();
+    const text = [botPrompt({ name: bot?.name ?? "", persona: definition?.instructions ?? bot?.systemPrompt ?? "", memory: this.settings().memory.enabled, others, collab }), apps, botSkills(this.liveSkills(), !!apps), mine].filter(Boolean).join("\n\n");
     if (!force && text === this.promptText) return;
     try {
       fs.mkdirSync(path.dirname(this.promptFile), { recursive: true, mode: 0o700 });

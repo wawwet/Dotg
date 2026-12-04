@@ -110,6 +110,7 @@ export class Library {
     private readonly synapse: DotgSynapse,
     libraryRoot: string,
     private readonly workspace: (botId: string) => string,
+    private readonly beforeDeleteAsset?: (id: string) => void,
   ) {
     this.libraryRoot = libraryRoot;
     fs.mkdirSync(libraryRoot, { recursive: true });
@@ -647,6 +648,7 @@ export class Library {
       throw new Error("Library: stale asset revision");
     const actor = userActor();
     this.store.transaction(() => {
+      this.beforeDeleteAsset?.(id);
       this.store.graph.deleteUnit(id, expectedRevision, actor);
     });
   }

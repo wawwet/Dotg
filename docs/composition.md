@@ -31,5 +31,31 @@ Library composition. Meta stores the definition on the one Library Unit and
 uses canonical dependency links; no second database or task state is
 introduced. A definition is not a way to grant access to a tool or execute
 a provider request. Existing Media and Framer execution entry points still
-run independently. This change does not switch bot settings to a saved
-composition or add an automatic workflow runner or new Board editor.
+run independently. A published bot reads the saved instructions and model without copying
+either to Bot settings. This does not add an automatic workflow runner or
+a Board editor.
+
+## Publish a bot from a composition
+
+1. Save a composition with one `bot` element whose source is literal
+   `null`. Add two relations from it: `instructions` to a `text` element
+   holding the literal prompt, and `model` to a `model` element holding an
+   exact configured chat model ID.
+2. Optionally add a relation `tool` to a `tool` element with
+   `{"type":"capability","id":"library:read"}` as its source. The initial
+   pilot accepts only Library read access (or no tools). Tool calls require
+   the existing DSH agent configuration; plain model chat can still use the
+   saved instructions and model.
+3. From the authorized local web host, send
+   `POST /amb/api/bots/from-composition` with
+   `{"name":"dotg-test","unitId":"<saved composition Unit ID>"}`.
+   Add the returned bot ID to an existing group or create a group with it
+   and another bot, then send `@dotg-test hello`. Mention routing uses the
+   existing group dispatcher.
+
+The published bot keeps a stable bot ID and a reference to the composition,
+not a copied prompt or model. Names and definitions cannot be published
+twice. Bot- or chat-level model overrides are disabled for the pilot.
+Runtime is read-only; external apps, media, and memory are not enabled by
+this pilot. Deleting the published bot removes the binding but leaves the
+saved composition in the Library. An in-use definition cannot be deleted.

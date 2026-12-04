@@ -17,6 +17,7 @@ import { CollabOperations } from "./collab/operations.js";
 import { CollabWorkspaces } from "./collab/workspace.js";
 import { CollabEvents } from "./collab/events.js";
 import { Essential } from "./essential/index.js";
+import { CompositionBots } from "./composition/bots.js";
 import { LibraryTools } from "./composition/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
 import { BotRuntime } from "./core/runtime.js";
@@ -216,6 +217,7 @@ export class App {
   readonly framer: Framer;
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
+  readonly compositionBots: CompositionBots;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
   readonly operations: CollabOperations;
   readonly collabWorkspaces: CollabWorkspaces;
@@ -316,7 +318,9 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId), this.session);
     this.library = new Library(this.store, this.synapseDotg,
       path.join(config.dataDir, "library"),
-      (botId) => path.join(config.dataDir, "workspaces", botId));
+      (botId) => path.join(config.dataDir, "workspaces", botId),
+      id => { if (this.compositionBots.isSource(id)) throw Error("Library: unpublish this bot before deleting its composition"); });
+    this.compositionBots = new CompositionBots(this.store, this.library);
     this.codraw = new CodrawProjects(this.session, this.library,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     // One CollabOperations authority for resources; display modes never register owners.
@@ -387,6 +391,7 @@ export class App {
       store: this.store,
       session: this.session,
       library: new LibraryTools(this.library),
+      compositionBots: this.compositionBots,
       codraw: this.codraw,
       framer: this.framer,
       dataDir: config.dataDir,
@@ -550,6 +555,7 @@ export class App {
     // 出站队列的变化（结果留着等微信、发出去了、放弃了）：任务的"未送达"随之出现、消失
     this.delivery.onChange(() => this.attention.kick());
     this.runtime = new BotRuntime({
+      compositionBots: this.compositionBots,
       agent: this.agent,
       session: this.session,
       synapse: (ev, conversationId) => this.synapseDotg.prepare(ev, conversationId),
@@ -899,6 +905,7 @@ export class App {
     }
     if (bot?.app) this.botInstaller.markRemoved(bot.app.catalogId);
     this.store.deleteBot(botId);
+    this.compositionBots.unpublish(botId);
     // 目录 Bot 移除时不留目录，用户选了保留数据时只留工作区。用户自建的机器人行为不变
     if (bot?.origin === "catalog") this.botInstaller.cleanup(botId, !!opts.keepData);
   }

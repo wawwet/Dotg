@@ -34,60 +34,62 @@ export function apply(ctx) {
     output: OUT,
     execute: run('search'),
   }))
-  ctx.tools.register(defineTool({
-    name: 'library_create_component',
-    description: 'Create an explicit creative element with existing Library inputs and an optional chosen implementation. Uses one Meta Unit and real Synapse dependencies. Creation configures an element, not an executed result. Use existing authorized Codraw or Media tools separately for execution. Never register code internals as elements.',
-    parameters: {
-      name: { type: 'string', required: true },
-      kind: { type: 'string', enum: ['character','environment','motion','effect','geometry','material','component','image','video','audio','text','camera','scene','composition'], required: true },
-      implementation: {
-        type: 'string',
-        enum: ['model', 'code', 'asset', 'hybrid', 'composition'],
-        description: 'Chosen execution method, not an assertion of execution.'
+  if (process.env.AMB_LIBRARY_READONLY !== '1') {
+    ctx.tools.register(defineTool({
+      name: 'library_create_component',
+      description: 'Create an explicit creative element with existing Library inputs and an optional chosen implementation. Uses one Meta Unit and real Synapse dependencies. Creation configures an element, not an executed result. Use existing authorized Codraw or Media tools separately for execution. Never register code internals as elements.',
+      parameters: {
+        name: { type: 'string', required: true },
+        kind: { type: 'string', enum: ['character','environment','motion','effect','geometry','material','component','image','video','audio','text','camera','scene','composition'], required: true },
+        implementation: {
+          type: 'string',
+          enum: ['model', 'code', 'asset', 'hybrid', 'composition'],
+          description: 'Chosen execution method, not an assertion of execution.'
+        },
+        inputPorts: { type: 'array', items: { type: 'object', additionalProperties: false,
+          properties: { id: { type: 'string', required: true }, type: { type: 'string', required: true }, multiple: { type: 'boolean' } } },
+          description: 'Declare exact input roles and types from the selected tool capability or creative composition. Never guess model-specific fields.' },
+        bindings: { type: 'array', items: { type: 'object', additionalProperties: false,
+          properties: { sourceUnitId: { type: 'string', required: true }, sourceHandle: { type: 'string', required: true }, targetHandle: { type: 'string', required: true } } },
+          description: 'Initial exact Synapse connections to the named input ports. Source Unit IDs must be admitted to this work.' },
+        dependencyUnitIds: { type: 'array', items: { type: 'string' }, description: 'Required for legacy creative elements. Omit when authoring a composition definition.' },
+        composition: { type: 'object', additionalProperties: true, description: 'For kind composition only. Version 1 definition, use arrays elements, relations, bindings, inputs, outputs. An element has id, kind, source and optional typed ports. Existing composition sources use exact admitted Unit IDs. Omit legacy fields.' },
       },
-      inputPorts: { type: 'array', items: { type: 'object', additionalProperties: false,
-        properties: { id: { type: 'string', required: true }, type: { type: 'string', required: true }, multiple: { type: 'boolean' } } },
-        description: 'Declare exact input roles and types from the selected tool capability or creative composition. Never guess model-specific fields.' },
-      bindings: { type: 'array', items: { type: 'object', additionalProperties: false,
-        properties: { sourceUnitId: { type: 'string', required: true }, sourceHandle: { type: 'string', required: true }, targetHandle: { type: 'string', required: true } } },
-        description: 'Initial exact Synapse connections to the named input ports. Source Unit IDs must be admitted to this work.' },
-      dependencyUnitIds: { type: 'array', items: { type: 'string' }, description: 'Required for legacy creative elements. Omit when authoring a composition definition.' },
-      composition: { type: 'object', additionalProperties: true, description: 'For kind composition only. Version 1 definition, use arrays elements, relations, bindings, inputs, outputs. An element has id, kind, source and optional typed ports. Existing composition sources use exact admitted Unit IDs. Omit legacy fields.' },
-    },
-    output: OUT,
-    execute: run('create_component'),
-  }))
-  ctx.tools.register(defineTool({
-    name: 'library_connect_component',
-    description: 'Connect exact declared output and input ports in the current work through Synapse. Use verified Unit IDs; an @ label alone is not a durable identity. Does not execute either element.',
-    parameters: {
-      inputUnitId: { type: 'string', required: true },
-      sourceHandle: { type: 'string', required: true },
-      targetUnitId: { type: 'string', required: true },
-      targetHandle: { type: 'string', required: true }
-    },
-    output: OUT,
-    execute: run('connect_component'),
-  }))
-  ctx.tools.register(defineTool({
-    name: 'library_configure_component',
-    description: 'Save descriptive creative settings on the existing element using its current revision. Does not execute the element or change its ports. Use actual tool capability metadata; do not invent model settings.',
-    parameters: {
-      unitId: { type: 'string', required: true },
-      expectedRevision: { type: 'number', required: true },
-      configuration: { type: 'object', additionalProperties: false, required: true,
-        properties: {
-          implementation: { type: 'string', enum: ['model', 'code', 'asset', 'hybrid', 'composition'], required: true },
-          model: { type: 'string' },
-          runtime: { type: 'string' },
-          prompt: { type: 'string' },
-          settings: { type: 'object', additionalProperties: true }
+      output: OUT,
+      execute: run('create_component'),
+    }))
+    ctx.tools.register(defineTool({
+      name: 'library_connect_component',
+      description: 'Connect exact declared output and input ports in the current work through Synapse. Use verified Unit IDs; an @ label alone is not a durable identity. Does not execute either element.',
+      parameters: {
+        inputUnitId: { type: 'string', required: true },
+        sourceHandle: { type: 'string', required: true },
+        targetUnitId: { type: 'string', required: true },
+        targetHandle: { type: 'string', required: true }
+      },
+      output: OUT,
+      execute: run('connect_component'),
+    }))
+    ctx.tools.register(defineTool({
+      name: 'library_configure_component',
+      description: 'Save descriptive creative settings on the existing element using its current revision. Does not execute the element or change its ports. Use actual tool capability metadata; do not invent model settings.',
+      parameters: {
+        unitId: { type: 'string', required: true },
+        expectedRevision: { type: 'number', required: true },
+        configuration: { type: 'object', additionalProperties: false, required: true,
+          properties: {
+            implementation: { type: 'string', enum: ['model', 'code', 'asset', 'hybrid', 'composition'], required: true },
+            model: { type: 'string' },
+            runtime: { type: 'string' },
+            prompt: { type: 'string' },
+            settings: { type: 'object', additionalProperties: true }
+          }
         }
-      }
-    },
-    output: OUT,
-    execute: run('configure_component'),
-  }))
+      },
+      output: OUT,
+      execute: run('configure_component'),
+    }))
+  }
   ctx.tools.register(defineTool({
     name: 'library_asset',
     description: 'Check that a stable Dotg Library asset ID still belongs to this bot and exists. Returns verified workspace path and Synapse Unit ID.',

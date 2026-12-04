@@ -9,6 +9,7 @@ import { eventText } from "./types.js";
 import { acceptsImages, type ModelClient, type ChatMessage } from "../llm/client.js";
 import { TurnStopped, type TurnImage } from "../agent/host.js";
 import { describeStep, fmtSecs, type ActivityStep } from "../agent/activity.js";
+import type { CompositionBots } from "../composition/bots.js";
 import type { Store } from "../store/db.js";
 import type { VerifiedInput } from "../synapse/Integration.js";
 import type { Session } from "../session/session.js";
@@ -98,6 +99,7 @@ export function storeInbound(workspace: string, ev: InboundEvent, now = new Date
 
 export interface RuntimeOptions {
   store: Store;
+  compositionBots?: Pick<CompositionBots, "definition" | "isPublished">;
   /** Shared Meta/Synapse work-session coordinator, not a second chat runtime. */
   session?: Session;
   /** Trusted host resolution after channel admission, before any model call. */
@@ -317,8 +319,12 @@ export class BotRuntime {
       log.warn("dropped a message from a sender who is not allowed", { bot: ev.botId, channel: ev.channel });
       return;
     }
-    const bot = store.getBot(ev.botId);
-    if (!bot) throw new Error(`unknown bot ${ev.botId}`);
+    const record = store.getBot(ev.botId);
+    if (!record) throw new Error(`unknown bot ${ev.botId}`);
+    const definition = this.opts.compositionBots?.definition(record.id);
+    const bot = definition
+      ? { ...record, systemPrompt: definition.instructions, defaultModel: definition.model }
+      : record;
         if (ev.workId !== undefined && /^\/(new|reset)(\s|$)/i.test(eventText(ev).trim())) throw new ResumeFailed("New/reset is not supported inside a saved work selection. Use the main chat.");
         const conv = store.ensureConversation(bot.id, ev.channel, ev.conversation.id, ev.sender.name || ev.sender.id, ev.conversation.kind === "group" ? "group" : "dm");
         const work = captureWork(store, bot.id, conv.id, ev.workId);
@@ -460,14 +466,15 @@ export class BotRuntime {
     }
 
     if (text.startsWith("/")) {
-      const reply = await this.command(text, conv.id, conv.model, bot.defaultModel, bot.id);
+      const reply = await this.command(text, conv.id,
+        this.opts.compositionBots?.isPublished(bot.id) ? "" : conv.model, bot.defaultModel, bot.id);
       if (reply !== null) {
         await out.apply({ type: "text", text: reply });
         return;
       }
     }
 
-    const model = await this.resolveModel(conv.model, bot.defaultModel).catch(async (e: Error) => {
+    const model = await this.resolveModel(this.opts.compositionBots?.isPublished(bot.id) ? "" : conv.model, bot.defaultModel).catch(async (e: Error) => {
       await out.apply({ type: "text", text: `⚠️ ${e.message}` });
       return "";
     });
@@ -602,7 +609,11 @@ export class BotRuntime {
     const cmd = text.trim().toLowerCase();
     if (cmd === "/status" || cmd === "/help") {
       const bot = this.opts.store.getBot(ev.botId);
-      if (bot) return { handled: true, ack: cmd === "/help" ? help() : this.statusText(bot.id, convId, this.opts.store.getConversation(convId)?.model ?? "", bot.defaultModel) };
+      if (bot) {
+        const model = this.opts.compositionBots?.definition(bot.id)?.model;
+        return { handled: true, ack: cmd === "/help" ? help() :
+          this.statusText(bot.id, convId, model ?? this.opts.store.getConversation(convId)?.model ?? "", bot.defaultModel) };
+      }
     }
     const agent = this.opts.agent;
     const tasks = agent?.tasks;
@@ -1012,7 +1023,7 @@ export class BotRuntime {
     const inflight: Inflight = { botId, since: Date.now(), abort: new AbortController(), userStored: true };
     const done = this.enter(convId, inflight);
     try {
-      const model = conv.model || bot.defaultModel || this.opts.defaultModel();
+      const model = this.opts.compositionBots?.definition(botId)?.model || conv.model || bot.defaultModel || this.opts.defaultModel();
       const routed = model && this.opts.route ? this.opts.route(botId, model) : model;
       const result = await this.handleAgent(agent, botId, convId,
         `[系统权限恢复] 所需的系统权限已开启。继续本会话中因 ${pending.tool} 缺少权限而被拦下的请求，从尚未完成的步骤接着做。先检查之前的步骤、已交付结果和当前应用状态，不要重复已完成的操作；不要重新执行整个原始请求。\n[待继续的请求]\n${pending.requestText || "见本会话中被权限拦下的那一轮"}`,
@@ -1041,7 +1052,7 @@ export class BotRuntime {
       if (this.closing) return { error: "closing" };
       fl.since = Date.now();
       const steps = new Map<string, ActivityStep>();
-      const model = conv.model || bot.defaultModel || this.opts.defaultModel();
+      const model = this.opts.compositionBots?.definition(botId)?.model || conv.model || bot.defaultModel || this.opts.defaultModel();
       const routed = model && this.opts.route ? this.opts.route(botId, model) : model;
       agent.holdSteer(convId, true);
       let r: Awaited<ReturnType<AgentManager["runTurn"]>>;
@@ -1097,7 +1108,7 @@ export class BotRuntime {
     const halt = () => agent.stopTurn(convId);
     fl.abort.signal.addEventListener("abort", halt, { once: true });
     try {
-      const model = conv.model || bot.defaultModel || this.opts.defaultModel();
+      const model = this.opts.compositionBots?.definition(botId)?.model || conv.model || bot.defaultModel || this.opts.defaultModel();
       const routed = model && this.opts.route ? this.opts.route(botId, model) : model;
       await out.apply({ type: "typing", on: true });
       await out.apply({ type: "stream.start" });
@@ -1185,7 +1196,7 @@ export class BotRuntime {
     try {
       await done.prior;
       const conv = store.getConversation(convId);
-      return await this.startNew(botId, convId, conv?.model ?? "", store.getBot(botId)?.defaultModel ?? "");
+      return await this.startNew(botId, convId, this.opts.compositionBots?.definition(botId)?.model ?? conv?.model ?? "", store.getBot(botId)?.defaultModel ?? "");
     } finally {
       done.leave();
     }
@@ -1225,6 +1236,8 @@ export class BotRuntime {
       case "/status":
         return this.statusText(botId, convId, convModel, botModel);
       case "/model": {
+        if (this.opts.compositionBots?.isPublished(botId))
+          return `The model comes from the bot composition: ${botModel}`;
         let list: string[];
         try {
           list = await this.listModels(true);
