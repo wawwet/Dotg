@@ -41,7 +41,7 @@
     overflow: clip;
   }
   .hl-home-copy .home-title {
-    display: block; margin: 0; color: var(--fg); font-family: var(--font); font-style: normal;
+    display: block; min-block-size: 0; margin: 0; color: var(--fg); font-family: var(--font); font-style: normal;
     font-size: var(--hl-hero-size); font-weight: var(--fw-medium);
     line-height: var(--hl-hero-leading); letter-spacing: var(--hl-hero-tracking);
   }
@@ -49,6 +49,7 @@
   .hl-home-sub { margin: var(--space-4) auto 0; color: var(--muted); font-size: var(--fs-xl); }
   .hl-home-composer { width: 100%; max-width: var(--home-composer-width); }
   .hl-home-composer .composer { text-align: start; }
+  .hl-home-composer .home-orline { margin-top: var(--home-or-line-gap); }
   .hl-home-composer .composer.composer-next { box-shadow: var(--hl-card); }
   .hl-home-art { width: 100%; }
   .hl-home-art .assembly { width: 100%; max-width: var(--hl-hero-art); aspect-ratio: 760 / 388; margin: auto; }
