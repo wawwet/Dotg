@@ -1,7 +1,7 @@
 // Context-aware Composer picker: real workspace files, connected apps, bot skills and existing actions.
 // The command surface is one UI; data and permissions remain owned by Dotg's existing services.
-import { h } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { createElement as h } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon, Popover, Spinner } from "./ui.js";
 import { api } from "../lib/api.js";
 import { appsStore, appLabel, loadApps, openConnect, openManage, orderCatalog } from "../lib/apps.js";

@@ -47,7 +47,7 @@ const account = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("设置中的余额概览", () => {
-  const cls = (v: any, c: string) => find(v, (n) => n.props?.class === c);
+  const cls = (v: any, c: string) => find(v, (n) => n.props?.className === c);
   it("直接展示余额和 Bot 额度，充值链接带当前账户标识", async () => {
     const { AccountBalance } = await load();
     const v = AccountBalance({ account: account() });

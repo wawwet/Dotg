@@ -9,7 +9,7 @@
     "noEmit": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
-    "types": ["vite/client"]
+    "types": ["react", "react-dom"]
   },
   "include": ["**/*.ts", "**/*.tsx"]
 }

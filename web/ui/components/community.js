@@ -14,7 +14,7 @@ const BRAND = {
 };
 
 export function BrandIcon({ name }) {
-  return html`<svg class="brand-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d=${BRAND[name]} /></svg>`;
+  return html`<svg className="brand-ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d=${BRAND[name]} /></svg>`;
 }
 
 /** 当前界面语言该显示的社群（切换语言时跟着重渲染）；name 是显示用的名字 */
@@ -26,9 +26,9 @@ export function useCommunity() {
 /** 一排社群按钮。role 传给每个链接（账号菜单里是 menuitem），onPick 在点了之后调用（关菜单） */
 export function CommunityLinks({ icons, role, onPick, class: cls }) {
   const links = useCommunity();
-  return html`<span class=${`community-links${icons ? " icons" : ""}${cls ? ` ${cls}` : ""}`}>
-    ${links.map((l) => html`<a key=${l.id} class=${icons ? "community-icon" : "btn sm community-btn"} role=${role} href=${l.url} target="_blank" rel="noopener noreferrer"
-      style=${`--brand:${l.color}`} aria-label=${icons ? l.name : undefined} title=${icons ? l.name : undefined} onClick=${() => onPick?.()}>
+  return html`<span className=${`community-links${icons ? " icons" : ""}${cls ? ` ${cls}` : ""}`}>
+    ${links.map((l) => html`<a key=${l.id} className=${icons ? "community-icon" : "btn sm community-btn"} role=${role} href=${l.url} target="_blank" rel="noopener noreferrer"
+      style=${{"--brand":`${l.color}`}} aria-label=${icons ? l.name : undefined} title=${icons ? l.name : undefined} onClick=${() => onPick?.()}>
       <${BrandIcon} name=${l.id} />${!icons && html`<span>${l.name}</span>`}</a>`)}
   </span>`;
 }

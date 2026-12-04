@@ -1,6 +1,6 @@
 // Krea-styled New integration dialog: URL, local Command and JSON import share
 // one form and a single backend. Existing connections still use the original editor.
-import { useMemo, useRef, useState } from "preact/hooks";
+import { useMemo, useRef, useState } from "react";
 import {html, Check, Icon, Sheet, Spinner, Tabs} from "./ui.js";
 import { Dropdown } from "./dropdown.js";
 import { Switch } from "./switch.js";
@@ -153,7 +153,7 @@ export function KreaIntegrationDialog({ full, chatBot, onClose }) {
     ${(drafts.length > 1 || skipped.length > 0) && addedCount > 0 && html`<p>${addedCount} integration${addedCount === 1 ? "" : "s"} added.${skipped.length ? " Skipped: " + skipped.join(", ") : ""}</p>`}
     ${view.state === "connected"
       ? html`<${ConnectedStep} title=${stateText("connected", view.tools.length)} label=${view.name} chatBot=${chatBot} onClose=${onClose} example=${"Use " + view.name} />`
-      : html`<div class="apps-krea-outcome-body"><p>${view.name} was saved but is not connected: ${stateText(view.state)}</p>
+      : html`<div className="apps-krea-outcome-body"><p>${view.name} was saved but is not connected: ${stateText(view.state)}</p>
           <button type="button" onClick=${() => setResult(null)}>${drafts.length > 1 ? "Back to form" : "Edit connection"}</button>
           <button type="button" onClick=${onClose}>Done</button></div>`}
   <//>`;
@@ -162,133 +162,133 @@ export function KreaIntegrationDialog({ full, chatBot, onClose }) {
       try { const r = await api("/apps/custom/" + encodeURIComponent(savedId) + "/authorize", { method: "POST", body: {} }); oauth.begin(r.flow); }
       catch (e) { oauth.setError(e.message || String(e)); }
     }} />
-    <div class="apps-krea-outcome-body"><button type="button" onClick=${onClose}>Cancel</button></div>
+    <div className="apps-krea-outcome-body"><button type="button" onClick=${onClose}>Cancel</button></div>
   <//>`;
   return html`<${Sheet} class="apps-krea-dialog" label="New integration" sticky onClose=${onClose}>
-    <div class="apps-krea-dialog-head">
+    <div className="apps-krea-dialog-head">
       <h2>New integration</h2>
       <p>Connect the Dotg agent to your own MCP server. Every tool from a custom server requires approval.</p>
     </div>
-    <form class="apps-krea-dialog-form" onSubmit=${submit}>
-      <div class=${mode !== "url" || advanced ? "apps-krea-dialog-scroll expanded" : "apps-krea-dialog-scroll"}>
-        <div class="apps-krea-icon-row">
+    <form className="apps-krea-dialog-form" onSubmit=${submit}>
+      <div className=${mode !== "url" || advanced ? "apps-krea-dialog-scroll expanded" : "apps-krea-dialog-scroll"}>
+        <div className="apps-krea-icon-row">
           <input ref=${fileRef} type="file" accept="image/png" hidden onChange=${chooseIcon} />
-          <button type="button" class="apps-krea-icon-upload" aria-label="Upload integration icon" onClick=${() => fileRef.current?.click()}>
+          <button type="button" className="apps-krea-icon-upload" aria-label="Upload integration icon" onClick=${() => fileRef.current?.click()}>
             ${iconDataUrl ? html`<img src=${iconDataUrl} alt="" />` : html`<${Icon} name="plus" size="sm" />`}
           </button>
           <div><label>Icon <i>(optional)</i></label><p>PNG only. Max 125KB</p></div>
         </div>
-        <label class="apps-krea-field" for="custom-integration-name">
+        <label className="apps-krea-field" htmlFor="custom-integration-name">
           <span>Name</span>
-          <input id="custom-integration-name" placeholder=${multiJson ? "Names from JSON configuration" : mode === "json" && selectedJson.length === 1 ? selectedJson[0].name || "My App" : "My App"} maxlength="100" required=${mode !== "json"} disabled=${multiJson} value=${name} onInput=${(e) => setName(e.currentTarget.value)} />
+          <input id="custom-integration-name" placeholder=${multiJson ? "Names from JSON configuration" : mode === "json" && selectedJson.length === 1 ? selectedJson[0].name || "My App" : "My App"} maxLength="100" required=${mode !== "json"} disabled=${multiJson} value=${name} onInput=${(e) => setName(e.currentTarget.value)} />
         </label>
-        <label class="apps-krea-field" for="custom-integration-description">
+        <label className="apps-krea-field" htmlFor="custom-integration-description">
           <span>Description <i>(optional)</i></span>
-          <input id="custom-integration-description" placeholder="A brief description of your connector" maxlength="500" value=${description} onInput=${(e) => setDescription(e.currentTarget.value)} />
+          <input id="custom-integration-description" placeholder="A brief description of your connector" maxLength="500" value=${description} onInput=${(e) => setDescription(e.currentTarget.value)} />
         </label>
 
         <${Tabs} class="apps-krea-transport-tabs" label="MCP connection method"
           value=${mode} onChange=${(value) => { setMode(value); setError(""); }}
           idPrefix="apps-krea-tab" panelId="apps-krea-transport-panel"
           items=${TRANSPORT_TABS.map(([value, label]) => ({ value, label }))} />
-        <div role="tabpanel" class="apps-krea-transport-panel" id="apps-krea-transport-panel" aria-labelledby=${"apps-krea-tab-" + mode}>
-          ${mode === "url" && html`<div class="apps-krea-transport-fields">
-            <label class="apps-krea-field" for="custom-integration-url">
+        <div role="tabpanel" className="apps-krea-transport-panel" id="apps-krea-transport-panel" aria-labelledby=${"apps-krea-tab-" + mode}>
+          ${mode === "url" && html`<div className="apps-krea-transport-fields">
+            <label className="apps-krea-field" htmlFor="custom-integration-url">
               <span>MCP server URL</span>
-              <input id="custom-integration-url" type="url" placeholder="https://example.com/mcp" required autocomplete="off" value=${url} onInput=${(e) => setUrl(e.currentTarget.value)} />
+              <input id="custom-integration-url" type="url" placeholder="https://example.com/mcp" required autoComplete="off" value=${url} onInput=${(e) => setUrl(e.currentTarget.value)} />
               <small>Must be a public HTTPS MCP endpoint.</small>
             </label>
-            <section class="apps-krea-advanced">
-              <button type="button" class="apps-krea-advanced-toggle" aria-expanded=${advanced} aria-controls="apps-krea-advanced-content" onClick=${() => setAdvanced(!advanced)}>
+            <section className="apps-krea-advanced">
+              <button type="button" className="apps-krea-advanced-toggle" aria-expanded=${advanced} aria-controls="apps-krea-advanced-content" onClick=${() => setAdvanced(!advanced)}>
                 Advanced settings <${Icon} name="chevDown" size="sm" class=${advanced ? "rotated" : ""} />
               </button>
-              ${advanced && html`<div id="apps-krea-advanced-content" class="apps-krea-advanced-content">
-                <div class="apps-krea-field">
+              ${advanced && html`<div id="apps-krea-advanced-content" className="apps-krea-advanced-content">
+                <div className="apps-krea-field">
                   <span>Authentication</span>
                   <${Dropdown} label="Authentication" value=${auth} options=${AUTH} onChange=${setAuth} block width=${430} />
                   ${auth === "oauth2" && html`<small>Members are redirected to this server to authorize Dotg.</small>`}
                 </div>
-                ${auth === "token" && html`<label class="apps-krea-field">
+                ${auth === "token" && html`<label className="apps-krea-field">
                   <span>API key / token</span>
-                  <input type="password" autocomplete="off" placeholder="Paste API key or token" value=${token} onInput=${(e) => setToken(e.currentTarget.value)} />
+                  <input type="password" autoComplete="off" placeholder="Paste API key or token" value=${token} onInput=${(e) => setToken(e.currentTarget.value)} />
                   <small>Sent as an Authorization: Bearer header.</small>
                 </label>`}
-                ${auth === "oauth2" && html`<div class="apps-krea-oauth-fields">
-                  <label class="apps-krea-field">
+                ${auth === "oauth2" && html`<div className="apps-krea-oauth-fields">
+                  <label className="apps-krea-field">
                     <span>Authorization server <i>(optional)</i></span>
-                    <input type="url" placeholder="https://auth.example.com" autocomplete="off" value=${authorizationServer} onInput=${(e) => setAuthorizationServer(e.currentTarget.value)} />
+                    <input type="url" placeholder="https://auth.example.com" autoComplete="off" value=${authorizationServer} onInput=${(e) => setAuthorizationServer(e.currentTarget.value)} />
                   </label>
-                  <label class="apps-krea-field">
+                  <label className="apps-krea-field">
                     <span>Client ID <i>(optional)</i></span>
-                    <input maxlength="200" autocomplete="off" value=${clientId} onInput=${(e) => setClientId(e.currentTarget.value)} />
+                    <input maxLength="200" autoComplete="off" value=${clientId} onInput=${(e) => setClientId(e.currentTarget.value)} />
                     <small>Without a client ID, the server must support OAuth dynamic client registration.</small>
                   </label>
-                  <label class="apps-krea-field">
+                  <label className="apps-krea-field">
                     <span>Scopes <i>(optional)</i></span>
-                    <input placeholder="read write" autocomplete="off" value=${scopes} onInput=${(e) => setScopes(e.currentTarget.value)} />
+                    <input placeholder="read write" autoComplete="off" value=${scopes} onInput=${(e) => setScopes(e.currentTarget.value)} />
                   </label>
                 </div>`}
               </div>`}
             </section>
           </div>`}
-          ${mode === "command" && html`<div class="apps-krea-transport-fields">
-            <label class="apps-krea-field" for="custom-integration-command">
+          ${mode === "command" && html`<div className="apps-krea-transport-fields">
+            <label className="apps-krea-field" htmlFor="custom-integration-command">
               <span>Command</span>
-              <input id="custom-integration-command" placeholder="npx -y package-name" autocapitalize="off" spellcheck="false" autocomplete="off"
+              <input id="custom-integration-command" placeholder="npx -y package-name" autocapitalize="off" spellCheck="false" autoComplete="off"
                 value=${command} onInput=${(e) => setCommand(e.currentTarget.value)} />
               <small>The MCP server runs locally using stdio.</small>
             </label>
-            <label class="apps-krea-field" for="custom-integration-args">
+            <label className="apps-krea-field" htmlFor="custom-integration-args">
               <span>Arguments <i>(optional)</i></span>
               <textarea id="custom-integration-args" rows="3" placeholder="One argument per line"
                 value=${argumentsText} onInput=${(e) => setArgumentsText(e.currentTarget.value)} />
             </label>
-            <div class="apps-krea-field">
+            <div className="apps-krea-field">
               <span>Environment variables <i>(optional)</i></span>
-              ${environment.map(([key, value], i) => html`<div class="apps-krea-env-row" key=${i}>
-                <input aria-label="Variable name" placeholder="API_KEY" value=${key} autocapitalize="off" spellcheck="false"
+              ${environment.map(([key, value], i) => html`<div className="apps-krea-env-row" key=${i}>
+                <input aria-label="Variable name" placeholder="API_KEY" value=${key} autocapitalize="off" spellCheck="false"
                   onInput=${(e) => setEnvironment((rows) => rows.map((row, k) => k === i ? [e.currentTarget.value, row[1]] : row))} />
-                <input type="password" aria-label="Variable value" placeholder="Value" value=${value} autocomplete="off"
+                <input type="password" aria-label="Variable value" placeholder="Value" value=${value} autoComplete="off"
                   onInput=${(e) => setEnvironment((rows) => rows.map((row, k) => k === i ? [row[0], e.currentTarget.value] : row))} />
-                <button type="button" aria-label="Remove variable" class="apps-krea-remove-env"
+                <button type="button" aria-label="Remove variable" className="apps-krea-remove-env"
                   onClick=${() => setEnvironment((rows) => rows.filter((_, k) => k !== i))}><${Icon} name="close" size="sm" /></button>
               </div>`)}
-              <button type="button" class="apps-krea-add-env" onClick=${() => setEnvironment((rows) => [...rows, ["", ""]])}>+ Add variable</button>
+              <button type="button" className="apps-krea-add-env" onClick=${() => setEnvironment((rows) => [...rows, ["", ""]])}>+ Add variable</button>
             </div>
           </div>`}
-          ${mode === "json" && html`<div class="apps-krea-transport-fields">
-            <label class="apps-krea-field" for="custom-integration-json">
+          ${mode === "json" && html`<div className="apps-krea-transport-fields">
+            <label className="apps-krea-field" htmlFor="custom-integration-json">
               <span>MCP configuration</span>
-              <textarea id="custom-integration-json" class="apps-krea-json-editor" rows="8" spellcheck="false"
+              <textarea id="custom-integration-json" className="apps-krea-json-editor" rows="8" spellCheck="false"
                 placeholder='{"mcpServers": {"my-app": {"url": "https://example.com/mcp"}}}'
                 value=${jsonText} onInput=${(e) => onJsonInput(e.currentTarget.value)} />
               <small>Paste an MCP configuration using mcpServers, including multiple servers.</small>
             </label>
-            ${jsonText.trim() && parsedJson.error && html`<p class="apps-krea-error" role="alert">${parsedJson.error === "json" ? "Invalid JSON configuration." : "No MCP servers found in this configuration."}</p>`}
-            ${parsedJson.drafts.length > 1 && html`<div class="apps-krea-json-select">
+            ${jsonText.trim() && parsedJson.error && html`<p className="apps-krea-error" role="alert">${parsedJson.error === "json" ? "Invalid JSON configuration." : "No MCP servers found in this configuration."}</p>`}
+            ${parsedJson.drafts.length > 1 && html`<div className="apps-krea-json-select">
               <span>Select integrations to add</span>
               ${parsedJson.drafts.map((draft, i) => html`<${Check} key=${i} class="apps-krea-json-choice" value=${picked.includes(i)} onChange=${(v) => setPicked((items) => v ? [...items, i] : items.filter((x) => x !== i))}><span>${draft.name || autoName(draft)} <small>${draft.transport === "stdio" ? "Command" : "URL"}</small></span><//>`)}
               <small>Each server keeps its name from JSON. The icon and description are shared.</small>
             </div>`}
-            ${selectedJson.some((draft) => draftProblem(draft)) && html`<p class="apps-krea-error" role="alert">Check the configuration for missing fields, variables, or placeholder credentials.</p>`}
+            ${selectedJson.some((draft) => draftProblem(draft)) && html`<p className="apps-krea-error" role="alert">Check the configuration for missing fields, variables, or placeholder credentials.</p>`}
           </div>`}
         </div>
       </div>
-      <div class="apps-krea-dialog-footer">
-        <label class="apps-krea-consent">
+      <div className="apps-krea-dialog-footer">
+        <label className="apps-krea-consent">
           <${Switch} label="I understand and want to continue" value=${agreed} onChange=${setAgreed} />
           <span><strong>I understand and want to continue</strong>
           <small>Dotg hasn't reviewed this MCP server. Attackers may attempt to steal your data or trick the agent into taking unintended actions.</small></span>
         </label>
-        ${drafts.length > room && html`<p class="apps-krea-error" role="alert">Only ${remaining} custom integration${remaining === 1 ? "" : "s"} remaining.</p>`}
+        ${drafts.length > room && html`<p className="apps-krea-error" role="alert">Only ${remaining} custom integration${remaining === 1 ? "" : "s"} remaining.</p>`}
         <${ErrorLine} text=${error} />
-        <div class="apps-krea-footer-actions">
-          <button type="submit" class="apps-krea-submit" disabled=${!ready} aria-busy=${busy}>
+        <div className="apps-krea-footer-actions">
+          <button type="submit" className="apps-krea-submit" disabled=${!ready} aria-busy=${busy}>
             ${busy && html`<${Spinner} />`} ${busy ? "Connecting…" : savedId ? "Save changes" : "Add integration"}
           </button>
         </div>
       </div>
     </form>
-    <button type="button" class="apps-krea-dialog-close" aria-label="Close" onClick=${onClose}><${Icon} name="close" size="sm" /></button>
+    <button type="button" className="apps-krea-dialog-close" aria-label="Close" onClick=${onClose}><${Icon} name="close" size="sm" /></button>
   <//>`;
 }

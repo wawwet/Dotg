@@ -1,6 +1,6 @@
 // Connectors section for Extensions: the built-in apps and custom connectors from lib/apps.js as ConnectorRow rows.
 // Reads the same store as the Apps page and opens the same dialogs; adds no connection logic of its own.
-import { useEffect } from "preact/hooks";
+import { useEffect } from "react";
 import { html, IconButton } from "./ui.js";
 import { ConnectorRow, ConnectorList } from "./connector.js";
 import { IntegrationMark } from "./integration-mark.js";
@@ -41,15 +41,15 @@ export function ConnectorsSection() {
       accounts=${accountsOf(view, name)} />`;
   });
   const custom = s.apps.filter((a) => a.custom).map((view) => html`<${ConnectorRow} key=${view.key}
-    mark=${view.iconDataUrl ? html`<span class="apps-mark branded" aria-hidden="true"><img src=${view.iconDataUrl} alt="" draggable="false" /></span>` : html`<${AppMark} name=${view.name} />`}
+    mark=${view.iconDataUrl ? html`<span className="apps-mark branded" aria-hidden="true"><img src=${view.iconDataUrl} alt="" draggable="false" /></span>` : html`<${AppMark} name=${view.name} />`}
     name=${view.name}
     description=${view.description || ""}
     action=${{ label: t("apps.card.manage"), onClick: () => openManage(view.key), disabled: frontendOnly }}
     accounts=${accountsOf(view, view.name)} />`);
   const full = s.customCount >= s.maxCustom;
-  return html`<section class="connectors-section">
-    <div class="connectors-head">
-      <h2 class="connectors-title">Connectors</h2>
+  return html`<section className="connectors-section">
+    <div className="connectors-head">
+      <h2 className="connectors-title">Connectors</h2>
       <${IconButton} icon="plus" iconSize="md" class="connectors-add" label=${full ? t("apps.limit", { max: s.maxCustom }) : t("apps.addCustom")}
         disabled=${full} onClick=${() => openCustom()} />
     </div>

@@ -18,11 +18,11 @@ const LOGOS = {
 export function AppMark({ app, name, size }) {
   const logo = Object.hasOwn(LOGOS, app) ? LOGOS[app] : null;
   const cls = `apps-mark${size === "sm" ? " sm" : ""}`;
-  if (logo) return html`<span class=${`${cls} branded`} aria-hidden="true"><img src=${`/amb/static/assets/apps/${logo}`} alt="" draggable="false" /></span>`;
+  if (logo) return html`<span className=${`${cls} branded`} aria-hidden="true"><img src=${`/amb/static/assets/apps/${logo}`} alt="" draggable="false" /></span>`;
 
   const text = String(name || "?").trim();
   const ch = [...text][0]?.toUpperCase() ?? "?";
   let h = 0;
   for (const c of text) h = (h * 31 + c.codePointAt(0)) % 6;
-  return html`<span class=${`${cls} tone-${h}`} aria-hidden="true">${ch}</span>`;
+  return html`<span className=${`${cls} tone-${h}`} aria-hidden="true">${ch}</span>`;
 }

@@ -1,7 +1,7 @@
 // 代理活动明细：回复上方那一行（"思考中 / 用时"）可以展开，默认折叠。展开后是这一轮的步骤——
 // 模型请求、工具调用、重试、子代理、压缩上下文——每步一行：状态点 + 名称 + 等宽摘要 + 用时；
 // 有参数或输出的步骤再点开看全文。对话页实时显示，信息面板里看微信 / 飞书会话的历史与正在处理的回合。
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useState } from "react";
 import { html, Icon } from "./ui.js";
 import { fmtDur } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
@@ -48,22 +48,22 @@ function Step({ s, now }) {
   const [open, setOpen] = useState(false);
   const more = !!(s.input || s.output || s.tokens);
   const ms = s.status === "running" ? now - s.at : s.ms;
-  const head = html`<span class=${`dot ${DOT[s.status] || ""}`} aria-hidden="true"></span>
+  const head = html`<span className=${`dot ${DOT[s.status] || ""}`} aria-hidden="true"></span>
     <${Icon} name=${KIND_ICON[s.kind] || "info"} size="sm" class="k" />
-    <span class="t">${s.kind === "model" && (s.status === "running" || s.cut) ? t("activity.waitingModel", { model: s.title }) : s.title}</span>
-    ${s.summary && html`<span class="s">${s.summary}</span>`}
-    <span class="grow"></span>
-    ${ms != null && html`<span class=${`d num${s.status === "running" ? " shimmer" : ""}`}>${stepDur(ms)}</span>`}
+    <span className="t">${s.kind === "model" && (s.status === "running" || s.cut) ? t("activity.waitingModel", { model: s.title }) : s.title}</span>
+    ${s.summary && html`<span className="s">${s.summary}</span>`}
+    <span className="grow"></span>
+    ${ms != null && html`<span className=${`d num${s.status === "running" ? " shimmer" : ""}`}>${stepDur(ms)}</span>`}
     ${more && html`<${Icon} name="chevRight" size="xs" class="chev" />`}`;
   const label = t("activity.stepLabel", { status: t(s.status === "error" ? "activity.failed" : s.status === "running" ? "activity.running" : "activity.done"), title: s.title });
-  return html`<li class=${`act-step ${s.status}${open ? " open" : ""}`}>
+  return html`<li className=${`act-step ${s.status}${open ? " open" : ""}`}>
     ${more
-      ? html`<button type="button" class="act-head" aria-expanded=${open} aria-label=${t(open ? "activity.collapseDetail" : "activity.expandDetail", { label })} onClick=${() => setOpen(!open)}>${head}</button>`
-      : html`<div class="act-head" aria-label=${label}>${head}</div>`}
-    ${open && html`<div class="act-body">
-      ${s.tokens && html`<div class="t-label num">${t("activity.tokens", { input: kTokens(s.tokens.input || 0), output: kTokens(s.tokens.output || 0) })}</div>`}
-      ${s.input && html`<div class="t-label">${t("activity.input")}</div><pre class="selectable">${s.input}</pre>`}
-      ${s.output && html`<div class="t-label">${t(s.kind === "model" ? "activity.reply" : "activity.output")}</div><pre class="selectable">${s.output}</pre>`}
+      ? html`<button type="button" className="act-head" aria-expanded=${open} aria-label=${t(open ? "activity.collapseDetail" : "activity.expandDetail", { label })} onClick=${() => setOpen(!open)}>${head}</button>`
+      : html`<div className="act-head" aria-label=${label}>${head}</div>`}
+    ${open && html`<div className="act-body">
+      ${s.tokens && html`<div className="t-label num">${t("activity.tokens", { input: kTokens(s.tokens.input || 0), output: kTokens(s.tokens.output || 0) })}</div>`}
+      ${s.input && html`<div className="t-label">${t("activity.input")}</div><pre className="selectable">${s.input}</pre>`}
+      ${s.output && html`<div className="t-label">${t(s.kind === "model" ? "activity.reply" : "activity.output")}</div><pre className="selectable">${s.output}</pre>`}
     </div>`}
   </li>`;
 }
@@ -71,8 +71,8 @@ function Step({ s, now }) {
 /** 步骤列表（一块 --well；步骤之间一条细线） */
 export function ActivityList({ steps }) {
   const now = useNow((steps || []).some((s) => s.status === "running"));
-  if (!steps?.length) return html`<div class="act-list empty"><span class="hint">${t("activity.noSteps")}</span></div>`;
-  return html`<ol class="act-list">${steps.map((s) => html`<${Step} key=${s.id} s=${s} now=${now} />`)}</ol>`;
+  if (!steps?.length) return html`<div className="act-list empty"><span className="hint">${t("activity.noSteps")}</span></div>`;
+  return html`<ol className="act-list">${steps.map((s) => html`<${Step} key=${s.id} s=${s} now=${now} />`)}</ol>`;
 }
 
 /**
@@ -92,23 +92,23 @@ export function ActivityLine({ label, phase, live, steps, count = 0, load, used 
     if (!open || list || !load) return;
     load().then(setLoaded, (e) => setErr(e.message));
   }, [open]);
-  const text = html`<span key=${phase} class=${`wl${live ? " shimmer" : ""}`}>${label}</span>`;
-  const sum = !live && used ? html`<span class="wl-sep" aria-hidden="true">·</span><span class="wl-used">${used}</span>` : null;
+  const text = html`<span key=${phase} className=${`wl${live ? " shimmer" : ""}`}>${label}</span>`;
+  const sum = !live && used ? html`<span className="wl-sep" aria-hidden="true">·</span><span className="wl-used">${used}</span>` : null;
   const using = live && uses?.length
-    ? html`<ul class="use-list" aria-live="polite">${uses.map((u) => html`<li key=${u.key} class=${`use ${u.status}`}><span class=${`dot ${DOT[u.status] || ""}`} aria-hidden="true"></span><span class="use-t">${u.text}</span></li>`)}</ul>`
+    ? html`<ul className="use-list" aria-live="polite">${uses.map((u) => html`<li key=${u.key} className=${`use ${u.status}`}><span className=${`dot ${DOT[u.status] || ""}`} aria-hidden="true"></span><span className="use-t">${u.text}</span></li>`)}</ul>`
     : null;
-  if (!n && !live) return html`<div class="work-line">${text}${sum}</div>`;
-  if (!n) return html`<div class="work-line live" aria-live="off">${text}</div>`;
+  if (!n && !live) return html`<div className="work-line">${text}${sum}</div>`;
+  if (!n) return html`<div className="work-line live" aria-live="off">${text}</div>`;
   // 整行点了展开、折回；里面的技能名（.skill-link）是另外的按钮，点它只看技能详情，不展开。键盘用右边的箭头按钮
   const toggle = (e) => {
     if (e.target.closest?.(".skill-link")) return;
     setOpen(!open);
   };
-  return html`<div class=${`activity${open ? " open" : ""}`}>
-    <div class=${`work-line toggle${live ? " live" : ""}`} aria-live="off" title=${t(open ? "activity.collapse" : "activity.expand")} onClick=${toggle}>
-      ${text}${sum}<button type="button" class="wl-chev" aria-expanded=${open} aria-label=${t(open ? "activity.collapse" : "activity.expand")} onClick=${(e) => (e.stopPropagation(), setOpen(!open))}><${Icon} name="chevRight" size="xs" class="chev" /></button>
+  return html`<div className=${`activity${open ? " open" : ""}`}>
+    <div className=${`work-line toggle${live ? " live" : ""}`} aria-live="off" title=${t(open ? "activity.collapse" : "activity.expand")} onClick=${toggle}>
+      ${text}${sum}<button type="button" className="wl-chev" aria-expanded=${open} aria-label=${t(open ? "activity.collapse" : "activity.expand")} onClick=${(e) => (e.stopPropagation(), setOpen(!open))}><${Icon} name="chevRight" size="xs" class="chev" /></button>
     </div>
     ${using}
-    ${open && (list ? html`<${ActivityList} steps=${list} />` : html`<div class="act-list empty"><span class="hint">${err || t("common.loading")}</span></div>`)}
+    ${open && (list ? html`<${ActivityList} steps=${list} />` : html`<div className="act-list empty"><span className="hint">${err || t("common.loading")}</span></div>`)}
   </div>`;
 }

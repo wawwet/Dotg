@@ -2,8 +2,8 @@
 //   const [view, setView] = useState(null); // { items, index }
 //   view && html`<${Gallery} items=${view.items} index=${view.index} onClose=${() => setView(null)} />`
 // item：{ type: "image" | "video", src, poster?, thumb?, caption, width?, height? }（type/poster/thumb 等为派生规则，经 Ibrahim 批准）。
-import { h } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { createElement as h } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import htm from "htm";
 
 const html = htm.bind(h);
@@ -33,7 +33,7 @@ const SHAPES = {
   chevLeft: [path("M14.5 5.5L8 12l6.5 6.5", { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })],
   chevRight: [path("M9.5 5.5L16 12l-6.5 6.5", { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" })],
 };
-const GIcon = ({ name, class: cls }) => html`<svg class=${cx("gallery-ic", cls)} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${SHAPES[name]}</svg>`;
+const GIcon = ({ name, class: cls }) => html`<svg className=${cx("gallery-ic", cls)} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${SHAPES[name]}</svg>`;
 
 const fmt = (s) => {
   if (!Number.isFinite(s) || s < 0) s = 0;
@@ -253,13 +253,13 @@ export function Gallery({ items, index = 0, onClose }) {
   const progress = dur > 0 ? (time / dur) * 100 : 0;
   const frameStyle = { "--gallery-ar": `${ar}`, "--gallery-ar-inv": `${1 / ar}` };
 
-  return html`<div class=${cx("gallery-lightbox", closing && "leaving")} role="dialog" aria-modal="true" aria-label=${item.caption || ""}>
-    <button type="button" class="gallery-backdrop" aria-label="Close" onClick=${requestClose}></button>
-    <div class="gallery-main">
-      <div class="gallery-media">
-      <div class="gallery-stage">
-        <canvas class="gallery-glow" ref=${glowRef} width=${GLOW_W} height=${GLOW_H} aria-hidden="true"></canvas>
-        <div class=${cx("gallery-frame", isVideo ? "video" : "image", isVideo && !paused && "playing")} ref=${frameRef} tabindex="0"
+  return html`<div className=${cx("gallery-lightbox", closing && "leaving")} role="dialog" aria-modal="true" aria-label=${item.caption || ""}>
+    <button type="button" className="gallery-backdrop" aria-label="Close" onClick=${requestClose}></button>
+    <div className="gallery-main">
+      <div className="gallery-media">
+      <div className="gallery-stage">
+        <canvas className="gallery-glow" ref=${glowRef} width=${GLOW_W} height=${GLOW_H} aria-hidden="true"></canvas>
+        <div className=${cx("gallery-frame", isVideo ? "video" : "image", isVideo && !paused && "playing")} ref=${frameRef} tabIndex="0"
           style=${frameStyle} onPointerEnter=${() => setHover(true)} onPointerLeave=${() => setHover(false)}>
           ${isVideo
             ? html`<video key=${cur} ref=${videoRef} src=${item.src} poster=${item.poster} playsInline preload="auto"
@@ -267,32 +267,32 @@ export function Gallery({ items, index = 0, onClose }) {
                 onTimeUpdate=${(e) => setTime(e.currentTarget.currentTime)}
                 onLoadedMetadata=${(e) => { setDur(e.currentTarget.duration); setTime(e.currentTarget.currentTime); }} />`
             : html`<img key=${cur} src=${item.src} alt=${item.caption || ""} />`}
-          ${isVideo && html`<button type="button" class="gallery-toggle" aria-label=${paused ? "Play" : "Pause"} onClick=${toggle}></button>`}
-          ${isVideo && html`<div class=${cx("gallery-play", paused && "on")}><${GIcon} name="play" /></div>`}
-          ${isVideo && html`<div class=${cx("gallery-bar", barOn && "on")}>
-            <div class=${cx("gallery-progress", scrubbing && "scrubbing")} role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax=${Math.round(dur)} aria-valuenow=${Math.round(time)} aria-valuetext=${fmt(time)}
+          ${isVideo && html`<button type="button" className="gallery-toggle" aria-label=${paused ? "Play" : "Pause"} onClick=${toggle}></button>`}
+          ${isVideo && html`<div className=${cx("gallery-play", paused && "on")}><${GIcon} name="play" /></div>`}
+          ${isVideo && html`<div className=${cx("gallery-bar", barOn && "on")}>
+            <div className=${cx("gallery-progress", scrubbing && "scrubbing")} role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax=${Math.round(dur)} aria-valuenow=${Math.round(time)} aria-valuetext=${fmt(time)}
               style=${{ "--gallery-progress": `${progress}%` }}
               onPointerDown=${onProgressDown} onPointerMove=${(e) => scrubbing && seekEvent(e)} onPointerUp=${() => setScrubbing(false)} onPointerCancel=${() => setScrubbing(false)}>
-              <div class="gallery-progress-track"><div class="gallery-progress-fill"><span class="gallery-knob"></span></div></div>
+              <div className="gallery-progress-track"><div className="gallery-progress-fill"><span className="gallery-knob"></span></div></div>
             </div>
-            <div class="gallery-row">
-              <button type="button" class="gallery-ctl" aria-label=${paused ? "Play" : "Pause"} onClick=${toggle}><${GIcon} name=${paused ? "play" : "pause"} /></button>
-              <span class="gallery-time">${fmt(time)} / ${fmt(dur)}</span>
-              <span class="gallery-spacer"></span>
-              <button type="button" class="gallery-speed" aria-label="Playback speed" onClick=${cycleRate}>${rate}x</button>
-              <button type="button" class="gallery-ctl dim" aria-label=${muted ? "Unmute" : "Mute"} onClick=${toggleMute}><${GIcon} name=${muted ? "muted" : "volume"} /></button>
-              <button type="button" class="gallery-ctl dim" aria-label="Fullscreen" onClick=${toggleFull}><${GIcon} name="expand" /></button>
+            <div className="gallery-row">
+              <button type="button" className="gallery-ctl" aria-label=${paused ? "Play" : "Pause"} onClick=${toggle}><${GIcon} name=${paused ? "play" : "pause"} /></button>
+              <span className="gallery-time">${fmt(time)} / ${fmt(dur)}</span>
+              <span className="gallery-spacer"></span>
+              <button type="button" className="gallery-speed" aria-label="Playback speed" onClick=${cycleRate}>${rate}x</button>
+              <button type="button" className="gallery-ctl dim" aria-label=${muted ? "Unmute" : "Mute"} onClick=${toggleMute}><${GIcon} name=${muted ? "muted" : "volume"} /></button>
+              <button type="button" className="gallery-ctl dim" aria-label="Fullscreen" onClick=${toggleFull}><${GIcon} name="expand" /></button>
             </div>
           </div>`}
         </div>
       </div>
       </div>
-      ${item.caption && html`<p class="gallery-caption">${item.caption}</p>`}
+      ${item.caption && html`<p className="gallery-caption">${item.caption}</p>`}
     </div>
-    <div class="gallery-strip">
-      <div class=${cx("gallery-strip-in", dragging && "dragging")} draggable="false"
+    <div className="gallery-strip">
+      <div className=${cx("gallery-strip-in", dragging && "dragging")} draggable="false"
         onPointerDown=${onStripDown} onPointerMove=${onStripMove} onPointerUp=${onStripUp} onPointerCancel=${onStripUp}>
-        ${items.map((it, i) => html`<button type="button" key=${i} class=${cx("gallery-thumb", i === cur && "cur")}
+        ${items.map((it, i) => html`<button type="button" key=${i} className=${cx("gallery-thumb", i === cur && "cur")}
           aria-label=${`${it.type === "image" ? "View" : "Play"}: ${it.caption || ""}`} aria-current=${i === cur || undefined}
           style=${{ width: `${widths[i]}px`, transform: `translateX(calc(-50% + ${centers[i] + shift}px))` }}
           onClick=${() => pick(i)}>
@@ -300,8 +300,8 @@ export function Gallery({ items, index = 0, onClose }) {
         </button>`)}
       </div>
     </div>
-    <button type="button" class="gallery-round gallery-close" aria-label="Close" onClick=${requestClose}><${GIcon} name="close" /></button>
-    <button type="button" class="gallery-round gallery-prev" aria-label="Previous video" onClick=${prev}><${GIcon} name="chevLeft" /></button>
-    <button type="button" class="gallery-round gallery-next" aria-label="Next video" onClick=${next}><${GIcon} name="chevRight" /></button>
+    <button type="button" className="gallery-round gallery-close" aria-label="Close" onClick=${requestClose}><${GIcon} name="close" /></button>
+    <button type="button" className="gallery-round gallery-prev" aria-label="Previous video" onClick=${prev}><${GIcon} name="chevLeft" /></button>
+    <button type="button" className="gallery-round gallery-next" aria-label="Next video" onClick=${next}><${GIcon} name="chevRight" /></button>
   </div>`;
 }

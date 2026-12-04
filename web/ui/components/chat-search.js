@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { html, Icon, IconButton, Spinner } from "./ui.js";
 import { api } from "../lib/api.js";
 import { t } from "../lib/i18n.js";
@@ -113,18 +113,18 @@ export function useMessageHistory({ scope, scroller, stick = null, initialFocus,
 
 export function HistoryBar({ history, onBack, onLatest }) {
   if (!history.context && !history.loading && !history.error) return null;
-  return html`<div class="history-bar" role="status">
+  return html`<div className="history-bar" role="status">
     ${history.loading && html`<${Spinner} />`}
     <span>${history.error || t("search.history")}</span>
-    <span class="grow"></span>
-    ${onBack && html`<button class="btn sm" type="button" onClick=${onBack}>${t("search.backResults")}</button>`}
-    ${onLatest && html`<button class="btn sm" type="button" onClick=${onLatest}>${t("search.latest")}</button>`}
+    <span className="grow"></span>
+    ${onBack && html`<button className="btn sm" type="button" onClick=${onBack}>${t("search.backResults")}</button>`}
+    ${onLatest && html`<button className="btn sm" type="button" onClick=${onLatest}>${t("search.latest")}</button>`}
   </div>`;
 }
 
 export function HistoryPageButton({ history, direction }) {
   if (!history.context?.[direction === "before" ? "hasBefore" : "hasAfter"]) return null;
-  return html`<button type="button" class="btn sm history-page" disabled=${history.loading} onClick=${() => history.extend(direction)}>${t(direction === "before" ? "search.earlier" : "search.later")}</button>`;
+  return html`<button type="button" className="btn sm history-page" disabled=${history.loading} onClick=${() => history.extend(direction)}>${t(direction === "before" ? "search.earlier" : "search.later")}</button>`;
 }
 
 /** Search all stored messages in this conversation, not only mounted DOM nodes. */
@@ -189,12 +189,12 @@ export function ConversationFind({ scope, onMatch, scroller, open, onOpen, onClo
     setIndex(next); select.current(rows[next].id, query.trim());
   };
   if (!open) return null;
-  return html`<div class="conversation-find" role="search" aria-label=${t("search.findInChat")}>
+  return html`<div className="conversation-find" role="search" aria-label=${t("search.findInChat")}>
     <${Icon} name="search" size="sm" />
-    <input ref=${input} class="field" type="search" maxLength="200" value=${query} placeholder=${t("search.findInChat")} aria-label=${t("search.findInChat")} onInput=${(e) => setQuery(e.target.value)} onKeyDown=${(e) => {
+    <input ref=${input} className="field" type="search" maxLength="200" value=${query} placeholder=${t("search.findInChat")} aria-label=${t("search.findInChat")} onInput=${(e) => setQuery(e.target.value)} onKeyDown=${(e) => {
       if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); move(e.shiftKey ? -1 : 1); }
     }} />
-    <span class="find-count" aria-live="polite">${busy ? t("search.searching") : error || (query.trim() ? t("search.position", { index: page.total ? index + 1 : 0, total: page.total }) : "")}</span>
+    <span className="find-count" aria-live="polite">${busy ? t("search.searching") : error || (query.trim() ? t("search.position", { index: page.total ? index + 1 : 0, total: page.total }) : "")}</span>
     <${IconButton} icon="up" label=${t("search.previousMatch")} disabled=${busy || !page.total || index === 0} onClick=${() => move(-1)} />
     <${IconButton} icon="down" label=${t("search.nextMatch")} disabled=${busy || !page.total} onClick=${() => move(1)} />
     <${IconButton} icon="close" label=${t("search.closeFind")} onClick=${onClose} />

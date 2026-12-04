@@ -2,7 +2,7 @@
 //   <${TiltedCards} cards=${list} config=${cfg} onPress=${(card) => ...} />
 // All numbers (sizes, positions, tilt, opacity, timing) come from the `cards` / `config` data (see content/tilted-cards-content.js).
 // onPress is optional; with no handler a press does nothing.
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { html } from "../ui.js";
 
 const motionOff = () => ["reduce", "off"].includes(document.documentElement.getAttribute("data-motion") || "");
@@ -31,7 +31,7 @@ function extent(cards, mode) {
 }
 
 function PlayIcon() {
-  return html`<svg class="tilted-card-play" viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M1.5 0.5 7 4 1.5 7.5Z" fill="currentColor" /></svg>`;
+  return html`<svg className="tilted-card-play" viewBox="0 0 8 8" aria-hidden="true" focusable="false"><path d="M1.5 0.5 7 4 1.5 7.5Z" fill="currentColor" /></svg>`;
 }
 
 function Card({ card, config, playing, still, onPress }) {
@@ -44,27 +44,27 @@ function Card({ card, config, playing, still, onPress }) {
     if (playing && !still) v.play()?.catch?.(() => {});
     else v.pause();
   }, [playing, still]);
-  const style = [
-    `--tc-tilt:${card.tilt}deg`,
-    `--tc-opacity-m:${card.opacity.mobile}`, `--tc-opacity-d:${card.opacity.desktop}`,
-    card.mobile && `--tc-m-w:${card.mobile.width};--tc-m-h:${card.mobile.height};--tc-m-left:${card.mobile.left};--tc-m-top:${card.mobile.top}`,
-    `--tc-d-w:${card.desktop.width};--tc-d-h:${card.desktop.height};--tc-d-left:${card.desktop.left};--tc-d-top:${card.desktop.top}`,
-  ].filter(Boolean).join(";");
+  const style = {
+    "--tc-tilt": `${card.tilt}deg`,
+    "--tc-opacity-m": card.opacity.mobile, "--tc-opacity-d": card.opacity.desktop,
+    ...(card.mobile && { "--tc-m-w": card.mobile.width, "--tc-m-h": card.mobile.height, "--tc-m-left": card.mobile.left, "--tc-m-top": card.mobile.top }),
+    "--tc-d-w": card.desktop.width, "--tc-d-h": card.desktop.height, "--tc-d-left": card.desktop.left, "--tc-d-top": card.desktop.top,
+  };
   const cls = `tilted-card${card.desktopOnly ? " desktop-only" : ""}${card.decorative ? " decorative" : ""}`;
   const media = still
-    ? html`<img class="tilted-card-media" src=${card.media.poster} alt="" />`
-    : html`<video class="tilted-card-media" ref=${video} muted loop playsinline autoplay preload="auto" poster=${card.media.poster} aria-hidden="true">
+    ? html`<img className="tilted-card-media" src=${card.media.poster} alt="" />`
+    : html`<video className="tilted-card-media" ref=${video} muted loop playsInline autoPlay preload="auto" poster=${card.media.poster} aria-hidden="true">
         <source src=${card.media.webm} type="video/webm" /><source src=${card.media.mp4} type="video/mp4" />
       </video>`;
-  if (card.decorative) return html`<div class=${cls} style=${style} data-card=${card.id} aria-hidden="true"><div class="tilted-card-tilt">${media}</div></div>`;
+  if (card.decorative) return html`<div className=${cls} style=${style} data-card=${card.id} aria-hidden="true"><div className="tilted-card-tilt">${media}</div></div>`;
   const down = () => { press.current.long = false; press.current.timer = setTimeout(() => { press.current.long = true; setLabelOpen(true); }, config.longPressMs); };
   const up = () => { clearTimeout(press.current.timer); setLabelOpen(false); };
-  return html`<div class=${cls} style=${style} data-card=${card.id}>
-    <button type="button" class="tilted-card-tilt" aria-label=${`${config.ariaLabelPrefix}${card.label}`} data-label-open=${labelOpen ? "" : undefined}
+  return html`<div className=${cls} style=${style} data-card=${card.id}>
+    <button type="button" className="tilted-card-tilt" aria-label=${`${config.ariaLabelPrefix}${card.label}`} data-label-open=${labelOpen ? "" : undefined}
       onPointerDown=${down} onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${up}
       onClick=${() => { if (!press.current.long) onPress?.(card); press.current.long = false; }}>
       ${media}
-      <span class="tilted-card-label"><${PlayIcon} />${card.label}</span>
+      <span className="tilted-card-label"><${PlayIcon} />${card.label}</span>
     </button>
   </div>`;
 }
@@ -80,9 +80,9 @@ export function TiltedCards({ cards, config, onPress }) {
   }, [still, live.length, config.concurrent, config.rotateMs]);
   const active = new Set(Array.from({ length: Math.min(config.concurrent, live.length) }, (_, i) => live[(phase + i) % live.length].id));
   const m = extent(cards, "mobile"), d = extent(cards, "desktop");
-  const stage = `--tc-m-up:${m.up};--tc-m-down:${m.down};--tc-d-up:${d.up};--tc-d-down:${d.down}`;
-  return html`<div class="tilted-cards" data-component="tilted-cards">
-    <div class="tilted-cards-stage" style=${stage}>
+  const stage = { "--tc-m-up": m.up, "--tc-m-down": m.down, "--tc-d-up": d.up, "--tc-d-down": d.down };
+  return html`<div className="tilted-cards" data-component="tilted-cards">
+    <div className="tilted-cards-stage" style=${stage}>
       ${cards.map((c) => html`<${Card} key=${c.id} card=${c} config=${config} still=${still} playing=${c.decorative || active.has(c.id)} onPress=${onPress} />`)}
     </div>
   </div>`;

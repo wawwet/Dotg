@@ -3,7 +3,7 @@
 // - available：升级前，从设置 › 关于打开，看新版本更新了什么，底部直接下载 / 重启更新；
 // - history：设置 › 关于里随时打开的更新日志。
 // 内容来自 CHANGELOG：上面是这次的新内容（中间跳过的版本一起列出），下面接着是更早的全部版本，一直往下滑就能看完。
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useState } from "react";
 import { html, Button, Notice, Sheet, Spinner } from "./ui.js";
 import { Markdown } from "./markdown.js";
 import { updateError } from "./app-update.js";
@@ -37,8 +37,8 @@ export function splitEntries(entries, version, since) {
 }
 
 function Entry({ e }) {
-  return html`<section class="wn-entry">
-    <h3 class="wn-ver"><span class="num">${e.version}</span>${e.date && html`<span class="wn-date num">${e.date}</span>`}</h3>
+  return html`<section className="wn-entry">
+    <h3 className="wn-ver"><span className="num">${e.version}</span>${e.date && html`<span className="wn-date num">${e.date}</span>`}</h3>
     <${Markdown} text=${e.markdown} />
   </section>`;
 }
@@ -49,7 +49,7 @@ function UpdateAction({ update, onDone, onChanged }) {
   if (!update?.available) return null;
   const ready = update.phase === "ready";
   const working = ["checking", "downloading", "installing"].includes(update.phase);
-  if (!update.supported) return html`<a class="btn primary" href=${update.downloadUrl || update.releaseUrl || RELEASES} target="_blank" rel="noopener noreferrer" onClick=${onDone}>${t("settings.rows.version.download")}</a>`;
+  if (!update.supported) return html`<a className="btn primary" href=${update.downloadUrl || update.releaseUrl || RELEASES} target="_blank" rel="noopener noreferrer" onClick=${onDone}>${t("settings.rows.version.download")}</a>`;
   const act = async () => {
     if (pending) return;
     setPending(true);
@@ -78,17 +78,17 @@ function WhatsNewSheet({ open, update, onUpdateChanged, leaving, onClose }) {
   const title = mode === "installed" ? t("updates.whatsNew.title", { version }) : mode === "available" ? t("updates.whatsNew.availableTitle", { version }) : t("updates.whatsNew.historyTitle");
   const parts = data?.entries ? splitEntries(data.entries, version, since) : null;
   return html`<${Sheet} title=${title} wide leaving=${leaving} onClose=${onClose}>
-    <div class="wn-body" tabindex="0">
-      ${!data && html`<div class="wn-wait"><${Spinner} /> ${t("updates.whatsNew.loading")}</div>`}
+    <div className="wn-body" tabIndex="0">
+      ${!data && html`<div className="wn-wait"><${Spinner} /> ${t("updates.whatsNew.loading")}</div>`}
       ${data?.error && html`<${Notice} tone="amber">${t("updates.whatsNew.failed")}<//>`}
-      ${parts && !parts.fresh.length && !parts.older.length && html`<p class="hint">${t("updates.whatsNew.empty")}</p>`}
+      ${parts && !parts.fresh.length && !parts.older.length && html`<p className="hint">${t("updates.whatsNew.empty")}</p>`}
       ${parts && parts.fresh.map((e) => html`<${Entry} key=${e.version} e=${e} />`)}
-      ${parts && parts.older.length > 0 && html`<h3 class="wn-earlier t-label">${t("updates.whatsNew.earlier")}</h3>
+      ${parts && parts.older.length > 0 && html`<h3 className="wn-earlier t-label">${t("updates.whatsNew.earlier")}</h3>
         ${parts.older.map((e) => html`<${Entry} key=${e.version} e=${e} />`)}`}
-      ${parts && html`<p class="wn-more"><a class="text" href=${RELEASES} target="_blank" rel="noopener noreferrer">${t("updates.whatsNew.allReleases")}</a></p>`}
+      ${parts && html`<p className="wn-more"><a className="text" href=${RELEASES} target="_blank" rel="noopener noreferrer">${t("updates.whatsNew.allReleases")}</a></p>`}
     </div>
-    <div class="actions">
-      ${data?.error && html`<a class="btn" href=${data.releaseUrl || update?.releaseUrl || RELEASES} target="_blank" rel="noopener noreferrer">${t("updates.whatsNew.viewOnGithub")}</a>`}
+    <div className="actions">
+      ${data?.error && html`<a className="btn" href=${data.releaseUrl || update?.releaseUrl || RELEASES} target="_blank" rel="noopener noreferrer">${t("updates.whatsNew.viewOnGithub")}</a>`}
       ${mode === "available"
         ? html`<${Button} onClick=${onClose}>${t("updates.whatsNew.later")}<//><${UpdateAction} update=${update} onDone=${onClose} onChanged=${onUpdateChanged} />`
         : html`<${Button} variant="primary" data-autofocus onClick=${onClose}>${t("updates.whatsNew.gotIt")}<//>`}

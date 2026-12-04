@@ -1,6 +1,6 @@
 // Windows：代理用哪个 PowerShell（系统里的 7 → 应用内置的 7 → 5.1）。状态放在一个全局 store 里，对话空状态、设置 → 常规、
 // 故障排查共用，按钮的结果立即同步到每一处。安装在后台进行：装的时候每 1.5 秒刷新进度，平时每分钟看一次（自动安装、自动退回都在后台发生）。
-import { useEffect } from "preact/hooks";
+import { useEffect } from "react";
 import { api } from "./api.js";
 import { createStore, toast, useStore } from "./store.js";
 import { t } from "./i18n.js";

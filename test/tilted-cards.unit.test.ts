@@ -35,7 +35,7 @@ describe("Tilted cards: general component + one content file", () => {
   });
 
   it("the component holds no content numbers and does not import Home or discover code", () => {
-    const code = component.replace(/\/\/.*$/gm, "").replace(/.*<svg class="tilted-card-play".*\n/, "").replace("/ 180", "");   // the play glyph path is icon geometry, not content
+    const code = component.replace(/\/\/.*$/gm, "").replace(/.*<svg className="tilted-card-play".*\n/, "").replace("/ 180", "");   // the play glyph path is icon geometry, not content
     expect(code).not.toMatch(/discover|screens\/home/);
     expect(code).not.toMatch(/\b\d+\.\d+\b/);              // no decimals (tilts, sizes)
     expect(code).not.toMatch(/\b(?:\d{3,})\b/);            // no ms / px values
@@ -51,6 +51,6 @@ describe("Tilted cards: general component + one content file", () => {
     expect(css).toContain(".tilted-card:dir(rtl)");
     expect(css).toMatch(/data-motion="reduce"\], \[data-motion="off"\]\) \.tilted-card \{ animation: none/);
     expect(component).toContain('"reduce", "off"');
-    expect(component).toContain("<img class=\"tilted-card-media\"");
+    expect(component).toContain("<img className=\"tilted-card-media\"");
   });
 });

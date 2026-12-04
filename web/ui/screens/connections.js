@@ -7,7 +7,7 @@
 //
 // 添加和管理是两个弹窗。添加只做一件事：照步骤连上，然后告诉你下一步做什么；管理才有别名、默认机器人、谁能用、更换连接方式。
 // 关掉添加弹窗就取消进行中的扫码，不会过一会儿冒出一个账号。
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "react";
 import {html, Badge, Button, Icon, MoreButton, Sheet, Skeleton, Spinner} from "../components/ui.js";
 import { Dropdown } from "../components/dropdown.js";
 import { api } from "../lib/api.js";
@@ -33,7 +33,7 @@ const PROBLEM = ["login_required", "expired", "error"];
 const LOGIN_ENDED = ["failed", "already_bound", "cancelled"];
 /** 步骤里 <code> 包着的权限名、事件名，和外部链接 */
 const code = (s) => html`<code>${s}</code>`;
-const outLink = (href, text) => html`<a class="text" href=${href} target="_blank" rel="noopener noreferrer">${text}</a>`;
+const outLink = (href, text) => html`<a className="text" href=${href} target="_blank" rel="noopener noreferrer">${text}</a>`;
 const STEP_PARAMS = {
   telegram: () => ({ bot: code("@BotFather"), cmd: code("/newbot") }),
   slack: () => ({ link: outLink("https://api.slack.com/apps", "api.slack.com/apps ↗"), conn: code("connections:write"), s1: code("chat:write"), s2: code("im:history"), s3: code("files:read"), s4: code("files:write"), event: code("message.im") }),
@@ -120,8 +120,8 @@ function channelRows({ channelAccounts, setSheet }, bots) {
         sub: parts.filter(Boolean).join(" · "),
         keys: `${channelName(channel)} ${a.label}`,
         ctl: html`${a.status && html`<${Badge} s=${state} />`}
-          ${problem && channel === "weixin" && html`<button type="button" class="btn sm" onClick=${() => setSheet({ kind: "channel", channel, accountKey: a.key, fix: true })}>${t("info.weixin.relogin")}</button>`}
-          <button type="button" class="btn sm" onClick=${() => setSheet({ kind: "channel", channel, accountKey: a.key })}>${t("settings.connections.manage")}</button>`,
+          ${problem && channel === "weixin" && html`<button type="button" className="btn sm" onClick=${() => setSheet({ kind: "channel", channel, accountKey: a.key, fix: true })}>${t("info.weixin.relogin")}</button>`}
+          <button type="button" className="btn sm" onClick=${() => setSheet({ kind: "channel", channel, accountKey: a.key })}>${t("settings.connections.manage")}</button>`,
       });
     }
   }
@@ -133,7 +133,7 @@ function channelRows({ channelAccounts, setSheet }, bots) {
       name: channelName(channel),
       sub: t(`settings.connections.how.${channel}`),
       keys: keysOf(channel),
-      ctl: html`<button type="button" class="btn sm" onClick=${() => add(channel)}>${t("settings.connections.connect")}</button>`,
+      ctl: html`<button type="button" className="btn sm" onClick=${() => add(channel)}>${t("settings.connections.connect")}</button>`,
     });
   }
   if (linked.length) {
@@ -144,7 +144,7 @@ function channelRows({ channelAccounts, setSheet }, bots) {
       sub: t("settings.connections.addAnotherSub"),
       keys: linked.map(keysOf).join(" "),
       // 一行最多两个胶囊：渠道超过两个时，其余收进最右侧的「⋯」
-      ctl: html`${linked.slice(0, 2).map((channel) => html`<button type="button" class="btn sm" key=${channel} onClick=${() => add(channel)}>${channelName(channel)}</button>`)}
+      ctl: html`${linked.slice(0, 2).map((channel) => html`<button type="button" className="btn sm" key=${channel} onClick=${() => add(channel)}>${channelName(channel)}</button>`)}
         ${linked.length > 2 && html`<${MoreButton} name=${t("settings.connections.addAnother")} items=${linked.slice(2).map((channel) => ({ label: channelName(channel), onSelect: () => add(channel) }))} />`}`,
     });
   }
@@ -166,21 +166,21 @@ function dataRows(_conn, onOpenApps) {
 }
 
 function ErrorLine({ text }) {
-  return text ? html`<p class="hint tone-danger" role="alert">${text}</p>` : null;
+  return text ? html`<p className="hint tone-danger" role="alert">${text}</p>` : null;
 }
 
 /** 编号步骤。给了 current：做完的打勾，正在做的这步加重，没轮到的变灰；没给就是一份普通的说明 */
 function Steps({ items, current }) {
   const tracked = current !== undefined;
-  return html`<ol class="conn-steps">
-    ${items.map((text, i) => html`<li key=${i} class=${!tracked ? "" : i < current ? "done" : i === current ? "now" : "todo"}>
-      <span class="n num">${tracked && i < current ? html`<${Icon} name="check" size="xs" strong />` : i + 1}</span>
-      <span class="txt">${text}</span>
+  return html`<ol className="conn-steps">
+    ${items.map((text, i) => html`<li key=${i} className=${!tracked ? "" : i < current ? "done" : i === current ? "now" : "todo"}>
+      <span className="n num">${tracked && i < current ? html`<${Icon} name="check" size="xs" strong />` : i + 1}</span>
+      <span className="txt">${text}</span>
     </li>`)}
   </ol>`;
 }
 
-const QrPlaceholder = () => html`<div class="qr-img empty"><${Spinner} /></div>`;
+const QrPlaceholder = () => html`<div className="qr-img empty"><${Spinner} /></div>`;
 
 /** 飞书的扫码流程：开始之后轮询状态，完成时回调；关掉就取消 */
 function useFeishuFlow(onDone) {
@@ -231,10 +231,10 @@ function useFeishuFlow(onDone) {
 
 /** 流程进行中：步骤、二维码、等待、备用链接 */
 function FlowSteps({ flow, items, current }) {
-  return html`<div class="qr-flow">
+  return html`<div className="qr-flow">
     <${Steps} items=${items} current=${current} />
-    ${flow?.qr ? html`<img class="qr-img" src=${flow.qr} alt=${t("settings.connections.qrAlt")} />` : html`<${QrPlaceholder} />`}
-    ${flow?.url && html`<p class="qr-wait"><${Spinner} /> ${t("settings.connections.waitingScan")}</p>`}
+    ${flow?.qr ? html`<img className="qr-img" src=${flow.qr} alt=${t("settings.connections.qrAlt")} />` : html`<${QrPlaceholder} />`}
+    ${flow?.url && html`<p className="qr-wait"><${Spinner} /> ${t("settings.connections.waitingScan")}</p>`}
     ${flow?.url && outLink(flow.url, t("settings.connections.openInBrowser"))}
   </div>`;
 }
@@ -248,9 +248,9 @@ function FeishuScan({ accountKey, onConfirmed, onManual }) {
   }, []);
   return html`${!error && html`<${FlowSteps} flow=${flow?.state === "create-app" ? flow : null} items=${stepsOf("feishu")} />`}
     <${ErrorLine} text=${error} />
-    <div class="actions">
-      <button type="button" class="text" onClick=${onManual}>${t("settings.connections.useApp")}</button>
-      ${error && html`<button type="button" class="btn primary" onClick=${() => start(path, {})}>${t("settings.connections.retry")}</button>`}
+    <div className="actions">
+      <button type="button" className="text" onClick=${onManual}>${t("settings.connections.useApp")}</button>
+      ${error && html`<button type="button" className="btn primary" onClick=${() => start(path, {})}>${t("settings.connections.retry")}</button>`}
     </div>`;
 }
 
@@ -275,7 +275,7 @@ function AccessPanel({ accountKey, channel, onChanged }) {
       failed(e);
     }
   };
-  if (!d) return html`<div class="list-head">${t("botSettings.access.head")}</div><div class="list"><div class="row"><${Skeleton} w="45%" /></div></div>`;
+  if (!d) return html`<div className="list-head">${t("botSettings.access.head")}</div><div className="list"><div className="row"><${Skeleton} w="45%" /></div></div>`;
   const own = (x) => x.channel === channel;
   const requests = d.requests.filter(own);
   const allowed = d.entries.filter((e) => own(e) && e.status === "allowed");
@@ -302,23 +302,23 @@ function AccessPanel({ accountKey, channel, onChanged }) {
     if (!(await confirmSheet({ title: t("botSettings.access.resetOwnerTitle", { channel: name }), body: t("botSettings.access.resetOwnerBody", { channel: name, who: owner.name }), confirmLabel: t("botSettings.access.reset") }))) return;
     call(`owner/${channel}`, "DELETE");
   };
-  const line = (id, name, sub, children) => html`<div class="row" key=${id}><div class="who"><div class="name">${name}</div>${sub && html`<div class="sub">${sub}</div>`}</div><div class="ctl">${children}</div></div>`;
-  return html`<div class="list-head">${t("botSettings.access.head")}${requests.length > 0 && html`<span class="badge count warn">${requests.length}</span>`}</div>
-    ${requests.map((r) => html`<div key=${r.id} class="card">
-      <div class="meta"><span>${t("info.access.wants", { code: html`<span class="num">${r.code}</span>` })}</span> <span class="hint">${fmtAgo(r.createdAt)}</span></div>
-      <div class="q">${r.who}</div>
-      ${r.text && html`<div class="q-detail selectable">${t("info.access.quote", { text: r.text })}</div>`}
-      <div class="actions">
+  const line = (id, name, sub, children) => html`<div className="row" key=${id}><div className="who"><div className="name">${name}</div>${sub && html`<div className="sub">${sub}</div>`}</div><div className="ctl">${children}</div></div>`;
+  return html`<div className="list-head">${t("botSettings.access.head")}${requests.length > 0 && html`<span className="badge count warn">${requests.length}</span>`}</div>
+    ${requests.map((r) => html`<div key=${r.id} className="card">
+      <div className="meta"><span>${t("info.access.wants", { code: html`<span className="num">${r.code}</span>` })}</span> <span className="hint">${fmtAgo(r.createdAt)}</span></div>
+      <div className="q">${r.who}</div>
+      ${r.text && html`<div className="q-detail selectable">${t("info.access.quote", { text: r.text })}</div>`}
+      <div className="actions">
         <${Button} variant="primary" loading=${busy === r.id + "approve"} disabled=${!!busy} onClick=${() => decide(r, "approve")}>${t("info.access.allow")}</${Button}>
         <${Button} loading=${busy === r.id + "deny"} disabled=${!!busy} onClick=${() => decide(r, "deny")}>${t("info.access.deny")}</${Button}>
       </div>
     </div>`)}
-    <div class="list">
+    <div className="list">
       ${line("policy", t("botSettings.access.policy"))}
-      ${owner && line("owner", t("botSettings.access.owner", { channel: channelName(channel) }), owner.name, owner.via !== "login" && html`<button type="button" class="text" onClick=${resetOwner}>${t("botSettings.access.reset")}</button>`)}
-      ${allowed.map((e) => line(e.id, e.who, [sourceLabel(e.source), e.decidedAt ? fmtAgo(e.decidedAt) : ""].filter(Boolean).join(" · "), html`<button type="button" class="text danger" onClick=${() => remove(e)}>${t("botSettings.access.remove")}</button>`))}
-      ${denied.map((e) => line(e.id, e.who, t("botSettings.access.deniedSub", { when: fmtAgo(e.decidedAt) }), html`<button type="button" class="text accent" onClick=${() => call(`${encodeURIComponent(e.id)}/approve`, "POST")}>${t("botSettings.access.allow")}</button>
-        <button type="button" class="text" onClick=${() => remove(e)}>${t("botSettings.access.remove")}</button>`))}
+      ${owner && line("owner", t("botSettings.access.owner", { channel: channelName(channel) }), owner.name, owner.via !== "login" && html`<button type="button" className="text" onClick=${resetOwner}>${t("botSettings.access.reset")}</button>`)}
+      ${allowed.map((e) => line(e.id, e.who, [sourceLabel(e.source), e.decidedAt ? fmtAgo(e.decidedAt) : ""].filter(Boolean).join(" · "), html`<button type="button" className="text danger" onClick=${() => remove(e)}>${t("botSettings.access.remove")}</button>`))}
+      ${denied.map((e) => line(e.id, e.who, t("botSettings.access.deniedSub", { when: fmtAgo(e.decidedAt) }), html`<button type="button" className="text accent" onClick=${() => call(`${encodeURIComponent(e.id)}/approve`, "POST")}>${t("botSettings.access.allow")}</button>
+        <button type="button" className="text" onClick=${() => remove(e)}>${t("botSettings.access.remove")}</button>`))}
     </div>`;
 }
 
@@ -363,22 +363,22 @@ function WeixinScan({ accountKey, onConfirmed }) {
     if (needCode && !login.verifying) codeRef.current?.focus();
   }, [needCode, login.verifying, login.codeError]);
   if (LOGIN_ENDED.includes(login.state)) {
-    return html`<div class="qr-flow"><${ErrorLine} text=${login.message} /><button type="button" class="btn primary" onClick=${start}>${t("settings.connections.retry")}</button></div>`;
+    return html`<div className="qr-flow"><${ErrorLine} text=${login.message} /><button type="button" className="btn primary" onClick=${start}>${t("settings.connections.retry")}</button></div>`;
   }
   // 等用户输入验证码时不转圈（在等人，不是在等机器）；输错了用红字
   const waitingOnUser = needCode && !login.verifying;
-  return html`<div class="qr-flow">
+  return html`<div className="qr-flow">
     <${Steps} items=${stepsOf("weixin")} current=${scanned ? 1 : 0} />
     ${login.qrDataUrl
-      ? html`<span class=${`qr-box${scanned ? " scanned" : ""}`}><img class="qr-img" src=${login.qrDataUrl} alt=${t("info.weixin.qrAlt")} />${scanned && html`<span class="qr-check"><${Icon} name="check" size="md" strong /></span>`}</span>`
+      ? html`<span className=${`qr-box${scanned ? " scanned" : ""}`}><img className="qr-img" src=${login.qrDataUrl} alt=${t("info.weixin.qrAlt")} />${scanned && html`<span className="qr-check"><${Icon} name="check" size="md" strong /></span>`}</span>`
       : html`<${QrPlaceholder} />`}
     ${waitingOnUser && login.codeError
       ? html`<${ErrorLine} text=${login.message} />`
-      : html`<p class="qr-wait" role="status">${!waitingOnUser && html`<${Spinner} />`} ${login.message || t("settings.connections.waitingScan")}</p>`}
-    ${needCode && html`<form class="qr-code" onSubmit=${verify}>
-      <input class="field num" ref=${codeRef} inputmode="numeric" autocomplete="one-time-code" spellcheck="false" aria-label=${t("info.weixin.verifyCode")} placeholder=${t("info.weixin.verifyCode")}
+      : html`<p className="qr-wait" role="status">${!waitingOnUser && html`<${Spinner} />`} ${login.message || t("settings.connections.waitingScan")}</p>`}
+    ${needCode && html`<form className="qr-code" onSubmit=${verify}>
+      <input className="field num" ref=${codeRef} inputMode="numeric" autoComplete="one-time-code" spellCheck="false" aria-label=${t("info.weixin.verifyCode")} placeholder=${t("info.weixin.verifyCode")}
         aria-invalid=${!!login.codeError} disabled=${!!login.verifying} value=${verifyCode} onInput=${(e) => setVerifyCode(e.target.value)} />
-      <button type="submit" class="btn primary" disabled=${!verifyCode.trim() || !!login.verifying}>${login.verifying ? html`<${Spinner} />` : t("info.weixin.submit")}</button>
+      <button type="submit" className="btn primary" disabled=${!verifyCode.trim() || !!login.verifying}>${login.verifying ? html`<${Spinner} />` : t("info.weixin.submit")}</button>
     </form>`}
   </div>`;
 }
@@ -409,13 +409,13 @@ function CredentialForm({ accountKey, channel, st, onSaved }) {
     setBusy(false);
   };
   const stepKey = feishu ? "feishuApp" : channel;
-  return html`<form class="conn-form" onSubmit=${submit}>
+  return html`<form className="conn-form" onSubmit=${submit}>
     <${Steps} items=${stepsOf(stepKey, STEP_PARAMS[stepKey]())} />
-    ${fields.map((f) => html`<label class="set-field" key=${f.key}><span class="k">${f.label}${saved0(f.key) && html`<span class="hint">${t("info.messenger.secretSaved", { masked: saved0(f.key) })}</span>`}</span>
-      <input class="field mono" type=${f.plain ? "text" : "password"} autocomplete="off" spellcheck="false" placeholder=${f.placeholder} value=${value(f)} onInput=${(ev) => setValues((v) => ({ ...v, [f.key]: ev.target.value }))} />
+    ${fields.map((f) => html`<label className="set-field" key=${f.key}><span className="k">${f.label}${saved0(f.key) && html`<span className="hint">${t("info.messenger.secretSaved", { masked: saved0(f.key) })}</span>`}</span>
+      <input className="field mono" type=${f.plain ? "text" : "password"} autoComplete="off" spellCheck="false" placeholder=${f.placeholder} value=${value(f)} onInput=${(ev) => setValues((v) => ({ ...v, [f.key]: ev.target.value }))} />
     </label>`)}
     <${ErrorLine} text=${error} />
-    <div class="actions"><button type="submit" class="btn primary" disabled=${!ready || busy}>${busy ? html`<${Spinner} />` : t(account ? "info.messenger.saveConnect" : "settings.connections.connect")}</button></div>
+    <div className="actions"><button type="submit" className="btn primary" disabled=${!ready || busy}>${busy ? html`<${Spinner} />` : t(account ? "info.messenger.saveConnect" : "settings.connections.connect")}</button></div>
   </form>`;
 }
 
@@ -441,29 +441,29 @@ function ConnectedStep({ conn, bots, account, channel, onDone, onFix }) {
   const state = account.status?.state;
   if (PROBLEM.includes(state)) {
     return html`<${ErrorLine} text=${account.status.detail} />
-      <div class="actions">
-        <button type="button" class="text" onClick=${onDone}>${t("common.close")}</button>
-        <button type="button" class="btn primary" data-autofocus onClick=${onFix}>${t("settings.connections.fix")}</button>
+      <div className="actions">
+        <button type="button" className="text" onClick=${onDone}>${t("common.close")}</button>
+        <button type="button" className="btn primary" data-autofocus onClick=${onFix}>${t("settings.connections.fix")}</button>
       </div>`;
   }
   const list = bots || [];
   const link = chatLink(channel, st);
   const limit = `settings.connections.limit.${channel}`;
-  return html`<div class="conn-done">
+  return html`<div className="conn-done">
     <${Steps} items=${[t("settings.connections.tryIt", { channel: name }), ...(list.length > 1 ? [t("settings.connections.switchBot")] : [])]} />
-    ${owner !== undefined && html`<p class="conn-note">
+    ${owner !== undefined && html`<p className="conn-note">
       ${owner ? html`<${Icon} name="check" size="sm" strong />` : html`<${Spinner} />`}
       <span>${!owner ? t("settings.connections.ownerWaiting") : owner.via === "login" ? t("settings.connections.ownerLogin", { channel: name }) : t("settings.connections.ownerBound", { who: owner.name })}</span>
     </p>`}
-    ${has(limit) && html`<p class="hint">${t(limit)}</p>`}
+    ${has(limit) && html`<p className="hint">${t(limit)}</p>`}
     ${list.length > 1
-      ? html`<div class="set-field"><span class="k">${t("settings.connections.defaultBot")}</span>
+      ? html`<div className="set-field"><span className="k">${t("settings.connections.defaultBot")}</span>
           <${Dropdown} label=${t("settings.connections.defaultBot")} value=${account.defaultBot} width=${260} align="left" options=${list.map((b) => [b.id, b.name])} onChange=${(v) => conn.updateChannel(key, channel, { defaultBot: v })} />
         </div>`
-      : list.length === 1 && html`<p class="hint">${t("settings.connections.defaultIs", { bot: list[0].name })}</p>`}
-    <div class="actions">
-      ${link && html`<a class="btn" href=${link} target="_blank" rel="noopener noreferrer">${t("settings.connections.openChat", { channel: name })}</a>`}
-      <button type="button" class="btn primary" data-autofocus onClick=${onDone}>${t("settings.connections.done")}</button>
+      : list.length === 1 && html`<p className="hint">${t("settings.connections.defaultIs", { bot: list[0].name })}</p>`}
+    <div className="actions">
+      ${link && html`<a className="btn" href=${link} target="_blank" rel="noopener noreferrer">${t("settings.connections.openChat", { channel: name })}</a>`}
+      <button type="button" className="btn primary" data-autofocus onClick=${onDone}>${t("settings.connections.done")}</button>
     </div>
   </div>`;
 }
@@ -506,19 +506,19 @@ function AddChannelSheet({ conn, bots, channel, onClose }) {
         ? t("settings.connections.connectedTitle", { channel: name })
         : t("settings.connections.connectingTitle", { channel: name });
   const connect = !key
-    ? html`<div class="qr-flow"><${QrPlaceholder} /></div>`
+    ? html`<div className="qr-flow"><${QrPlaceholder} /></div>`
     : channel === "weixin"
       ? html`<${WeixinScan} accountKey=${key} onConfirmed=${onLinked} />`
       : channel === "feishu" && !manual
         ? html`<${FeishuScan} accountKey=${key} onConfirmed=${onLinked} onManual=${() => setManual(true)} />`
         : html`<${CredentialForm} accountKey=${key} channel=${channel} onSaved=${onLinked} />
-          ${channel === "feishu" && html`<div class="actions"><button type="button" class="text" onClick=${() => setManual(false)}>${t("settings.connections.useScan")}</button></div>`}`;
+          ${channel === "feishu" && html`<div className="actions"><button type="button" className="text" onClick=${() => setManual(false)}>${t("settings.connections.useScan")}</button></div>`}`;
   return html`<${Sheet} title=${title} sticky=${!linked} onClose=${close}>
     ${!linked
       ? connect
       : account
         ? html`<${ConnectedStep} conn=${conn} bots=${bots} account=${account} channel=${channel} onDone=${close} onFix=${() => conn.setSheet({ kind: "channel", channel, accountKey: key, fix: true })} />`
-        : html`<p class="qr-wait"><${Spinner} /></p>`}
+        : html`<p className="qr-wait"><${Spinner} /></p>`}
   <//>`;
 }
 
@@ -576,34 +576,34 @@ function ManageChannelSheet({ conn, bots, channel, accountKey: key, fix, onClose
     : channel === "feishu"
       ? { name: "App ID", sub: st?.account?.appId, action: t("settings.connections.changeApp") }
       : { name: t("settings.connections.tokenLabel"), sub: Object.values(st?.account?.saved || {}).join(" · "), action: t("settings.connections.changeToken") };
-  const method = html`<div class="conn-method">
-    <div class="list-head">${t("settings.connections.connection")}</div>
-    <div class="list"><div class="row">
-      <div class="who"><div class="name">${via.name}</div>${via.sub && html`<div class="sub">${via.sub}</div>`}</div>
-      <div class="ctl"><button type="button" class=${`btn${problem && !changing ? " primary" : ""}`} onClick=${() => setChanging((v) => !v)}>${changing ? t("common.cancel") : via.action}</button></div>
+  const method = html`<div className="conn-method">
+    <div className="list-head">${t("settings.connections.connection")}</div>
+    <div className="list"><div className="row">
+      <div className="who"><div className="name">${via.name}</div>${via.sub && html`<div className="sub">${via.sub}</div>`}</div>
+      <div className="ctl"><button type="button" className=${`btn${problem && !changing ? " primary" : ""}`} onClick=${() => setChanging((v) => !v)}>${changing ? t("common.cancel") : via.action}</button></div>
     </div></div>
     ${changing && (channel === "weixin"
       ? html`<${WeixinScan} accountKey=${key} onConfirmed=${changed} />`
       : html`<${CredentialForm} accountKey=${key} channel=${channel} st=${st} onSaved=${changed} />`)}
-    ${st?.account?.pausedUntil > Date.now() && html`<p class="hint">${t("info.weixin.pausedUntil", { time: fmtTime(st.account.pausedUntil) })}</p>`}
-    ${st?.quota?.length > 0 && html`<p class="hint">${t("info.weixin.quota", { list: st.quota.map((q) => t("info.weixin.quotaItem", { user: q.userId.slice(0, 8), count: q.remaining })).join(t("info.weixin.quotaSep")) })}</p>`}
+    ${st?.account?.pausedUntil > Date.now() && html`<p className="hint">${t("info.weixin.pausedUntil", { time: fmtTime(st.account.pausedUntil) })}</p>`}
+    ${st?.quota?.length > 0 && html`<p className="hint">${t("info.weixin.quota", { list: st.quota.map((q) => t("info.weixin.quotaItem", { user: q.userId.slice(0, 8), count: q.remaining })).join(t("info.weixin.quotaSep")) })}</p>`}
   </div>`;
   return html`<${Sheet} title=${accountName(account)} wide sticky=${changing} onClose=${onClose}>
-    <div class="conn-state"><${Badge} s=${state} />${state !== "connected" && account.status?.detail && html`<span>${account.status.detail}</span>`}</div>
+    <div className="conn-state"><${Badge} s=${state} />${state !== "connected" && account.status?.detail && html`<span>${account.status.detail}</span>`}</div>
     ${problem && method}
-    <label class="set-field"><span class="k">${t("settings.connections.nameLabel")}</span>
-      <input class="field" maxlength="80" value=${label} onInput=${(e) => setLabel(e.target.value)} onBlur=${commitLabel} />
+    <label className="set-field"><span className="k">${t("settings.connections.nameLabel")}</span>
+      <input className="field" maxLength="80" value=${label} onInput=${(e) => setLabel(e.target.value)} onBlur=${commitLabel} />
     </label>
-    <div class="set-field"><span class="k">${t("settings.connections.defaultBot")}</span>
+    <div className="set-field"><span className="k">${t("settings.connections.defaultBot")}</span>
       <${Dropdown} label=${t("settings.connections.defaultBot")} value=${account.defaultBot} width=${260} align="left" options=${(bots || []).map((b) => [b.id, b.name])} onChange=${(v) => conn.updateChannel(key, channel, { defaultBot: v })} />
-      <p class="hint">${t("settings.connections.defaultBotHint")}</p>
+      <p className="hint">${t("settings.connections.defaultBotHint")}</p>
     </div>
     <${AccessPanel} accountKey=${key} channel=${channel} onChanged=${conn.reloadChannels} />
     ${!problem && method}
-    <div class="actions">
-      <button type="button" class="text danger" onClick=${remove}>${t("settings.connections.removeAccount")}</button>
-      <span class="grow"></span>
-      <button type="button" class="btn primary" data-autofocus onClick=${onClose}>${t("settings.connections.done")}</button>
+    <div className="actions">
+      <button type="button" className="text danger" onClick=${remove}>${t("settings.connections.removeAccount")}</button>
+      <span className="grow"></span>
+      <button type="button" className="btn primary" data-autofocus onClick=${onClose}>${t("settings.connections.done")}</button>
     </div>
   <//>`;
 }

@@ -1,5 +1,5 @@
 // 极小的全局状态：toast、确认框、主题。toast 的文字在调用时就按当前语言取好。组件用 useStore 订阅。
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useState } from "react";
 import { ms } from "../design/motion.js";
 import { t } from "./i18n.js";
 

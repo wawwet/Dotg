@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useState } from "react";
 import { html, Button, MoreButton } from "./ui.js";
 import { api } from "../lib/api.js";
 import { toast } from "../lib/store.js";
@@ -42,10 +42,10 @@ export function UpdateActions({ update, onChanged, rowName = "" }) {
   };
   const checking = pending === "check" || update.phase === "checking";
   const notes = update.available
-    ? html`<button type="button" class="btn sm" aria-haspopup="dialog" onClick=${() => openWhatsNew({ mode: "available", version: update.latest })}>${t("settings.rows.version.notes")}</button>`
-    : html`<button type="button" class="btn sm" aria-haspopup="dialog" onClick=${() => openWhatsNew({ mode: "history", version: update.current })}>${t("updates.whatsNew.view")}</button>`;
+    ? html`<button type="button" className="btn sm" aria-haspopup="dialog" onClick=${() => openWhatsNew({ mode: "available", version: update.latest })}>${t("settings.rows.version.notes")}</button>`
+    : html`<button type="button" className="btn sm" aria-haspopup="dialog" onClick=${() => openWhatsNew({ mode: "history", version: update.current })}>${t("updates.whatsNew.view")}</button>`;
   if (!update.supported) {
-    return html`${update.available && html`<a class="btn sm" href=${update.downloadUrl} target="_blank" rel="noopener noreferrer">${t("settings.rows.version.download")}</a>`}${notes}`;
+    return html`${update.available && html`<a className="btn sm" href=${update.downloadUrl} target="_blank" rel="noopener noreferrer">${t("settings.rows.version.download")}</a>`}${notes}`;
   }
   if (!update.available) {
     return html`<${Button} size="sm" loading=${checking} disabled=${!!pending || working} onClick=${() => act("check")}>${checking ? t("firstUse.checking") : t("updates.check")}<//>${notes}`;
@@ -54,7 +54,7 @@ export function UpdateActions({ update, onChanged, rowName = "" }) {
   const label = ready ? t("updates.restart") : downloading ? t("updates.downloadingAction") : update.phase === "installing" ? t("updates.installing") : t("updates.download");
   return html`
     <${Button} size="sm" variant="primary" loading=${downloading || update.phase === "installing" || pending === "install"} disabled=${!!pending || working || (ready && update.busy)} onClick=${() => act(ready ? "install" : "download")}>${label}<//>
-    ${ready && update.busy && html`<span class="hint">${t("updates.busy")}</span>`}
+    ${ready && update.busy && html`<span className="hint">${t("updates.busy")}</span>`}
     ${notes}
     ${!ready && html`<${MoreButton} name=${rowName} busy=${checking} disabled=${working && !checking} items=${[{ label: t("updates.check"), onSelect: () => act("check") }]} />`}
   `;

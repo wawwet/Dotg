@@ -4,7 +4,7 @@
 // - 「预览」显示的就是要发出去的全文（后端生成，发送时用同一个函数）。不附带对话内容和截图。
 // - 登录了 Modelflare：发送 → 进用户的 Modelflare 工单，客服回复会发邮件，也能在 Modelflare 的工单页看到。
 //   没登录：GitHub（预填）或邮件；内容放不进链接时把全文复制到剪贴板，提示用户粘贴。
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useState } from "react";
 import {html, Button, Icon, Notice, Seg, Sheet, Spinner} from "./ui.js";
 import { Switch } from "./switch.js";
 import { ErrorLine } from "./app-dialogs.js";
@@ -18,12 +18,12 @@ const FALLBACK_INFO = { canSend: false, environment: "", version: "", minChars: 
 
 function Done({ receipt, onClose }) {
   const suggestion = receipt.topic === "suggestion";
-  return html`<div class="fb-done" role="status">
-      <span class="fb-done-mark"><${Icon} name="check" size="md" /></span>
+  return html`<div className="fb-done" role="status">
+      <span className="fb-done-mark"><${Icon} name="check" size="md" /></span>
       <p>${t(suggestion ? "feedback.doneSuggestion" : "feedback.done")}</p>
     </div>
-    <div class="actions">
-      ${receipt.supportUrl && html`<a class="btn" href=${receipt.supportUrl} target="_blank" rel="noopener noreferrer">${t("feedback.viewOnModelflare")} ↗</a>`}
+    <div className="actions">
+      ${receipt.supportUrl && html`<a className="btn" href=${receipt.supportUrl} target="_blank" rel="noopener noreferrer">${t("feedback.viewOnModelflare")} ↗</a>`}
       <${Button} variant="primary" data-autofocus onClick=${onClose}>${t("feedback.close")}<//>
     </div>`;
 }
@@ -87,39 +87,39 @@ function FeedbackSheet({ open, leaving, onClose }) {
   const linkArgs = { kind, text, version: info?.version, environment: info?.environment, errorText: open.errorText };
   const github = githubFeedbackUrl(linkArgs);
   const email = emailFeedbackUrl({ ...linkArgs, subject: t("feedback.emailSubject", { kind: t(`feedback.kind_${kind}`) }) });
-  const githubLink = (cls) => html`<a class=${cls} href=${github.url} target="_blank" rel="noopener noreferrer" onClick=${external(github)}>${t("feedback.viaGithub")} ↗</a>`;
-  const emailLink = (cls) => html`<a class=${cls} href=${email.url} onClick=${external(email)}>${t("feedback.viaEmail")} ↗</a>`;
+  const githubLink = (cls) => html`<a className=${cls} href=${github.url} target="_blank" rel="noopener noreferrer" onClick=${external(github)}>${t("feedback.viaGithub")} ↗</a>`;
+  const emailLink = (cls) => html`<a className=${cls} href=${email.url} onClick=${external(email)}>${t("feedback.viaEmail")} ↗</a>`;
 
   const prompt = t(`feedback.prompt_${kind}`);
   return html`<${Sheet} title=${t("feedback.title")} class="fb-sheet" leaving=${leaving} sticky=${!receipt && !!text.trim()} onClose=${onClose}>
     ${receipt
       ? html`<${Done} receipt=${receipt} onClose=${onClose} />`
-      : html`<form class="fb-form" onSubmit=${send}>
+      : html`<form className="fb-form" onSubmit=${send}>
       <${Seg} label=${t("feedback.kindLabel")} value=${kind} onChange=${(v) => { setKind(v); setError(""); }} options=${FEEDBACK_KINDS.map((k) => [k, t(`feedback.kind_${k}`)])} />
-      <label class="set-field"><span class="k">${prompt}<span class="hint">${t(`feedback.promptHint_${kind}`)}</span></span>
-        <textarea class="field" rows="6" maxlength=${max * 2} data-autofocus value=${text} aria-label=${prompt} disabled=${busy}
+      <label className="set-field"><span className="k">${prompt}<span className="hint">${t(`feedback.promptHint_${kind}`)}</span></span>
+        <textarea className="field" rows="6" maxLength=${max * 2} data-autofocus value=${text} aria-label=${prompt} disabled=${busy}
           onInput=${(e) => { setText(e.target.value); if (error) setError(""); }}></textarea>
-        <span class=${`fb-count num${n > max ? " over" : ""}`}>${t("feedback.count", { n, max })}</span>
+        <span className=${`fb-count num${n > max ? " over" : ""}`}>${t("feedback.count", { n, max })}</span>
       </label>
-      ${open.errorText && html`<div class="fb-attached"><span class="t-label">${t("feedback.withError")}</span><pre class="fb-pre">${open.errorText}</pre></div>`}
-      <label class="sheet-check"><${Switch} label=${t("feedback.includeDiagnostics")} value=${withDiag} disabled=${busy} onChange=${setWithDiag} />
-        <span>${t("feedback.includeDiagnostics")}<span class="hint fb-check-sub">${t("feedback.includeDiagnosticsSub")}</span></span></label>
-      ${info?.environment && html`<p class="hint fb-env">${t("feedback.alwaysIncluded", { environment: info.environment })}</p>`}
-      <div class="fb-preview">
-        <button type="button" class="btn sm ghost" aria-expanded=${showPreview} onClick=${() => setShowPreview((v) => !v)}>
+      ${open.errorText && html`<div className="fb-attached"><span className="t-label">${t("feedback.withError")}</span><pre className="fb-pre">${open.errorText}</pre></div>`}
+      <label className="sheet-check"><${Switch} label=${t("feedback.includeDiagnostics")} value=${withDiag} disabled=${busy} onChange=${setWithDiag} />
+        <span>${t("feedback.includeDiagnostics")}<span className="hint fb-check-sub">${t("feedback.includeDiagnosticsSub")}</span></span></label>
+      ${info?.environment && html`<p className="hint fb-env">${t("feedback.alwaysIncluded", { environment: info.environment })}</p>`}
+      <div className="fb-preview">
+        <button type="button" className="btn sm ghost" aria-expanded=${showPreview} onClick=${() => setShowPreview((v) => !v)}>
           <${Icon} name=${showPreview ? "chevDown" : "chevRight"} size="xs" />${t("feedback.preview")}</button>
-        ${showPreview && html`<pre class="fb-pre fb-preview-body" tabindex="0" aria-label=${t("feedback.preview")}>${preview ? preview.body : t("common.loading")}</pre>
-          ${preview?.diagnosticsTrimmed && html`<p class="hint">${t("feedback.diagnosticsTrimmed")}</p>`}`}
+        ${showPreview && html`<pre className="fb-pre fb-preview-body" tabIndex="0" aria-label=${t("feedback.preview")}>${preview ? preview.body : t("common.loading")}</pre>
+          ${preview?.diagnosticsTrimmed && html`<p className="hint">${t("feedback.diagnosticsTrimmed")}</p>`}`}
       </div>
       ${!info
-        ? html`<p class="hint"><${Spinner} /></p>`
+        ? html`<p className="hint"><${Spinner} /></p>`
         : canSend
-          ? html`<p class="hint fb-where">${t("feedback.whereSignedIn")}</p>`
+          ? html`<p className="hint fb-where">${t("feedback.whereSignedIn")}</p>`
           : html`<${Notice}>${t("feedback.whereSignedOut")}<//>`}
       <${ErrorLine} text=${error} />
-      <div class="actions">
+      <div className="actions">
         ${canSend
-          ? html`<span class="fb-alt hint">${t("feedback.or")} ${githubLink("text")} · ${emailLink("text")}</span>
+          ? html`<span className="fb-alt hint">${t("feedback.or")} ${githubLink("text")} · ${emailLink("text")}</span>
             <${Button} onClick=${onClose}>${t("common.cancel")}<//>
             <${Button} type="submit" variant="primary" loading=${busy} disabled=${busy}>${t("feedback.send")}<//>`
           : html`<${Button} onClick=${onClose}>${t("common.cancel")}<//>${emailLink("btn")}${githubLink("btn primary")}`}

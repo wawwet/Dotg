@@ -1,7 +1,7 @@
 // 首次启动 / 退出登录后："未连接"时的整页空态：大头像 + 一句 slogan + 一个登录按钮（在系统浏览器里完成，
 // 回来后自动连接）。Docker / 远程部署时浏览器登录的回调回不到这台机器，登录后要把地址栏里的链接贴回来。
 // 不是向导路由。
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { html, Icon, Menu, Notice, Spinner, CopyButton, Popover, tokenPx } from "../components/ui.js";
 import { BotAvatar, MAIN_CHAR } from "../components/avatar.js";
 import { FamilyHead, PickModel, familyName, groupModels, useFamilies } from "../components/model-picker.js";
@@ -34,24 +34,24 @@ export function AccountLogin({ onSignedIn, onFace, manual = false, label = t("we
     catch (e) { setErr(e.message); }
     finally { setSending(false); }
   };
-  const manualForm = html`<form class="login-manual" onSubmit=${submitLink}><p class="hint">${t("onboarding.login.manualHint")}</p>
-    <input class="field mono" value=${link} readonly=${sending} aria-label=${t("onboarding.login.manualLabel")} placeholder="http://127.0.0.1:…/callback?code=…" onInput=${(e) => { setLink(e.target.value); setErr(""); }} />
-    ${err && html`<div class="err-text" role="alert">${err}</div>`}<button class="btn primary" type="submit" disabled=${sending || !link.trim()}>${t("onboarding.login.manualSubmit")}</button></form>`;
-  const links = html`<div class="login-links">
-    <a class="text" href=${state.url || undefined} aria-disabled=${!state.url} target="_blank" rel="noopener noreferrer">${t(inline ? "welcome.reopen" : "onboarding.login.reopen")}</a>
+  const manualForm = html`<form className="login-manual" onSubmit=${submitLink}><p className="hint">${t("onboarding.login.manualHint")}</p>
+    <input className="field mono" value=${link} readOnly=${sending} aria-label=${t("onboarding.login.manualLabel")} placeholder="http://127.0.0.1:…/callback?code=…" onInput=${(e) => { setLink(e.target.value); setErr(""); }} />
+    ${err && html`<div className="err-text" role="alert">${err}</div>`}<button className="btn primary" type="submit" disabled=${sending || !link.trim()}>${t("onboarding.login.manualSubmit")}</button></form>`;
+  const links = html`<div className="login-links">
+    <a className="text" href=${state.url || undefined} aria-disabled=${!state.url} target="_blank" rel="noopener noreferrer">${t(inline ? "welcome.reopen" : "onboarding.login.reopen")}</a>
     <${CopyButton} text=${state.url} label=${t("onboarding.login.copyLink")} />
-    <button type="button" class="text" onClick=${cancelAccountLogin}>${t("common.cancel")}</button>
-    ${inline && manual && html`<button type="button" class="text" onClick=${() => setPaste(!paste)}>${t("welcome.pasteLink")}</button>`}</div>`;
+    <button type="button" className="text" onClick=${cancelAccountLogin}>${t("common.cancel")}</button>
+    ${inline && manual && html`<button type="button" className="text" onClick=${() => setPaste(!paste)}>${t("welcome.pasteLink")}</button>`}</div>`;
   if (inline) return state.waiting
-    ? html`<div class="account-login waiting" ref=${anchor} role="status"><span class="account-login-icon"><${Spinner} /></span><div class="account-login-copy"><span class="account-login-title">${t("welcome.signingIn")}</span>${links}</div></div>
+    ? html`<div className="account-login waiting" ref=${anchor} role="status"><span className="account-login-icon"><${Spinner} /></span><div className="account-login-copy"><span className="account-login-title">${t("welcome.signingIn")}</span>${links}</div></div>
       ${paste && html`<${Popover} anchor=${anchor.current} width=${300} prefer="up" onClose=${() => setPaste(false)}>${manualForm}<//>`}`
-    : html`<button type="button" class="account-login" onClick=${startAccountLogin}><span class="account-login-icon"><${Icon} name="login" /></span>
-      <span class="account-login-copy"><span class="account-login-title">${t("firstUse.signIn")}</span><span class="hint" title=${t("welcome.signInSub")}>${t("welcome.signInSub")}</span></span><${Icon} name="ext" size="sm" /></button>`;
-  return html`<div class="login-cta">
-    ${state.waiting ? html`<div class="login-wait" role="status"><${Spinner} />${t("onboarding.login.waiting")}</div>${links}${manual && manualForm}`
-      : html`<button type="button" class=${`btn ${secondary ? "outline" : "primary"} lg block`} onClick=${startAccountLogin}>${label}</button>`}
-    ${gift && html`<p class="login-gift"><${Icon} name="spark" size="sm" />${t("firstUse.signupGift")}</p>`}
-    ${state.error && html`<div class="err-text" role="alert">${state.error}</div>`}</div>`;
+    : html`<button type="button" className="account-login" onClick=${startAccountLogin}><span className="account-login-icon"><${Icon} name="login" /></span>
+      <span className="account-login-copy"><span className="account-login-title">${t("firstUse.signIn")}</span><span className="hint" title=${t("welcome.signInSub")}>${t("welcome.signInSub")}</span></span><${Icon} name="ext" size="sm" /></button>`;
+  return html`<div className="login-cta">
+    ${state.waiting ? html`<div className="login-wait" role="status"><${Spinner} />${t("onboarding.login.waiting")}</div>${links}${manual && manualForm}`
+      : html`<button type="button" className=${`btn ${secondary ? "outline" : "primary"} lg block`} onClick=${startAccountLogin}>${label}</button>`}
+    ${gift && html`<p className="login-gift"><${Icon} name="spark" size="sm" />${t("firstUse.signupGift")}</p>`}
+    ${state.error && html`<div className="err-text" role="alert">${state.error}</div>`}</div>`;
 }
 
 function ModelStep({ models, initial, onDone, auto }) {
@@ -93,42 +93,42 @@ function ModelStep({ models, initial, onDone, auto }) {
   useEffect(() => {
     if (auto && cur && models.includes(cur)) void start();
   }, []);
-  if (auto && cur && models.includes(cur) && !err) return html`<div class="login-cta" role="status"><div class="login-wait"><${Spinner} /></div></div>`;
+  if (auto && cur && models.includes(cur) && !err) return html`<div className="login-cta" role="status"><div className="login-wait"><${Spinner} /></div></div>`;
   // 首用默认模型（第 8 项）：服务端只在找到"支持工具、预占和代表性任务花费都在体验额度内"的模型时才预选；
   // 没找到时不替用户挑一个可能马上耗尽额度的，说明原因、请用户自己选
   const noPick = models.length > 0 && !(initial && models.includes(initial));
-  return html`<div class="list">
-    <div class="connected"><span class="dot ok"></span>${t("onboarding.model.found", { count: models.length, n: html`<span class="num">${models.length}</span>` })}</div>
+  return html`<div className="list">
+    <div className="connected"><span className="dot ok"></span>${t("onboarding.model.found", { count: models.length, n: html`<span className="num">${models.length}</span>` })}</div>
     ${noPick && html`<${Notice} tone="amber">${t("firstUse.noFirstModel")}<//>`}
     ${models.length
-      ? html`<p class="hint">${t("onboarding.model.hint")}</p>
-        <input class="field" placeholder=${t("onboarding.model.filter")} value=${q} onInput=${(e) => setQ(e.target.value)} aria-label=${t("onboarding.model.filter")} />
-        <div class="picklist" role="listbox" aria-label=${t("onboarding.model.default")}>
+      ? html`<p className="hint">${t("onboarding.model.hint")}</p>
+        <input className="field" placeholder=${t("onboarding.model.filter")} value=${q} onInput=${(e) => setQ(e.target.value)} aria-label=${t("onboarding.model.filter")} />
+        <div className="picklist" role="listbox" aria-label=${t("onboarding.model.default")}>
           ${groups.map(([g, ms]) => {
-            const rows = ms.map(([m, label]) => html`<button type="button" role="option" aria-selected=${m === cur} class=${m === cur ? "cur" : ""} onClick=${() => setCur(m)} onDblClick=${start}>
-              <span class="v">${label}</span>${m === cur && html`<span class="check"><${Icon} name="check" size="sm" /></span>`}
+            const rows = ms.map(([m, label]) => html`<button type="button" role="option" aria-selected=${m === cur} className=${m === cur ? "cur" : ""} onClick=${() => setCur(m)} onDoubleClick=${start}>
+              <span className="v">${label}</span>${m === cur && html`<span className="check"><${Icon} name="check" size="sm" /></span>`}
             </button>`);
-            if (!folding) return html`${groups.length > 1 && html`<div class="group">${familyName(g)}</div>`}${rows}`;
+            if (!folding) return html`${groups.length > 1 && html`<div className="group">${familyName(g)}</div>`}${rows}`;
             const open = isOpen(g);
             const hit = open ? undefined : ms.find(([m]) => m === cur);
-            return html`<button type="button" class="fam" aria-expanded=${open} onClick=${() => toggle(g)}><${FamilyHead} name=${g} count=${ms.length} current=${hit?.[1]} /></button>${open && rows}`;
+            return html`<button type="button" className="fam" aria-expanded=${open} onClick=${() => toggle(g)}><${FamilyHead} name=${g} count=${ms.length} current=${hit?.[1]} /></button>${open && rows}`;
           })}
-          ${!groups.length && html`<p class="hint">${t("onboarding.model.noMatch")}</p>`}
+          ${!groups.length && html`<p className="hint">${t("onboarding.model.noMatch")}</p>`}
         </div>
-        ${hasMedia && html`<div class="media-pick">
-          <p class="hint">${t("onboarding.model.mediaHint")}</p>
-          ${media.image.length > 0 && html`<div class="row compact">
-            <div class="who"><div class="name">${t("onboarding.model.image")}</div></div>
+        ${hasMedia && html`<div className="media-pick">
+          <p className="hint">${t("onboarding.model.mediaHint")}</p>
+          ${media.image.length > 0 && html`<div className="row compact">
+            <div className="who"><div className="name">${t("onboarding.model.image")}</div></div>
             <${PickModel} value=${img} models=${media.image} onChange=${setImg} label=${t("onboarding.model.imageLabel")} />
           </div>`}
-          ${media.video.length > 0 && html`<div class="row compact">
-            <div class="who"><div class="name">${t("onboarding.model.video")}</div></div>
+          ${media.video.length > 0 && html`<div className="row compact">
+            <div className="who"><div className="name">${t("onboarding.model.video")}</div></div>
             <${PickModel} value=${vid} models=${media.video} onChange=${setVid} label=${t("onboarding.model.videoLabel")} />
           </div>`}
         </div>`}`
-      : html`<${Notice} tone="amber" action=${html`<a class="btn" href=${MF_CONSOLE} target="_blank" rel="noopener noreferrer">${t("onboarding.model.console")}</a>`}>${t("onboarding.model.empty")}<//>`}
-    ${err && html`<div class="err-text" role="alert">${err}</div>`}
-    <button type="button" class="btn primary lg block" disabled=${busy || (models.length > 0 && !(cur && models.includes(cur)))} onClick=${start}>${busy ? html`<${Spinner} /> ${t("onboarding.model.saving")}` : models.length ? t("onboarding.model.start") : t("onboarding.model.startAnyway")}</button>
+      : html`<${Notice} tone="amber" action=${html`<a className="btn" href=${MF_CONSOLE} target="_blank" rel="noopener noreferrer">${t("onboarding.model.console")}</a>`}>${t("onboarding.model.empty")}<//>`}
+    ${err && html`<div className="err-text" role="alert">${err}</div>`}
+    <button type="button" className="btn primary lg block" disabled=${busy || (models.length > 0 && !(cur && models.includes(cur)))} onClick=${start}>${busy ? html`<${Spinner} /> ${t("onboarding.model.saving")}` : models.length ? t("onboarding.model.start") : t("onboarding.model.startAnyway")}</button>
   </div>`;
 }
 
@@ -140,9 +140,9 @@ function LangSwitch() {
   const ref = useRef(null);
   const label = t("common.lang.label");
   const opts = [["system", t("common.lang.system")], ...LANGS.map((l) => [l, LANG_NAMES[l]])];
-  return html`<div class="onboard-lang">
-    <button type="button" class="pick" ref=${ref} aria-haspopup="menu" aria-expanded=${open} aria-label=${label} title=${label} onClick=${() => setOpen((v) => !v)}>
-      <${Icon} name="globe" size="sm" class="lead" /><span class="v">${LANG_NAMES[lang]}</span><${Icon} name="chevDown" />
+  return html`<div className="onboard-lang">
+    <button type="button" className="pick" ref=${ref} aria-haspopup="menu" aria-expanded=${open} aria-label=${label} title=${label} onClick=${() => setOpen((v) => !v)}>
+      <${Icon} name="globe" size="sm" class="lead" /><span className="v">${LANG_NAMES[lang]}</span><${Icon} name="chevDown" />
     </button>
     ${open && html`<${Menu} anchor=${ref.current} width=${180} align="right" label=${label} onClose=${() => setOpen(false)}
       items=${opts.map(([v, text]) => ({ label: text, cur: v === pref, onSelect: () => v !== pref && changeLang(v).catch(failed) }))} />`}
@@ -191,24 +191,24 @@ export function Onboarding({ gateway, defaultModel, onDone, skipModelStep, exist
   const configs = [...connectedProviders.map((p) => t("welcome.setupLine", { service: p.name, last4: p.keyTail, n: p.models })),
     ...(connection?.connected && connection?.keyTail ? [t("welcome.setupAccount", { last4: connection.keyTail })] : [])];
   const wait = loginState.waiting;
-  return html`<main class="onboard" data-screen="onboarding"><${LangSwitch} />
-    <div class=${`onboard-col${existingConnection && !ownKey ? " returning" : ""}`}>
-      ${ownKey && models === null && html`<button type="button" class="text onboard-back" disabled=${keyBusy} onClick=${() => { setOwnKey(false); setFace("idle"); }}>${t("welcome.back")}</button>`}
-      <div class="onboard-hero"><${BotAvatar} char=${MAIN_CHAR} size=${models === null ? tokenPx("--onboard-avatar", 120) : 88} state=${face} cue=${cue} lively pokeable greet />
+  return html`<main className="onboard" data-screen="onboarding"><${LangSwitch} />
+    <div className=${`onboard-col${existingConnection && !ownKey ? " returning" : ""}`}>
+      ${ownKey && models === null && html`<button type="button" className="text onboard-back" disabled=${keyBusy} onClick=${() => { setOwnKey(false); setFace("idle"); }}>${t("welcome.back")}</button>`}
+      <div className="onboard-hero"><${BotAvatar} char=${MAIN_CHAR} size=${models === null ? tokenPx("--onboard-avatar", 120) : 88} state=${face} cue=${cue} lively pokeable greet />
         <h1>${t(ownKey ? "official.useOwn" : "onboarding.slogan")}</h1>
         ${models === null && html`<p>${t(ownKey ? "welcome.keySubtitle" : existingConnection ? "welcome.returnSubtitle" : "welcome.loginSubtitle")}</p>`}</div>
       ${gateway?.mode === "managed" && gateway.state === "failed" && html`<${Notice} tone="red">${t("onboarding.gatewayFailed", { error: gateway.lastError || t("onboarding.unknownReason") })}<//>`}
       ${why && models === null && !modelsErr && html`<${Notice} tone="amber">${why}<//>`}
-      ${modelsErr && models === null && html`<${Notice} tone="red" action=${html`<button type="button" class="btn" onClick=${loadModels}>${t("common.retry")}</button>`}>${t("firstUse.modelsLoadFailed", { error: modelsErr })}<//>`}
+      ${modelsErr && models === null && html`<${Notice} tone="red" action=${html`<button type="button" className="btn" onClick=${loadModels}>${t("common.retry")}</button>`}>${t("firstUse.modelsLoadFailed", { error: modelsErr })}<//>`}
       ${models !== null ? html`<${ModelStep} models=${models} initial=${suggested} onDone=${onDone} auto=${skipModelStep || existingConnection} />`
         : ownKey ? html`<${OfficialStart} desktop=${desktop} onBusy=${setKeyBusy} onFace=${onFace} onConnected=${async () => { if (existingConnection) onDone(); else await loadModels(); }} />`
-        : html`${existingConnection && html`<div class=${`onboard-setup${wait ? " waiting" : ""}`}><span class="hint">${t("welcome.currentSetup")}</span>
-            <div class="onboard-configs">${configs.slice(0, 3).map((line) => html`<div>${line}</div>`)}${configs.length > 3 && html`<div class="hint">${t("welcome.moreServices", { n: configs.length - 3 })}</div>`}</div>
-            <button type="button" class="btn primary lg block" disabled=${wait} onClick=${async () => { try { await api("/account/continue", { method: "POST", body: {} }); onDone(); } catch (e) { setWhy(e.message); } }}>${t("welcome.continue")}</button></div>
-            <div class=${`onboard-divider${wait ? " waiting" : ""}`}><span>${t("welcome.orAnother")}</span></div>`}
+        : html`${existingConnection && html`<div className=${`onboard-setup${wait ? " waiting" : ""}`}><span className="hint">${t("welcome.currentSetup")}</span>
+            <div className="onboard-configs">${configs.slice(0, 3).map((line) => html`<div>${line}</div>`)}${configs.length > 3 && html`<div className="hint">${t("welcome.moreServices", { n: configs.length - 3 })}</div>`}</div>
+            <button type="button" className="btn primary lg block" disabled=${wait} onClick=${async () => { try { await api("/account/continue", { method: "POST", body: {} }); onDone(); } catch (e) { setWhy(e.message); } }}>${t("welcome.continue")}</button></div>
+            <div className=${`onboard-divider${wait ? " waiting" : ""}`}><span>${t("welcome.orAnother")}</span></div>`}
           <${AccountLogin} secondary=${!!existingConnection} gift manual=${manual} onFace=${onFace} onSignedIn=${loadModels} />
-          ${!existingConnection && html`<div class=${`onboard-divider${wait ? " waiting" : ""}`}><span>${t("welcome.or")}</span></div>`}
-          <div class=${`onboard-alternative${wait ? " waiting" : ""}`}><button type="button" class="btn outline lg block" disabled=${wait} onClick=${() => setOwnKey(true)}>${t(existingConnection ? "welcome.addKey" : "official.useOwn")}</button>
-            <p class="hint">${t(existingConnection ? "welcome.addKeyHint" : "welcome.ownKeyHint")}</p></div>`}
+          ${!existingConnection && html`<div className=${`onboard-divider${wait ? " waiting" : ""}`}><span>${t("welcome.or")}</span></div>`}
+          <div className=${`onboard-alternative${wait ? " waiting" : ""}`}><button type="button" className="btn outline lg block" disabled=${wait} onClick=${() => setOwnKey(true)}>${t(existingConnection ? "welcome.addKey" : "official.useOwn")}</button>
+            <p className="hint">${t(existingConnection ? "welcome.addKeyHint" : "welcome.ownKeyHint")}</p></div>`}
     </div></main>`;
 }

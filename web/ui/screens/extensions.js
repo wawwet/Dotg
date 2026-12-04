@@ -4,8 +4,8 @@ import { ToolsSection } from "../components/tools.js";
 import { ConnectorsSection } from "../components/connectors-section.js";
 
 export function ExtensionsScreen() {
-  return html`<section class="discover extensions" data-screen="extensions">
-    <header class="discover-head"><h1>Extensions</h1></header>
+  return html`<section className="discover extensions" data-screen="extensions">
+    <header className="discover-head"><h1>Extensions</h1></header>
     <${ToolsSection} />
     <${ConnectorsSection} />
   </section>`;

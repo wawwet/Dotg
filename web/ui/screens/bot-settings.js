@@ -1,5 +1,5 @@
 // 机器人设置（信息面板的 ⚙，参考 Codex 的编辑页）：返回 + 头像 + 大标题；身份是头像角色 + 带标签的输入框，其余是白色圆角 list + 行，改动即保存。
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "react";
 import {html, Icon, Seg, Notice, Skeleton, autoGrow} from "../components/ui.js";
 import { Dropdown } from "../components/dropdown.js";
 import { Switch } from "../components/switch.js";
@@ -22,9 +22,9 @@ const HOURS = Array.from({ length: 24 }, (_, h) => {
 });
 
 function Row({ id, name, sub, title, children, off }) {
-  return html`<div class=${`row${off ? " off" : ""}`} id=${`bot-${id}`} title=${title}>
-    <div class="who"><div class="name">${name}</div>${sub && html`<div class="sub">${sub}</div>`}</div>
-    <div class="ctl">${children}</div>
+  return html`<div className=${`row${off ? " off" : ""}`} id=${`bot-${id}`} title=${title}>
+    <div className="who"><div className="name">${name}</div>${sub && html`<div className="sub">${sub}</div>`}</div>
+    <div className="ctl">${children}</div>
   </div>`;
 }
 
@@ -32,8 +32,8 @@ function Row({ id, name, sub, title, children, off }) {
 export function ModelButton({ value, models, modelsError, reloadModels, resetLabel, onChange, tiers }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  return html`<button type="button" class="pick" ref=${ref} aria-haspopup="listbox" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
-      <span class="v">${value ? shortModel(value) : resetLabel}</span><${Icon} name="chevDown" />
+  return html`<button type="button" className="pick" ref=${ref} aria-haspopup="listbox" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
+      <span className="v">${value ? shortModel(value) : resetLabel}</span><${Icon} name="chevDown" />
     </button>
     ${open && html`<${ModelPicker} anchor=${ref.current} align="right" models=${models} error=${modelsError} onRetry=${reloadModels} current=${value}
       onPick=${onChange} onClose=${() => setOpen(false)} reset=${{ label: resetLabel, onSelect: () => onChange("") }}
@@ -75,7 +75,7 @@ function BudgetRows({ bot, budget, account, onSaved, onOpenSettings }) {
   };
   if (!signedIn) {
     return html`<${Row} id="budget" name=${t("botSettings.budget.name")} sub=${t("botSettings.budget.signedOut")}>
-      <button type="button" class="btn sm" onClick=${() => onOpenSettings("modelflare", "account")}>${t("botSettings.budget.signIn")}</button>
+      <button type="button" className="btn sm" onClick=${() => onOpenSettings("modelflare", "account")}>${t("botSettings.budget.signIn")}</button>
     <//>`;
   }
   const sub = !budget.enabled
@@ -87,7 +87,7 @@ function BudgetRows({ bot, budget, account, onSaved, onOpenSettings }) {
       <${Switch} label=${t("botSettings.budget.name")} value=${budget.enabled} disabled=${busy} onChange=${(v) => save(v, Number(limit) || budget.limitUsd)} />
     <//>
     <${Row} id="budget-limit" name=${t("botSettings.budget.limit")} sub=${t("botSettings.budget.limitSub")} off=${!budget.enabled}>
-      <input class="field num-in" type="number" min="0" step="1" inputmode="decimal" aria-label=${t("botSettings.budget.limitLabel")} value=${limit} disabled=${!budget.enabled || busy}
+      <input className="field num-in" type="number" min="0" step="1" inputMode="decimal" aria-label=${t("botSettings.budget.limitLabel")} value=${limit} disabled=${!budget.enabled || busy}
         onInput=${(e) => setLimit(e.target.value)} onBlur=${commitLimit} onKeyDown=${(e) => e.key === "Enter" && e.target.blur()} />
     <//>`;
 }
@@ -157,31 +157,31 @@ export function BotSettingsScreen({ bot, section, models, modelsError, reloadMod
   const s = d && d.settings;
   const cu = d && d.computerUse;
   const codex = cu && cu.backends && cu.backends.find((b) => b.id === "codex");
-  return html`<section class="settings view" data-screen="bot-settings">
-    <div class="set-head">
-      <button type="button" class="icon-btn set-back" aria-label=${t("botSettings.back")} title=${t("botSettings.backTitle")} onClick=${onBack}><${Icon} name="arrowLeft" size="md" /></button>
+  return html`<section className="settings view" data-screen="bot-settings">
+    <div className="set-head">
+      <button type="button" className="icon-btn set-back" aria-label=${t("botSettings.back")} title=${t("botSettings.backTitle")} onClick=${onBack}><${Icon} name="arrowLeft" size="md" /></button>
       <${BotAvatar} bot=${bot} char=${s && s.avatar} size=${36} cue=${hi} pokeable />
-      <div class="set-titles"><h1 class="set-title">${bot.name}</h1><div class="set-sub">${t("botSettings.title")}</div></div>
+      <div className="set-titles"><h1 className="set-title">${bot.name}</h1><div className="set-sub">${t("botSettings.title")}</div></div>
     </div>
-    <div class="set-body">
-      <div class="list-head">${t("botSettings.identity")}</div>
-      <div class="set-field" id="bot-avatar">
-        <span class="k">${t("botSettings.avatar")}<span class="hint">${t("botSettings.avatarHint")}</span></span>
+    <div className="set-body">
+      <div className="list-head">${t("botSettings.identity")}</div>
+      <div className="set-field" id="bot-avatar">
+        <span className="k">${t("botSettings.avatar")}<span className="hint">${t("botSettings.avatarHint")}</span></span>
         ${s ? html`<${AvatarPicker} value=${s.avatar} fallback=${charOf(bot)} own=${ownCharOf(bot)} onChange=${pickAvatar} />` : html`<${Skeleton} w="60%" />`}
       </div>
-      <label class="set-field" id="bot-name">
-        <span class="k">${t("botSettings.name")}</span>
-        <input class="field" value=${name} maxlength="60" onInput=${(e) => setName(e.target.value)} onBlur=${commitName}
+      <label className="set-field" id="bot-name">
+        <span className="k">${t("botSettings.name")}</span>
+        <input className="field" value=${name} maxLength="60" onInput=${(e) => setName(e.target.value)} onBlur=${commitName}
           onKeyDown=${(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) e.target.blur(); if (e.key === "Escape") { e.stopPropagation(); setName(bot.name); requestAnimationFrame(() => e.target.blur()); } }} />
       </label>
-      <label class="set-field" id="bot-prompt">
-        <span class="k">${t("botSettings.prompt")}<span class="hint">${t("botSettings.promptHint")}</span></span>
-        <textarea class="field" ref=${promptRef} placeholder=${t("botSettings.promptPlaceholder")} value=${prompt}
+      <label className="set-field" id="bot-prompt">
+        <span className="k">${t("botSettings.prompt")}<span className="hint">${t("botSettings.promptHint")}</span></span>
+        <textarea className="field" ref=${promptRef} placeholder=${t("botSettings.promptPlaceholder")} value=${prompt}
           onInput=${(e) => setPrompt(e.target.value)} onBlur=${() => prompt !== (bot.systemPrompt || "") && putBot({ systemPrompt: prompt })} />
       </label>
 
-      <div class="list-head">${t("botSettings.model.head")}</div>
-      <div class="list">
+      <div className="list-head">${t("botSettings.model.head")}</div>
+      <div className="list">
         <${Row} id="model" name=${t("botSettings.model.default")} sub=${t("botSettings.model.defaultSub")}>
           <${ModelButton} value=${bot.defaultModel} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
             resetLabel=${defaultModel ? t("botSettings.model.followGlobalWith", { model: shortModel(defaultModel) }) : t("botSettings.model.followGlobal")} onChange=${(m) => putBot({ defaultModel: m })}
@@ -194,12 +194,12 @@ export function BotSettingsScreen({ bot, section, models, modelsError, reloadMod
           onSaved=${(settings) => setD((v) => ({ ...v, settings }))} />`}
       </div>
 
-      ${!s && html`<div class="list"><div class="row"><${Skeleton} w="45%" /></div><div class="row"><${Skeleton} w="35%" /></div></div>`}
+      ${!s && html`<div className="list"><div className="row"><${Skeleton} w="45%" /></div><div className="row"><${Skeleton} w="35%" /></div></div>`}
       ${s && html`
         <${Skills} botId=${bot.id} botName=${bot.name} onBrowse=${() => onOpenApps?.("skills")} />
         <${BotApps} bot=${bot} apps=${s.apps} readonly=${s.permission === "readonly"} onPut=${put} onOpenApps=${onOpenApps} onOpenSettings=${onOpenSettings} />
-        <div class="list-head">${t("botSettings.perm.head")}</div>
-        <div class="list">
+        <div className="list-head">${t("botSettings.perm.head")}</div>
+        <div className="list">
           <${Row} id="permission" name=${t("botSettings.perm.name")} sub=${perms()[s.permission]?.note ?? ""}
             title=${t("botSettings.perm.title")}>
             <${Seg} label=${t("botSettings.perm.name")} value=${s.permission} onChange=${pickPerm} options=${[["workspace", t("botSettings.perm.workspace")], ["readonly", t("botSettings.perm.readonly")], ["full", t("botSettings.perm.full")]]} />
@@ -208,36 +208,36 @@ export function BotSettingsScreen({ bot, section, models, modelsError, reloadMod
         ${s.permission === "full" && html`<${Notice} tone="red">${fullWarning()}<//>`}
 
 
-        <div class="list-head">${t("botSettings.memory.head")}</div>
-        <div class="list">
+        <div className="list-head">${t("botSettings.memory.head")}</div>
+        <div className="list">
           <${Row} id="memory" name=${t("botSettings.memory.name")} sub="remember / forget / recall">
             <${Switch} label=${t("botSettings.memory.name")} value=${s.memory.enabled} onChange=${(v) => put({ memory: { enabled: v } })} />
           <//>
           <${Row} id="memory-review" name=${t("botSettings.memory.review")} off=${!s.memory.enabled}>
             <${Switch} label=${t("botSettings.memory.reviewLabel")} value=${s.memory.review} disabled=${!s.memory.enabled} onChange=${(v) => put({ memory: { review: v } })} />
           <//>
-          <button type="button" class="row clickable go" id="bot-about-me" disabled=${!s.memory.enabled} onClick=${() => onOpenSettings?.("aboutMe")}>
-            <div class="who"><div class="name">${t("aboutMe.botEntry")}</div><div class="sub">${s.memory.enabled ? t("aboutMe.botEntrySub") : t("aboutMe.memoryOff")}</div></div>
-            <span class="row-go" aria-hidden="true"><${Icon} name="chevRight" size="xs" /></span>
+          <button type="button" className="row clickable go" id="bot-about-me" disabled=${!s.memory.enabled} onClick=${() => onOpenSettings?.("aboutMe")}>
+            <div className="who"><div className="name">${t("aboutMe.botEntry")}</div><div className="sub">${s.memory.enabled ? t("aboutMe.botEntrySub") : t("aboutMe.memoryOff")}</div></div>
+            <span className="row-go" aria-hidden="true"><${Icon} name="chevRight" size="xs" /></span>
           </button>
         </div>
 
-        <div class="list-head">${t("botSettings.context.head")}</div>
-        <div class="list">
+        <div className="list-head">${t("botSettings.context.head")}</div>
+        <div className="list">
           <${Row} id="steward" name=${t("botSettings.context.name")} sub=${t("botSettings.context.sub")}>
             <${Switch} label=${t("botSettings.context.label")} value=${s.steward.enabled} onChange=${(v) => put({ steward: { enabled: v } })} />
           <//>
         </div>
 
-        <div class="list-head">${t("botSettings.proactive.head")}</div>
-        <div class="list">
+        <div className="list-head">${t("botSettings.proactive.head")}</div>
+        <div className="list">
           <${Row} id="pause" name=${t("botSettings.proactive.pause")} sub=${t("botSettings.proactive.pauseSub")}>
             <${Switch} label=${t("botSettings.proactive.pause")} value=${s.paused} onChange=${(v) => put({ paused: v })} />
           <//>
           <${Row} id="quiet" name=${t("botSettings.proactive.quiet")} sub=${t("botSettings.proactive.quietSub")}>
             ${s.quietHours.enabled && html`<${Dropdown} label=${t("botSettings.proactive.quietFrom")} value=${s.quietHours.from} width=${120} options=${HOURS}
                 onChange=${(v) => put({ quietHours: { from: v } })} />
-              <span class="range-dash">–</span>
+              <span className="range-dash">–</span>
               <${Dropdown} label=${t("botSettings.proactive.quietTo")} value=${s.quietHours.to} width=${120} options=${HOURS}
                 onChange=${(v) => put({ quietHours: { to: v } })} />`}
             <${Switch} label=${t("botSettings.proactive.quiet")} value=${s.quietHours.enabled} onChange=${(v) => put({ quietHours: { enabled: v } })} />
@@ -246,15 +246,15 @@ export function BotSettingsScreen({ bot, section, models, modelsError, reloadMod
             <${Switch} label=${t("botSettings.proactive.nudge")} value=${s.nudge} onChange=${(v) => put({ nudge: v })} />
           <//>
           <${Row} id="rules" name=${t("botSettings.proactive.rules")} sub=${t("scheduled.settingsSub")}>
-            <button type="button" class="btn sm" onClick=${() => setNewRule(true)}>${t("botSettings.proactive.newRule")}</button>
+            <button type="button" className="btn sm" onClick=${() => setNewRule(true)}>${t("botSettings.proactive.newRule")}</button>
           <//>
         </div>
         ${newRule && html`<${RuleEditor} botId=${bot.id} onClose=${() => setNewRule(false)} onSaved=${() => (setNewRule(false), loadRules())} />`}
 
-        <div class="list-head">${t("botSettings.computer.head")}</div>
-        <div class="list">
+        <div className="list-head">${t("botSettings.computer.head")}</div>
+        <div className="list">
           <${Row} id="computer" name=${t("botSettings.computer.head")} sub=${cu ? cu.reason : ""} title=${cu && cu.notice}>
-            <span class=${`dot ${cu && cu.available ? "ok" : "err"}`}></span>
+            <span className=${`dot ${cu && cu.available ? "ok" : "err"}`}></span>
             <${Switch} label=${t("botSettings.computer.head")} value=${s.computerUse.enabled} onChange=${(v) => put({ computerUse: { enabled: v } })} />
           <//>
           <${Row} id="computer-backend" name=${t("botSettings.computer.backend")} off=${!s.computerUse.enabled}>
@@ -267,8 +267,8 @@ export function BotSettingsScreen({ bot, section, models, modelsError, reloadMod
           <//>
         </div>
 
-        <div class="list-head">${t("botSettings.media.head")}</div>
-        <div class="list">
+        <div className="list-head">${t("botSettings.media.head")}</div>
+        <div className="list">
           <${Row} id="media-confirm" name=${t("botSettings.media.confirm")}
             sub=${s.media.confirm === "always" ? t("botSettings.media.alwaysSub") : t("botSettings.media.autoSub")}>
             <${Seg} label=${t("botSettings.media.confirm")} value=${s.media.confirm} onChange=${(v) => put({ media: { confirm: v } })}
@@ -277,10 +277,10 @@ export function BotSettingsScreen({ bot, section, models, modelsError, reloadMod
         </div>
       `}
 
-      <div class="list-head">${t("botSettings.danger.head")}</div>
-      <div class="list">
+      <div className="list-head">${t("botSettings.danger.head")}</div>
+      <div className="list">
         <${Row} id="delete" name=${t("botSettings.danger.delete")} sub=${t("botSettings.danger.deleteSub")}>
-          <button type="button" class="btn sm danger soft" onClick=${del}>${t("botSettings.danger.delete")}</button>
+          <button type="button" className="btn sm danger soft" onClick=${del}>${t("botSettings.danger.delete")}</button>
         <//>
       </div>
     </div>

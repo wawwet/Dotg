@@ -1,6 +1,6 @@
 // 下拉框：行右侧的下拉选择框（magpie .proto.pick），展开是 Menu。样式只在 design/components/dropdown.css。
-import { h } from "preact";
-import { useRef, useState } from "preact/hooks";
+import { createElement as h } from "react";
+import { useRef, useState } from "react";
 import htm from "htm";
 import { Icon, Menu } from "./ui.js";
 const html = htm.bind(h);
@@ -23,9 +23,9 @@ export function Dropdown({ value, options, onChange, disabled, label, width = 26
     e.preventDefault();
     setOpen(true);
   };
-  return html`<button type="button" id=${id} class=${`pick${block ? " block" : ""}`} ref=${ref} disabled=${disabled} aria-haspopup="menu" aria-expanded=${open} aria-label=${label}
+  return html`<button type="button" id=${id} className=${`pick${block ? " block" : ""}`} ref=${ref} disabled=${disabled} aria-haspopup="menu" aria-expanded=${open} aria-label=${label}
       title=${block ? full : undefined} onClick=${() => setOpen((v) => !v)} onKeyDown=${onKeyDown}>
-      <span class="v">${text}</span><${Icon} name="chevDown" />
+      <span className="v">${text}</span><${Icon} name="chevDown" />
     </button>
     ${open && html`<${Menu} anchor=${ref.current} width=${block ? ref.current?.offsetWidth || width : width} align=${block ? "left" : align} label=${label} class=${block ? "block-pop" : ""}
       onClose=${() => setOpen(false)} items=${options.map(([v, text, note, itemDisabled]) => ({ label: text, note, disabled: itemDisabled, cur: v === value, onSelect: () => v !== value && onChange(v) }))} />`}`;

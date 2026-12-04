@@ -1,7 +1,8 @@
 // 共用组件：图标、按钮、分段控件、弹出菜单、确认框、提示胶囊、复制按钮、骨架。
 // 样式在 ui/design/components/*.css；这里的组件只是给常用组合一个带逻辑的写法，直接写 class 也可以。
-import { h, render } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState, useCallback } from "preact/hooks";
+import { createElement as h } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
 import htm from "htm";
 import { HEROICONS } from "../icons/heroicons.js";
 import { LUCIDE_ICONS } from "../icons/lucide.js";
@@ -27,44 +28,34 @@ export function Icon({ name, size, strong, class: cls }) {
   // 兼容历史数字写法，但仍只允许五档尺寸；CSS 和 SVG 的尺寸使用同一个规范化值。
   const sizeName = Object.hasOwn(IC_PX, size) ? size : Object.keys(IC_PX).find((key) => IC_PX[key] === Number(size)) || "md";
   const px = IC_PX[sizeName];
-  return html`<svg class=${cx("ic", `ic-${sizeName}`, strong && "ic-strong", cls)} width=${px} height=${px} viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_SHAPES[name].map(([tag, attrs], key) => h(tag, { ...attrs, key }))}</svg>`;
+  return html`<svg className=${cx("ic", `ic-${sizeName}`, strong && "ic-strong", cls)} width=${px} height=${px} viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">${ICON_SHAPES[name].map(([tag, attrs], key) => h(tag, { ...attrs, key }))}</svg>`;
 }
-
-// The live application installs its shared React control. The isolated design
-// gallery and public bot kit can still render their own base components.
-let liveAction;
-export function setLiveAction(action) { liveAction = action; }
 
 /** 按钮：variant = "primary" | "ghost" | "danger" | "danger soft" | "glass" | "outline" | "skill-act" | "apps-add-mine"；size = "sm" | "lg"；loading 时转圈并禁用 */
 export function Button({ variant, size, block, loading, icon, class: cls, type = "button", disabled, children, ...rest }) {
-  if (liveAction) {
-    const glyph = loading ? html`<${Spinner} />` : icon && html`<${Icon} name=${icon} size="sm" />`;
-    return h(liveAction, { icon: glyph, busy: !!loading,
-      native: { type, class: cx("btn", variant, size, block && "block", cls), disabled: disabled || loading, "aria-busy": loading || undefined, ...rest } }, children);
-  }
-  return html`<button type=${type} class=${cx("btn", variant, size, block && "block", cls)} disabled=${disabled || loading} aria-busy=${loading || undefined} ...${rest}>
+  return html`<button type=${type} className=${cx("btn", variant, size, block && "block", cls)} disabled=${disabled || loading} aria-busy=${loading || undefined} ...${rest}>
     ${loading ? html`<${Spinner} />` : icon && html`<${Icon} name=${icon} size="sm" />`}${children}
   </button>`;
 }
 
 /** 图标按钮：必须给 label（读屏与悬停提示） */
 export function IconButton({ icon, label, size, iconSize = "sm", on, class: cls, type = "button", ...rest }) {
-  return html`<button type=${type} class=${cx("icon-btn", size, on && "on", cls)} title=${label} aria-label=${label} ...${rest}>
+  return html`<button type=${type} className=${cx("icon-btn", size, on && "on", cls)} title=${label} aria-label=${label} ...${rest}>
     <${Icon} name=${icon} size=${iconSize} />
   </button>`;
 }
 
 /** 行内提示：tone = "amber" | "red"（缺省为中性）；左边一个图标表达语气，action 放在右侧 */
 export function Notice({ tone, action, children }) {
-  return html`<div class=${cx("notice", tone)} role=${tone === "red" ? "alert" : undefined}>
-    <${Icon} name=${tone ? "alert" : "info"} size="sm" /><span class="notice-text">${children}</span>${action}
+  return html`<div className=${cx("notice", tone)} role=${tone === "red" ? "alert" : undefined}>
+    <${Icon} name=${tone ? "alert" : "info"} size="sm" /><span className="notice-text">${children}</span>${action}
   </div>`;
 }
 
 /** 骨架条：w / h 为任意 CSS 长度；circle 画圆 */
 export function Skeleton({ w, h: height, circle }) {
-  return html`<span class=${cx("skel", circle && "circle")} style=${{ width: w, height: height ?? (circle ? w : undefined) }} aria-hidden="true"></span>`;
+  return html`<span className=${cx("skel", circle && "circle")} style=${{ width: w, height: height ?? (circle ? w : undefined) }} aria-hidden="true"></span>`;
 }
 
 /** 关闭 / 外部点击 / Esc */
@@ -97,7 +88,7 @@ export function useDismiss(ref, onClose, active = true, ignore) {
  * children 是标签内容（不给时一个 span 放 label 文字）；class 透传给 label（比如 apps-bot-name / apps-krea-json-choice）。
  */
 export function Check({ value, onChange, disabled, label, children, class: cls }) {
-  return html`<label class=${cx("sheet-check", cls)}><input type="checkbox" checked=${!!value} disabled=${disabled} onChange=${(e) => onChange(e.target.checked)} />${children ?? html`<span>${label}</span>`}</label>`;
+  return html`<label className=${cx("sheet-check", cls)}><input type="checkbox" checked=${!!value} disabled=${disabled} onChange=${(e) => onChange(e.target.checked)} />${children ?? html`<span>${label}</span>`}</label>`;
 }
 
 // —— 分段控件：滑动的 thumb ——
@@ -152,14 +143,14 @@ export function Stops({ count, value, onChange, label, valueText, anchor, fallba
     e.preventDefault();
     if (v !== value) onChange(v);
   };
-  return html`<div class=${cx("stops", shown < 0 && "custom", drag !== null && "dragging", cls)} ref=${ref} role="slider" tabindex="0" data-autofocus=${autoFocus ? "" : undefined}
+  return html`<div className=${cx("stops", shown < 0 && "custom", drag !== null && "dragging", cls)} ref=${ref} role="slider" tabIndex="0" data-autofocus=${autoFocus ? "" : undefined}
       aria-label=${label} aria-valuemin="0" aria-valuemax=${count - 1} aria-valuenow=${shown >= 0 ? shown : undefined} aria-valuetext=${valueText}
       style=${{ "--stops-at": String(shown >= 0 ? shown / last : 0) }}
       onKeyDown=${onKeyDown} onPointerDown=${(e) => { ref.current.setPointerCapture?.(e.pointerId); setDrag(at(e)); }}
       onPointerMove=${(e) => drag !== null && setDrag(at(e))} onPointerUp=${end} onPointerCancel=${() => setDrag(null)}>
-    <span class="stops-fill"></span>
-    ${Array.from({ length: count }, (_, i) => html`<span key=${i} class=${cx("stops-dot", shown >= 0 && i <= shown && "on")} style=${{ "--stops-i": String(i / last) }}></span>`)}
-    <span class="stops-knob"></span>
+    <span className="stops-fill"></span>
+    ${Array.from({ length: count }, (_, i) => html`<span key=${i} className=${cx("stops-dot", shown >= 0 && i <= shown && "on")} style=${{ "--stops-i": String(i / last) }}></span>`)}
+    <span className="stops-knob"></span>
   </div>`;
 }
 
@@ -293,8 +284,8 @@ export function Splitter({ size, edge = "start", label, value = 0, room, onCommi
     e.preventDefault();
     commit(clamp(next, l), l);
   };
-  return html`<div class=${cx("splitter", cls)} ref=${ref} role="separator" aria-orientation="vertical" aria-label=${label} tabindex="0"
-    onPointerDown=${onPointerDown} onDblClick=${reset} onKeyDown=${onKeyDown}></div>`;
+  return html`<div className=${cx("splitter", cls)} ref=${ref} role="separator" aria-orientation="vertical" aria-label=${label} tabIndex="0"
+    onPointerDown=${onPointerDown} onDoubleClick=${reset} onKeyDown=${onKeyDown}></div>`;
 }
 
 /** 打开在锚点下方（空间不够时在上方）的浮层，position: fixed。离锚点 --pop-offset，离窗口边缘 --pane-gap（和面板的边对齐） */
@@ -333,20 +324,7 @@ export function usePopPosition(anchor, open, { width = 280, prefer = "down", ali
  * position: fixed 是相对它们算的，还会被它们裁切，所以浮层都放到最外面。
  */
 export function Portal({ children }) {
-  const host = useRef(null);
-  if (!host.current) host.current = document.createElement("div");
-  useLayoutEffect(() => {
-    const el = host.current;
-    document.body.appendChild(el);
-    return () => {
-      render(null, el);
-      el.remove();
-    };
-  }, []);
-  useLayoutEffect(() => {
-    render(children, host.current);
-  });
-  return null;
+  return createPortal(children, document.body);
 }
 
 /**
@@ -373,7 +351,7 @@ export function Popover({ anchor, trigger, onClose, class: cls = "", width = 280
   const style = { left: pos.left + "px", width: width + "px", maxHeight: pos.max + "px", ...(pos.bottom !== undefined ? { bottom: pos.bottom + "px" } : { top: pos.top + "px" }) };
   // 局部主题（样例页的双主题对照）跟着锚点
   const theme = anchor?.closest?.("[data-theme]:not(html)")?.dataset.theme;
-  return html`<${Portal}><div class=${`pop ${cls}`} ref=${ref} style=${style} role="dialog" aria-label=${label} data-theme=${theme}>${children}</div><//>`;
+  return html`<${Portal}><div className=${`pop ${cls}`} ref=${ref} style=${style} role="dialog" aria-label=${label} data-theme=${theme}>${children}</div><//>`;
 }
 
 /**
@@ -408,21 +386,21 @@ export function Menu({ anchor, items, onClose, width = 240, prefer, align, maxHe
   };
   useEffect(() => listRef.current?.focus(), []);
   return html`<${Popover} class=${cx("menu-pop", cls)} anchor=${anchor} onClose=${onClose} width=${width} prefer=${prefer} align=${align} maxHeight=${maxHeight} label=${label}>
-    <ul role="menu" tabindex="-1" ref=${listRef} onKeyDown=${onKey} style="outline:none">
+    <ul role="menu" tabIndex="-1" ref=${listRef} onKeyDown=${onKey} style=${{"outline":"none"}}>
       ${items.map((it, i) =>
         it.sep
-          ? html`<li class="sep" role="separator"></li>`
+          ? html`<li className="sep" role="separator"></li>`
           : it.group
-            ? html`<li class="group">${it.group}</li>`
+            ? html`<li className="group">${it.group}</li>`
             : it.custom
-              ? html`<li class="custom" role="none">${it.custom}</li>`
+              ? html`<li className="custom" role="none">${it.custom}</li>`
             : html`<li role="menuitem" aria-disabled=${!!it.disabled} title=${it.title}
-                class=${[sel === i ? "sel" : "", it.danger ? "danger" : "", it.disabled ? "disabled" : "", it.cur ? "cur" : "", it.note ? "rich" : ""].join(" ")}
+                className=${[sel === i ? "sel" : "", it.danger ? "danger" : "", it.disabled ? "disabled" : "", it.cur ? "cur" : "", it.note ? "rich" : ""].join(" ")}
                 onPointerMove=${() => !it.disabled && setSel(i)} onClick=${() => !it.disabled && run(it)}>
-                ${hasIcons && html`<span class=${cx("lead", !it.icon && "empty-icon")} aria-hidden="true">${it.icon && (typeof it.icon === "string" ? html`<${Icon} name=${it.icon} size="sm" />` : it.icon)}</span>`}
-                ${it.note ? html`<span class="txt"><span class="v">${it.label}</span><span class="n">${it.note}</span></span>` : html`<span class="v">${it.label}</span>`}
-                ${it.kbd && html`<kbd class="menu-shortcut">${it.kbd}</kbd>`}
-                ${it.sub ? html`<${Icon} name="chevRight" size="xs" class="menu-sub" />` : html`<span class="check"><${Icon} name="check" size="sm" /></span>`}
+                ${hasIcons && html`<span className=${cx("lead", !it.icon && "empty-icon")} aria-hidden="true">${it.icon && (typeof it.icon === "string" ? html`<${Icon} name=${it.icon} size="sm" />` : it.icon)}</span>`}
+                ${it.note ? html`<span className="txt"><span className="v">${it.label}</span><span className="n">${it.note}</span></span>` : html`<span className="v">${it.label}</span>`}
+                ${it.kbd && html`<kbd className="menu-shortcut">${it.kbd}</kbd>`}
+                ${it.sub ? html`<${Icon} name="chevRight" size="xs" class="menu-sub" />` : html`<span className="check"><${Icon} name="check" size="sm" /></span>`}
               </li>`,
       )}
     </ul>
@@ -437,7 +415,7 @@ export function MoreButton({ name, items, disabled, busy, width = 240, class: cl
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const label = t("ui.moreFor", { name });
-  return html`<button type="button" class=${cx("icon-btn more-btn", cls)} ref=${ref} title=${t("ui.more")} aria-label=${label} aria-haspopup="menu" aria-expanded=${open}
+  return html`<button type="button" className=${cx("icon-btn more-btn", cls)} ref=${ref} title=${t("ui.more")} aria-label=${label} aria-haspopup="menu" aria-expanded=${open}
       aria-busy=${busy || undefined} disabled=${disabled || busy} onClick=${() => setOpen((v) => !v)}>${busy ? html`<${Spinner} />` : html`<${Icon} name="more" size="sm" />`}</button>
     ${open && html`<${Menu} anchor=${ref.current} align="right" width=${width} label=${label} items=${items} onClose=${() => setOpen(false)} />`}`;
 }
@@ -466,7 +444,7 @@ export function CopyButton({ text, label }) {
     setDone(true);
     setTimeout(() => setDone(false), 1200);
   };
-  return html`<button type="button" class=${`icon-btn copy${done ? " done" : ""}`} title=${done ? t("common.copied") : name} aria-label=${name} onClick=${copy}>
+  return html`<button type="button" className=${`icon-btn copy${done ? " done" : ""}`} title=${done ? t("common.copied") : name} aria-label=${name} onClick=${copy}>
     <${Icon} name=${done ? "check" : "copy"} size="sm" />
   </button>`;
 }
@@ -482,7 +460,7 @@ const STATE_KIND = {
 };
 export const Badge = ({ s }) => {
   const known = Object.hasOwn(STATE_KIND, s) && has(`ui.state.${s}`);
-  return html`<span class=${`badge ${known ? STATE_KIND[s] : ""}`}>${known ? t(`ui.state.${s}`) : s}</span>`;
+  return html`<span className=${`badge ${known ? STATE_KIND[s] : ""}`}>${known ? t(`ui.state.${s}`) : s}</span>`;
 };
 
 /** 开着的对话框，后开的在最后：叠着几个时（「用起来」上面开着连接应用）只有最上面那个管 Esc 和 Tab */
@@ -527,10 +505,10 @@ export function Sheet({ title, onClose, children, wide, label, leaving, closable
       prev?.focus?.({ preventScroll: true });
     };
   }, []);
-  return html`<div class=${cx("scrim", leaving && "leaving")} onPointerDown=${(e) => !sticky && e.target === e.currentTarget && onClose()}>
-    <div class=${cx("sheet", wide && "wide", framed && "framed", scrolled && "scrolled", cls)} ref=${ref} role="dialog" aria-modal="true" aria-label=${label || title}>
-      ${title && html`<div class="sheet-head"><h2>${title}</h2>${closable && html`<${IconButton} icon="close" iconSize="md" class="sheet-close" label=${t("common.close")} onClick=${onClose} />`}</div>`}
-      ${framed ? html`<div class="sheet-body" onScroll=${(e) => setScrolled(e.currentTarget.scrollTop > 0)}>${children}</div>${footer && html`<footer class="sheet-footer">${footer}</footer>`}` : children}
+  return html`<div className=${cx("scrim", leaving && "leaving")} onPointerDown=${(e) => !sticky && e.target === e.currentTarget && onClose()}>
+    <div className=${cx("sheet", wide && "wide", framed && "framed", scrolled && "scrolled", cls)} ref=${ref} role="dialog" aria-modal="true" aria-label=${label || title}>
+      ${title && html`<div className="sheet-head"><h2>${title}</h2>${closable && html`<${IconButton} icon="close" iconSize="md" class="sheet-close" label=${t("common.close")} onClick=${onClose} />`}</div>`}
+      ${framed ? html`<div className="sheet-body" onScroll=${(e) => setScrolled(e.currentTarget.scrollTop > 0)}>${children}</div>${footer && html`<footer className="sheet-footer">${footer}</footer>`}` : children}
     </div>
   </div>`;
 }
@@ -542,11 +520,11 @@ export function Toasts({ scope }) {
     dismissToast(it.id);
     a.run?.();
   };
-  return html`<div class="toasts" role="status" aria-live="polite">
-    ${list.filter((it) => !it.queued && (scope === undefined || (it.scope || "") === scope)).map((it) => html`<div key=${it.id} class=${`toast ${it.kind}${it.sticky ? " rich" : ""}${it.leaving ? " leaving" : ""}`} onMouseEnter=${() => pauseToast(it.id)} onMouseLeave=${() => resumeToast(it.id)}>
+  return html`<div className="toasts" role="status" aria-live="polite">
+    ${list.filter((it) => !it.queued && (scope === undefined || (it.scope || "") === scope)).map((it) => html`<div key=${it.id} className=${`toast ${it.kind}${it.sticky ? " rich" : ""}${it.leaving ? " leaving" : ""}`} onMouseEnter=${() => pauseToast(it.id)} onMouseLeave=${() => resumeToast(it.id)}>
       ${it.sticky
-        ? html`<div class="toast-body"><span class="toast-text">${it.text}</span>${it.sub && html`<span class="toast-sub">${it.sub}</span>`}
-            ${it.actions?.length > 0 && html`<div class="toast-actions">${it.actions.map((a) => html`<button type="button" class=${`btn sm${a.primary ? " primary" : ""}`} title=${a.title} onClick=${() => act(it, a)}>${a.label}</button>`)}</div>`}</div>`
+        ? html`<div className="toast-body"><span className="toast-text">${it.text}</span>${it.sub && html`<span className="toast-sub">${it.sub}</span>`}
+            ${it.actions?.length > 0 && html`<div className="toast-actions">${it.actions.map((a) => html`<button type="button" className=${`btn sm${a.primary ? " primary" : ""}`} title=${a.title} onClick=${() => act(it, a)}>${a.label}</button>`)}</div>`}</div>`
         : html`<span>${it.text}</span>`}
       ${(it.kind === "err" || it.sticky) && html`<${IconButton} icon="close" size="xs" iconSize="xs" label=${t("common.close")} onClick=${() => dismissToast(it.id)} />`}
     </div>`)}
@@ -554,7 +532,7 @@ export function Toasts({ scope }) {
 }
 
 export function Spinner() {
-  return html`<span class="spinner" aria-hidden="true"></span>`;
+  return html`<span className="spinner" aria-hidden="true"></span>`;
 }
 
 /** 文本框随内容增高（最多 max 行） */

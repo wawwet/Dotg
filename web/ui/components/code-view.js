@@ -2,7 +2,7 @@
 // 左边行号（伪元素，选中复制时不带行号），按语言着色（超过 500 KB 只留行号），自动换行开关由外面给。
 // 行一次性拼成 HTML 写进去，每 200 行一块，块用 content-visibility 跳过看不见的部分，几万行也能滚动。
 // JsonView：格式化后的 JSON（两格缩进、行号、着色，对象和数组可以折叠，折起显示「N 项」）。
-import { useLayoutEffect, useMemo, useRef } from "preact/hooks";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { html } from "./ui.js";
 import { escapeHtml } from "../lib/preview-types.js";
 import { highlightLines, normalizeLang } from "../lib/highlight.js";
@@ -52,7 +52,7 @@ export function CodeView({ text, lang, plain, wrap, scrollRef, label }) {
     ref.current = el;
     if (scrollRef) scrollRef.current = el;
   };
-  return html`<div class=${`cv selectable${wrap ? " wrap" : ""}`} ref=${setRef} tabindex="0" role="region" aria-label=${label}><div class="cv-code"></div></div>`;
+  return html`<div className=${`cv selectable${wrap ? " wrap" : ""}`} ref=${setRef} tabIndex="0" role="region" aria-label=${label}><div className="cv-code"></div></div>`;
 }
 
 /** 滚到第 n 行（顶上留一点） */
@@ -123,5 +123,5 @@ export function JsonView({ model, collapsed, onToggle, scrollRef, label }) {
     ref.current = el;
     if (scrollRef) scrollRef.current = el;
   };
-  return html`<div class="cv json selectable" ref=${setRef} tabindex="0" role="region" aria-label=${label} onClick=${onClick}><div class="cv-code"></div></div>`;
+  return html`<div className="cv json selectable" ref=${setRef} tabIndex="0" role="region" aria-label=${label} onClick=${onClick}><div className="cv-code"></div></div>`;
 }

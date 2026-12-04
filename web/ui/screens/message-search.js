@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {html, Icon, IconButton, Notice, Spinner} from "../components/ui.js";
 import { Dropdown } from "../components/dropdown.js";
 import { Markdown, Linkified } from "../components/markdown.js";
@@ -12,7 +12,7 @@ import { t, useLang } from "../lib/i18n.js";
 import { fold } from "../lib/text-fold.js";
 
 function Select({ label, value, onChange, options }) {
-  return html`<label class="search-filter"><span class="sr-only">${label}</span><${Dropdown} label=${label} value=${value} onChange=${onChange} options=${options} /></label>`;
+  return html`<label className="search-filter"><span className="sr-only">${label}</span><${Dropdown} label=${label} value=${value} onChange=${onChange} options=${options} /></label>`;
 }
 
 /** 最近对话按天分组：今天 / 昨天 / 前 7 天 / 更早 */
@@ -157,50 +157,50 @@ export function MessageSearchScreen({ open, query, onQuery, bots = [], groups = 
     const bot = botOf(r.botId);
     const name = r.groupName || (isConsole(r) ? r.botName : `${r.title} · ${searchChannel(r.channel)}`);
     const who = r.role === "user" ? t(r.channel === "web" ? "search.you" : "search.user") : (r.groupId && r.botName) || "";
-    return html`<button type="button" class=${`search-recent-row${selected === i ? " selected" : ""}`} key=${`${r.groupId || r.conversationId}`} data-search-result=${i} onFocus=${() => setSelected(i)} onClick=${() => openRecent(r)}>
-      <span class="search-recent-avatar">${group ? html`<${GroupAvatars} bots=${group.members.map(botOf).filter(Boolean)} size=${32} pile />` : bot ? html`<${BotAvatar} bot=${bot} size=${32} />` : html`<${Icon} name="chat" size="md" />`}</span>
-      <span class="search-recent-main"><span class="search-recent-name">${name}</span><span class="search-recent-snippet">${who && html`<span class="search-author">${who}: </span>`}${r.snippet}</span></span>
-      <time class="search-recent-time" datetime=${new Date(r.createdAt).toISOString()}>${shortTime(r.createdAt, lang)}</time>
+    return html`<button type="button" className=${`search-recent-row${selected === i ? " selected" : ""}`} key=${`${r.groupId || r.conversationId}`} data-search-result=${i} onFocus=${() => setSelected(i)} onClick=${() => openRecent(r)}>
+      <span className="search-recent-avatar">${group ? html`<${GroupAvatars} bots=${group.members.map(botOf).filter(Boolean)} size=${32} pile />` : bot ? html`<${BotAvatar} bot=${bot} size=${32} />` : html`<${Icon} name="chat" size="md" />`}</span>
+      <span className="search-recent-main"><span className="search-recent-name">${name}</span><span className="search-recent-snippet">${who && html`<span className="search-author">${who}: </span>`}${r.snippet}</span></span>
+      <time className="search-recent-time" datetime=${new Date(r.createdAt).toISOString()}>${shortTime(r.createdAt, lang)}</time>
     </button>`;
   };
   const recentList = () => {
-    if (recent === null) return html`<p class="search-count t-meta" role="status"><${Spinner} /></p>`;
-    if (!recent.length) return html`<div class="search-empty"><h2>${t("search.emptyTitle")}</h2><p>${t("search.emptyBody")}</p><kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘⇧F" : "Ctrl+Shift+F"}</kbd></div>`;
+    if (recent === null) return html`<p className="search-count t-meta" role="status"><${Spinner} /></p>`;
+    if (!recent.length) return html`<div className="search-empty"><h2>${t("search.emptyTitle")}</h2><p>${t("search.emptyBody")}</p><kbd>${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘⇧F" : "Ctrl+Shift+F"}</kbd></div>`;
     const out = [];
     let last = "";
     recent.forEach((r, i) => {
       const bucket = dayBucket(r.createdAt);
-      if (bucket !== last) { out.push(html`<h2 class="search-recent-day t-label" key=${`day:${bucket}`}>${t(`search.recentDay.${bucket}`)}</h2>`); last = bucket; }
+      if (bucket !== last) { out.push(html`<h2 className="search-recent-day t-label" key=${`day:${bucket}`}>${t(`search.recentDay.${bucket}`)}</h2>`); last = bucket; }
       out.push(recentRow(r, i));
     });
-    return html`<div class="search-recent" aria-label=${t("search.recent")}>${out}</div>`;
+    return html`<div className="search-recent" aria-label=${t("search.recent")}>${out}</div>`;
   };
-  return html`<div class="scrim search-scrim" hidden=${!open} onPointerDown=${(e) => e.target === e.currentTarget && onClose()}>
-  <section class="sheet search-dialog message-search" ref=${dialog} role="dialog" aria-modal="true" data-screen="message-search" aria-label=${t("search.title")} onKeyDown=${onKey}>
-    <header class="search-head"><${Icon} name="search" size="md" /><input ref=${input} type="search" class="search-input" maxLength="200" value=${query} placeholder=${t("search.placeholder")} aria-label=${t("search.placeholder")} onInput=${(e) => onQuery(e.target.value)} />
-      <button type="button" class=${`btn sm search-filter-toggle${activeFilters ? " on" : ""}`} aria-expanded=${filtersOpen} aria-controls="chat-search-filters" onClick=${() => setFiltersOpen((v) => !v)}>${t("search.filters")}${activeFilters > 0 && html`<span class="num"> · ${activeFilters}</span>`}</button>
+  return html`<div className="scrim search-scrim" hidden=${!open} onPointerDown=${(e) => e.target === e.currentTarget && onClose()}>
+  <section className="sheet search-dialog message-search" ref=${dialog} role="dialog" aria-modal="true" data-screen="message-search" aria-label=${t("search.title")} onKeyDown=${onKey}>
+    <header className="search-head"><${Icon} name="search" size="md" /><input ref=${input} type="search" className="search-input" maxLength="200" value=${query} placeholder=${t("search.placeholder")} aria-label=${t("search.placeholder")} onInput=${(e) => onQuery(e.target.value)} />
+      <button type="button" className=${`btn sm search-filter-toggle${activeFilters ? " on" : ""}`} aria-expanded=${filtersOpen} aria-controls="chat-search-filters" onClick=${() => setFiltersOpen((v) => !v)}>${t("search.filters")}${activeFilters > 0 && html`<span className="num"> · ${activeFilters}</span>`}</button>
       <${IconButton} icon="close" label=${t("search.close")} onClick=${onClose} /></header>
-    <div id="chat-search-filters" class=${`search-filters${filtersOpen ? " open" : ""}`}>
+    <div id="chat-search-filters" className=${`search-filters${filtersOpen ? " open" : ""}`}>
       <${Select} label=${t("search.scope")} value=${scope} onChange=${setScope} options=${[["", t("search.allScopes")], ...bots.map((b) => [`bot:${b.id}`, b.name]), ...groups.map((g) => [`group:${g.id}`, `${t("search.group")}: ${g.name}`]), ...conversations.map((c) => [`conversation:${c.id}`, `${searchChannel(c.channel)} · ${c.title} · ${c.botName}`])]} />
       <${Select} label=${t("search.channel")} value=${channel} onChange=${setChannel} options=${[["", t("search.allChannels")], ...["web", "weixin", "feishu", "telegram", "slack", "discord"].map((id) => [id, searchChannel(id)])]} />
       <${Select} label=${t("search.date")} value=${period} onChange=${setPeriod} options=${["all", "today", "week", "month", "custom"].map((p) => [p, t(`search.period.${p}`)])} />
-      ${period === "custom" && html`<label class="search-filter"><span class="sr-only">${t("search.from")}</span><input class="field" type="date" value=${from} aria-label=${t("search.from")} onInput=${(e) => setFrom(e.target.value)} /></label>
-        <label class="search-filter"><span class="sr-only">${t("search.to")}</span><input class="field" type="date" value=${to} aria-label=${t("search.to")} onInput=${(e) => setTo(e.target.value)} /></label>`}
-      ${(scope || channel || period !== "all") && html`<button type="button" class="text" onClick=${() => { setScope(""); setChannel(""); setPeriod("all"); setFrom(""); setTo(""); }}>${t("search.clearFilters")}</button>`}
+      ${period === "custom" && html`<label className="search-filter"><span className="sr-only">${t("search.from")}</span><input className="field" type="date" value=${from} aria-label=${t("search.from")} onInput=${(e) => setFrom(e.target.value)} /></label>
+        <label className="search-filter"><span className="sr-only">${t("search.to")}</span><input className="field" type="date" value=${to} aria-label=${t("search.to")} onInput=${(e) => setTo(e.target.value)} /></label>`}
+      ${(scope || channel || period !== "all") && html`<button type="button" className="text" onClick=${() => { setScope(""); setChannel(""); setPeriod("all"); setFrom(""); setTo(""); }}>${t("search.clearFilters")}</button>`}
     </div>
-    <div class="search-results" ref=${scroller} onScroll=${(e) => { savedTop.current = e.currentTarget.scrollTop; }}>
+    <div className="search-results" ref=${scroller} onScroll=${(e) => { savedTop.current = e.currentTarget.scrollTop; }}>
       ${request.error && html`<${Notice} tone="red">${t("search.badDates")}<//>`}
-      ${error && html`<${Notice} tone="red" action=${html`<button type="button" class="btn sm" onClick=${() => setRetry((n) => n + 1)}>${t("common.retry")}</button>`}>${error}<//>`}
+      ${error && html`<${Notice} tone="red" action=${html`<button type="button" className="btn sm" onClick=${() => setRetry((n) => n + 1)}>${t("common.retry")}</button>`}>${error}<//>`}
       ${!needle && recentList()}
-      ${!!nameMatches.length && html`<section class="search-names"><h2 class="t-label">${t("search.names")}</h2><div class="cluster">${nameMatches.map((m) => html`<button type="button" class="btn sm" key=${`${m.kind}:${m.id}`} onClick=${() => m.kind === "bot" ? onBot(m.id) : m.kind === "group" ? onGroup(m.id) : onSelect({ ...m.entry, id: m.entry.lastMessageId, conversationId: m.id }, needle)}><${HighlightedText} text=${m.name} query=${needle} /></button>`)}</div></section>`}
-      ${needle && !request.error && html`<p class="search-count t-meta" role="status">${busy ? html`<${Spinner} /> ${t("search.searching")}` : t("search.count", { count: data.total })}</p>`}
-      ${data.results.map((r, i) => html`<button type="button" class=${`search-result${selected === i ? " selected" : ""}`} key=${r.id} data-search-result=${i} onFocus=${() => setSelected(i)} onClick=${() => onSelect(r, needle)}>
-        <span class="search-result-head"><strong>${r.groupName || r.botName || r.title}</strong><span>${searchChannel(r.channel)}</span><time datetime=${new Date(r.createdAt).toISOString()}>${new Date(r.createdAt).toLocaleString(lang, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</time></span>
-        <span class="search-result-title">${r.title !== (r.groupName || r.botName) ? r.title : ""}</span>
-        <span class="search-result-body"><span class="search-author">${r.role === "user" ? t(r.channel === "web" ? "search.you" : "search.user") : (r.groupId && r.botName) || t("search.assistant")}:</span> <${HighlightedText} text=${r.snippet} query=${needle} /></span>
+      ${!!nameMatches.length && html`<section className="search-names"><h2 className="t-label">${t("search.names")}</h2><div className="cluster">${nameMatches.map((m) => html`<button type="button" className="btn sm" key=${`${m.kind}:${m.id}`} onClick=${() => m.kind === "bot" ? onBot(m.id) : m.kind === "group" ? onGroup(m.id) : onSelect({ ...m.entry, id: m.entry.lastMessageId, conversationId: m.id }, needle)}><${HighlightedText} text=${m.name} query=${needle} /></button>`)}</div></section>`}
+      ${needle && !request.error && html`<p className="search-count t-meta" role="status">${busy ? html`<${Spinner} /> ${t("search.searching")}` : t("search.count", { count: data.total })}</p>`}
+      ${data.results.map((r, i) => html`<button type="button" className=${`search-result${selected === i ? " selected" : ""}`} key=${r.id} data-search-result=${i} onFocus=${() => setSelected(i)} onClick=${() => onSelect(r, needle)}>
+        <span className="search-result-head"><strong>${r.groupName || r.botName || r.title}</strong><span>${searchChannel(r.channel)}</span><time datetime=${new Date(r.createdAt).toISOString()}>${new Date(r.createdAt).toLocaleString(lang, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</time></span>
+        <span className="search-result-title">${r.title !== (r.groupName || r.botName) ? r.title : ""}</span>
+        <span className="search-result-body"><span className="search-author">${r.role === "user" ? t(r.channel === "web" ? "search.you" : "search.user") : (r.groupId && r.botName) || t("search.assistant")}:</span> <${HighlightedText} text=${r.snippet} query=${needle} /></span>
       </button>`)}
-      ${needle && !busy && !error && !request.error && !data.total && html`<p class="search-empty">${t("search.noResults")}</p>`}
-      ${data.nextCursor && html`<button class="btn search-more" type="button" disabled=${busy} onClick=${more}>${t("search.more")}</button>`}
+      ${needle && !busy && !error && !request.error && !data.total && html`<p className="search-empty">${t("search.noResults")}</p>`}
+      ${data.nextCursor && html`<button className="btn search-more" type="button" disabled=${busy} onClick=${more}>${t("search.more")}</button>`}
     </div>
   </section>
   </div>`;
@@ -213,20 +213,20 @@ export function ConversationHistoryScreen({ conversationId, initialFocus, onBack
   const history = useMessageHistory({ scope: { conversation: conversationId }, scroller, initialFocus, visible });
   const [find, setFind] = useState(false);
   const target = history.context?.target;
-  return html`<section class="chat history-screen has-chat-tools" data-screen="conversation-history">
-    <header class="chat-head"><${IconButton} icon="chevLeft" label=${t("search.backResults")} onClick=${onBack} /><span class="head-bot"><span class="name">${target?.title || t("search.history")}</span></span><span class="grow"></span>
+  return html`<section className="chat history-screen has-chat-tools" data-screen="conversation-history">
+    <header className="chat-head"><${IconButton} icon="chevLeft" label=${t("search.backResults")} onClick=${onBack} /><span className="head-bot"><span className="name">${target?.title || t("search.history")}</span></span><span className="grow"></span>
       <${IconButton} icon="search" label=${t("search.findInChat")} onClick=${() => setFind(true)} /></header>
-    <div class="chat-tools"><${ConversationFind} scope=${{ conversation: conversationId }} onMatch=${history.show} scroller=${scroller} open=${find} onOpen=${() => setFind(true)} onClose=${() => { setFind(false); history.clearHighlight(); }} />
+    <div className="chat-tools"><${ConversationFind} scope=${{ conversation: conversationId }} onMatch=${history.show} scroller=${scroller} open=${find} onOpen=${() => setFind(true)} onClose=${() => { setFind(false); history.clearHighlight(); }} />
       <${HistoryBar} history=${history} />
-      ${target && html`<p class="history-channel-note">${t("search.external", { channel: searchChannel(target.channel) })} ${target.botId && html`<button type="button" class="text" onClick=${() => onBot(target.botId)}>${t("search.openBot")}</button>`}</p>`}
+      ${target && html`<p className="history-channel-note">${t("search.external", { channel: searchChannel(target.channel) })} ${target.botId && html`<button type="button" className="text" onClick=${() => onBot(target.botId)}>${t("search.openBot")}</button>`}</p>`}
     </div>
-    <div class="chat-scroll" ref=${scroller}><div class="chat-col ready">
+    <div className="chat-scroll" ref=${scroller}><div className="chat-col ready">
       <${HistoryPageButton} history=${history} direction="before" />
-      ${(history.context?.messages || []).map((m) => html`<article class=${`msg-row ${m.role}`} data-message-id=${m.id} key=${m.id}>
-        <div class="msg-author">${m.role === "user" ? t("search.you") : (bots.find((b) => b.id === m.botId)?.name || t("search.assistant"))}</div>
-        <div class="msg">${m.role === "user" ? html`<${Linkified} text=${m.content} />` : html`<${Markdown} text=${[...(m.interim || []), m.content].join("\n\n")} conv=${m.conversationId} canOpen=${history.context.canOpen} />`}</div>
+      ${(history.context?.messages || []).map((m) => html`<article className=${`msg-row ${m.role}`} data-message-id=${m.id} key=${m.id}>
+        <div className="msg-author">${m.role === "user" ? t("search.you") : (bots.find((b) => b.id === m.botId)?.name || t("search.assistant"))}</div>
+        <div className="msg">${m.role === "user" ? html`<${Linkified} text=${m.content} />` : html`<${Markdown} text=${[...(m.interim || []), m.content].join("\n\n")} conv=${m.conversationId} canOpen=${history.context.canOpen} />`}</div>
         <${DeliveredFiles} files=${m.files || []} conv=${m.conversationId} canOpen=${history.context.canOpen} />
-        <time class="t-meta">${fmtTime(m.createdAt)}</time>
+        <time className="t-meta">${fmtTime(m.createdAt)}</time>
       </article>`)}
       <${HistoryPageButton} history=${history} direction="after" />
     </div></div>

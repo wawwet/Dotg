@@ -1,6 +1,7 @@
 // Gallery 手工测试页（不进生产）：一排卡片，点开共享灯箱。资源是本目录 assets/ 下生成的本地文件。
-import { h, render } from "preact";
-import { useState } from "preact/hooks";
+import { createElement as h } from "react";
+import { createRoot } from "react-dom/client";
+import { useState } from "react";
 import htm from "htm";
 import { Gallery } from "../../components/gallery.js";
 
@@ -15,11 +16,11 @@ const ITEMS = [
 
 function App() {
   const [view, setView] = useState(null);
-  return html`<div class="grid">
-    ${ITEMS.map((it, i) => html`<button key=${i} class="card" onClick=${() => setView({ items: ITEMS, index: i })} aria-label=${it.caption}>
+  return html`<div className="grid">
+    ${ITEMS.map((it, i) => html`<button key=${i} className="card" onClick=${() => setView({ items: ITEMS, index: i })} aria-label=${it.caption}>
       <img src=${it.thumb} alt=${it.caption} />
     </button>`)}
     ${view && html`<${Gallery} items=${view.items} index=${view.index} onClose=${() => setView(null)} />`}
   </div>`;
 }
-render(html`<${App} />`, document.getElementById("app"));
+createRoot(document.getElementById("app")).render(html`<${App} />`);

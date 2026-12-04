@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useState } from "react";
 
 // Window-local drafts and positions. Search never sends text to a model or persists
 // an extra copy of chat contents in browser storage.

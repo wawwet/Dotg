@@ -8,7 +8,7 @@
 // 导航之下才是可滚动的分组列表（lib/sections.js）：默认「我的」和「上新」，用户可以新建、改名、删除分组，拖分组标题上下排；
 // 机器人、群聊和目录 Bot 的行可以拖到别的分组（或用行菜单里的「移到分组」）。分组标题点一下折叠。
 // 有事在等的机器人，行的第二行换成最早那件事。
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "react";
 import { html, Icon, IconButton, Menu, Popover, Skeleton, Spinner } from "../components/ui.js";
 import { BotAvatar } from "../components/avatar.js";
 import { UserAvatar, accountIdentity } from "../components/user-avatar.js";
@@ -120,40 +120,40 @@ export function AccountButton({ account, onSettings, update, onUpdateChanged }) 
     : t("firstUse.checkUpdate");
   const showUpdate = update?.available || ["downloading", "installing", "ready"].includes(phase);
   const updateLabel = updateActionLabel(update);
-  return html`<div class="account-stack" ref=${stackRef}>
+  return html`<div className="account-stack" ref=${stackRef}>
     ${!signedIn && account && account.state !== "unavailable" && html`<${AccountLogin} inline manual=${!!account.manualLogin} />`}
-    <div class=${`account-row${open ? " on" : ""}`}>
-      <div class=${`account${open ? " on" : ""}`}>
-        <button type="button" class="account-identity" ref=${ref} title=${me} aria-label=${t("firstUse.accountMenu", { name: me })} aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
-          <${UserAvatar} name=${me} tone=${id.key} src=${id.avatar} fallback=${id.logo} loading=${profileLoading} class="me" /><span class="side-reference-user-text"><span class=${`who${profileLoading ? " connecting" : ""}`}>${profileLoading ? t("account.profile.connecting") : me}</span><span class="side-reference-user-sub">${id.sub}</span></span>
+    <div className=${`account-row${open ? " on" : ""}`}>
+      <div className=${`account${open ? " on" : ""}`}>
+        <button type="button" className="account-identity" ref=${ref} title=${me} aria-label=${t("firstUse.accountMenu", { name: me })} aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
+          <${UserAvatar} name=${me} tone=${id.key} src=${id.avatar} fallback=${id.logo} loading=${profileLoading} class="me" /><span className="side-reference-user-text"><span className=${`who${profileLoading ? " connecting" : ""}`}>${profileLoading ? t("account.profile.connecting") : me}</span><span className="side-reference-user-sub">${id.sub}</span></span>
         </button>
-        ${appsAttention && html`<span class="dot warn account-dot" title=${t("apps.attention")}></span>`}
-        ${profileFailed && html`<button type="button" class="icon-btn account-retry" title=${t("account.profile.retryHint")} aria-label=${t("account.profile.retry")} onClick=${retryProfile}><${Icon} name="refresh" size="sm" /></button>`}
-        <button type="button" class="account-menu-toggle" aria-label=${t("firstUse.accountMenu", { name: me })} aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}><${Icon} name="chevDown" size="xs" class="account-chevron" /></button>
+        ${appsAttention && html`<span className="dot warn account-dot" title=${t("apps.attention")}></span>`}
+        ${profileFailed && html`<button type="button" className="icon-btn account-retry" title=${t("account.profile.retryHint")} aria-label=${t("account.profile.retry")} onClick=${retryProfile}><${Icon} name="refresh" size="sm" /></button>`}
+        <button type="button" className="account-menu-toggle" aria-label=${t("firstUse.accountMenu", { name: me })} aria-haspopup="menu" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}><${Icon} name="chevDown" size="xs" class="account-chevron" /></button>
       </div>
-      ${showUpdate && html`<div class="side-update-wrap" ref=${updateRef}><button type="button" class="icon-btn side-update" title=${updateLabel} aria-label=${updateLabel}
+      ${showUpdate && html`<div className="side-update-wrap" ref=${updateRef}><button type="button" className="icon-btn side-update" title=${updateLabel} aria-label=${updateLabel}
         aria-disabled=${!!(updating || updateWorking || (ready && update?.busy))} aria-describedby=${blockedHint ? "update-busy-hint" : undefined} aria-busy=${updating || updateWorking} onClick=${runUpdate}>
         ${updating || updateWorking ? html`<${Spinner} />` : html`<${Icon} name=${ready ? "refresh" : "down"} size="md" />`}
-      </button>${blockedHint && html`<${Popover} class="update-reason-pop" anchor=${updateRef.current} prefer="up" align="right" width=${300} keepFocus label=${t("updates.busy")} onClose=${() => setBlockedHint(false)}><div id="update-busy-hint" class="update-busy-hint" role="status">${t("updates.busy")}</div><//>`}</div>`}
+      </button>${blockedHint && html`<${Popover} class="update-reason-pop" anchor=${updateRef.current} prefer="up" align="right" width=${300} keepFocus label=${t("updates.busy")} onClose=${() => setBlockedHint(false)}><div id="update-busy-hint" className="update-busy-hint" role="status">${t("updates.busy")}</div><//>`}</div>`}
     </div>
     ${open && html`<${Popover} class="account-popover" anchor=${stackRef.current} trigger=${ref.current} prefer="up" width=${stackRef.current?.offsetWidth || 280} label=${t("sidebar.account")} onClose=${() => setOpen(false)}>
-      <div class="account-menu-head">
+      <div className="account-menu-head">
         <${UserAvatar} name=${me} tone=${id.key} src=${id.avatar} fallback=${id.logo} loading=${profileLoading} class="account-menu-avatar" />
-        <div class="account-menu-identity"><span class="name" title=${me}>${me}</span><span class="hint" title=${id.sub}>${id.sub}</span></div>
+        <div className="account-menu-identity"><span className="name" title=${me}>${me}</span><span className="hint" title=${id.sub}>${id.sub}</span></div>
       </div>
-      <div class="account-menu primary" role="menu">
-        ${profileFailed && html`<button type="button" role="menuitem" onClick=${retryProfile}><span class="menu-icon"><${Icon} name="refresh" size="md" /></span><span class="menu-label">${t("account.profile.reload")}</span></button>`}
+      <div className="account-menu primary" role="menu">
+        ${profileFailed && html`<button type="button" role="menuitem" onClick=${retryProfile}><span className="menu-icon"><${Icon} name="refresh" size="md" /></span><span className="menu-label">${t("account.profile.reload")}</span></button>`}
         <button type="button" role="menuitem" onClick=${() => { setOpen(false); onSettings?.(); }}>
-          <span class="menu-icon"><${Icon} name="gear" size="md" /></span><span class="menu-label">${t("sidebar.settings")}</span><kbd>${isMac ? "⌘," : "Ctrl+,"}</kbd></button>
+          <span className="menu-icon"><${Icon} name="gear" size="md" /></span><span className="menu-label">${t("sidebar.settings")}</span><kbd>${isMac ? "⌘," : "Ctrl+,"}</kbd></button>
         <button type="button" role="menuitem" onClick=${() => { setOpen(false); onApps?.(); }}>
-          <span class="menu-icon"><${Icon} name="link" size="md" /></span><span class="menu-label">${t("apps.menu")}</span>${appsAttention && html`<span class="dot warn" title=${t("apps.attention")}></span>`}</button>
+          <span className="menu-icon"><${Icon} name="link" size="md" /></span><span className="menu-label">${t("apps.menu")}</span>${appsAttention && html`<span className="dot warn" title=${t("apps.attention")}></span>`}</button>
         <button type="button" role="menuitem" aria-haspopup="dialog" onClick=${() => { setOpen(false); openFeedback(); }}>
-          <span class="menu-icon"><${Icon} name="chat" size="md" /></span><span class="menu-label">${t("firstUse.feedback")}</span></button>
-        <div class="account-community" role="group" aria-label=${t("firstUse.community")}>
-          <span class="menu-icon"><${Icon} name="chats" size="md" /></span><span class="menu-label">${t("firstUse.community")}</span>
+          <span className="menu-icon"><${Icon} name="chat" size="md" /></span><span className="menu-label">${t("firstUse.feedback")}</span></button>
+        <div className="account-community" role="group" aria-label=${t("firstUse.community")}>
+          <span className="menu-icon"><${Icon} name="chats" size="md" /></span><span className="menu-label">${t("firstUse.community")}</span>
           <${CommunityLinks} icons role="menuitem" onPick=${() => setOpen(false)} /></div>
         <button type="button" role="menuitem" disabled=${check === "checking" || updating || updateWorking || (ready && update.busy)} title=${ready && update.busy ? t("updates.busy") : ""} onClick=${checkUpdate}>
-          <span class="menu-icon"><${Icon} name="refresh" size="md" /></span><span class="menu-label" role="status">${checkLabel}${ready && update.busy && html`<small class="update-disabled-reason">${t("updates.busy")}</small>`}</span>${update?.available && html`<span class="dot new"></span>`}</button>
+          <span className="menu-icon"><${Icon} name="refresh" size="md" /></span><span className="menu-label" role="status">${checkLabel}${ready && update.busy && html`<small className="update-disabled-reason">${t("updates.busy")}</small>`}</span>${update?.available && html`<span className="dot new"></span>`}</button>
       </div>
     <//>`}
   </div>`;
@@ -196,19 +196,19 @@ const SIDEBAR_REFERENCE_PATHS = {
 function ReferenceSidebarIcon({ kind }) {
   const menuIcon = kind === "chat" || kind === "discover";
   return html`<svg viewBox="0 0 24 24" fill="none" width="20" height="20"
-    class=${menuIcon ? "ic ic-lg" : undefined} aria-hidden="true">
-    ${(SIDEBAR_REFERENCE_PATHS[kind] || []).map((d) => html`<path d=${d} stroke="currentColor" stroke-width="1.5"
-      stroke-linecap=${kind === "discover" ? "square" : "round"} stroke-linejoin="round" />`)}
+    className=${menuIcon ? "ic ic-lg" : undefined} aria-hidden="true">
+    ${(SIDEBAR_REFERENCE_PATHS[kind] || []).map((d) => html`<path d=${d} stroke="currentColor" strokeWidth="1.5"
+      strokeLinecap=${kind === "discover" ? "square" : "round"} strokeLinejoin="round" />`)}
   </svg>`;
 }
 export function ReferenceSidebarTrigger({ collapsed = false, onClick }) {
-  return html`<button type="button" class="side-ref-toggle" data-slot="sidebar-trigger" data-sidebar="trigger"
+  return html`<button type="button" className="side-ref-toggle" data-slot="sidebar-trigger" data-sidebar="trigger"
     aria-label=${t(collapsed ? "sidebar.expand" : "sidebar.collapse")}
     aria-expanded=${!collapsed} aria-controls="dotg-sidebar" onClick=${onClick}>
     <svg viewBox="0 0 24 24" fill="none" width="20" height="20" aria-hidden="true">
-      <path d="M11 3H13C16.7712 3 18.6569 3 19.8284 4.17157C21 5.34315 21 7.22876 21 11V13C21 16.7712 21 18.6569 19.8284 19.8284C18.6569 21 16.7712 21 13 21H11C7.22876 21 5.34315 21 4.17157 19.8284C3 18.6569 3 16.7712 3 13V11C3 7.22876 3 5.34315 4.17157 4.17157C5.34315 3 7.22876 3 11 3Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      <path d="M8 8L8 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-        class="side-ref-toggle-line" style=${{ transform: collapsed ? "translateX(8px)" : "translateX(0)" }} />
+      <path d="M11 3H13C16.7712 3 18.6569 3 19.8284 4.17157C21 5.34315 21 7.22876 21 11V13C21 16.7712 21 18.6569 19.8284 19.8284C18.6569 21 16.7712 21 13 21H11C7.22876 21 5.34315 21 4.17157 19.8284C3 18.6569 3 16.7712 3 13V11C3 7.22876 3 5.34315 4.17157 4.17157C5.34315 3 7.22876 3 11 3Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M8 8L8 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
+        className="side-ref-toggle-line" style=${{ transform: collapsed ? "translateX(8px)" : "translateX(0)" }} />
     </svg>
   </button>`;
 }
@@ -236,7 +236,7 @@ export function SideActions({ collapsed, bots, onToggleSide, onOpenSearch, onNew
 
 /** 侧栏收起后：三个按钮浮在主区左上角，保持展开、搜索、新建的顺序。 */
 export function SideRail(props) {
-  return html`<div class="side-rail anim-fade-in"><${SideActions} collapsed ...${props} /></div>`;
+  return html`<div className="side-rail anim-fade-in"><${SideActions} collapsed ...${props} /></div>`;
 }
 
 export function Sidebar({ bots, botsError, reloadBots, selectedId, view, previews, pending, working, needs = { n: 0, bots: {} }, username, account, update, onUpdateChanged, onNew, onTemplates, onSelect, onNeeds, onDeleted, onOpenSettings, onBotSettings, onGuide, groups = [], groupsLoaded = true, groupId, onNewGroup, onSelectGroup, onEditGroup, onDeletedGroup, catalog = [], catalogId, onOpenCatalog, onOpenSearch, collapsed, onToggleSide, onNewSession }) {
@@ -435,20 +435,20 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
     const nd = needs.bots[b.id];
     const n = nd?.n || pending[b.id] || 0;
     if (renaming === b.id)
-      return html`<div class="thread sel" key=${b.id}><${BotAvatar} bot=${b} size=${38} />
-        <input class="field" value=${renameText} aria-label=${t("sidebar.newName")} ref=${renameRef}
+      return html`<div className="thread sel" key=${b.id}><${BotAvatar} bot=${b} size=${38} />
+        <input className="field" value=${renameText} aria-label=${t("sidebar.newName")} ref=${renameRef}
           onInput=${(e) => setRenameText(e.target.value)} onBlur=${() => rename(b)}
           onKeyDown=${(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) e.target.blur(); if (e.key === "Escape") { e.stopPropagation(); setRenaming(""); } }} /></div>`;
     const pv = previews[b.id];
     const menuOpen = !!(ctx && ctx.el && ctx.bot.id === b.id);
     const rowFx = rowState === "enter" ? " anim-fade-in" : rowState === "leave" ? " anim-fade-out" : "";
-    return html`<div data-slot="sidebar-menu-item" data-sidebar="menu-item" class=${`thread-item${rowFx}${itemFx(key)}`} key=${b.id} inert=${rowState === "leave" || undefined} ...${itemDnd(key, sec, rowState !== "leave")}>
-      <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class=${`thread bot-hover${sel && rowState !== "leave" ? " sel" : ""}`} aria-current=${sel ? "page" : undefined}
+    return html`<div data-slot="sidebar-menu-item" data-sidebar="menu-item" className=${`thread-item${rowFx}${itemFx(key)}`} key=${b.id} inert=${rowState === "leave" || undefined} ...${itemDnd(key, sec, rowState !== "leave")}>
+      <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" className=${`thread bot-hover${sel && rowState !== "leave" ? " sel" : ""}`} aria-current=${sel ? "page" : undefined}
         onClick=${() => onSelect(b.id)} onContextMenu=${(e) => { e.preventDefault(); setCtx({ bot: b, x: e.clientX, y: e.clientY }); }}>
-        <span class="avatar-wrap"><${BotAvatar} bot=${b} size=${38} greet=${rowState === "enter"} state=${n > 0 ? "waiting" : working[b.id] ? "working" : "idle"} />${working[b.id] && html`<span class="working-dot" title=${t("sidebar.working")}></span>`}</span>
-        <span class="body">
-          <span class="line"><span class="title">${b.name}</span>${pv?.at && html`<span class="when num">${fmtAgo(pv.at)}</span>`}${n > 0 && html`<span class="needs-dot" role="img" title=${t("sidebar.needs", { count: n })} aria-label=${t("sidebar.needs", { count: n })}></span>`}</span>
-          <span class="line"><span class="snip">${nd?.line || (working[b.id] ? t("sidebar.workingNow") : pv?.text || t("sidebar.noChats"))}</span>${n > 0 && html`<span class="needs-dot" role="img" title=${t("sidebar.needs", { count: n })} aria-label=${t("sidebar.needs", { count: n })}></span>`}</span>
+        <span className="avatar-wrap"><${BotAvatar} bot=${b} size=${38} greet=${rowState === "enter"} state=${n > 0 ? "waiting" : working[b.id] ? "working" : "idle"} />${working[b.id] && html`<span className="working-dot" title=${t("sidebar.working")}></span>`}</span>
+        <span className="body">
+          <span className="line"><span className="title">${b.name}</span>${pv?.at && html`<span className="when num">${fmtAgo(pv.at)}</span>`}${n > 0 && html`<span className="needs-dot" role="img" title=${t("sidebar.needs", { count: n })} aria-label=${t("sidebar.needs", { count: n })}></span>`}</span>
+          <span className="line"><span className="snip">${nd?.line || (working[b.id] ? t("sidebar.workingNow") : pv?.text || t("sidebar.noChats"))}</span>${n > 0 && html`<span className="needs-dot" role="img" title=${t("sidebar.needs", { count: n })} aria-label=${t("sidebar.needs", { count: n })}></span>`}</span>
         </span>
       </button>
       <${IconButton} icon="more" class="thread-more" label=${t("sidebar.moreFor", { name: b.name })} aria-haspopup="menu" aria-expanded=${menuOpen}
@@ -462,13 +462,13 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
     const line = g.running && g.current ? t("group.working", { name: bots.find((b) => b.id === g.current)?.name ?? "" }) : g.last ? `${who ? `${who}: ` : ""}${previewText(g.last.text)}` : t("group.noMessages");
     const menuOpen = !!(groupCtx && groupCtx.el && groupCtx.group.id === g.id);
     const rowFx = rowState === "enter" ? " anim-fade-in" : rowState === "leave" ? " anim-fade-out" : "";
-    return html`<div data-slot="sidebar-menu-item" data-sidebar="menu-item" class=${`thread-item${rowFx}${itemFx(key)}`} key=${"g" + g.id} inert=${rowState === "leave" || undefined} ...${itemDnd(key, sec, rowState !== "leave")}>
-      <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class=${`thread${sel ? " sel" : ""}`} aria-current=${sel ? "page" : undefined}
+    return html`<div data-slot="sidebar-menu-item" data-sidebar="menu-item" className=${`thread-item${rowFx}${itemFx(key)}`} key=${"g" + g.id} inert=${rowState === "leave" || undefined} ...${itemDnd(key, sec, rowState !== "leave")}>
+      <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" className=${`thread${sel ? " sel" : ""}`} aria-current=${sel ? "page" : undefined}
         onClick=${() => onSelectGroup(g.id)} onContextMenu=${(e) => { e.preventDefault(); setGroupCtx({ group: g, x: e.clientX, y: e.clientY }); }}>
-        <span class="avatar-wrap"><${GroupAvatars} bots=${groupBots(g)} size=${38} pile />${g.running && html`<span class="working-dot" title=${t("sidebar.working")}></span>`}</span>
-        <span class="body">
-          <span class="line"><span class="title">${g.name}</span>${g.last?.at && html`<span class="when num">${fmtAgo(g.last.at)}</span>`}${g.running && html`<span class="thread-new-dot" aria-label=${t("sidebar.working")}></span>`}</span>
-          <span class="line"><span class="snip">${line}</span></span>
+        <span className="avatar-wrap"><${GroupAvatars} bots=${groupBots(g)} size=${38} pile />${g.running && html`<span className="working-dot" title=${t("sidebar.working")}></span>`}</span>
+        <span className="body">
+          <span className="line"><span className="title">${g.name}</span>${g.last?.at && html`<span className="when num">${fmtAgo(g.last.at)}</span>`}${g.running && html`<span className="thread-new-dot" aria-label=${t("sidebar.working")}></span>`}</span>
+          <span className="line"><span className="snip">${line}</span></span>
         </span>
       </button>
       <${IconButton} icon="more" class="thread-more" label=${t("sidebar.moreFor", { name: g.name })} aria-haspopup="menu" aria-expanded=${menuOpen}
@@ -478,13 +478,13 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
   /** 还没用过的目录 Bot：点开是示例界面；"更多"里只有「移到分组」 */
   const entryRow = (e, key, sec) => {
     const on = view === "preview" && catalogId === e.id;
-    return html`<div data-slot="sidebar-menu-item" data-sidebar="menu-item" class=${`thread-item${itemFx(key)}`} key=${"c" + e.id} ...${itemDnd(key, sec)}>
-      <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" class=${`thread bot-hover${on ? " sel" : ""}`} aria-current=${on ? "page" : undefined} onClick=${() => onOpenCatalog(e)}
+    return html`<div data-slot="sidebar-menu-item" data-sidebar="menu-item" className=${`thread-item${itemFx(key)}`} key=${"c" + e.id} ...${itemDnd(key, sec)}>
+      <button type="button" data-slot="sidebar-menu-button" data-sidebar="menu-button" className=${`thread bot-hover${on ? " sel" : ""}`} aria-current=${on ? "page" : undefined} onClick=${() => onOpenCatalog(e)}
         onContextMenu=${(ev) => { ev.preventDefault(); setMoveCtx({ key, x: ev.clientX, y: ev.clientY }); }}>
-        <span class="avatar-wrap"><${BotAvatar} char=${e.avatar} size=${38} /></span>
-        <span class="body">
-          <span class="line"><span class="title">${tr(e.name, lang)}</span>${!seen.includes(e.id) && html`<span class="thread-new-dot" title=${t("botapp.sidebar.new")}></span>`}</span>
-          <span class="line"><span class="snip">${tr(e.summary, lang)}</span></span>
+        <span className="avatar-wrap"><${BotAvatar} char=${e.avatar} size=${38} /></span>
+        <span className="body">
+          <span className="line"><span className="title">${tr(e.name, lang)}</span>${!seen.includes(e.id) && html`<span className="thread-new-dot" title=${t("botapp.sidebar.new")}></span>`}</span>
+          <span className="line"><span className="snip">${tr(e.summary, lang)}</span></span>
         </span>
       </button>
       <${IconButton} icon="more" class="thread-more" label=${t("sidebar.section.moveFor", { name: tr(e.name, lang) })} aria-haspopup="menu" aria-expanded=${!!(moveCtx && moveCtx.el && moveCtx.key === key)}
@@ -495,56 +495,56 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
   // 收起时侧栏滑出窗口（shell.css 的 .side-off），这期间和收起之后都不让它拿到焦点
   return html`<aside id="dotg-sidebar" data-slot="sidebar" data-state=${collapsed ? "collapsed" : "expanded"}
     data-variant="sidebar" data-side="left" data-collapsible=${collapsed ? "offcanvas" : ""}
-    class="side side-reference" ref=${root} aria-label=${t("sidebar.bots")} inert=${collapsed || undefined}>
-    <div data-slot="sidebar-inner" data-sidebar="sidebar" class="side-reference-inner">
-      <div data-slot="sidebar-header" data-sidebar="header" class="side-top side-reference-header">
+    className="side side-reference" ref=${root} aria-label=${t("sidebar.bots")} inert=${collapsed || undefined}>
+    <div data-slot="sidebar-inner" data-sidebar="sidebar" className="side-reference-inner">
+      <div data-slot="sidebar-header" data-sidebar="header" className="side-top side-reference-header">
         <${ReferenceSidebarTrigger} collapsed=${collapsed} onClick=${onToggleSide} />
-        <div data-slot="sidebar-menu" data-sidebar="menu" class="side-reference-mode">
+        <div data-slot="sidebar-menu" data-sidebar="menu" className="side-reference-mode">
           <div data-slot="sidebar-menu-item" data-sidebar="menu-item">
-            <span data-mode-selector="true" class="side-reference-mode-label">
+            <span data-mode-selector="true" className="side-reference-mode-label">
               <span>Agent</span><${Icon} name="chevDown" size="xs" />
             </span>
           </div>
         </div>
-        <div class="side-reference-header-actions">
+        <div className="side-reference-header-actions">
           <${SideActions} hideToggle bots=${bots} view=${view} onToggleSide=${onToggleSide}
             onOpenSearch=${onOpenSearch} onNew=${onNew} onTemplates=${onTemplates} onNewGroup=${onNewGroup} />
         </div>
       </div>
-      <div data-slot="sidebar-content" data-sidebar="content" class="side-reference-content">
-        <div class="side-nav side-reference-extra" data-slot="sidebar-group" data-sidebar="group">
-      ${frontendOnly && html`<button type="button" class=${`nav-item${view === "chat" ? " sel" : ""}`} aria-current=${view === "chat" ? "page" : undefined} onClick=${() => onSelect()}>
-        <${ReferenceSidebarIcon} kind="chat" /><span class="label">${t("sidebar.chat")}</span>
+      <div data-slot="sidebar-content" data-sidebar="content" className="side-reference-content">
+        <div className="side-nav side-reference-extra" data-slot="sidebar-group" data-sidebar="group">
+      ${frontendOnly && html`<button type="button" className=${`nav-item${view === "chat" ? " sel" : ""}`} aria-current=${view === "chat" ? "page" : undefined} onClick=${() => onSelect()}>
+        <${ReferenceSidebarIcon} kind="chat" /><span className="label">${t("sidebar.chat")}</span>
       </button>`}
       <${ScheduledButton} active=${view === "scheduled"} />
       <${NeedsRow} count=${needs.n} on=${view === "needs"} onClick=${onNeeds} showEmpty=${frontendOnly} />
     </div>
-    <nav data-slot="sidebar-group-content" data-sidebar="group-content" class="side-list side-reference-history" aria-label=${t("sidebar.list")} onDragLeave=${(e) => drag && !e.currentTarget.contains(e.relatedTarget) && setDrop(null)}>
+    <nav data-slot="sidebar-group-content" data-sidebar="group-content" className="side-list side-reference-history" aria-label=${t("sidebar.list")} onDragLeave=${(e) => drag && !e.currentTarget.contains(e.relatedTarget) && setDrop(null)}>
       ${sections.map((s) => {
         const rows = rowsIn(s);
         const name = s.default && !s.name ? "Older" : secName(s);
         const folded = showHeads && fold.includes(s.id);
         const secFx = (drop?.sec === s.id && !drop.key ? ` drop-${drop.where}` : "") + (drag?.type === "section" && drag.id === s.id ? " drag-src" : "");
         const menuOpen = !!(secCtx && secCtx.el && secCtx.sec.id === s.id);
-        return html`<div role="group" data-slot="sidebar-group" data-sidebar="group" aria-label=${name} class=${`side-sec${secFx}`} key=${"s" + s.id}
+        return html`<div role="group" data-slot="sidebar-group" data-sidebar="group" aria-label=${name} className=${`side-sec${secFx}`} key=${"s" + s.id}
           onDragOver=${(e) => drag && over(e, drag.type === "section" ? (drag.id === s.id ? null : { sec: s.id, where: half(e) }) : { sec: s.id, where: "into" })}
           onDrop=${onDropHere}>
           ${showHeads && (secRenaming === s.id
-            ? html`<div class="side-sec-head editing"><input class="field" value=${secText} maxlength="40" aria-label=${t("sidebar.section.name")} ref=${secRenameRef}
+            ? html`<div className="side-sec-head editing"><input className="field" value=${secText} maxLength="40" aria-label=${t("sidebar.section.name")} ref=${secRenameRef}
                 onInput=${(e) => setSecText(e.target.value)} onBlur=${() => renameSec(s)}
                 onKeyDown=${(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter") e.target.blur(); if (e.key === "Escape") { e.stopPropagation(); secCancel.current = true; setSecRenaming(""); } }} /></div>`
-            : html`<div data-slot="sidebar-group-label" data-sidebar="group-label" class="side-sec-head" draggable="true" onDragStart=${(e) => startDrag(e, { type: "section", id: s.id })} onDragEnd=${endDrag}
+            : html`<div data-slot="sidebar-group-label" data-sidebar="group-label" className="side-sec-head" draggable="true" onDragStart=${(e) => startDrag(e, { type: "section", id: s.id })} onDragEnd=${endDrag}
                 onContextMenu=${(e) => { e.preventDefault(); setSecCtx({ sec: s, x: e.clientX, y: e.clientY }); }}>
-                <button type="button" class="side-group text" aria-expanded=${!folded} onClick=${() => toggleSideFold(s.id)}>
-                  <span class="text t-label">${name}</span><${Icon} name=${folded ? "chevRight" : "chevDown"} size="sm" />
+                <button type="button" className="side-group text" aria-expanded=${!folded} onClick=${() => toggleSideFold(s.id)}>
+                  <span className="text t-label">${name}</span><${Icon} name=${folded ? "chevRight" : "chevDown"} size="sm" />
                 </button>
                 <${IconButton} icon="more" class="side-sec-more" label=${t("sidebar.section.moreFor", { name })} aria-haspopup="menu" aria-expanded=${menuOpen}
                   onClick=${(e) => { const el = e.currentTarget; setSecCtx((c) => (c && c.el && c.sec.id === s.id ? null : { sec: s, el })); }} />
               </div>`)}
           ${s.default && !folded && html`
-          ${botsError && html`<div class="side-empty"><span>${t("sidebar.loadFailed")}</span><button type="button" class="btn" onClick=${reloadBots}>${t("common.retry")}</button></div>`}
-          ${!bots && !botsError && [0, 1, 2].map((k) => html`<div class="thread" key=${k}><${Skeleton} w="38px" circle /><span class="thread-skel"><${Skeleton} w="50%" /><${Skeleton} w="75%" /></span></div>`)}
-          ${bots && !bots.length && html`<div class="side-empty"><span>${t("sidebar.empty")}</span><button type="button" class="btn primary" onClick=${onNew}>${t("sidebar.create")}</button><button type="button" class="text" onClick=${onTemplates}>${t("templates.orTemplate")}</button></div>`}
+          ${botsError && html`<div className="side-empty"><span>${t("sidebar.loadFailed")}</span><button type="button" className="btn" onClick=${reloadBots}>${t("common.retry")}</button></div>`}
+          ${!bots && !botsError && [0, 1, 2].map((k) => html`<div className="thread" key=${k}><${Skeleton} w="38px" circle /><span className="thread-skel"><${Skeleton} w="50%" /><${Skeleton} w="75%" /></span></div>`)}
+          ${bots && !bots.length && html`<div className="side-empty"><span>${t("sidebar.empty")}</span><button type="button" className="btn primary" onClick=${onNew}>${t("sidebar.create")}</button><button type="button" className="text" onClick=${onTemplates}>${t("templates.orTemplate")}</button></div>`}
           `}
           ${!folded && rows.map(({ kind, key, row, entry }) => {
             const sec = s.id;
@@ -553,15 +553,15 @@ export function Sidebar({ bots, botsError, reloadBots, selectedId, view, preview
             return entryRow(entry, key, sec);
           })}
           ${s.default && !folded && html`
-          ${view === "new" && html`<div class="thread sel draft anim-fade-in" aria-current="page"><${BotAvatar} char=${draft?.avatar} neutral size=${38} />
-            <span class="body"><span class="line"><span class="title">${draft?.name || t("sidebar.newBot")}</span></span><span class="line"><span class="snip">${t("sidebar.creating")}</span></span></span></div>`}
+          ${view === "new" && html`<div className="thread sel draft anim-fade-in" aria-current="page"><${BotAvatar} char=${draft?.avatar} neutral size=${38} />
+            <span className="body"><span className="line"><span className="title">${draft?.name || t("sidebar.newBot")}</span></span><span className="line"><span className="snip">${t("sidebar.creating")}</span></span></span></div>`}
           `}
-          ${!folded && !rows.length && drag?.type === "item" && html`<div class="side-sec-drop">${t("sidebar.section.dropHere")}</div>`}
+          ${!folded && !rows.length && drag?.type === "item" && html`<div className="side-sec-drop">${t("sidebar.section.dropHere")}</div>`}
         </div>`;
       })}
     </nav>
       </div>
-      <div data-slot="sidebar-footer" data-sidebar="footer" class="side-foot side-reference-footer">
+      <div data-slot="sidebar-footer" data-sidebar="footer" className="side-foot side-reference-footer">
         ${bots && bots.length > 0 && html`<${GuidePill} onGo=${onGuide} />`}
         <${AccountButton} username=${username} account=${account} update=${update}
           onUpdateChanged=${onUpdateChanged} onSettings=${() => onOpenSettings()} onModelflare=${() => onOpenSettings("modelflare")} />

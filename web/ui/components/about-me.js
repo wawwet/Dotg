@@ -1,6 +1,6 @@
 // 关于我（PRD 2026-11-15 R1–R4）：设置 › 关于我（只用来看和改错）、对话里回复下面的提示行（✓ 已记到关于我 · 撤销）、
 // 敏感信息的确认卡（记下 / 只这次用）、你改过的句子的建议卡（改成这样 / 保持不变）。所有用户都能用，不需要登录。
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "react";
 import {html, Icon, Skeleton, Button} from "./ui.js";
 import { Switch } from "./switch.js";
 import { api } from "../lib/api.js";
@@ -30,8 +30,8 @@ function LineEditor({ value = "", placeholder, onSave, onCancel }) {
       setBusy(false);
     }
   };
-  return html`<div class="aboutme-edit">
-    <input ref=${ref} class="field" value=${v} maxlength="300" placeholder=${placeholder} onInput=${(e) => setV(e.target.value)}
+  return html`<div className="aboutme-edit">
+    <input ref=${ref} className="field" value=${v} maxLength="300" placeholder=${placeholder} onInput=${(e) => setV(e.target.value)}
       onKeyDown=${(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter") save(); if (e.key === "Escape") { e.stopPropagation(); onCancel(); } }} />
     <${Button} size="sm" variant="primary" disabled=${!v.trim() || busy} onClick=${save}>${t("aboutMe.save")}<//>
     <${Button} size="sm" onClick=${onCancel}>${t("aboutMe.cancel")}<//>
@@ -42,9 +42,9 @@ function LineEditor({ value = "", placeholder, onSave, onCancel }) {
 function HistoryRow({ h, onUndo }) {
   const who = h.by === "you" ? t("aboutMe.byYou") : h.botName || "?";
   const what = t(h.op === "add" ? "aboutMe.opAdd" : h.op === "edit" ? "aboutMe.opEdit" : "aboutMe.opDelete", { text: h.text });
-  return html`<div class="row compact aboutme-history-row">
-    <div class="who"><div class="sub">${fmtSep(h.at)} · ${who}</div><div class="name wrap">${what}</div></div>
-    <div class="ctl">${h.undone ? html`<span class="hint">${t("aboutMe.undone")}</span>` : h.undoable ? html`<button type="button" class="text" onClick=${() => onUndo(h)}>${t("aboutMe.undo")}</button>` : ""}</div>
+  return html`<div className="row compact aboutme-history-row">
+    <div className="who"><div className="sub">${fmtSep(h.at)} · ${who}</div><div className="name wrap">${what}</div></div>
+    <div className="ctl">${h.undone ? html`<span className="hint">${t("aboutMe.undone")}</span>` : h.undoable ? html`<button type="button" className="text" onClick=${() => onUndo(h)}>${t("aboutMe.undo")}</button>` : ""}</div>
   </div>`;
 }
 
@@ -76,54 +76,54 @@ export function AboutMePane() {
   const undo = async (h) => {
     if (await call(`/about-me/history/${encodeURIComponent(h.id)}/undo`, { method: "POST", body: {} }, true)) toast(t("aboutMe.undoneLine"));
   };
-  if (!d) return html`<div class="list"><div class="row"><${Skeleton} w="50%" /></div><div class="row"><${Skeleton} w="40%" /></div></div>`;
+  if (!d) return html`<div className="list"><div className="row"><${Skeleton} w="50%" /></div><div className="row"><${Skeleton} w="40%" /></div></div>`;
   const latest = d.history[0];
-  return html`<div class="aboutme">
-    <p class="set-note">${t("aboutMe.desc")}</p>
-    ${d.full && !d.notice && html`<div class="collab-warn">${t("aboutMe.fullNote")}</div>`}
-    ${d.notice && html`<div class="aboutme-notice" role="status">
-      <div class="who"><div class="name">${t("aboutMe.notice")}</div><div class="sub">${t("aboutMe.noticeSub")}${d.full ? ` ${t("aboutMe.fullNote")}` : ""}</div></div>
-      <button type="button" class="icon-btn" title=${t("aboutMe.noticeClose")} aria-label=${t("aboutMe.noticeClose")} onClick=${() => call("/about-me/settings", { method: "PUT", body: { notice: false } }, true)}><${Icon} name="close" size="sm" /></button>
+  return html`<div className="aboutme">
+    <p className="set-note">${t("aboutMe.desc")}</p>
+    ${d.full && !d.notice && html`<div className="collab-warn">${t("aboutMe.fullNote")}</div>`}
+    ${d.notice && html`<div className="aboutme-notice" role="status">
+      <div className="who"><div className="name">${t("aboutMe.notice")}</div><div className="sub">${t("aboutMe.noticeSub")}${d.full ? ` ${t("aboutMe.fullNote")}` : ""}</div></div>
+      <button type="button" className="icon-btn" title=${t("aboutMe.noticeClose")} aria-label=${t("aboutMe.noticeClose")} onClick=${() => call("/about-me/settings", { method: "PUT", body: { notice: false } }, true)}><${Icon} name="close" size="sm" /></button>
     </div>`}
     ${!d.lines.length && !adding
-      ? html`<div class="aboutme-empty">
-          <div class="aboutme-empty-icon"><${Icon} name="user" size="lg" /></div>
-          <div class="name">${t("aboutMe.emptyTitle")}</div>
-          <div class="sub">${t("aboutMe.emptyBody")}</div>
+      ? html`<div className="aboutme-empty">
+          <div className="aboutme-empty-icon"><${Icon} name="user" size="lg" /></div>
+          <div className="name">${t("aboutMe.emptyTitle")}</div>
+          <div className="sub">${t("aboutMe.emptyBody")}</div>
         </div>`
-      : html`<div class="list aboutme-lines">
+      : html`<div className="list aboutme-lines">
           ${d.lines.map((l) =>
             editing === l.id
-              ? html`<div class="row" key=${l.id}><${LineEditor} value=${l.text} onCancel=${() => setEditing("")}
+              ? html`<div className="row" key=${l.id}><${LineEditor} value=${l.text} onCancel=${() => setEditing("")}
                   onSave=${async (text) => (await call(`/about-me/lines/${encodeURIComponent(l.id)}`, { method: "PUT", body: { text } })) && setEditing("")} /></div>`
-              : html`<div class="row aboutme-line" key=${l.id}>
-                  <div class="who">
-                    <div class="name wrap selectable">${l.text}</div>
-                    <div class="sub">${l.locked && html`<span class="aboutme-lock" title=${t("aboutMe.locked")}><${Icon} name="lock" size="xs" /></span>`}${sourceText(l)}${l.locked ? ` · ${t("aboutMe.locked")}` : ""}</div>
+              : html`<div className="row aboutme-line" key=${l.id}>
+                  <div className="who">
+                    <div className="name wrap selectable">${l.text}</div>
+                    <div className="sub">${l.locked && html`<span className="aboutme-lock" title=${t("aboutMe.locked")}><${Icon} name="lock" size="xs" /></span>`}${sourceText(l)}${l.locked ? ` · ${t("aboutMe.locked")}` : ""}</div>
                   </div>
-                  <div class="ctl">
-                    <button type="button" class="text" onClick=${() => setEditing(l.id)}>${t("aboutMe.edit")}</button>
-                    <button type="button" class="text danger" onClick=${() => remove(l)}>${t("aboutMe.delete")}</button>
+                  <div className="ctl">
+                    <button type="button" className="text" onClick=${() => setEditing(l.id)}>${t("aboutMe.edit")}</button>
+                    <button type="button" className="text danger" onClick=${() => remove(l)}>${t("aboutMe.delete")}</button>
                   </div>
                 </div>`,
           )}
-          ${adding && html`<div class="row"><${LineEditor} placeholder=${t("aboutMe.addPlaceholder")} onCancel=${() => setAdding(false)}
+          ${adding && html`<div className="row"><${LineEditor} placeholder=${t("aboutMe.addPlaceholder")} onCancel=${() => setAdding(false)}
             onSave=${async (text) => (await call("/about-me/lines", { method: "POST", body: { text } })) && setAdding(false)} /></div>`}
         </div>`}
-    ${!adding && html`<button type="button" class="text aboutme-add" onClick=${() => setAdding(true)}>${t("aboutMe.addLine")}</button>`}
-    <div class="list">
-      <div class="row" id="set-aboutme-switch">
-        <div class="who"><div class="name">${t("aboutMe.switch")}</div><div class="sub">${t("aboutMe.switchSub")}</div></div>
-        <div class="ctl"><${Switch} label=${t("aboutMe.switch")} value=${d.enabled} onChange=${(v) => call("/about-me/settings", { method: "PUT", body: { enabled: v } })} /></div>
+    ${!adding && html`<button type="button" className="text aboutme-add" onClick=${() => setAdding(true)}>${t("aboutMe.addLine")}</button>`}
+    <div className="list">
+      <div className="row" id="set-aboutme-switch">
+        <div className="who"><div className="name">${t("aboutMe.switch")}</div><div className="sub">${t("aboutMe.switchSub")}</div></div>
+        <div className="ctl"><${Switch} label=${t("aboutMe.switch")} value=${d.enabled} onChange=${(v) => call("/about-me/settings", { method: "PUT", body: { enabled: v } })} /></div>
       </div>
     </div>
-    <div class="set-part aboutme-history-head">
-      <button type="button" class="text" aria-expanded=${showHistory} onClick=${() => setShowHistory((v) => !v)}>${t("aboutMe.history")} <${Icon} name=${showHistory ? "chevDown" : "chevRight"} size="xs" /></button>
-      ${latest && !showHistory && html`<span class="hint">${t("aboutMe.latest", { who: latest.by === "you" ? t("aboutMe.byYou") : latest.botName, time: fmtSep(latest.at) })}</span>`}
+    <div className="set-part aboutme-history-head">
+      <button type="button" className="text" aria-expanded=${showHistory} onClick=${() => setShowHistory((v) => !v)}>${t("aboutMe.history")} <${Icon} name=${showHistory ? "chevDown" : "chevRight"} size="xs" /></button>
+      ${latest && !showHistory && html`<span className="hint">${t("aboutMe.latest", { who: latest.by === "you" ? t("aboutMe.byYou") : latest.botName, time: fmtSep(latest.at) })}</span>`}
     </div>
-    ${showHistory && html`<p class="set-note">${t("aboutMe.historyNote")}</p>
-      <div class="list">
-        ${d.history.length ? d.history.map((h) => html`<${HistoryRow} key=${h.id} h=${h} onUndo=${undo} />`) : html`<div class="row"><span class="hint">${t("aboutMe.historyEmpty")}</span></div>`}
+    ${showHistory && html`<p className="set-note">${t("aboutMe.historyNote")}</p>
+      <div className="list">
+        ${d.history.length ? d.history.map((h) => html`<${HistoryRow} key=${h.id} h=${h} onUndo=${undo} />`) : html`<div className="row"><span className="hint">${t("aboutMe.historyEmpty")}</span></div>`}
       </div>`}
   </div>`;
 }
@@ -137,7 +137,7 @@ const CATEGORY = { address: "aboutMe.categoryAddress", phone: "aboutMe.categoryP
 export function AboutMeLine({ change, onChanged }) {
   const [busy, setBusy] = useState(false);
   const text = change.op === "delete" ? t("aboutMe.removed", { line: change.text }) : change.op === "edit" ? t("aboutMe.changed", { line: change.text }) : t("aboutMe.added", { line: change.text });
-  if (change.undone) return html`<div class="aboutme-hint done">${t("aboutMe.undoneLine")}</div>`;
+  if (change.undone) return html`<div className="aboutme-hint done">${t("aboutMe.undoneLine")}</div>`;
   const undo = async () => {
     setBusy(true);
     try {
@@ -148,7 +148,7 @@ export function AboutMeLine({ change, onChanged }) {
     }
     setBusy(false);
   };
-  return html`<div class="aboutme-hint"><span class="aboutme-hint-text">${text}</span>${change.undoable && html`<button type="button" class="text" disabled=${busy} onClick=${undo}>${t("aboutMe.undo")}</button>`}</div>`;
+  return html`<div className="aboutme-hint"><span className="aboutme-hint-text">${text}</span>${change.undoable && html`<button type="button" className="text" disabled=${busy} onClick=${undo}>${t("aboutMe.undo")}</button>`}</div>`;
 }
 
 /** 确认卡（地址、电话、邮箱：记下 / 只这次用）和建议卡（你改过的句子：改成这样 / 保持不变） */
@@ -166,30 +166,30 @@ export function AboutMeCard({ proposal: p, change, onChanged }) {
   };
   // 有了决定：确认卡和建议卡收成一行结果（记下的、改了的仍能撤销）
   if (p.status !== "pending") {
-    if (p.status === "stale") return html`<div class="aboutme-hint done">${t("aboutMe.stale")}</div>`;
-    if (p.status === "once") return html`<div class="aboutme-hint done">${t("aboutMe.onceResult")}</div>`;
-    if (p.status === "kept") return html`<div class="aboutme-hint done">${t("aboutMe.keptResult")}</div>`;
+    if (p.status === "stale") return html`<div className="aboutme-hint done">${t("aboutMe.stale")}</div>`;
+    if (p.status === "once") return html`<div className="aboutme-hint done">${t("aboutMe.onceResult")}</div>`;
+    if (p.status === "kept") return html`<div className="aboutme-hint done">${t("aboutMe.keptResult")}</div>`;
     if (change) return html`<${AboutMeLine} change=${{ ...change, op: p.kind === "change" ? "edit" : change.op }} onChanged=${onChanged} />`;
-    return html`<div class="aboutme-hint done">${t("aboutMe.addedResult")}</div>`;
+    return html`<div className="aboutme-hint done">${t("aboutMe.addedResult")}</div>`;
   }
   if (p.kind === "sensitive")
-    return html`<div class="card aboutme-card">
-      <div class="q">${t("aboutMe.sensitiveTitle")}</div>
-      <div class="aboutme-quote">${p.text}</div>
-      <div class="q-detail">${t("aboutMe.sensitiveBody", { category: t(CATEGORY[p.category] || CATEGORY.address) })}</div>
-      <div class="actions">
-        <button type="button" class="btn primary" disabled=${busy} onClick=${() => decide(true)}>${t("aboutMe.add")}</button>
-        <button type="button" class="btn" disabled=${busy} onClick=${() => decide(false)}>${t("aboutMe.once")}</button>
+    return html`<div className="card aboutme-card">
+      <div className="q">${t("aboutMe.sensitiveTitle")}</div>
+      <div className="aboutme-quote">${p.text}</div>
+      <div className="q-detail">${t("aboutMe.sensitiveBody", { category: t(CATEGORY[p.category] || CATEGORY.address) })}</div>
+      <div className="actions">
+        <button type="button" className="btn primary" disabled=${busy} onClick=${() => decide(true)}>${t("aboutMe.add")}</button>
+        <button type="button" className="btn" disabled=${busy} onClick=${() => decide(false)}>${t("aboutMe.once")}</button>
       </div>
     </div>`;
-  return html`<div class="card aboutme-card">
-    <div class="q">${t("aboutMe.changeTitle")}</div>
-    <div class="q-detail">${t("aboutMe.changeNow", { text: p.old })}</div>
-    <div class="aboutme-to">${t("aboutMe.changeTo", { text: p.text })}</div>
-    <div class="q-detail">${t("aboutMe.changeBody")}</div>
-    <div class="actions">
-      <button type="button" class="btn primary" disabled=${busy} onClick=${() => decide(true)}>${t("aboutMe.changeIt")}</button>
-      <button type="button" class="btn" disabled=${busy} onClick=${() => decide(false)}>${t("aboutMe.keepIt")}</button>
+  return html`<div className="card aboutme-card">
+    <div className="q">${t("aboutMe.changeTitle")}</div>
+    <div className="q-detail">${t("aboutMe.changeNow", { text: p.old })}</div>
+    <div className="aboutme-to">${t("aboutMe.changeTo", { text: p.text })}</div>
+    <div className="q-detail">${t("aboutMe.changeBody")}</div>
+    <div className="actions">
+      <button type="button" className="btn primary" disabled=${busy} onClick=${() => decide(true)}>${t("aboutMe.changeIt")}</button>
+      <button type="button" className="btn" disabled=${busy} onClick=${() => decide(false)}>${t("aboutMe.keepIt")}</button>
     </div>
   </div>`;
 }
@@ -216,5 +216,5 @@ export function aboutMeByItem(data, items, replyAfter) {
 /** 回复下面的那几行 / 卡 */
 export function AboutMeNotes({ list, onChanged }) {
   if (!list?.length) return null;
-  return html`<div class="aboutme-notes">${list.map((x) => (x.proposal ? html`<${AboutMeCard} key=${x.proposal.id} proposal=${x.proposal} change=${x.change} onChanged=${onChanged} />` : html`<${AboutMeLine} key=${x.change.id} change=${x.change} onChanged=${onChanged} />`))}</div>`;
+  return html`<div className="aboutme-notes">${list.map((x) => (x.proposal ? html`<${AboutMeCard} key=${x.proposal.id} proposal=${x.proposal} change=${x.change} onChanged=${onChanged} />` : html`<${AboutMeLine} key=${x.change.id} change=${x.change} onChanged=${onChanged} />`))}</div>`;
 }

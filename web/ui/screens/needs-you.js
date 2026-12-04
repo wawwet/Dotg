@@ -4,7 +4,7 @@
 // 预算（3e）：任务预算用完是一个提问（「已用约 $1.00，再给 $1 继续？」继续 / 停止）；规则本月预算用完可以继续；
 // 机器人的预算留给聊天、后台工作停着的，去机器人设置调整预算。
 // 观察够了的规则（用户选了观察的）：问要不要改为执行（第二行是最近那次的「本会发送：…」），可以改为执行或继续观察；排在最后，不推送、不发系统通知。
-import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { html, Icon, Button, Skeleton } from "../components/ui.js";
 import { TaskDetail } from "../components/tasks.js";
 import { RuleDetail } from "../components/rules.js";
@@ -19,8 +19,8 @@ import { frontendOnly } from "../lib/runtime.js";
 export function NeedsRow({ count, on, onClick, showEmpty = false }) {
   if (!count && !showEmpty) return null;
   const label = count ? t("sidebar.needs", { count }) : t("needs.title");
-  return html`<button type="button" class=${`nav-item needs-row${on ? " sel" : ""}`} aria-current=${on ? "page" : undefined} title=${label} onClick=${onClick}>
-    <${Icon} name="inbox" size="md" /><span class="label">${t("needs.title")}</span>${count > 0 && html`<span class="needs-dot" role="img" aria-label=${label}></span>`}
+  return html`<button type="button" className=${`nav-item needs-row${on ? " sel" : ""}`} aria-current=${on ? "page" : undefined} title=${label} onClick=${onClick}>
+    <${Icon} name="inbox" size="md" /><span className="label">${t("needs.title")}</span>${count > 0 && html`<span className="needs-dot" role="img" aria-label=${label}></span>`}
   </button>`;
 }
 
@@ -65,48 +65,48 @@ export function NeedItem({ item, multiBot, onAct, onOpenChat, onRelogin, onOpenB
   const head = () => (expands ? setOpen((v) => !v) : onOpenChat?.(item.botId));
   // 几个机器人时前面加上名字；那一句以数字、字母开头时中间空一格（「天天的 1 条结果…」）
   const who = multiBot ? t(/^[0-9A-Za-z]/.test(item.head) ? "needs.headSpaced" : "needs.head", { bot: html`<b>${item.botName}</b>`, what: item.head }) : item.head;
-  const headIn = html`<span class="need-who">${who}</span>
-    <span class="need-when num">${fmtAgo(item.since)}</span>
+  const headIn = html`<span className="need-who">${who}</span>
+    <span className="need-when num">${fmtAgo(item.since)}</span>
     ${expands && html`<${Icon} name="chevRight" size="xs" class="chev" />`}`;
-  return html`<div class=${`need${open ? " open" : ""}`}>
-    <span class=${`dot ${item.severity === "err" ? "err" : "warn"}`} aria-hidden="true"></span>
+  return html`<div className=${`need${open ? " open" : ""}`}>
+    <span className=${`dot ${item.severity === "err" ? "err" : "warn"}`} aria-hidden="true"></span>
     ${canOpen
-      ? html`<button type="button" class="need-head" aria-expanded=${expands ? open : undefined} title=${expands ? (open ? t("needs.collapse") : item.ruleId ? t("needs.viewRule") : t("needs.viewTask")) : t("needs.openChat")} onClick=${head}>${headIn}</button>`
-      : html`<div class="need-head">${headIn}</div>`}
-    ${item.line && html`<div class=${`need-line selectable${item.kind === "approval" ? " mono" : ""}`}>${item.line}</div>`}
-    ${item.note && html`<div class="need-note">${item.note}</div>`}
-    <div class="need-actions">
+      ? html`<button type="button" className="need-head" aria-expanded=${expands ? open : undefined} title=${expands ? (open ? t("needs.collapse") : item.ruleId ? t("needs.viewRule") : t("needs.viewTask")) : t("needs.openChat")} onClick=${head}>${headIn}</button>`
+      : html`<div className="need-head">${headIn}</div>`}
+    ${item.line && html`<div className=${`need-line selectable${item.kind === "approval" ? " mono" : ""}`}>${item.line}</div>`}
+    ${item.note && html`<div className="need-note">${item.note}</div>`}
+    <div className="need-actions">
       ${opts && opts.map((o, i) => html`<${Button} loading=${busy === `o${i}`} disabled=${!!busy} onClick=${() => act("answer", { text: String(i + 1) }, `o${i}`)}>${o.label}<//>`)}
-      ${item.kind === "question" && !writing && html`<button type="button" class="text" disabled=${!!busy} onClick=${() => setWriting(true)}>${t("needs.reply")}</button>`}
+      ${item.kind === "question" && !writing && html`<button type="button" className="text" disabled=${!!busy} onClick=${() => setWriting(true)}>${t("needs.reply")}</button>`}
       ${item.kind === "approval" && !item.appConnect && html`<${Button} variant="primary" loading=${busy === "approve"} disabled=${!!busy} onClick=${() => act("approve")}>${t("needs.approveOnce")}<//>
         <${Button} loading=${busy === "deny"} disabled=${!!busy} onClick=${() => act("deny")}>${t("needs.deny")}<//>`}
       ${item.appConnect && html`<${Button} variant="primary" disabled=${!!busy} onClick=${() => openRepair(item.appConnect)}>${t(`apps.card.fix.${item.appConnect.kind}`)}<//>
-        <button type="button" class="text" disabled=${!!busy} onClick=${() => act("deny")}>${t("apps.card.notNow")}</button>`}
+        <button type="button" className="text" disabled=${!!busy} onClick=${() => act("deny")}>${t("apps.card.notNow")}</button>`}
       ${item.kind === "failed" && (can("continue")
         ? html`<${Button} variant="primary" loading=${busy === "continue"} disabled=${!!busy} onClick=${() => act("continue")}>${t("needs.continue")}<//>`
         : html`<${Button} loading=${busy === "retry"} disabled=${!!busy} onClick=${() => act("retry")}>${t("common.retry")}<//>`)}
-      ${item.kind === "failed" && html`<button type="button" class="text danger" disabled=${!!busy} onClick=${() => act("stop")}>${t("needs.stop")}</button>`}
+      ${item.kind === "failed" && html`<button type="button" className="text danger" disabled=${!!busy} onClick=${() => act("stop")}>${t("needs.stop")}</button>`}
       ${item.kind === "rule" && !can("change-time") && (can("continue")
         ? html`<${Button} variant="primary" loading=${busy === "continue"} disabled=${!!busy} onClick=${() => act("continue")}>${t("needs.continue")}<//>`
         : html`<${Button} loading=${busy === "retry"} disabled=${!!busy} onClick=${() => act("retry")}>${t("common.retry")}<//>`)}
-      ${can("change-time") && html`<${Button} disabled=${!!busy} onClick=${async () => { try { const data = await api(`/rules/${encodeURIComponent(item.ruleId)}`); if (await act("change-time")) window.dispatchEvent(new CustomEvent("amb-edit-rule", { detail: data.rule })); } catch (e) { failed(e); } }}>${t("scheduled.changeTime")}<//>${can("keep-awake") && html`<${Button} disabled=${!!busy} onClick=${async () => { try { await api("/settings", { method: "PUT", body: { keepAwakeForRules: true } }); await act("keep-awake"); } catch (e) { failed(e); } }}>${t("scheduled.keepAwake")}<//>`}<button type="button" class="text" disabled=${!!busy} onClick=${() => act("dismiss")}>${t("scheduled.noThanks")}</button>`}
+      ${can("change-time") && html`<${Button} disabled=${!!busy} onClick=${async () => { try { const data = await api(`/rules/${encodeURIComponent(item.ruleId)}`); if (await act("change-time")) window.dispatchEvent(new CustomEvent("amb-edit-rule", { detail: data.rule })); } catch (e) { failed(e); } }}>${t("scheduled.changeTime")}<//>${can("keep-awake") && html`<${Button} disabled=${!!busy} onClick=${async () => { try { await api("/settings", { method: "PUT", body: { keepAwakeForRules: true } }); await act("keep-awake"); } catch (e) { failed(e); } }}>${t("scheduled.keepAwake")}<//>`}<button type="button" className="text" disabled=${!!busy} onClick=${() => act("dismiss")}>${t("scheduled.noThanks")}</button>`}
       ${item.kind === "budget" && html`<${Button} onClick=${() => onOpenBotSettings?.(item.botId, "budget")}>${t("needs.raiseBudget")}<//>`}
       ${item.kind === "delivery" && item.actions.includes("retry") && html`<${Button} loading=${busy === "retry"} disabled=${!!busy} onClick=${() => act("retry")}>${t("common.retry")}<//>`}
-      ${item.kind === "delivery" && item.actions.includes("dismiss") && html`<button type="button" class="text" disabled=${!!busy} onClick=${() => act("dismiss")}>${t("needs.dismiss")}</button>`}
+      ${item.kind === "delivery" && item.actions.includes("dismiss") && html`<button type="button" className="text" disabled=${!!busy} onClick=${() => act("dismiss")}>${t("needs.dismiss")}</button>`}
       ${item.kind === "login" && html`<${Button} onClick=${() => onRelogin?.(item.id)}>${t("needs.relogin")}<//>`}
       ${item.kind === "suggest" && html`<${Button} loading=${busy === "act"} disabled=${!!busy} onClick=${async () => (await act("act")) && toast(t("rules.nowActs", { title: item.ruleTitle }))}>${t("needs.toAct")}<//>
-        <button type="button" class="text" disabled=${!!busy} onClick=${() => act("dismiss")}>${t("needs.keepObserving")}</button>`}
+        <button type="button" className="text" disabled=${!!busy} onClick=${() => act("dismiss")}>${t("needs.keepObserving")}</button>`}
     </div>
-    ${writing && html`<div class="need-reply">
-      <input ref=${input} class="field" placeholder=${t("needs.answerPlaceholder")} value=${text} disabled=${busy === "text"}
+    ${writing && html`<div className="need-reply">
+      <input ref=${input} className="field" placeholder=${t("needs.answerPlaceholder")} value=${text} disabled=${busy === "text"}
         onInput=${(e) => setText(e.target.value)} onKeyDown=${(e) => {
           if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) send();
           if (e.key === "Escape") (e.stopPropagation(), setWriting(false));
         }} />
       <${Button} variant="primary" loading=${busy === "text"} disabled=${!text.trim()} onClick=${send}>${t("needs.send")}<//>
     </div>`}
-    ${open && item.taskId && html`<div class="need-detail"><${TaskDetail} task=${{ id: item.taskId, title: item.subject, stage: { group: "needs" } }} question=${false} /></div>`}
-    ${open && item.ruleId && html`<div class="need-detail"><${RuleOpen} id=${item.ruleId} /></div>`}
+    ${open && item.taskId && html`<div className="need-detail"><${TaskDetail} task=${{ id: item.taskId, title: item.subject, stage: { group: "needs" } }} question=${false} /></div>`}
+    ${open && item.ruleId && html`<div className="need-detail"><${RuleOpen} id=${item.ruleId} /></div>`}
   </div>`;
 }
 
@@ -115,7 +115,7 @@ function RuleOpen({ id }) {
   const [rule, setRule] = useState(null);
   const load = useCallback(() => api(`/rules/${encodeURIComponent(id)}`).then((d) => setRule(d.rule)).catch(() => setRule(false)), [id]);
   useEffect(() => void load(), [load]);
-  if (rule === false) return html`<span class="hint">${t("rules.gone")}</span>`;
+  if (rule === false) return html`<span className="hint">${t("rules.gone")}</span>`;
   return rule ? html`<${RuleDetail} rule=${rule} onChanged=${load} />` : html`<${Skeleton} w="60%" />`;
 }
 
@@ -134,12 +134,12 @@ export function NeedsYouScreen({ multiBot, onChanged, onOpenChat, onRelogin, onO
     setItems(d.items || []);
     onChanged?.();
   };
-  return html`<div class="settings needs view" data-screen="needs">
-    <div class="set-head"><h1 class="set-title">${t("needs.title")}</h1></div>
-    <div class="set-body">
-      ${!items && html`<div class="list needs-list"><div class="need"><${Skeleton} w="50%" /><${Skeleton} w="70%" /></div></div>`}
-      ${items && !items.length && html`<div class="page-empty"><span class="page-empty-icon"><${Icon} name="check" size="lg" /></span><h2>${t("needs.none")}</h2></div>`}
-      ${items && items.length > 0 && html`<div class="list needs-list">
+  return html`<div className="settings needs view" data-screen="needs">
+    <div className="set-head"><h1 className="set-title">${t("needs.title")}</h1></div>
+    <div className="set-body">
+      ${!items && html`<div className="list needs-list"><div className="need"><${Skeleton} w="50%" /><${Skeleton} w="70%" /></div></div>`}
+      ${items && !items.length && html`<div className="page-empty"><span className="page-empty-icon"><${Icon} name="check" size="lg" /></span><h2>${t("needs.none")}</h2></div>`}
+      ${items && items.length > 0 && html`<div className="list needs-list">
         ${items.map((it) => html`<${NeedItem} key=${it.id} item=${it} multiBot=${multiBot} onAct=${onAct(it)} onOpenChat=${onOpenChat} onRelogin=${onRelogin} onOpenBotSettings=${onOpenBotSettings} />`)}
       </div>`}
     </div>

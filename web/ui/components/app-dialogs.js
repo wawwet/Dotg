@@ -4,7 +4,7 @@
 // - 管理（ManageSheet）：状态和账号、别名、主账号、谁能用、修复、断开；自定义连接器还有开关、编辑、每个工具的类别。
 // - 自定义连接器在 custom-connector.js。
 // 关掉连接弹窗就取消这一次连接：授权登录的流程作废，不会过一会儿冒出一个账号。令牌不会回到界面。
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "react";
 import {html, Button, Check, CopyButton, Icon, IconButton, Notice, Seg, Sheet, Spinner} from "./ui.js";
 import { Dropdown } from "./dropdown.js";
 import { Switch } from "./switch.js";
@@ -20,26 +20,26 @@ import { KreaIntegrationDialog } from "./krea-integration-dialog.js";
 const POLL_MS = 2000;
 /** 等浏览器里授权最多这么久，和授权页的有效期一致 */
 const OAUTH_WAIT_MS = 10 * 60_000;
-const outLink = (href, text) => html`<a class="text" href=${href} target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
+const outLink = (href, text) => html`<a className="text" href=${href} target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
 
 export function ErrorLine({ text }) {
-  return text ? html`<p class="hint tone-danger" role="alert">${text}</p>` : null;
+  return text ? html`<p className="hint tone-danger" role="alert">${text}</p>` : null;
 }
 
 /** 密钥输入框：默认打码，可以一键显示 / 隐藏 */
 export function SecretInput({ value, onInput, placeholder, label, autoFocus, disabled }) {
   const [show, setShow] = useState(false);
-  return html`<span class="field-wrap">
-    <input class="field mono" type=${show ? "text" : "password"} autocomplete="off" spellcheck="false" autocapitalize="off" data-autofocus=${autoFocus ? "" : undefined}
+  return html`<span className="field-wrap">
+    <input className="field mono" type=${show ? "text" : "password"} autoComplete="off" spellCheck="false" autocapitalize="off" data-autofocus=${autoFocus ? "" : undefined}
       aria-label=${label} placeholder=${placeholder} value=${value} disabled=${disabled} onInput=${(e) => onInput(e.target.value)} />
-    <span class="tail"><${IconButton} icon=${show ? "eyeOff" : "eye"} label=${t(show ? "apps.hide" : "apps.show")} onClick=${() => setShow((v) => !v)} /></span>
+    <span className="tail"><${IconButton} icon=${show ? "eyeOff" : "eye"} label=${t(show ? "apps.hide" : "apps.show")} onClick=${() => setShow((v) => !v)} /></span>
   </span>`;
 }
 
 /** 编号步骤（和设置里添加聊天渠道的步骤同一套样式） */
 function Steps({ items }) {
   if (!items.length) return null;
-  return html`<ol class="conn-steps">${items.map((text, i) => html`<li key=${i}><span class="n num">${i + 1}</span><span class="txt">${text}</span></li>`)}</ol>`;
+  return html`<ol className="conn-steps">${items.map((text, i) => html`<li key=${i}><span className="n num">${i + 1}</span><span className="txt">${text}</span></li>`)}</ol>`;
 }
 
 /**
@@ -124,22 +124,22 @@ export function OAuthWait({ oauth, onRetry }) {
     }
     setBusy(false);
   };
-  return html`<div class="apps-wait">
-    ${waiting && html`<p class="apps-wait-head"><${Spinner} /> <b>${t("apps.connect.authWaiting")}</b></p>
-      <p class="hint">${t("apps.connect.authWaitingSub")}</p>
-      <div class="apps-wait-actions">
+  return html`<div className="apps-wait">
+    ${waiting && html`<p className="apps-wait-head"><${Spinner} /> <b>${t("apps.connect.authWaiting")}</b></p>
+      <p className="hint">${t("apps.connect.authWaitingSub")}</p>
+      <div className="apps-wait-actions">
         <${Button} onClick=${() => window.open(f.url, "_blank", "noopener")}>${t("apps.connect.reopen")}<//>
-        <span class="apps-copy"><span class="hint">${t("apps.connect.copyLink")}</span><${CopyButton} text=${f.url} label=${t("apps.connect.copyLink")} /></span>
+        <span className="apps-copy"><span className="hint">${t("apps.connect.copyLink")}</span><${CopyButton} text=${f.url} label=${t("apps.connect.copyLink")} /></span>
       </div>
-      ${!pasting && html`<button type="button" class="text" onClick=${() => setPasting(true)}>${t("apps.connect.noReturn")}</button>`}
-      ${pasting && html`<form class="apps-paste" onSubmit=${submit}>
-        <p class="hint">${t("apps.connect.pasteHint")}</p>
-        <div class="apps-inline"><input class="field mono" aria-label=${t("apps.connect.pasteLabel")} placeholder="http://127.0.0.1:…/?code=…" value=${url} onInput=${(e) => setUrl(e.target.value)} />
+      ${!pasting && html`<button type="button" className="text" onClick=${() => setPasting(true)}>${t("apps.connect.noReturn")}</button>`}
+      ${pasting && html`<form className="apps-paste" onSubmit=${submit}>
+        <p className="hint">${t("apps.connect.pasteHint")}</p>
+        <div className="apps-inline"><input className="field mono" aria-label=${t("apps.connect.pasteLabel")} placeholder="http://127.0.0.1:…/?code=…" value=${url} onInput=${(e) => setUrl(e.target.value)} />
           <${Button} type="submit" loading=${busy} disabled=${!url.trim()}>${t("apps.connect.pasteSubmit")}<//></div>
         <${ErrorLine} text=${error} />
       </form>`}`}
     ${!waiting && html`<${ErrorLine} text=${oauth.error || t("apps.connect.authUnfinished")} />
-      <div class="apps-wait-actions"><${Button} onClick=${onRetry}>${t("apps.connect.reopen")}<//></div>`}
+      <div className="apps-wait-actions"><${Button} onClick=${onRetry}>${t("apps.connect.reopen")}<//></div>`}
   </div>`;
 }
 
@@ -154,12 +154,12 @@ export function ConnectedStep({ title, label, sub, example, chatBot, onClose }) 
     fillChat(chatBot.id, example);
   };
   const canFill = !!chatBot && !String(chatBot.target || "").startsWith("group:");
-  return html`<div class="apps-done">
-    <p class="apps-done-head"><span class="apps-done-mark"><${Icon} name="check" size="sm" strong /></span><b>${title || t("apps.connect.done")}</b>${label && html`<span class="tone-muted">${label}</span>`}</p>
-    ${sub && html`<p class="hint">${sub}</p>`}
-    <p class="hint">${t("apps.connect.readyNow")}</p>
-    ${example && html`<p class="apps-example">${t("chat.use.try", { example })}</p>`}
-    <div class="actions">
+  return html`<div className="apps-done">
+    <p className="apps-done-head"><span className="apps-done-mark"><${Icon} name="check" size="sm" strong /></span><b>${title || t("apps.connect.done")}</b>${label && html`<span className="tone-muted">${label}</span>`}</p>
+    ${sub && html`<p className="hint">${sub}</p>`}
+    <p className="hint">${t("apps.connect.readyNow")}</p>
+    ${example && html`<p className="apps-example">${t("chat.use.try", { example })}</p>`}
+    <div className="actions">
       ${example && canFill && html`<${Button} onClick=${fillIn}>${t("chat.use.fill")}<//>`}
       ${example && html`<${Button} onClick=${() => copyExample(example)}>${t("chat.use.copy")}<//>`}
       <${Button} variant="primary" data-autofocus onClick=${onClose}>${t("apps.connect.finish")}<//>
@@ -304,32 +304,32 @@ export function ConnectSheet({ dialog, catalog, apps, chatBot, onClose }) {
   const waitingNotion = m.kind === "notion-oauth" && notion && !notion.failed;
 
   const heading = done ? t("apps.connect.title", { name }) : title;
-  return html`<${Sheet} label=${heading} title=${html`<span class="apps-title"><${AppMark} app=${entry.id} name=${name} size="sm" /><span>${heading}</span></span>`} sticky onClose=${onClose}>
+  return html`<${Sheet} label=${heading} title=${html`<span className="apps-title"><${AppMark} app=${entry.id} name=${name} size="sm" /><span>${heading}</span></span>`} sticky onClose=${onClose}>
     ${done && html`<${ConnectedStep} label=${done.label} example=${example} chatBot=${chatBot} onClose=${onClose} />`}
-    ${!done && html`<form class="apps-form" onSubmit=${submit}>
+    ${!done && html`<form className="apps-form" onSubmit=${submit}>
       ${methods.length > 1 && html`<${Seg} label=${t("apps.connect.method")} value=${String(mi)} onChange=${(v) => { setMi(Number(v)); setValue(""); setError(""); }}
         options=${methods.map((x, i) => [String(i), t(x.kind === "oauth" || x.kind === "notion-oauth" ? "apps.connect.methodSignIn" : "apps.connect.methodToken")])} />`}
       ${m.kind === "oauth" && variants.length > 0 && html`<${Seg} label=${name} value=${variant} onChange=${setVariant}
         options=${[["", name], ...variants.map((v) => [v.id, v.label])]} />`}
       ${has(`apps.catalog.${entry.id}.notice`) && html`<${Notice}>${t(`apps.catalog.${entry.id}.notice`)}<//>`}
       <${Steps} items=${steps} />
-      ${(m.getUrl || entry.termsUrl || entry.docs) && html`<p class="apps-links">
+      ${(m.getUrl || entry.termsUrl || entry.docs) && html`<p className="apps-links">
         ${m.getUrl && outLink(m.getUrl, has(`apps.catalog.${entry.id}.getLabel`) ? t(`apps.catalog.${entry.id}.getLabel`) : t("apps.connect.get"))}
         ${entry.termsUrl && outLink(entry.termsUrl, t("apps.connect.terms"))}
         ${entry.docs && outLink(entry.docs, html`<${Icon} name="file" size="sm" />${name} · ${t("apps.connect.docs")}`)}
       </p>`}
-      ${m.kind === "oauth" && (oauth.flow ? html`<${OAuthWait} oauth=${oauth} onRetry=${() => setAttempt((n) => n + 1)} />` : busy ? html`<p class="apps-wait-head"><${Spinner} /> ${t("apps.connect.preparing")}</p>` : null)}
-      ${m.kind === "notion-oauth" && html`<div class="apps-wait">
-        ${waitingNotion && html`<p class="apps-wait-head"><${Spinner} /> <b>${t("apps.connect.authWaiting")}</b></p><p class="hint">${t("apps.connect.authWaitingSub")}</p>
-          <div class="apps-wait-actions"><${Button} onClick=${() => window.open(notion.url, "_blank", "noopener")}>${t("apps.connect.reopen")}<//>
-            <span class="apps-copy"><span class="hint">${t("apps.connect.copyLink")}</span><${CopyButton} text=${notion.url} label=${t("apps.connect.copyLink")} /></span></div>`}
-        ${notion?.failed && html`<${ErrorLine} text=${t("apps.connect.authUnfinished")} /><div class="apps-wait-actions"><${Button} onClick=${() => setAttempt((n) => n + 1)}>${t("apps.connect.reopen")}<//></div>`}
+      ${m.kind === "oauth" && (oauth.flow ? html`<${OAuthWait} oauth=${oauth} onRetry=${() => setAttempt((n) => n + 1)} />` : busy ? html`<p className="apps-wait-head"><${Spinner} /> ${t("apps.connect.preparing")}</p>` : null)}
+      ${m.kind === "notion-oauth" && html`<div className="apps-wait">
+        ${waitingNotion && html`<p className="apps-wait-head"><${Spinner} /> <b>${t("apps.connect.authWaiting")}</b></p><p className="hint">${t("apps.connect.authWaitingSub")}</p>
+          <div className="apps-wait-actions"><${Button} onClick=${() => window.open(notion.url, "_blank", "noopener")}>${t("apps.connect.reopen")}<//>
+            <span className="apps-copy"><span className="hint">${t("apps.connect.copyLink")}</span><${CopyButton} text=${notion.url} label=${t("apps.connect.copyLink")} /></span></div>`}
+        ${notion?.failed && html`<${ErrorLine} text=${t("apps.connect.authUnfinished")} /><div className="apps-wait-actions"><${Button} onClick=${() => setAttempt((n) => n + 1)}>${t("apps.connect.reopen")}<//></div>`}
       </div>`}
-      ${!isOAuth && html`<label class="set-field"><span class="k">${fieldLabel}</span>
+      ${!isOAuth && html`<label className="set-field"><span className="k">${fieldLabel}</span>
         <${SecretInput} value=${value} onInput=${setValue} label=${fieldLabel} placeholder=${fieldHint} autoFocus disabled=${busy} />
       </label>`}
       <${ErrorLine} text=${error} />
-      <div class="actions">
+      <div className="actions">
         <${Button} onClick=${onClose}>${t("common.cancel")}<//>
         ${isOAuth
           ? html`<${Button} variant="primary" disabled>${t("apps.connect.waitingButton")}<//>`
@@ -376,22 +376,22 @@ function AccountRow({ view, account, multi, onChanged, onOpenSettings }) {
   };
   const actions = repairActions(account.state, { method: account.method });
   const tone = stateTone(account.state);
-  return html`<div class="apps-account">
-    <div class="apps-account-head">
-      <span class="apps-account-name">${multi && html`<span class="num tone-muted">${account.number}</span>`}<b>${account.label}</b>${account.primary && multi && html`<span class="badge">${t("apps.manage.primary")}</span>`}</span>
-      <span class=${`apps-state ${tone}`}>${account.state === "testing" && html`<${Spinner} />`}${stateText(account.state, account.tools)}</span>
+  return html`<div className="apps-account">
+    <div className="apps-account-head">
+      <span className="apps-account-name">${multi && html`<span className="num tone-muted">${account.number}</span>`}<b>${account.label}</b>${account.primary && multi && html`<span className="badge">${t("apps.manage.primary")}</span>`}</span>
+      <span className=${`apps-state ${tone}`}>${account.state === "testing" && html`<${Spinner} />`}${stateText(account.state, account.tools)}</span>
     </div>
-    <p class="hint">${methodLabel(account.method)}${account.upgradable ? ` · ${t("apps.manage.feishuLegacy")}` : ""}</p>
-    <div class="apps-inline">
-      <input class="field" maxlength="80" aria-label=${t("apps.manage.alias")} value=${label} onInput=${(e) => setLabel(e.target.value)} onBlur=${rename}
+    <p className="hint">${methodLabel(account.method)}${account.upgradable ? ` · ${t("apps.manage.feishuLegacy")}` : ""}</p>
+    <div className="apps-inline">
+      <input className="field" maxLength="80" aria-label=${t("apps.manage.alias")} value=${label} onInput=${(e) => setLabel(e.target.value)} onBlur=${rename}
         onKeyDown=${(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } }} />
     </div>
-    <div class="apps-account-actions">
+    <div className="apps-account-actions">
       ${actions.map((a) => html`<${Button} key=${a.id} size="sm" variant=${ATTENTION.includes(account.state) ? "primary" : undefined} loading=${busy === a.id} onClick=${() => fix(a.id)}>${a.label}<//>`)}
       ${account.upgradable && account.state === "connected" && html`<${Button} size="sm" onClick=${() => openConnect(view.app, { accountId: account.id })}>${t("apps.manage.feishuUpgrade")}<//>`}
-      ${multi && !account.primary && html`<button type="button" class="text" disabled=${!!busy} onClick=${() => call("primary", () => api(`/apps/app/${encodeURIComponent(view.key)}/primary`, { method: "POST", body: { accountId: account.id } }))}>${t("apps.manage.setPrimary")}</button>`}
-      <span class="grow"></span>
-      <button type="button" class="text danger" disabled=${!!busy} onClick=${disconnect}>${t("apps.manage.disconnect")}</button>
+      ${multi && !account.primary && html`<button type="button" className="text" disabled=${!!busy} onClick=${() => call("primary", () => api(`/apps/app/${encodeURIComponent(view.key)}/primary`, { method: "POST", body: { accountId: account.id } }))}>${t("apps.manage.setPrimary")}</button>`}
+      <span className="grow"></span>
+      <button type="button" className="text danger" disabled=${!!busy} onClick=${disconnect}>${t("apps.manage.disconnect")}</button>
     </div>
   </div>`;
 }
@@ -411,13 +411,13 @@ function AccessEditor({ view, bots }) {
     }
   };
   const list = bots || [];
-  return html`<div class="apps-block">
-    <div class="apps-block-head"><b>${t("apps.manage.who")}</b>
+  return html`<div className="apps-block">
+    <div className="apps-block-head"><b>${t("apps.manage.who")}</b>
       <${Seg} label=${t("apps.manage.who")} value=${all ? "all" : "some"} onChange=${(v) => put(v === "all" ? "all" : list.map((b) => b.id))}
         options=${[["all", t("apps.manage.allBots")], ["some", t("apps.manage.someBots")]]} /></div>
-    ${!all && html`<div class="apps-checks">
+    ${!all && html`<div className="apps-checks">
       ${list.map((b) => html`<${Check} key=${b.id} label=${b.name} value=${picked.includes(b.id)} onChange=${(v) => put(v ? [...picked, b.id] : picked.filter((x) => x !== b.id))} />`)}
-      ${!list.length && html`<p class="hint">${t("apps.manage.noBots")}</p>`}
+      ${!list.length && html`<p className="hint">${t("apps.manage.noBots")}</p>`}
     </div>`}
   </div>`;
 }
@@ -433,16 +433,16 @@ function ToolList({ view, editable }) {
       failed(e);
     }
   };
-  return html`<div class="apps-block">
-    <button type="button" class="apps-fold" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
+  return html`<div className="apps-block">
+    <button type="button" className="apps-fold" aria-expanded=${open} onClick=${() => setOpen((v) => !v)}>
       <b>${t("apps.manage.tools", { n: view.tools.length })}</b><${Icon} name=${open ? "chevDown" : "chevRight"} size="sm" /></button>
-    ${open && html`${editable && html`<p class="hint">${t("apps.manage.categoryHint")}</p>`}
-      <ul class="apps-tools">${view.tools.map((x) => html`<li key=${x.name}>
-        <span class="apps-tool-text"><span class="apps-tool-name mono">${x.name}</span>${x.description && html`<span class="hint">${x.description}</span>`}</span>
+    ${open && html`${editable && html`<p className="hint">${t("apps.manage.categoryHint")}</p>`}
+      <ul className="apps-tools">${view.tools.map((x) => html`<li key=${x.name}>
+        <span className="apps-tool-text"><span className="apps-tool-name mono">${x.name}</span>${x.description && html`<span className="hint">${x.description}</span>`}</span>
         ${editable
           ? html`<${Dropdown} label=${t("apps.category.label")} value=${x.category} width=${200} onChange=${(v) => set(x.name, v === "reset" ? null : v)}
               options=${[...CATEGORIES.map((c) => [c, t(`apps.category.${c}`)]), ...(x.overridden ? [["reset", t("apps.category.reset")]] : [])].map(([v, text]) => [v, text])} />`
-          : html`<span class="badge">${t(`apps.category.${x.category}`)}</span>`}
+          : html`<span className="badge">${t(`apps.category.${x.category}`)}</span>`}
       </li>`)}</ul>`}
   </div>`;
 }
@@ -469,17 +469,17 @@ export function ManageSheet({ dialog, catalog, apps, bots, onClose, onOpenSettin
     }
     setBusy(false);
   };
-  return html`<${Sheet} label=${name} title=${html`<span class="apps-title">${view.custom && view.iconDataUrl ? html`<span class="apps-mark sm branded" aria-hidden="true"><img src=${view.iconDataUrl} alt="" draggable="false" /></span>` : html`<${AppMark} app=${view.custom ? undefined : view.app} name=${name} size="sm" />`}<span>${name}</span></span>`} wide onClose=${onClose}>
-    <div class="apps-manage">
-      ${view.custom && html`<div class="apps-block-head"><b>${t(view.enabled ? "apps.manage.on" : "apps.manage.off")}</b>
-        <span class="apps-inline">${busy && html`<${Spinner} />`}<${Switch} value=${!!view.enabled} disabled=${busy} label=${t("apps.manage.enable")} onChange=${toggle} />
+  return html`<${Sheet} label=${name} title=${html`<span className="apps-title">${view.custom && view.iconDataUrl ? html`<span className="apps-mark sm branded" aria-hidden="true"><img src=${view.iconDataUrl} alt="" draggable="false" /></span>` : html`<${AppMark} app=${view.custom ? undefined : view.app} name=${name} size="sm" />`}<span>${name}</span></span>`} wide onClose=${onClose}>
+    <div className="apps-manage">
+      ${view.custom && html`<div className="apps-block-head"><b>${t(view.enabled ? "apps.manage.on" : "apps.manage.off")}</b>
+        <span className="apps-inline">${busy && html`<${Spinner} />`}<${Switch} value=${!!view.enabled} disabled=${busy} label=${t("apps.manage.enable")} onChange=${toggle} />
           <${Button} size="sm" onClick=${() => openCustom(view.accounts[0].id)}>${t("apps.manage.edit")}<//></span></div>`}
       ${view.accounts.map((a) => html`<${AccountRow} key=${a.id} view=${view} account=${a} multi=${multi} onOpenSettings=${onOpenSettings} />`)}
-      ${view.custom && view.log && html`<details class="skill-instructions"><summary>${t("apps.manage.log")}</summary><pre>${view.log}</pre></details>`}
+      ${view.custom && view.log && html`<details className="skill-instructions"><summary>${t("apps.manage.log")}</summary><pre>${view.log}</pre></details>`}
       ${!view.custom && html`<div><${Button} size="sm" icon="plus" onClick=${() => openConnect(view.app)}>${t("apps.manage.addAccount")}<//></div>`}
       <${AccessEditor} view=${view} bots=${bots} />
       <${ToolList} view=${view} editable=${view.custom} />
     </div>
-    <div class="actions"><${Button} variant="primary" data-autofocus onClick=${onClose}>${t("apps.connect.finish")}<//></div>
+    <div className="actions"><${Button} variant="primary" data-autofocus onClick=${onClose}>${t("apps.connect.finish")}<//></div>
   <//>`;
 }

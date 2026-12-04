@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useState } from "react";
 import { html, IconButton } from "../components/ui.js";
 import { Markdown, Linkified } from "../components/markdown.js";
 import { api } from "../lib/api.js";
@@ -42,33 +42,33 @@ export function SavedSessionScreen({ botId, sessionId, conversationId, onBack })
     } finally { setPaging(false); }
   };
 
-  return html`<section class="chat history-screen has-chat-tools" data-screen="saved-session">
-    <header class="chat-head">
+  return html`<section className="chat history-screen has-chat-tools" data-screen="saved-session">
+    <header className="chat-head">
       <${IconButton} icon="chevLeft" label="Back to chat" onClick=${onBack} />
-      <span class="head-bot"><span class="name">${state.session?.title || "Session"}</span></span>
-      <span class="grow"></span>
+      <span className="head-bot"><span className="name">${state.session?.title || "Session"}</span></span>
+      <span className="grow"></span>
     </header>
-    <div class="chat-tools"><p class="history-channel-note">Saved session history · Exact work boundary · Read-only</p></div>
-    <div class="chat-scroll"><div class="chat-col ready">
-      ${state.loading && html`<p class="saved-session-empty" role="status">Loading session…</p>`}
-      ${state.error && html`<p class="saved-session-empty" role="alert">${state.error}</p>`}
-      ${state.session && !state.session.historyAvailable && html`<p class="saved-session-empty" role="status">
+    <div className="chat-tools"><p className="history-channel-note">Saved session history · Exact work boundary · Read-only</p></div>
+    <div className="chat-scroll"><div className="chat-col ready">
+      ${state.loading && html`<p className="saved-session-empty" role="status">Loading session…</p>`}
+      ${state.error && html`<p className="saved-session-empty" role="alert">${state.error}</p>`}
+      ${state.session && !state.session.historyAvailable && html`<p className="saved-session-empty" role="status">
         ${state.session.historyUnavailableReason === "legacy-boundary"
           ? "This older session needs a verified history boundary before it can be opened safely."
           : "This session does not have an independently readable history."}
       </p>`}
-      ${state.messages.map((m) => html`<article class=${"msg-row " + m.role} data-message-id=${m.id} key=${m.id}>
-        <div class="msg-author">${m.role === "user" ? "You" : "Assistant"}</div>
-        <div class="msg">${m.role === "user"
+      ${state.messages.map((m) => html`<article className=${"msg-row " + m.role} data-message-id=${m.id} key=${m.id}>
+        <div className="msg-author">${m.role === "user" ? "You" : "Assistant"}</div>
+        <div className="msg">${m.role === "user"
           ? html`<${Linkified} text=${m.content} />`
           : html`<${Markdown} text=${[...(m.interim || []), m.content].join("\n\n")} conv=${m.conversationId} />`}
         </div>
-        <time class="t-meta">${fmtTime(m.createdAt)}</time>
+        <time className="t-meta">${fmtTime(m.createdAt)}</time>
       </article>`)}
-      ${!state.loading && state.next !== null && html`<button type="button" class="saved-session-more" disabled=${paging} onClick=${loadMore}>
+      ${!state.loading && state.next !== null && html`<button type="button" className="saved-session-more" disabled=${paging} onClick=${loadMore}>
         ${paging ? "Loading…" : "Load more messages"}
       </button>`}
-      ${!state.loading && state.session?.historyAvailable && !state.messages.length && !state.error && html`<p class="saved-session-empty">No messages in this session yet.</p>`}
+      ${!state.loading && state.session?.historyAvailable && !state.messages.length && !state.error && html`<p className="saved-session-empty">No messages in this session yet.</p>`}
     </div></div>
   </section>`;
 }

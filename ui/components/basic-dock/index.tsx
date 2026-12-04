@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { DockIcon, type DockTab } from "./mobile-dock-icons";
+import { DockIcon, type DockTab } from "./icons";
 
 const items = [
   { id: "home", label: "Home", href: "#/home", views: ["home", "needs"] },
@@ -38,10 +38,10 @@ function useKeyboardOpen() {
   return open;
 }
 
-export function MobileDock({ view, actions }: { view: string; actions: Record<DockTab, () => void> }) {
+export function BasicDock({ view, actions }: { view: string; actions: Record<DockTab, () => void> }) {
   const keyboardOpen = useKeyboardOpen();
   return (
-    <nav className="hl-dock" hidden={keyboardOpen} aria-label="Main navigation" data-hairline-component="mobile-dock">
+    <nav className="hl-dock" hidden={keyboardOpen} aria-label="Main navigation" data-hairline-component="basic-dock">
       {items.map(({ id, label, href, views }) => {
         const active = views.some(v => v === view);
         return <a key={id} className="hl-dock-item" href={href} draggable={false} aria-label={label} title={label}

@@ -2,9 +2,9 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 let cached;
-export function prepareLiveUi() {
+export function buildUi() {
   cached ??= build({
-    absWorkingDir: fileURLToPath(new URL("./", import.meta.url)),
+    absWorkingDir: fileURLToPath(new URL("../../ui/", import.meta.url)),
     entryPoints: ["runtime.ts"],
     bundle: true,
     jsx: "automatic",

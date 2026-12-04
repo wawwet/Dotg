@@ -2,7 +2,7 @@
 // （lib/connector-config.js 的 draft）。认证方式是一个下拉，以后加新的方式只多一项。
 // 保存后马上测试：通过就开启；不通过也保存，但保持关闭，写明原因。需要授权登录时自动打开浏览器。
 // 本地命令在添加前一定先确认要运行的完整命令。密钥在界面上打码；已保存的密钥界面手里没有，原样发回掩码，后端保留已存的。
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {html, Button, Check, Icon, IconButton, Notice, Seg, Sheet, Spinner} from "./ui.js";
 import { Dropdown } from "./dropdown.js";
 import { Switch } from "./switch.js";
@@ -14,7 +14,7 @@ import { t, useLang } from "../lib/i18n.js";
 import { ConnectedStep, ErrorLine, OAuthWait, useOAuthFlow } from "./app-dialogs.js";
 
 const AUTHS = ["auto", "none", "headers", "query", "dedicatedUrl", "oauth"];
-const outLink = (href, text) => html`<a class="text" href=${href} target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
+const outLink = (href, text) => html`<a className="text" href=${href} target="_blank" rel="noopener noreferrer">${text} ↗</a>`;
 
 /** 已保存的连接 → 表单的初始内容（密钥是掩码） */
 function draftOf(view) {
@@ -44,14 +44,14 @@ function Pairs({ rows, onChange, label, keyHint, splitLine, flagged = [] }) {
     if (kv) onChange(rows.map((r, j) => (j === i ? kv : r)));
     else set(i, 0, v);
   };
-  return html`<div class="apps-pairs" role="group" aria-label=${label}>
-    ${rows.map((r, i) => html`<div class="apps-pair" key=${i}>
-      <input class="field mono" aria-label=${t("apps.custom.key")} placeholder=${keyHint || t("apps.custom.key")} value=${r[0]} spellcheck="false" autocapitalize="off" onInput=${(e) => onKey(i, e.target.value)} />
-      <input class=${`field mono${flagged.includes(r[0]) ? " err" : ""}`} type=${r[1] === MASK ? "text" : "password"} autocomplete="off" aria-label=${t("apps.custom.value")} placeholder=${t("apps.custom.value")} value=${r[1]} spellcheck="false"
+  return html`<div className="apps-pairs" role="group" aria-label=${label}>
+    ${rows.map((r, i) => html`<div className="apps-pair" key=${i}>
+      <input className="field mono" aria-label=${t("apps.custom.key")} placeholder=${keyHint || t("apps.custom.key")} value=${r[0]} spellCheck="false" autocapitalize="off" onInput=${(e) => onKey(i, e.target.value)} />
+      <input className=${`field mono${flagged.includes(r[0]) ? " err" : ""}`} type=${r[1] === MASK ? "text" : "password"} autoComplete="off" aria-label=${t("apps.custom.value")} placeholder=${t("apps.custom.value")} value=${r[1]} spellCheck="false"
         onFocus=${(e) => r[1] === MASK && e.target.select()} onInput=${(e) => set(i, 1, e.target.value)} />
       <${IconButton} icon="close" label=${t("apps.custom.removeRow")} onClick=${() => onChange(rows.filter((_, j) => j !== i))} />
     </div>`)}
-    <div><button type="button" class="text" onClick=${() => onChange([...rows, ["", ""]])}>${t("apps.custom.addRow")}</button></div>
+    <div><button type="button" className="text" onClick=${() => onChange([...rows, ["", ""]])}>${t("apps.custom.addRow")}</button></div>
   </div>`;
 }
 
@@ -220,11 +220,11 @@ export function CustomConnectorSheet({ id, apps, full, chatBot, onClose }) {
       ${ok
         ? html`<${ConnectedStep} title=${stateText("connected", view.tools.length)} label=${result.many > 1 ? t("apps.custom.addedMany", { n: result.many }) : view.name} chatBot=${chatBot} onClose=${onClose} sub=${skipped.length ? t("apps.custom.skipped", { names: skipped.join(", ") }) : ""}
             example=${result.many > 1 ? "" : t("chat.use.appExample", { app: view.name })} />`
-        : html`<div class="apps-done">
+        : html`<div className="apps-done">
             <${Notice} tone="amber">${t("apps.custom.savedOff", { state: stateText(view.state) || t("apps.state.off") })}<//>
-            ${view.log && html`<details class="skill-instructions"><summary>${t("apps.manage.log")}</summary><pre>${view.log}</pre></details>`}
+            ${view.log && html`<details className="skill-instructions"><summary>${t("apps.manage.log")}</summary><pre>${view.log}</pre></details>`}
             <${ErrorLine} text=${error} />
-            <div class="actions"><${Button} onClick=${() => { setResult(null); setDraft(draftOf(view)); setTab("form"); }}>${t("apps.custom.backToEdit")}<//>
+            <div className="actions"><${Button} onClick=${() => { setResult(null); setDraft(draftOf(view)); setTab("form"); }}>${t("apps.custom.backToEdit")}<//>
               <${Button} variant="primary" data-autofocus onClick=${onClose}>${t("apps.connect.finish")}<//></div>
           </div>`}
     <//>`;
@@ -240,73 +240,73 @@ export function CustomConnectorSheet({ id, apps, full, chatBot, onClose }) {
           oauth.setError(err.message || String(err));
         }
       }} />
-      <div class="actions"><${Button} onClick=${onClose}>${t("common.cancel")}<//><${Button} variant="primary" disabled>${t("apps.connect.waitingButton")}<//></div>
+      <div className="actions"><${Button} onClick=${onClose}>${t("common.cancel")}<//><${Button} variant="primary" disabled>${t("apps.connect.waitingButton")}<//></div>
     <//>`;
   }
 
   const summary = found && found.drafts.length === 1 ? draftSummary(found.drafts[0]) : null;
   const remote = draft.transport === "http";
   const limitHit = full && !editing && !savedId;
-  return html`<${Sheet} title=${html`<span class="apps-title"><${Icon} name="link" size="md" />${title}</span>`} label=${title} wide sticky onClose=${onClose}>
-    <form class="apps-form" onSubmit=${submit}>
+  return html`<${Sheet} title=${html`<span className="apps-title"><${Icon} name="link" size="md" />${title}</span>`} label=${title} wide sticky onClose=${onClose}>
+    <form className="apps-form" onSubmit=${submit}>
       ${limitHit && html`<${Notice} tone="amber">${t("apps.limit", { max: 20 })}<//>`}
-      ${!editing && html`<label class="set-field"><span class="k">${t("apps.custom.pasteLabel")}</span>
-        <textarea class="field mono apps-paste-box" rows="3" spellcheck="false" placeholder=${t("apps.custom.pastePlaceholder")} value=${paste}
+      ${!editing && html`<label className="set-field"><span className="k">${t("apps.custom.pasteLabel")}</span>
+        <textarea className="field mono apps-paste-box" rows="3" spellCheck="false" placeholder=${t("apps.custom.pastePlaceholder")} value=${paste}
           onInput=${(e) => setPaste(e.target.value)} onPaste=${(e) => { const text = e.clipboardData?.getData("text"); if (text) setTimeout(() => recognize(e.target.value), 0); }} onBlur=${() => recognize(paste)} />
-        ${summary && html`<span class="hint">${t("apps.custom.recognized", { name: summary.name, type: t(`apps.custom.type.${summary.type}`), auth: t(`apps.method.${summary.auth}`) })}</span>`}
-        ${found && found.error && found.error !== "empty" && html`<span class="hint tone-danger" role="alert">${t(found.error === "json" ? "apps.custom.jsonError.json" : "apps.custom.unrecognized")}</span>`}
-        ${!found && html`<span class="hint">${t("apps.custom.pasteHelp")}${zh && html` ${outLink("https://www.modelscope.cn/mcp", t("apps.custom.sourceModelscope"))} ${outLink("https://help.aliyun.com/zh/model-studio/mcp-external-calls", t("apps.custom.sourceBailian"))}`}</span>`}
+        ${summary && html`<span className="hint">${t("apps.custom.recognized", { name: summary.name, type: t(`apps.custom.type.${summary.type}`), auth: t(`apps.method.${summary.auth}`) })}</span>`}
+        ${found && found.error && found.error !== "empty" && html`<span className="hint tone-danger" role="alert">${t(found.error === "json" ? "apps.custom.jsonError.json" : "apps.custom.unrecognized")}</span>`}
+        ${!found && html`<span className="hint">${t("apps.custom.pasteHelp")}${zh && html` ${outLink("https://www.modelscope.cn/mcp", t("apps.custom.sourceModelscope"))} ${outLink("https://help.aliyun.com/zh/model-studio/mcp-external-calls", t("apps.custom.sourceBailian"))}`}</span>`}
       </label>`}
-      ${found && found.drafts.length > 1 && html`<div class="apps-block">
+      ${found && found.drafts.length > 1 && html`<div className="apps-block">
         <b>${t("apps.custom.many", { n: found.drafts.length })}</b>
-        <div class="apps-checks">${found.drafts.map((d, i) => html`<${Check} key=${i} value=${picked.includes(i)} onChange=${(v) => setPicked((p) => (v ? [...p, i] : p.filter((x) => x !== i)))}><span>${d.name || autoName(d)} <span class="hint">${t(`apps.custom.type.${draftSummary(d).type}`)} · ${t(`apps.method.${draftSummary(d).auth}`)}${placeholdersIn(d).length ? ` · ${t("apps.custom.placeholderShort")}` : ""}</span></span><//>`)}</div>
+        <div className="apps-checks">${found.drafts.map((d, i) => html`<${Check} key=${i} value=${picked.includes(i)} onChange=${(v) => setPicked((p) => (v ? [...p, i] : p.filter((x) => x !== i)))}><span>${d.name || autoName(d)} <span className="hint">${t(`apps.custom.type.${draftSummary(d).type}`)} · ${t(`apps.method.${draftSummary(d).auth}`)}${placeholdersIn(d).length ? ` · ${t("apps.custom.placeholderShort")}` : ""}</span></span><//>`)}</div>
         <${ErrorLine} text=${error} />
-        <div class="actions"><${Button} onClick=${onClose}>${t("common.cancel")}<//><${Button} variant="primary" loading=${busy} disabled=${!picked.length || limitHit} onClick=${addMany}>${t("apps.custom.addMany", { n: picked.length })}<//></div>
+        <div className="actions"><${Button} onClick=${onClose}>${t("common.cancel")}<//><${Button} variant="primary" loading=${busy} disabled=${!picked.length || limitHit} onClick=${addMany}>${t("apps.custom.addMany", { n: picked.length })}<//></div>
       </div>`}
       ${!(found && found.drafts.length > 1) && html`
       <${Seg} label=${t("apps.custom.view")} value=${tab} onChange=${toTab} options=${[["form", t("apps.custom.form")], ["json", "JSON"]]} />
-      ${tab === "json" && html`<label class="set-field"><span class="k">JSON<span class="hint">${t("apps.custom.jsonHint")}</span></span>
-        <textarea class="field mono apps-json" rows="12" spellcheck="false" value=${json} onInput=${(e) => { setJson(e.target.value); setJsonError(""); }} />
+      ${tab === "json" && html`<label className="set-field"><span className="k">JSON<span className="hint">${t("apps.custom.jsonHint")}</span></span>
+        <textarea className="field mono apps-json" rows="12" spellCheck="false" value=${json} onInput=${(e) => { setJson(e.target.value); setJsonError(""); }} />
         <${ErrorLine} text=${jsonError} />
       </label>`}
       ${tab === "form" && html`
         ${formWarning && html`<${Notice} tone="red">${t("welcome.jsonKept")}<//>`}
-        <label class="set-field"><span class="k">${t("apps.custom.name")}</span>
-          <input class="field" maxlength="60" placeholder=${t(remote ? "apps.custom.namePlaceholder" : "apps.custom.namePlaceholderLocal")} value=${draft.name} onInput=${(e) => patch({ name: e.target.value })} />${showRequired && !draft.name.trim() && html`<span class="hint tone-danger">${t("welcome.required")}</span>`}</label>
-        <div class="set-field"><span class="k">${t("apps.custom.typeLabel")}</span>
+        <label className="set-field"><span className="k">${t("apps.custom.name")}</span>
+          <input className="field" maxLength="60" placeholder=${t(remote ? "apps.custom.namePlaceholder" : "apps.custom.namePlaceholderLocal")} value=${draft.name} onInput=${(e) => patch({ name: e.target.value })} />${showRequired && !draft.name.trim() && html`<span className="hint tone-danger">${t("welcome.required")}</span>`}</label>
+        <div className="set-field"><span className="k">${t("apps.custom.typeLabel")}</span>
           <${Seg} label=${t("apps.custom.typeLabel")} value=${draft.transport} onChange=${setType} options=${[["http", t("apps.custom.type.remote")], ["stdio", t("apps.custom.type.local")]]} />
-          ${switched && html`<span class="hint">${t("apps.custom.switched")}</span>`}</div>
+          ${switched && html`<span className="hint">${t("apps.custom.switched")}</span>`}</div>
         ${remote && html`
-          <label class="set-field"><span class="k">${t("apps.custom.url")} *</span>
-            <input class=${`field mono${flagged.includes("url") ? " err" : ""}`} type=${draft.auth === "dedicatedUrl" && draft.url !== MASK ? "password" : "text"} autocomplete="off" spellcheck="false" placeholder=${t("apps.custom.urlPlaceholder")} value=${draft.url}
+          <label className="set-field"><span className="k">${t("apps.custom.url")} *</span>
+            <input className=${`field mono${flagged.includes("url") ? " err" : ""}`} type=${draft.auth === "dedicatedUrl" && draft.url !== MASK ? "password" : "text"} autoComplete="off" spellCheck="false" placeholder=${t("apps.custom.urlPlaceholder")} value=${draft.url}
               onInput=${(e) => patch({ url: e.target.value })} />
-            ${problem === "url" && (draft.url || showRequired) && html`<span class="hint tone-danger">${t("apps.custom.problem.url")}</span>`}</label>
-          <div class="set-field"><span class="k">${t("apps.custom.auth")}</span>
+            ${problem === "url" && (draft.url || showRequired) && html`<span className="hint tone-danger">${t("apps.custom.problem.url")}</span>`}</label>
+          <div className="set-field"><span className="k">${t("apps.custom.auth")}</span>
             <${Dropdown} label=${t("apps.custom.auth")} value=${draft.auth} options=${authOptions} width=${340} align="left" onChange=${(v) => patch({ auth: v })} />
-            <span class="hint">${t(`apps.custom.authNote.${draft.auth}`)}</span></div>
-          ${draft.auth === "headers" && html`<div class="set-field"><span class="k">${t("apps.custom.headers")} *</span>
+            <span className="hint">${t(`apps.custom.authNote.${draft.auth}`)}</span></div>
+          ${draft.auth === "headers" && html`<div className="set-field"><span className="k">${t("apps.custom.headers")} *</span>
             <${Pairs} rows=${draft.headers} label=${t("apps.custom.headers")} keyHint="Authorization" splitLine flagged=${flagged.filter((f) => f.startsWith("headers.")).map((f) => f.slice(8))} onChange=${(headers) => patch({ headers })} /></div>`}
-          ${draft.auth === "query" && html`<div class="set-field"><span class="k">${t("apps.custom.query")} *</span>
+          ${draft.auth === "query" && html`<div className="set-field"><span className="k">${t("apps.custom.query")} *</span>
             <${Pairs} rows=${draft.query} label=${t("apps.custom.query")} keyHint="key" flagged=${flagged.filter((f) => f.startsWith("query.")).map((f) => f.slice(6))} onChange=${(query) => patch({ query })} /></div>`}
-          ${draft.auth === "oauth" && html`<div class="set-field">
-            <button type="button" class="apps-fold" aria-expanded=${advanced} onClick=${() => setAdvanced((v) => !v)}><b>${t("apps.custom.advanced")}</b><${Icon} name=${advanced ? "chevDown" : "chevRight"} size="sm" /></button>
-            ${advanced && html`<div class="apps-advanced">
-              <label class="set-field"><span class="k">${t("apps.custom.clientId")}</span><input class="field mono" spellcheck="false" value=${draft.oauth.clientId} onInput=${(e) => patch({ oauth: { ...draft.oauth, clientId: e.target.value } })} /></label>
-              <label class="set-field"><span class="k">${t("apps.custom.clientSecret")}</span><input class="field mono" type=${draft.oauth.clientSecret === MASK ? "text" : "password"} autocomplete="off" value=${draft.oauth.clientSecret} onInput=${(e) => patch({ oauth: { ...draft.oauth, clientSecret: e.target.value } })} /></label>
-              <label class="set-field"><span class="k">Scopes</span><input class="field mono" spellcheck="false" placeholder="offline_access" value=${draft.oauth.scopes.join(" ")} onInput=${(e) => patch({ oauth: { ...draft.oauth, scopes: e.target.value.split(/[\s,]+/).filter(Boolean) } })} /></label>
-              <label class="sheet-check"><${Switch} label=${t("apps.custom.pkce")} value=${draft.oauth.pkce !== false} onChange=${(v) => patch({ oauth: { ...draft.oauth, pkce: v } })} /><span>${t("apps.custom.pkce")}</span></label>
+          ${draft.auth === "oauth" && html`<div className="set-field">
+            <button type="button" className="apps-fold" aria-expanded=${advanced} onClick=${() => setAdvanced((v) => !v)}><b>${t("apps.custom.advanced")}</b><${Icon} name=${advanced ? "chevDown" : "chevRight"} size="sm" /></button>
+            ${advanced && html`<div className="apps-advanced">
+              <label className="set-field"><span className="k">${t("apps.custom.clientId")}</span><input className="field mono" spellCheck="false" value=${draft.oauth.clientId} onInput=${(e) => patch({ oauth: { ...draft.oauth, clientId: e.target.value } })} /></label>
+              <label className="set-field"><span className="k">${t("apps.custom.clientSecret")}</span><input className="field mono" type=${draft.oauth.clientSecret === MASK ? "text" : "password"} autoComplete="off" value=${draft.oauth.clientSecret} onInput=${(e) => patch({ oauth: { ...draft.oauth, clientSecret: e.target.value } })} /></label>
+              <label className="set-field"><span className="k">Scopes</span><input className="field mono" spellCheck="false" placeholder="offline_access" value=${draft.oauth.scopes.join(" ")} onInput=${(e) => patch({ oauth: { ...draft.oauth, scopes: e.target.value.split(/[\s,]+/).filter(Boolean) } })} /></label>
+              <label className="sheet-check"><${Switch} label=${t("apps.custom.pkce")} value=${draft.oauth.pkce !== false} onChange=${(v) => patch({ oauth: { ...draft.oauth, pkce: v } })} /><span>${t("apps.custom.pkce")}</span></label>
             </div>`}</div>`}`}
         ${!remote && html`
-          <label class="set-field"><span class="k">${t("apps.custom.command")} *</span>
-            <input class="field mono" spellcheck="false" autocapitalize="off" placeholder="npx -y package-name" value=${draft.command} onInput=${(e) => patch({ command: e.target.value })} onBlur=${splitCommand} /></label>
-          <label class="set-field"><span class="k">${t("apps.custom.args")}<span class="hint">${t("apps.custom.argsHint")}</span></span>
-            <textarea class="field mono apps-args" rows="3" spellcheck="false" value=${draft.args.join("\n")} onInput=${(e) => patch({ args: e.target.value.split("\n") })} onBlur=${() => patch({ args: draft.args.map((a) => a.trim()).filter(Boolean) })} /></label>
-          <div class="set-field"><span class="k">${t("apps.custom.env")}</span>
+          <label className="set-field"><span className="k">${t("apps.custom.command")} *</span>
+            <input className="field mono" spellCheck="false" autocapitalize="off" placeholder="npx -y package-name" value=${draft.command} onInput=${(e) => patch({ command: e.target.value })} onBlur=${splitCommand} /></label>
+          <label className="set-field"><span className="k">${t("apps.custom.args")}<span className="hint">${t("apps.custom.argsHint")}</span></span>
+            <textarea className="field mono apps-args" rows="3" spellCheck="false" value=${draft.args.join("\n")} onInput=${(e) => patch({ args: e.target.value.split("\n") })} onBlur=${() => patch({ args: draft.args.map((a) => a.trim()).filter(Boolean) })} /></label>
+          <div className="set-field"><span className="k">${t("apps.custom.env")}</span>
             <${Pairs} rows=${draft.env} label=${t("apps.custom.env")} keyHint="API_KEY" flagged=${flagged.filter((f) => f.startsWith("env.")).map((f) => f.slice(4))} onChange=${(env) => patch({ env })} /></div>`}
-        ${problem === "placeholder" && html`<span class="hint tone-danger" role="alert">${t("apps.custom.placeholder")}</span>`}
+        ${problem === "placeholder" && html`<span className="hint tone-danger" role="alert">${t("apps.custom.placeholder")}</span>`}
       `}
       <${ErrorLine} text=${error} />
-      <div class="actions">
+      <div className="actions">
         <${Button} onClick=${onClose}>${t("common.cancel")}<//>
         <${Button} type="submit" variant="primary" disabled=${busy || limitHit}>${busy ? html`<${Spinner} /> ${t("apps.state.testing")}` : t(editing || savedId ? "common.save" : "apps.custom.add")}<//>
       </div>`}
