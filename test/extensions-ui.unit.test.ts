@@ -52,6 +52,13 @@ describe("Extensions on the shared UI system", () => {
     const css = await prepareGlobalCss();
     expect(css).toContain('.extensions[data-screen="extensions"]');
     expect(css).toContain(".extensions .connector-row");
-    expect(css).toContain("grid-template-columns: 36px minmax(0, 1fr) auto");
+    expect(css).toContain("--extensions-mark: 28px");
+    expect(css).toContain("--extensions-glyph: 20px");
+    expect(css).toContain("--extensions-text: 13px");
+    expect(css).toMatch(/\.extensions \.connector-row\s*\{\s*display: flex/);
+    expect(css).toContain("border-block-end: 1px dotted var(--color-line, var(--line))");
+    const entry = fs.readFileSync(new URL("../ui/globals.css", import.meta.url), "utf8");
+    expect(entry).toContain('@import "../web/ui/css/extensions.css"');
+    expect(entry).not.toContain('web/ui/design/index.css');
   });
 });

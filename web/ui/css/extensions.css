@@ -1,0 +1,160 @@
+@import "../design/tokens/extensions.css";
+
+/* Scoped Extensions styles, using the original connector/tools dimensions
+   from this directory and the current UI font and palette. */
+.extensions[data-screen="extensions"] {
+  --extensions-row-gap: var(--extensions-space-12);
+  --extensions-row-pad: var(--extensions-space-12);
+  --extensions-section-gap: var(--extensions-space-64);
+  inline-size: min(100%, 768px);
+  margin-inline: auto;
+  padding: var(--extensions-space-32) var(--extensions-space-24) var(--extensions-space-60);
+  color: var(--color-ink, var(--fg));
+  font-family: var(--font-sans, var(--font));
+}
+
+.extensions .extensions-head { margin-block-end: var(--extensions-space-24); }
+.extensions .extensions-head h1 {
+  font-size: var(--extensions-title);
+  line-height: 1.2;
+  letter-spacing: -.03em;
+  font-weight: 600;
+}
+.extensions .connectors-section { margin-block-start: var(--extensions-section-gap); }
+.extensions :is(.tools-section, .connectors-section) {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--extensions-space-12);
+}
+.extensions .extensions-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--extensions-space-12);
+}
+.extensions .extensions-section-head h2 { font-size: var(--extensions-subtitle); line-height: 1.5; font-weight: 600; }
+.extensions .connectors-add {
+  --icon-button-size: var(--extensions-action-icon);
+  margin-block: calc((var(--extensions-subtitle) * 1.5 - var(--extensions-action-icon)) / 2);
+}
+.extensions .connector-list { margin: 0; padding: 0; list-style: none; }
+.extensions .connector { border-block-end: 1px dotted var(--color-line, var(--line)); }
+.extensions .connector:last-child { border-block-end: 0; }
+.extensions .connector-row {
+  display: flex;
+  align-items: center;
+  gap: var(--extensions-row-gap);
+  padding-block: var(--extensions-row-pad);
+  padding-inline-end: 1px;
+  min-inline-size: 0;
+}
+.extensions .connector-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--extensions-mark);
+  block-size: var(--extensions-mark);
+  color: var(--color-ink, var(--fg));
+  font-size: var(--extensions-text);
+}
+.extensions .connector-mark .apps-mark { display: grid; place-items: center; }
+.extensions .connector-mark :is(img, svg) {
+  display: block;
+  inline-size: var(--extensions-glyph);
+  block-size: var(--extensions-glyph);
+  object-fit: contain;
+}
+.extensions .connector-text {
+  flex: 1;
+  display: grid;
+  min-inline-size: 0;
+  font-size: var(--extensions-text);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.extensions .connector-desc { color: var(--color-muted, var(--muted)); }
+.extensions .connector-actions {
+  flex: none;
+  max-inline-size: min(34vw, 144px);
+  margin: 1px;
+  padding-block: var(--extensions-space-4);
+  font-size: var(--extensions-text);
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.extensions .connector-accounts {
+  margin: 0;
+  padding: 0 1px 0 calc(var(--extensions-mark) + var(--extensions-row-gap));
+  list-style: none;
+}
+.extensions .connector-account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--extensions-space-6) var(--extensions-space-12);
+  min-inline-size: 0;
+  padding-block-end: var(--extensions-space-12);
+  font-size: var(--extensions-text);
+  line-height: 1.5;
+}
+.extensions .connector-account-name {
+  flex: 1 1 80px;
+  min-inline-size: 0;
+  color: var(--color-muted, var(--muted));
+  overflow-wrap: anywhere;
+}
+.extensions .connector-account .ui-icon-button { --icon-button-size: var(--extensions-action-icon); }
+.extensions .connector-account-state { color: var(--color-muted, var(--muted)); }
+.extensions .ui-icon-button:focus-visible { outline: 2px solid var(--color-ink, var(--fg)); outline-offset: 2px; }
+.extensions .ui-icon-button:disabled { opacity: .52; cursor: not-allowed; }
+
+@media (min-width: 701px) {
+  .extensions[data-screen="extensions"] {
+    --extensions-row-gap: var(--extensions-space-20);
+    --extensions-row-pad: var(--extensions-space-16);
+    padding: var(--extensions-space-60) var(--extensions-space-32) var(--extensions-space-80);
+  }
+  .extensions .connectors-section { gap: var(--extensions-space-8); }
+  .extensions .connector-accounts { padding-inline-end: var(--extensions-space-12); }
+}
+
+/* The existing dialogs are siblings of the route content. Keep them above the
+   new page and scrollable without re-importing the old global stylesheet. */
+[data-app-layout]:has(> .main[data-view="extensions"]) > .scrim:has(> .sheet[aria-modal="true"]) {
+  position: fixed;
+  z-index: var(--extensions-dialog-layer);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--extensions-space-16);
+  background: color-mix(in srgb, var(--color-ink, var(--fg)) 22%, transparent);
+}
+
+[data-app-layout]:has(> .main[data-view="extensions"]) > .scrim > .sheet[aria-modal="true"] {
+  inline-size: min(100%, 560px);
+  max-block-size: calc(100dvh - var(--extensions-space-32));
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-line, var(--line)); /* 描边：Keep the dialog edge visible against the backdrop. */
+  border-radius: var(--extensions-dialog-radius);
+  background: var(--color-canvas, var(--bg));
+  color: var(--color-ink, var(--fg));
+  box-shadow: var(--lift-lg, var(--shadow-modal));
+  padding: var(--extensions-space-16);
+}
+
+[data-app-layout]:has(> .main[data-view="extensions"]) > .scrim > .sheet > .sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--extensions-space-8);
+}
+
+[data-app-layout]:has(> .main[data-view="extensions"]) > .scrim .sheet-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+}

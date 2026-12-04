@@ -7,7 +7,7 @@
 @import "./css/layout.css";
 @import "./css/tilted-cards.css";
 @import "./css/home.css";
-@import "./css/extensions.css";
+@import "../web/ui/css/extensions.css";
 @import "./css/compressor.css";
 @source "./components";
 @source "./pages";

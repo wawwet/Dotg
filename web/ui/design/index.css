@@ -13,6 +13,7 @@
 @import url("tokens/home.css") layer(tokens);
 @import url("tokens/connector.css") layer(tokens);
 @import url("tokens/tools.css") layer(tokens);
+@import url("tokens/extensions.css") layer(tokens);
 @import url("tokens/essential.css") layer(tokens);
 @import url("tokens/motion.css") layer(tokens);
 @import url("tokens/gallery.css") layer(tokens);
