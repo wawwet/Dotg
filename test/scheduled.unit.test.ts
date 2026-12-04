@@ -6,7 +6,7 @@ import { Store, groupPeer } from "../src/store/db.js";
 import { TaskService, type TaskHost, type TaskServiceOptions } from "../src/tasks/service.js";
 import { DEFAULT_SETTINGS } from "../src/domain/bot-settings.js";
 import { nextRun, previewSchedule, parseSchedule } from "../src/tasks/schedule.js";
-import { CuPermissions } from "../src/tools/computer-use/permissions.js";
+import { CuPermissions } from "../src/composition/computer-use/permissions.js";
 
 const zone = "Asia/Shanghai";
 const at = (s: string) => Date.parse(s + ":00+08:00");

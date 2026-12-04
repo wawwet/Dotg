@@ -4,7 +4,7 @@ import { browserDocumentSource, browserAssetFile, validateCapturedPng, validateC
 
 import { type FilePreviews, MAX_SCENE_EXPORT_BYTES, MAX_SCENE_VIDEO_BYTES } from "../file-previews.js";
 import { saveLibraryUpload } from "./library.js";
-import { FRAMER_SERVICE_CAPABILITIES } from "../../../src/tools/framer/index.js";
+import { FRAMER_SERVICE_CAPABILITIES } from "../../../src/composition/framer/index.js";
 export { FRAMER_DOCUMENT_HEADERS, framerDocumentHtml } from "../file-previews.js";
 
 export function framerDocumentUrl(botId:string,conversationId:string,frameUnitId:string,sourceRevision:string,frame=0) {

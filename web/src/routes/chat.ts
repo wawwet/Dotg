@@ -109,6 +109,7 @@ export function chatRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         const botId = decodeURIComponent(seg[3]);
         if (!group.members.includes(botId)) throw new HttpError(404, t("web.botNotFound"));
         const body = await readJson(req);
+        if (app.compositionBots?.isPublished(botId)) throw new HttpError(409, "The model comes from the bot composition");
         const conversation = app.store.ensureConversation(botId, "web", `group:${groupId}`, group.name, "group");
         app.store.setConversationModel(conversation.id, String(body.model || ""));
         return send(res, 200, { ok: true });

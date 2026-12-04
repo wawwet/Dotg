@@ -18,7 +18,7 @@ import { Outbox } from "../src/core/outbox.js";
 import { Delivery } from "../src/delivery/index.js";
 import { Store } from "../src/store/db.js";
 import { takeTaskNotes } from "../src/core/task-notes.js";
-import { BUILTIN_APPS } from "../src/tools/apps/catalog.js";
+import { BUILTIN_APPS } from "../src/composition/apps/catalog.js";
 import { withLang, type Lang } from "../src/i18n/index.js";
 import manifest from "../web/ui/locales/manifest.json" with { type: "json" };
 

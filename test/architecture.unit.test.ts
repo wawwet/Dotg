@@ -2,7 +2,7 @@
  * 目录之间的依赖方向（src/ 下每个目录算一个模块，根目录的文件各算一个）。
  * - domain/：纯数据形状和规则（存进数据库的设置、时间表、目录 Bot 记录…），不做 I/O，只依赖 i18n。
  * - store/ is a compatibility re-export layer over Meta; no new store implementation.
- * - tools/ uses its original dependencies plus explicit canonical owner boundaries below; no agent/task/channel dependency.
+ * - composition/ uses its original dependencies plus explicit canonical owner boundaries below; no agent/task/channel dependency.
  * - providers/、updates/：只依赖 i18n 和日志。
  * - 模块之间不能绕成环（只看运行时 import，import type 不算）：上层用下层，下层不回头用上层。
  */
@@ -15,7 +15,8 @@ const SRC = path.resolve(__dirname, "../src");
 const ALLOWED: Record<string, string[]> = {
   domain: ["i18n"],
   store: [],
-  tools: ["domain", "i18n", "log.ts", "store", "providers"],
+  "composition/index.ts": ["meta"],
+  composition: ["domain", "i18n", "log.ts", "store", "providers"],
   providers: ["i18n", "log.ts"],
   updates: ["i18n", "log.ts"],
 };
@@ -27,12 +28,13 @@ const OWNER_EDGES: Readonly<Record<string, readonly string[]>> = {
   "store/chat-search.ts": ["meta"],
   "store/collab.ts": ["meta"],
   "store/lock.ts": ["meta"],
-  "tools/framer/caps.ts": ["meta", "codraw"],
-  "tools/framer/index.ts": ["codraw", "collab", "meta", "skills"],
-  "tools/apps/provider.ts": ["synapse"],
-  "tools/library/index.ts": ["library", "session"], // explicit scoped component admission; type-only Session port
+  "composition/framer/caps.ts": ["meta", "codraw"],
+  "composition/framer/index.ts": ["codraw", "collab", "meta", "skills"],
+  "composition/apps/provider.ts": ["synapse"],
+  "composition/bots.ts": ["library", "composition/index.ts"], // read the canonical saved definition
+  "composition/library/index.ts": ["library", "session", "composition/index.ts"], // explicit scoped component admission; type-only Session port
   // Media Work observes real receipts into existing canonical owners only.
-  "tools/media/work.ts": ["session", "library", "synapse", "meta"],
+  "composition/media/work.ts": ["session", "library", "synapse", "meta"],
 };
 
 interface Edge {
@@ -44,6 +46,8 @@ interface Edge {
 
 const moduleOf = (abs: string) => {
   const rel = path.relative(SRC, abs).split(path.sep);
+  if (rel[0] === "composition" && /^index\.(?:js|ts)$/.test(rel[1] ?? ""))
+    return "composition/index.ts"; // Pure contract; adapters must never be pulled into its consumers.
   return rel.length > 1 ? rel[0] : rel[0].replace(/\.js$/, ".ts");
 };
 

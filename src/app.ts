@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { firstUseModel } from "./account/first-model.js";
-import { CuPermissions, type CuPermissionHooks } from "./tools/computer-use/permissions.js";
+import { CuPermissions, type CuPermissionHooks } from "./composition/computer-use/permissions.js";
 import { saveConfigFile, type AppConfig, type ReasoningEffort } from "./config.js";
 import { Store, type Bot, type ChannelAccount } from "./store/db.js";
 import { Meta } from "./meta/Meta.js";
@@ -11,13 +11,14 @@ import { Synapse } from "./synapse/Synapse.js";
 import { DotgSynapse } from "./synapse/Integration.js";
 import { Session } from "./session/session.js";
 import { CodrawProjects } from "./codraw/core/index.js";
-import { Framer } from "./tools/framer/index.js";
+import { Framer } from "./composition/framer/index.js";
 import { Library, libraryOperationOwner } from "./library/Library.js";
 import { CollabOperations } from "./collab/operations.js";
 import { CollabWorkspaces } from "./collab/workspace.js";
 import { CollabEvents } from "./collab/events.js";
 import { Essential } from "./essential/index.js";
-import { LibraryTools } from "./tools/library/index.js";
+import { CompositionBots } from "./composition/bots.js";
+import { LibraryTools } from "./composition/library/index.js";
 import { OpenAICompatClient, type ModelClient } from "./llm/client.js";
 import { BotRuntime } from "./core/runtime.js";
 import { KeyedQueue } from "./core/queue.js";
@@ -40,7 +41,7 @@ import { initFileLog, logFilePath, logger, mask, registerSecret } from "./log.js
 import { AgentManager } from "./agent/manager.js";
 import { normalizeSettings } from "./agent/settings.js";
 import { locateDshRuntime } from "./agent/host.js";
-import { pwshProbe } from "./tools/pwsh/index.js";
+import { pwshProbe } from "./composition/pwsh/index.js";
 import { findAppRoot } from "./magpie/supervisor.js";
 import { appVersion } from "./version.js";
 import { BotCatalog } from "./botkit/catalog.js";
@@ -66,13 +67,13 @@ import { AccountManager } from "./account/manager.js";
 import { AccountVault, type LegacySecretBox } from "./account/vault.js";
 import { gatewayModelInfo, loadModelInfo, type ModelInfo, type Rates } from "./account/model-info.js";
 import { loadQualitySnapshot } from "./account/model-quality.js";
-import { MediaService, pickDefault } from "./tools/media/index.js";
-import {MediaWork} from "./tools/media/work.js";
-import { SearchService, loadWebSearch, saveWebSearch, type SearchProvider, type WebSearchSettings, type WebSearchView } from "./tools/search.js";
-import { ConnectionService } from "./tools/accounts/connections.js";
-import { AppService } from "./tools/apps/service.js";
-import { appsProvider } from "./tools/apps/provider.js";
-import { SecretsFile } from "./tools/apps/secrets.js";
+import { MediaService, pickDefault } from "./composition/media/index.js";
+import {MediaWork} from "./composition/media/work.js";
+import { SearchService, loadWebSearch, saveWebSearch, type SearchProvider, type WebSearchSettings, type WebSearchView } from "./composition/search.js";
+import { ConnectionService } from "./composition/accounts/connections.js";
+import { AppService } from "./composition/apps/service.js";
+import { appsProvider } from "./composition/apps/provider.js";
+import { SecretsFile } from "./composition/apps/secrets.js";
 import { UpdateChecker, isNewer, type DesktopUpdates } from "./updates/check.js";
 import { readLocalChangelog } from "./changelog.js";
 import { COMPACT_ENDPOINT, serverCompactionEnabled, type CompactEndpoint } from "./agent/server-compaction.js";
@@ -216,6 +217,7 @@ export class App {
   readonly framer: Framer;
   readonly synapseDotg: DotgSynapse;
   readonly library: Library;
+  readonly compositionBots: CompositionBots;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
   readonly operations: CollabOperations;
   readonly collabWorkspaces: CollabWorkspaces;
@@ -316,7 +318,9 @@ export class App {
       (botId) => path.join(config.dataDir, "workspaces", botId), this.session);
     this.library = new Library(this.store, this.synapseDotg,
       path.join(config.dataDir, "library"),
-      (botId) => path.join(config.dataDir, "workspaces", botId));
+      (botId) => path.join(config.dataDir, "workspaces", botId),
+      id => { if (this.compositionBots.isSource(id)) throw Error("Library: unpublish this bot before deleting its composition"); });
+    this.compositionBots = new CompositionBots(this.store, this.library);
     this.codraw = new CodrawProjects(this.session, this.library,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     // One CollabOperations authority for resources; display modes never register owners.
@@ -387,6 +391,7 @@ export class App {
       store: this.store,
       session: this.session,
       library: new LibraryTools(this.library),
+      compositionBots: this.compositionBots,
       codraw: this.codraw,
       framer: this.framer,
       dataDir: config.dataDir,
@@ -550,6 +555,7 @@ export class App {
     // 出站队列的变化（结果留着等微信、发出去了、放弃了）：任务的"未送达"随之出现、消失
     this.delivery.onChange(() => this.attention.kick());
     this.runtime = new BotRuntime({
+      compositionBots: this.compositionBots,
       agent: this.agent,
       session: this.session,
       synapse: (ev, conversationId) => this.synapseDotg.prepare(ev, conversationId),
@@ -899,6 +905,7 @@ export class App {
     }
     if (bot?.app) this.botInstaller.markRemoved(bot.app.catalogId);
     this.store.deleteBot(botId);
+    this.compositionBots.unpublish(botId);
     // 目录 Bot 移除时不留目录，用户选了保留数据时只留工作区。用户自建的机器人行为不变
     if (bot?.origin === "catalog") this.botInstaller.cleanup(botId, !!opts.keepData);
   }

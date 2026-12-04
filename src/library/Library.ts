@@ -1,3 +1,5 @@
+import { COMPOSITION_FACET, compositionOf, compositionFacet, compositionDependencies,
+  defineComposition, assertCompositionReference } from "../composition/index.js";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
@@ -108,6 +110,7 @@ export class Library {
     private readonly synapse: DotgSynapse,
     libraryRoot: string,
     private readonly workspace: (botId: string) => string,
+    private readonly beforeDeleteAsset?: (id: string) => void,
   ) {
     this.libraryRoot = libraryRoot;
     fs.mkdirSync(libraryRoot, { recursive: true });
@@ -442,11 +445,15 @@ export class Library {
       {relation:RELATIONS.dependsOn,direction:"outgoing",maxDepth:1,maxResults:65},
       target=>target.id===id||this.verifiedLinkTarget(target));
     const dependencyUnitIds=dependencies.filter(match=>match.unit.id!==id).map(match=>match.unit.id);
+    const definition = compositionOf(unit);
+    const composition = definition && compositionDependencies(definition).every(target => dependencyUnitIds.includes(target))
+      ? definition : undefined;
     return Object.freeze({
       id, unitId: id, botId: USER_SCOPE, name: data.name, kind: data.kind, storage: "meta" as const,
       path: "", size: 0, folderId: data.folderId, favorite: data.favorite,
       createdAt: data.createdAt, modifiedAt: data.updatedAt,
       revision: unit.revision, capabilities: data.capabilities, properties: data.properties,
+      ...(composition ? { composition } : {}),
       ...(resourcePorts(unit) ? { ports: resourcePorts(unit) } : {}),
       ...(sources.length > 1 ? { sourceUnitId: sources[1].unit.id } : {}),
       ...(dependencyUnitIds.length?{dependencyUnitIds:Object.freeze(dependencyUnitIds)}:{}),
@@ -472,7 +479,14 @@ export class Library {
     if (!this.store.getBot(botId)) throw new Error("Library: unavailable bot");
     const now = Date.now();
     const data = assetData(input, now);
-    const ports = input.ports === undefined ? undefined : portFacet(input.ports);
+    const definition = input.composition === undefined ? undefined : defineComposition(input.composition);
+    if (definition && (input.kind !== "composition" || input.ports !== undefined ||
+        input.dependencyUnitIds !== undefined || input.bindings !== undefined || input.sourceUnitId !== undefined))
+      throw Error("Library: composition owns its interface and dependencies");
+    const ports = definition ? portFacet({
+      inputs: definition.inputs.map(({ id, type }) => ({ id, type })),
+      outputs: definition.outputs.map(({ id, type }) => ({ id, type })),
+    }) : input.ports === undefined ? undefined : portFacet(input.ports);
     const actor = synapseActor(botId);
     const owner = userActor();
     if (input.sourceUnitId !== undefined) {
@@ -480,13 +494,23 @@ export class Library {
       // Resolve against the real provider, rather than trusting a graph ID.
       this.synapse.synapse.resolve({ unitId: input.sourceUnitId, label: "source" }, actor);
     }
-    const dependencies=input.dependencyUnitIds??[];
+    const dependencies=definition ? compositionDependencies(definition) : input.dependencyUnitIds??[];
     if(!Array.isArray(dependencies)||dependencies.length>64||new Set(dependencies).size!==dependencies.length)
       throw Error("Library: invalid dependencies");
     for(const unitId of dependencies){
       assertToken(unitId,"dependency Unit ID");
       this.synapse.synapse.resolve({unitId,label:"dependency"},actor);
-      if(!this.assetForUnit(unitId))throw Error("Library: unavailable dependency asset");
+      if (definition) {
+        const unit = this.store.graph.unit(unitId, owner);
+        if (!unit || unit.scope !== USER_SCOPE || !this.verifiedLinkTarget(unit))
+          throw Error("Library: composition reference is not shareable");
+      } else if (!this.assetForUnit(unitId)) throw Error("Library: unavailable dependency asset");
+    }
+    for (const element of definition?.elements ?? []) {
+      if (element.source.type !== "composition") continue;
+      const child = this.getAsset(element.source.id)?.composition;
+      if (!child) throw Error("Library: unavailable nested composition");
+      assertCompositionReference(element, child);
     }
     const bindings = input.bindings ?? [];
     if (!Array.isArray(bindings) || bindings.length > 64 || (bindings.length && !ports))
@@ -507,7 +531,8 @@ export class Library {
       const resource = createResourceUnit(id, USER_SCOPE, ref);
       this.store.graph.createUnit(createUnit(id, USER_SCOPE,
         { ...resource.facets, [ASSET_FACET]: assetFacet(data),
-          ...(ports ? { "graph-ports": ports } : {}) }), owner);
+          ...(ports ? { "graph-ports": ports } : {}),
+          ...(definition ? { [COMPOSITION_FACET]: compositionFacet(definition) } : {}) }), owner);
       // Names are aliases, not identities. A stable ID alias also supports
       // names containing spaces or non-Latin characters. The asset is shared,
       // so its name is addressable in the user scope; the creating bot keeps
@@ -623,6 +648,7 @@ export class Library {
       throw new Error("Library: stale asset revision");
     const actor = userActor();
     this.store.transaction(() => {
+      this.beforeDeleteAsset?.(id);
       this.store.graph.deleteUnit(id, expectedRevision, actor);
     });
   }

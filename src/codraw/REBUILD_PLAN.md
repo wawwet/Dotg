@@ -701,7 +701,7 @@ This is a core phase for the vision. A frame is not just a resulting image; it i
 Structure:
 
 ```text
-src/tools/framer/
+src/composition/framer/
 ├── index.ts
 └── caps.ts
 ```

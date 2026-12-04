@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { MediaService, type MediaModel } from "../src/tools/media/index.js";
-import {MediaJournal} from "../src/tools/media/journal.js";
-import {mediaEntity,mediaOperation,workspaceReferences} from "../src/tools/media/work.js";
+import { MediaService, type MediaModel } from "../src/composition/media/index.js";
+import {MediaJournal} from "../src/composition/media/journal.js";
+import {mediaEntity,mediaOperation,workspaceReferences} from "../src/composition/media/work.js";
 
 const model: MediaModel = { id: "video-test", kind: "video", route: "videos", requiresReference: false, price: "", priority: 1 };
 

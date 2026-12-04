@@ -1,6 +1,6 @@
 /** 应用设置（设置页的常规、模型、搜索等）和侧栏分组。 */
 import { REASONING_EFFORTS, ZOOMS, saveConfigFile } from "../../../src/config.js";
-import { SEARCH_PROVIDERS, normalizeSearxUrl, type SearchProvider } from "../../../src/tools/search.js";
+import { SEARCH_PROVIDERS, normalizeSearxUrl, type SearchProvider } from "../../../src/composition/search.js";
 import { normalizeLang, setLangPref, t, type LangPref } from "../../../src/i18n/index.js";
 import { SIDEBAR_LAYOUT_KEY, sanitizeSidebarLayout, withoutRemovedCatalog } from "../../../src/domain/sidebar-layout.js";
 import { HttpError, readJson, send, type Route, type WebContext } from "../http.js";

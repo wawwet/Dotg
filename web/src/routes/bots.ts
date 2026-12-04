@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { mkdir, readFile, readdir, realpath, stat, writeFile } from "node:fs/promises";
 import { botWorkspace } from "../files.js";
+import { CompositionBotError } from "../../../src/composition/bots.js";
 import { TemplateCreator, TemplateError } from "../../../src/templates/create.js";
 import { botAppApi } from "../botapp.js";
 import { FilePreviews } from "../file-previews.js";
@@ -31,6 +32,13 @@ function keepGranted(cur: Record<string, Record<string, string>>, next: unknown)
 export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Route {
   const { app, host, live, startLive, runLive, interceptWeb } = ctx;
   const templates = new TemplateCreator(app);
+  const view = (bot: NonNullable<ReturnType<typeof app.store.getBot>>) => {
+    const unitId = app.compositionBots?.unitId(bot.id);
+    if (!unitId) return publicBot(bot);
+    const definition = app.compositionBots.definition(bot.id);
+    return { ...publicBot(bot), compositionUnitId: unitId, systemPrompt: definition?.instructions,
+      defaultModel: definition?.model };
+  };
   return async (req, res, url, seg, p, m) => {
     if (seg[0] === "catalog" || (seg[0] === "bots" && seg[2] === "app")) {
       const handled = await botAppApi(req, res, url, seg, {
@@ -49,6 +57,17 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
       });
       if (handled) return;
     }
+    if (seg[0] === "bots" && seg[1] === "from-composition" && seg.length === 2 && m === "POST") {
+      if (!isLoopback(host)) throw new HttpError(403, "Bot publication requires the local host");
+      const input = await readJson(req);
+      try {
+        const bot = app.compositionBots.publish(input, await app.runtime.listModels());
+        return send(res, 201, { bot: view(bot) });
+      } catch (error) {
+        if (error instanceof CompositionBotError) throw new HttpError(error.status, error.message);
+        throw error;
+      }
+    }
     if (p === "/bots/from-template" && m === "POST") {
       try {
         const result = await templates.create(await readJson(req));
@@ -60,7 +79,7 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
     }
     if (seg[0] === "bots") {
       if (seg.length === 1) {
-        if (m === "GET") return send(res, 200, { bots: app.store.listBots().map(publicBot) });
+        if (m === "GET") return send(res, 200, { bots: app.store.listBots().map(view) });
         if (m === "POST") {
           const b = await readJson(req);
           if (!String(b.name || "").trim()) throw new HttpError(400, t("web.nameRequired"));
@@ -78,9 +97,12 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
       const bot = id ? app.store.getBot(id) : undefined;
       if (!bot) throw new HttpError(404, t("web.botNotFound"));
       if (seg.length === 2) {
-        if (m === "GET") return send(res, 200, { bot: publicBot(bot) });
+        if (m === "GET") return send(res, 200, { bot: view(bot) });
         if (m === "PUT") {
           const b = await readJson(req);
+          if (app.compositionBots?.isPublished(id) &&
+              ["name", "systemPrompt", "defaultModel"].some(key => Object.hasOwn(b, key)))
+            throw new HttpError(409, "This bot's identity, instructions and model come from its published composition");
           // 目录 Bot 的人设被用户改过：之后不再跟随目录升级
           if (bot.app && b.systemPrompt !== undefined && String(b.systemPrompt) !== bot.systemPrompt) app.botInstaller.markCustomized(id);
           const next = app.store.updateBot(id, {
@@ -100,6 +122,9 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
       if (sub === "settings" && m === "GET") return send(res, 200, { settings: bot.settings, computerUse: app.agent.computerUse(id) });
       if (sub === "settings" && m === "PUT") {
         const b = await readJson(req);
+        if (app.compositionBots?.isPublished(id) &&
+            ["permission", "apps", "computerUse", "memory"].some(key => Object.hasOwn(b, key)))
+          throw new HttpError(409, "Published composition bots use the read-only pilot policy");
         // 只接受已知字段；未给出的沿用当前值
         const cur = bot.settings;
         const merged = normalizeSettings({
@@ -307,6 +332,7 @@ export function botsRoutes(ctx: WebContext, previews = new FilePreviews()): Rout
         return send(res, 200, { conversationId: consoleConvId(id), model: app.store.getConversation(consoleConvId(id))?.model ?? "" });
       }
       if (sub === "chat/model" && m === "PUT") {
+        if (app.compositionBots?.isPublished(id)) throw new HttpError(409, "The model comes from the bot composition");
         const b = await readJson(req);
         const conv = app.store.ensureConversation(id, "web", "console", "控制台");
         app.store.setConversationModel(conv.id, String(b.model ?? ""));

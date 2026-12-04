@@ -1,6 +1,7 @@
 /** A single Library asset contract for files, 2D/3D frames, scenes and future kinds.
  * Meta owns identity and relations; the owner retains the content and its runtime.
  * An asset is descriptive JSON, never executable source or a second object store. */
+import type { Composition } from "../composition/index.js";
 import { assertToken, jsonValue, type JsonValue } from "../meta/Contract.js";
 import { createFacet } from "../meta/Facet.js";
 import { resourceOf } from "../meta/Resource.js";
@@ -42,6 +43,7 @@ export interface Asset {
   readonly capabilities: readonly string[];
   readonly properties: Readonly<Record<string, JsonValue>>;
   readonly sourceUnitId?: string;
+  readonly composition?: Composition;
   /** Derived from authorized canonical depends_on Links; never a stored property list. */
   readonly dependencyUnitIds?: readonly string[];
 }
@@ -57,6 +59,8 @@ export interface AssetInput {
   readonly dependencyUnitIds?: readonly string[];
   /** Owner-declared interface, stored only in the existing graph-ports Facet. */
   readonly ports?: unknown;
+  /** Only the Library owner can validate and save this definition. */
+  readonly composition?: unknown;
   readonly bindings?: readonly {
     readonly sourceUnitId: string;
     readonly sourceHandle: string;

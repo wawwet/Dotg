@@ -16,7 +16,7 @@ import path from "node:path";
 import { findAppRoot } from "../magpie/supervisor.js";
 import { lang as currentLang, type Lang } from "../i18n/index.js";
 import type { Schedule } from "../domain/schedule.js";
-import { BUILTIN_APPS } from "../tools/apps/catalog.js";
+import { BUILTIN_APPS } from "../composition/apps/catalog.js";
 import { isNewer } from "../updates/check.js";
 import { appVersion } from "../version.js";
 import { describe, normalizeSchedule, previewSchedule } from "./schedule.js";

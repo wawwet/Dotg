@@ -6,7 +6,7 @@ import { AgentBridge } from "../src/agent/bridge.js";
 import { ControlChannel } from "../src/agent/control.js";
 import { ActivityLog, describeStep, promotedJob } from "../src/agent/activity.js";
 import { answerText, TurnStopped } from "../src/agent/host.js";
-import { CuPermissions } from "../src/tools/computer-use/permissions.js";
+import { CuPermissions } from "../src/composition/computer-use/permissions.js";
 import { BotRuntime, steerAck } from "../src/core/runtime.js";
 import { Store } from "../src/store/db.js";
 import { DEFAULT_SETTINGS } from "../src/agent/settings.js";

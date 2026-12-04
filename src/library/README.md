@@ -9,7 +9,7 @@ A single catalog for file-backed and non-file assets (2D/3D frames, scenes, UI, 
 - `kind` and `properties` are open-ended JSON data: a `frame` can describe Canvas2D, SVG, Three.js, React or a later runtime, but Library never runs code or owns the renderer.
 - `src/synapse/` assigns stable owner-scoped reference IDs and records only verified links.
 - Actual bytes remain in `dataDir/workspaces/<botId>/media/`, `inbox/`, and `inbox/uploads/`, as before.
-- `src/tools/media/` continues to generate media and notifies the catalog once a real file has been saved.
+- `src/composition/media/` continues to generate media and notifies the catalog once a real file has been saved.
 
 ## Unified API
 

@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import type { FramerComposition, FramerRuntime } from "../../tools/framer/index.js";
+import type { FramerComposition, FramerRuntime } from "../../composition/framer/index.js";
 import type { CodrawOwner } from "./index.js";
 import {validateOperations,type SourceOperation} from "./operations.js";
 

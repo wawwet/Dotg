@@ -12,7 +12,7 @@ import { discover, startLogin, pkcePair } from "../src/account/oauth.js";
 import { AccountManager, botQuota, summarizeUsage, type AccountHooks } from "../src/account/manager.js";
 import { AccountVault } from "../src/account/vault.js";
 import { loadModelInfo, referencePrice } from "../src/account/model-info.js";
-import { MediaService, docSection, estimateUsd, type MediaModel } from "../src/tools/media/index.js";
+import { MediaService, docSection, estimateUsd, type MediaModel } from "../src/composition/media/index.js";
 import { AgentManager, MEDIA_ASK_USD, mediaAsk } from "../src/agent/manager.js";
 import { normalizeSettings } from "../src/agent/settings.js";
 import { locateDshRuntime } from "../src/agent/host.js";

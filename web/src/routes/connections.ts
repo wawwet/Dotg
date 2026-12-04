@@ -1,5 +1,5 @@
 /** 授权账号（Notion、飞书数据）：添加、授权回调地址、删除。 */
-import { ConnectionError, connectionUserMessage } from "../../../src/tools/accounts/index.js";
+import { ConnectionError, connectionUserMessage } from "../../../src/composition/accounts/index.js";
 import { t } from "../../../src/i18n/index.js";
 import { HttpError, readJson, NOTION_CALLBACK, send, type Route, type WebContext } from "../http.js";
 import { logger } from "../../../src/log.js";

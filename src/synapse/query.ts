@@ -2,6 +2,7 @@
 // Item ids: n:<node id>  f:<file path>  r:<route index>  s:<file path>#<export index>
 
 /** Read-only graph projection. Persistent identity and authorization remain outside this module. */
+import type { Composition } from "../composition/index.js";
 import type { ResourcePorts } from './port-types.js';
 import type { CreativeConfiguration, Implementation } from '../library/configuration.js';
 export type { GraphPort } from './port-types.js';
@@ -21,6 +22,7 @@ export interface GraphResource {
   /** Owner-recorded output association, not an inferred renderer result. */
   readonly publishedOutputUnitId?: string;
   readonly ports?: ResourcePorts;
+  readonly composition?: Composition;
   readonly preview?: {
     readonly assetId: string;
     readonly kind: "image" | "video" | "audio"

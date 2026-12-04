@@ -2,10 +2,11 @@ import { recentWorkMessages, readWorkBinding, workBinding } from "../session/con
 import type { ReasoningEffort } from "../config.js";
 import { assertWork, captureWork, ResumeFailed } from "../session/execution.js";
 import crypto from "node:crypto";
-import { resolveComputerUse } from "../tools/computer-use/index.js";
+import { resolveComputerUse } from "../composition/computer-use/index.js";
+import type { CompositionBots } from "../composition/bots.js";
 import type { Store } from "../store/db.js";
 import { logger } from "../log.js";
-import type { CuPermissions } from "../tools/computer-use/permissions.js";
+import type { CuPermissions } from "../composition/computer-use/permissions.js";
 import { AgentBridge } from "./bridge.js";
 import path from "node:path";
 import { AgentHost, TurnStopped, callDetail, modelLimits, type ModelApiInfo, type TurnImage, type TurnInput, type TurnObserver, type TurnResult, type TurnUsage } from "./host.js";
@@ -13,23 +14,23 @@ import { ServerCompaction, type CompactEndpoint, type CompactionEvent } from "./
 import type { SkillRuntime } from "../skills/display.js";
 import { ActivityLog, promotedJob, type ActivityStep } from "./activity.js";
 import { ApiFallbacks, type ApiFallback } from "./api-fallback.js";
-import type { MediaModel, MediaPlan, MediaService, ImageResult, VideoResult } from "../tools/media/index.js";
-import type { LibraryTools } from "../tools/library/index.js";
+import type { MediaModel, MediaPlan, MediaService, ImageResult, VideoResult } from "../composition/media/index.js";
+import type { LibraryTools } from "../composition/library/index.js";
 import type { Session } from "../session/session.js";
 import type { CodrawProjects } from "../codraw/core/index.js";
-import { capabilityRequest, capabilityAccess, type Framer } from "../tools/framer/index.js";
+import { capabilityRequest, capabilityAccess, type Framer } from "../composition/framer/index.js";
 import { MAX_CARDS_PER_MESSAGE, type SkillInstalls } from "../skills/installs.js";
 import type { SkillDrafts, SkillRecords } from "../skills/drafts.js";
 import type { UserSkills } from "../skills/service.js";
 import { skillRecordsOf } from "../skills/records.js";
 import { skillDisplay } from "../skills/display.js";
 import { groupPeer } from "../store/db.js";
-import { SearchAborted, type SearchService, type WebSource } from "../tools/search.js";
-import { ConnectionError } from "../tools/accounts/index.js";
-import type { AppService, GateInput } from "../tools/apps/service.js";
-import { AppError } from "../tools/apps/types.js";
-import { CUSTOM_APP, appName, builtinApp, customKey } from "../tools/apps/catalog.js";
-import type { ToolInfo } from "../tools/apps/types.js";
+import { SearchAborted, type SearchService, type WebSource } from "../composition/search.js";
+import { ConnectionError } from "../composition/accounts/index.js";
+import type { AppService, GateInput } from "../composition/apps/service.js";
+import { AppError } from "../composition/apps/types.js";
+import { CUSTOM_APP, appName, builtinApp, customKey } from "../composition/apps/catalog.js";
+import type { ToolInfo } from "../composition/apps/types.js";
 import { ALWAYS_RESULT, APPROVAL_TTL_MS, APPS_BY, ApprovalCenter, RULE_APPROVAL_TTL_MS, TASK_APPROVAL_TTL_MS, appConnectOf, type AppConnectPayload, type AppToolPayload, type QuestionItem } from "./approvals.js";
 import { MemoryError, MemoryStore, type Scope } from "./memory.js";
 import { AboutMe, type BotAddResult, type BotForgetResult } from "./about-me.js";
@@ -56,6 +57,7 @@ const log = logger("agent");
 const AUTO_REJECT = "auto-reject:";
 
 export interface AgentManagerOptions {
+  compositionBots?: Pick<CompositionBots, "definition" | "isPublished">;
   store: Store;
   /** Shared work-session identity. DSH session IDs remain AgentHost-owned. */
   session?: Session;
@@ -271,7 +273,7 @@ export class AgentManager {
       compaction: this.serverCompaction,
       tasks: async (route, b) => {
         const t = this.tasks;
-        if (!t || !this.hosts.has(String(b?.botId ?? ""))) return { error: "background tasks are not available" };
+        if (!t || this.o.compositionBots?.isPublished(String(b?.botId ?? "")) || !this.hosts.has(String(b?.botId ?? ""))) return { error: "background tasks are not available" };
         if (route === "report") return t.report(b);
         if (route === "settled") return t.settled(b);
         if (route === "tool") return t.chatTool(b);
@@ -332,9 +334,10 @@ export class AgentManager {
         store: this.o.store,
         turnTimeoutMs: this.o.turnTimeoutMs,
         settings: () => this.settings(botId),
+        composition: () => this.o.compositionBots?.definition(botId),
         onNotice: this.o.onNotice,
         // 拉起进程时读：登录或退出 Modelflare 之后的新进程跟着变
-        media: this.mediaOn(),
+        media: this.mediaOn() && !this.o.compositionBots?.isPublished(botId),
         apps: () => {
           const input = this.appInput(botId);
           return { config: this.o.apps?.pluginConfig(botId, input) ?? { apps: false, tools: [] }, prompt: this.o.apps?.promptText(botId, input) ?? "" };
@@ -419,7 +422,10 @@ export class AgentManager {
   }
 
   settings(botId: string): BotSettings {
-    return this.o.store.getBot(botId)?.settings ?? DEFAULT_SETTINGS;
+    const settings = this.o.store.getBot(botId)?.settings ?? DEFAULT_SETTINGS;
+    if (!this.o.compositionBots?.isPublished(botId)) return settings;
+    return { ...settings, permission: "readonly", memory: { ...settings.memory, enabled: false },
+      computerUse: { ...settings.computerUse, enabled: false } };
   }
 
   /**
@@ -966,6 +972,7 @@ export class AgentManager {
    */
   private async searchOp(b: any, signal: AbortSignal): Promise<{ sources?: WebSource[]; truncated?: boolean; error?: string }> {
     const search = this.o.search;
+    if (this.o.compositionBots?.isPublished(String(b?.botId ?? ""))) return { error: "Tool is not available to this composition bot" };
     if (!search || !this.hosts.has(String(b?.botId ?? ""))) return { error: "unavailable" };
     const query = String(b?.query ?? "").trim();
     if (!query) return { sources: [], truncated: false };
@@ -984,7 +991,7 @@ export class AgentManager {
     const st = this.settings(botId);
     const app = this.o.store.getBot(botId)?.app;
     const rule = sessionId && !this.o.store.conversationForSession(sessionId) ? this.ruleOf(botId, sessionId) : undefined;
-    return { permission: st.permission, apps: st.apps, allowed: !app || app.permissions.includes("accounts"), ...(rule ? { ruleMode: rule.mode === "act" ? ("act" as const) : ("observe" as const) } : {}) };
+    return { permission: st.permission, apps: st.apps, allowed: !this.o.compositionBots?.isPublished(botId) && (!app || app.permissions.includes("accounts")), ...(rule ? { ruleMode: rule.mode === "act" ? ("act" as const) : ("observe" as const) } : {}) };
   }
 
   /** 这次调用落在哪个会话、是不是后台任务或规则里来的（没人在旁边看：审批等得久，连接卡片不等） */
@@ -1181,6 +1188,8 @@ export class AgentManager {
    * 没 @ 时按群聊规则接着回答的那个）能出，接力被 @ 来的不出。一条消息最多 5 张。
    */
   private async skillOp(b: any): Promise<{ text?: string; error?: string }> {
+    if (this.o.compositionBots?.isPublished(String(b?.botId ?? "")))
+      return { error: "Tool is not available to this composition bot" };
     if (b?.op === "save") return this.saveSkillOp(b);
     const installs = this.o.skillInstalls;
     if (!installs) return { error: "Installing skills is not available in this app." };
@@ -1318,6 +1327,9 @@ export class AgentManager {
     const args = (b?.args ?? {}) as Record<string, unknown>;
     try {
       const op = String(b?.op ?? "");
+      const definition = this.o.compositionBots?.definition(botId);
+      if (definition && (!definition.tools.includes("library:read") || !["search", "asset"].includes(op)))
+        return { error: "Library operation is not available to this composition bot" };
       if (op === "search") {
         const rows = library.search(botId, {
           ...(args.query !== undefined ? { query: String(args.query) } : {}),
@@ -1350,7 +1362,7 @@ export class AgentManager {
 
   /** Shared admission for the authenticated UI and the existing agent bridge. */
   async framerInvoke(botId: string, conversationId: string, input: unknown) {
-    if (!this.o.framer) throw new Error("Framer: unavailable");
+    if (!this.o.framer || this.o.compositionBots?.isPublished(botId)) throw new Error("Framer: unavailable");
     const bot = this.o.store.getBot(botId);
     if (!bot || this.o.store.getConversation(conversationId)?.botId !== botId)
       throw new Error("Framer: unauthorized conversation");
@@ -1424,6 +1436,7 @@ export class AgentManager {
     if (/^(task|rule)-/.test(String(b?.sessionId ?? ""))) return { error: "生成图片和视频暂时只能在聊天里用，后台任务里不行；需要的话在结果里告诉用户。" };
     if (!this.hosts.has(botId) || !this.activeConvs.get(botId)?.size) return { error: "unknown bot" };
     const media = this.o.media;
+    if (this.o.compositionBots?.isPublished(botId)) return { error: "Tool is not available to this composition bot" };
     if (!media || !this.mediaOn()) return { error: "生成图片和视频需要连接 Modelflare" };
     const op = String(b?.op ?? "");
     const args = { ...(b?.args ?? {}) } as Record<string, unknown>;
@@ -1647,7 +1660,7 @@ export class AgentManager {
   private async collabOp(b: any): Promise<{ text?: string; error?: string }> {
     const botId = String(b?.botId ?? "");
     const collab = this.collab;
-    if (!collab || !this.hosts.has(botId)) return { error: "Messaging other bots is not available right now." };
+    if (!collab || this.o.compositionBots?.isPublished(botId) || !this.hosts.has(botId)) return { error: "Messaging other bots is not available right now." };
     const sessionId = String(b?.sessionId ?? "");
     const chatConv = this.o.store.conversationForSession(sessionId);
     const a = (b?.args ?? {}) as Record<string, unknown>;

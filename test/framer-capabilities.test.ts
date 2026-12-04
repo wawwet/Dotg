@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import path from "node:path";
 import fs from "node:fs";
 import { CodrawRuntime } from "../src/codraw/core/runtime.js";
-import { CAPS, UNINTEGRATED } from "../src/tools/framer/caps.js";
-import { FramerCapabilities, capabilityRequest, isNetworkCapability } from "../src/tools/framer/index.js";
+import { CAPS, UNINTEGRATED } from "../src/composition/framer/caps.js";
+import { FramerCapabilities, capabilityRequest, isNetworkCapability } from "../src/composition/framer/index.js";
 const kit = () => path.resolve("src/codraw");
 
 describe("shared Framer creative capabilities", () => {
@@ -16,7 +16,7 @@ describe("shared Framer creative capabilities", () => {
     for (const c of all) for (const source of c.source)
       expect(fs.statSync(path.join(kit(), source)).isFile()).toBe(true);
     for (const name of ["caps.ts", "index.ts"]) {
-      const code = fs.readFileSync(path.resolve("src/tools/framer", name), "utf8");
+      const code = fs.readFileSync(path.resolve("src/composition/framer", name), "utf8");
       expect(code).not.toMatch(/from ["']node:(?:fs|child_process|os)["']/);
     }
   });

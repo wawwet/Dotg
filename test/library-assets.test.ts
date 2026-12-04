@@ -9,7 +9,7 @@ import { DotgSynapse, synapseActor, userActor } from "../src/synapse/Integration
 import { UserSkills } from "../src/skills/service.js";
 import { Library } from "../src/library/Library.js";
 import { assetOf, ASSET_FACET } from "../src/library/Asset.js";
-import { LibraryTools } from "../src/tools/library/index.js";
+import { LibraryTools } from "../src/composition/library/index.js";
 import { resourceOf } from "../src/meta/Resource.js";
 
 const cleanup: Array<() => void> = [];

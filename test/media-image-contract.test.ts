@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { MediaService, type MediaModel } from "../src/tools/media/index.js";
-import { MediaJournal, mediaFingerprint } from "../src/tools/media/journal.js";
-import { IMAGE_SERVICE_CAPABILITIES, imageModelCapabilities, validateImageRequest } from "../src/tools/media/image.js";
+import { MediaService, type MediaModel } from "../src/composition/media/index.js";
+import { MediaJournal, mediaFingerprint } from "../src/composition/media/journal.js";
+import { IMAGE_SERVICE_CAPABILITIES, imageModelCapabilities, validateImageRequest } from "../src/composition/media/image.js";
 
 const image: MediaModel = {
   id: "image-test", kind: "image", route: "images", requiresReference: false, price: "", priority: 1,

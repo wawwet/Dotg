@@ -10,7 +10,7 @@ import type { Library } from "../../library/Library.js";
 import type { Asset } from "../../library/Asset.js";
 import type { Session } from "../../session/session.js";
 import { codrawKit } from "../../skills/codraw.js";
-import type { FramerRequest } from "../../tools/framer/index.js";
+import type { FramerRequest } from "../../composition/framer/index.js";
 import type { CollabOperations } from "../../collab/operations.js";
 import type { JsonValue } from "../../meta/Contract.js";
 import { synapseActor, userActor } from "../../synapse/Integration.js";
