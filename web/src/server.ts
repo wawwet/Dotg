@@ -359,6 +359,9 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
       const rel = path.normalize(url.pathname.slice("/amb/static/".length)).replace(/^(\.\.[/\\])+/, "");
       return serveFile(res, path.join(uiDir, rel));
     }
+    if (url.pathname === "/amb/vendor/hairline-dock.css") {
+      return serveFile(res, path.join(appRoot, "ui", "live", "mobile-dock.css"));
+    }
     if (url.pathname === "/amb/vendor/hairline-live.mjs") {
       void import(pathToFileURL(path.join(appRoot, "ui", "live", "build.mjs")).href)
         .then((module) => module.prepareLiveUi() as Promise<string>)

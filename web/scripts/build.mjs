@@ -29,6 +29,7 @@ const { prepareLiveUi } = await import("../../ui/live/build.mjs");
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await writeFile(join(output, "amb", "vendor", "hairline-live.mjs"), await prepareLiveUi());
+await cp(join(root, "..", "ui", "live", "mobile-dock.css"), join(output, "amb", "vendor", "hairline-dock.css"));
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.

@@ -509,7 +509,12 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   useEffect(() => {
     mounted.current = true;
     load();
-    requestAnimationFrame(() => { ta.current?.focus({ preventScroll: true }); autoGrow(ta.current); });
+    requestAnimationFrame(() => {
+      // Keep the mobile dock and compact Composer visible on arrival.
+      // Explicit edit/send actions still focus the editor.
+      if (!window.matchMedia("(max-width: 700px)").matches) ta.current?.focus({ preventScroll: true });
+      autoGrow(ta.current);
+    });
     return () => {
       mounted.current = false;
       following.current?.ac.abort();
