@@ -33,6 +33,7 @@ type Props = {
   board: Board;
   camera: Camera;
   selected: string | null;
+  editingId?: string;
   locked: boolean;
   onSize: (size: Point) => void;
   onCamera: (camera: Camera) => void;
@@ -42,7 +43,7 @@ type Props = {
   children?: ReactNode;
 };
 
-export function BoardSurface({ board, camera, onCamera, selected, locked, onSize, onSelect, onEdit, onMove, children }: Props) {
+export function BoardSurface({ board, camera, onCamera, selected, editingId, locked, onSize, onSelect, onEdit, onMove, children }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const hits = useRef<Hit[]>([]);
   const gesture = useRef<Gesture | null>(null);
@@ -140,7 +141,7 @@ export function BoardSurface({ board, camera, onCamera, selected, locked, onSize
       const muted = style.getPropertyValue("--color-muted").trim() || ink;
       ctx.translate(view.x, view.y);
       ctx.scale(view.zoom, view.zoom);
-      const font = `15px ${style.fontFamily}`;
+      const font = `16px ${style.fontFamily}`;
       ctx.font = font;
       ctx.textBaseline = "top";
       if (measured.current?.board !== board || measured.current.font !== font) {
@@ -156,6 +157,7 @@ export function BoardSurface({ board, camera, onCamera, selected, locked, onSize
       const dt = previousFrame.current === null ? 16 : Math.min(32, now - previousFrame.current);
       let animating = false;
       for (const { element, bounds: rest, lines } of hits.current) {
+        if (element.id === editingId) { effects.current.delete(element.id); continue; }
         const bounds = activeDrag?.id === element.id ? { ...rest, ...activeDrag.point } : rest;
         const target = selected === element.id ? 1 : hover.current === element.id ? .36 : 0;
         const alpha = nextCue(effects.current.get(element.id) ?? 0, target, dt, reduced.current);
@@ -190,7 +192,7 @@ export function BoardSurface({ board, camera, onCamera, selected, locked, onSize
     };
     if (locked) hover.current = null;
     invalidate();
-  }, [board, camera, images, invalidate, locked, selected, size]);
+  }, [board, camera, editingId, images, invalidate, locked, selected, size]);
 
   const screenPoint = (event: PointerEvent<HTMLCanvasElement>) => ({ x: event.clientX, y: event.clientY });
   const local = (target: HTMLCanvasElement, p: Point) => {

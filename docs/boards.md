@@ -4,7 +4,8 @@ A Board is a workspace for text, shared resources, and bot work. The headless
 module in `src/board/` stores ordered references. Optional view positions are
 stored separately on each board, never on the shared resource. The `#/board`
 route projects the workspace onto a browser Canvas 2D, for free movement and
-navigation rather than drawing. Text edits use an HTML editor; the Node build
+navigation rather than drawing. Text edits use an inline caret without a card or save buttons. Tap an empty spot or
+use Ctrl/Cmd+Enter to save; Escape cancels. The Node build
 can pick shared Library items and Synapse mentions. Static Pages has a clearly
 labelled local scratch workspace for notes and positions, not a live Library.
 
