@@ -2,7 +2,7 @@
 // 模型一组和机器人设置页的「模型」组是同一种结构（分组小标题 + 圆角卡片 + 一行默认模型，同一个下拉和面板），
 // 只放默认模型这一行：后台小任务模型和预算有合理的默认值，创建后到机器人设置里改。
 // 默认头像是天天。头像只管长相，选模板不会换头像：机器人做什么由人设决定。
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, Button, Notice, autoGrow } from "../components/ui.js";
 import { shortModel, sameModel } from "../components/model-picker.js";
 import { ModelButton } from "./bot-settings.js";
@@ -70,45 +70,45 @@ export function NewBotScreen({ first, onCreated, onCancel, models, modelsError, 
     }
   };
 
-  return html`<section className="new-bot view" data-screen="new-bot">
-    <header className="chat-head">
-      <span className="head-bot static"><${BotAvatar} char=${avatar} size=${22} /><span className="name">${t("newBot.headName")}</span></span>
-      <span className="grow"></span>
+  return html`<section class="new-bot view" data-screen="new-bot">
+    <header class="chat-head">
+      <span class="head-bot static"><${BotAvatar} char=${avatar} size=${22} /><span class="name">${t("newBot.headName")}</span></span>
+      <span class="grow"></span>
       ${onCancel && html`<${IconButton} icon="close" iconSize="md" label=${t("newBot.cancel")} onClick=${onCancel} />`}
     </header>
-    <div className="new-body">
-      <form className="new-form" onSubmit=${create}>
+    <div class="new-body">
+      <form class="new-form" onSubmit=${create}>
         <${BotAvatar} char=${avatar} size=${96} lively pokeable greet cue=${hi} state=${busy ? "thinking" : name.trim() ? "listening" : "idle"} />
-        <h1 className="new-title">${first ? t("newBot.firstTitle") : t("newBot.title")}</h1>
-        <p className="new-lead">${t("newBot.lead")}</p>
+        <h1 class="new-title">${first ? t("newBot.firstTitle") : t("newBot.title")}</h1>
+        <p class="new-lead">${t("newBot.lead")}</p>
         <${AvatarPicker} value=${avatar} onChange=${choose} size=${40} />
-        <label className="set-field">
-          <span className="k">${t("newBot.name")}</span>
-          <input className="field" ref=${nameRef} maxLength="60" placeholder=${t("newBot.namePlaceholder")} value=${name} onInput=${(e) => setName(e.target.value)}
+        <label class="set-field">
+          <span class="k">${t("newBot.name")}</span>
+          <input class="field" ref=${nameRef} maxlength="60" placeholder=${t("newBot.namePlaceholder")} value=${name} onInput=${(e) => setName(e.target.value)}
             onKeyDown=${(e) => e.key === "Escape" && name && (e.stopPropagation(), setName(""))} />
         </label>
-        <label className="set-field">
-          <span className="k">${t("newBot.persona")}<span className="hint">${t("newBot.personaHint")}</span></span>
-          <textarea className="field" ref=${promptRef} rows="3" placeholder=${t("newBot.personaPlaceholder")} value=${prompt}
+        <label class="set-field">
+          <span class="k">${t("newBot.persona")}<span class="hint">${t("newBot.personaHint")}</span></span>
+          <textarea class="field" ref=${promptRef} rows="3" placeholder=${t("newBot.personaPlaceholder")} value=${prompt}
             onInput=${(e) => { setPrompt(e.target.value); }} />
         </label>
-        <div className="new-model">
-          <div className="list-head">${t("botSettings.model.head")}</div>
-          <div className="list">
-            <div className="row" id="new-bot-model">
-              <div className="who"><div className="name">${t("botSettings.model.default")}</div><div className="sub">${t("botSettings.model.defaultSub")}</div></div>
-              <div className="ctl"><${ModelButton} value=${model} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} onChange=${setModel}
+        <div class="new-model">
+          <div class="list-head">${t("botSettings.model.head")}</div>
+          <div class="list">
+            <div class="row" id="new-bot-model">
+              <div class="who"><div class="name">${t("botSettings.model.default")}</div><div class="sub">${t("botSettings.model.defaultSub")}</div></div>
+              <div class="ctl"><${ModelButton} value=${model} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} onChange=${setModel}
                 resetLabel=${inherited ? t("botSettings.model.followGlobalWith", { model: shortModel(inherited) }) : t("botSettings.model.followGlobal")}
                 tiers=${{ account, onAccount: onAccount || (() => {}), effective: inherited || (models && models[0]) || "" }} /></div>
             </div>
           </div>
         </div>
-        ${modelsError && html`<${Notice} tone="red" action=${html`<button type="button" className="btn" onClick=${reloadModels}>${t("common.retry")}</button>`}>${t("firstUse.modelFailed")}<//>`}
+        ${modelsError && html`<${Notice} tone="red" action=${html`<button type="button" class="btn" onClick=${reloadModels}>${t("common.retry")}</button>`}>${t("firstUse.modelFailed")}<//>`}
         ${needsPick && html`<${Notice} tone="amber">${t(model || defaultModel ? "firstUse.modelUnavailable" : "firstUse.modelPickFirst")}<//>`}
-        <p className="hint new-note">${t("firstUse.moreCapabilities")}</p>
+        <p class="hint new-note">${t("firstUse.moreCapabilities")}</p>
         <${Button} type="submit" variant="primary" size="lg" block loading=${busy} disabled=${!name.trim() || !modelAvailable}>${t("newBot.create")}<//>
       </form>
-      <button type="button" className="template-entry" onClick=${() => openTemplates("new")}><span><b>${t("templates.newEntry")}</b><small>${t("templates.entryHint")}</small></span><span>${t("templates.browse")}</span></button>
+      <button type="button" class="template-entry" onClick=${() => openTemplates("new")}><span><b>${t("templates.newEntry")}</b><small>${t("templates.entryHint")}</small></span><span>${t("templates.browse")}</span></button>
     </div>
   </section>`;
 }

@@ -1,5 +1,5 @@
 // Dotg organic SVG faces use the existing reaction, gaze and motion engine.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { html } from "./ui.js";
 import { ms, reducedMotion } from "../design/motion.js";
 import { t } from "../lib/i18n.js";
@@ -95,13 +95,13 @@ function eyeShapes(R) {
     const rr = (0.12 + (0.9 * i) / 28) * R;
     spiral.push(`${i ? "L" : "M"}${(Math.cos(t) * rr).toFixed(2)} ${(Math.sin(t) * rr).toFixed(2)}`);
   }
-  return html`<circle className="e e-open" r=${R} />
-    <path className="e e-happy line" d=${`M${f(-1.05)} ${f(0.45)}Q0 ${f(-1.3)} ${f(1.05)} ${f(0.45)}`} />
-    <path className="e e-closed line" d=${`M${f(-1.05)} ${f(-0.15)}Q0 ${f(0.8)} ${f(1.05)} ${f(-0.15)}`} />
-    <path className="e e-sad" d=${`M${f(-1.05)} 0L${f(1.05)} 0A${f(1.05)} ${f(1.05)} 0 0 1 ${f(-1.05)} 0Z`} />
-    <path className="e e-x line" d=${`M${f(-0.8)} ${f(-0.8)}L${f(0.8)} ${f(0.8)}M${f(0.8)} ${f(-0.8)}L${f(-0.8)} ${f(0.8)}`} />
-    <path className="e e-spiral line thin" d=${spiral.join("")} />
-    <path className="e e-heart" d=${`M0 ${f(1.05)}C${f(-1.7)} ${f(-0.05)} ${f(-1)} ${f(-1.4)} 0 ${f(-0.5)}C${f(1)} ${f(-1.4)} ${f(1.7)} ${f(-0.05)} 0 ${f(1.05)}Z`} />`;
+  return html`<circle class="e e-open" r=${R} />
+    <path class="e e-happy line" d=${`M${f(-1.05)} ${f(0.45)}Q0 ${f(-1.3)} ${f(1.05)} ${f(0.45)}`} />
+    <path class="e e-closed line" d=${`M${f(-1.05)} ${f(-0.15)}Q0 ${f(0.8)} ${f(1.05)} ${f(-0.15)}`} />
+    <path class="e e-sad" d=${`M${f(-1.05)} 0L${f(1.05)} 0A${f(1.05)} ${f(1.05)} 0 0 1 ${f(-1.05)} 0Z`} />
+    <path class="e e-x line" d=${`M${f(-0.8)} ${f(-0.8)}L${f(0.8)} ${f(0.8)}M${f(0.8)} ${f(-0.8)}L${f(-0.8)} ${f(0.8)}`} />
+    <path class="e e-spiral line thin" d=${spiral.join("")} />
+    <path class="e e-heart" d=${`M0 ${f(1.05)}C${f(-1.7)} ${f(-0.05)} ${f(-1)} ${f(-1.4)} 0 ${f(-0.5)}C${f(1)} ${f(-1.4)} ${f(1.7)} ${f(-0.05)} 0 ${f(1.05)}Z`} />`;
 }
 
 const BUSY = new Set(["thinking", "replying", "working"]);
@@ -112,18 +112,18 @@ const STATE_EYES = { sleep: "closed" };
 /** 粒子：只在大于 FX_MIN 的头像上画 */
 const FX_MIN = 36;
 const BURST = [0, 45, 90, 135, 180, 225, 270, 315];
-const Twinkles = () => html`<span className="fx fx-twinkle"><i></i><i></i><i></i></span>`;
+const Twinkles = () => html`<span class="fx fx-twinkle"><i></i><i></i><i></i></span>`;
 function Fx({ char, state, shot }) {
   const busy = BUSY.has(state);
   return html`
     ${busy && (char === "soft-pebble" || char === "soft-puff") && html`<${Twinkles} />`}
-    ${state === "thinking" && !shot && html`<span className="fx fx-think"><i></i><i></i><i></i></span>`}
-    ${state === "waiting" && !shot && html`<span className="fx fx-bang">!</span>`}
-    ${state === "sleep" && !shot && html`<span className="fx fx-zzz"><i>z</i><i>z</i><i>z</i></span>`}
-    ${(shot === "done" || shot === "hello" || shot === "love") && html`<span className="fx fx-burst">${BURST.map((a, i) => html`<i style=${{ "--a": a + "deg", "--i": i }}></i>`)}</span>`}
-    ${shot === "done" && char === "soft-pudding" && html`<span className="fx fx-leaf"></span>`}
-    ${shot === "love" && html`<span className="fx fx-hearts"><i></i><i></i><i></i></span>`}
-    ${shot === "dizzy" && html`<span className="fx fx-orbit"><i></i><i></i><i></i></span>`}`;
+    ${state === "thinking" && !shot && html`<span class="fx fx-think"><i></i><i></i><i></i></span>`}
+    ${state === "waiting" && !shot && html`<span class="fx fx-bang">!</span>`}
+    ${state === "sleep" && !shot && html`<span class="fx fx-zzz"><i>z</i><i>z</i><i>z</i></span>`}
+    ${(shot === "done" || shot === "hello" || shot === "love") && html`<span class="fx fx-burst">${BURST.map((a, i) => html`<i style=${{ "--a": a + "deg", "--i": i }}></i>`)}</span>`}
+    ${shot === "done" && char === "soft-pudding" && html`<span class="fx fx-leaf"></span>`}
+    ${shot === "love" && html`<span class="fx fx-hearts"><i></i><i></i><i></i></span>`}
+    ${shot === "dizzy" && html`<span class="fx fx-orbit"><i></i><i></i><i></i></span>`}`;
 }
 
 /**
@@ -186,22 +186,22 @@ export function BotAvatar({ bot, id, name, char, size = 34, state = "idle", work
     "--bf-seed": ((hash(String((bot && bot.id) || id || key)) % 1000) / 1000).toFixed(3),
   };
   const cls = `bot-face svg-character${lively ? " lively" : ""}${pokeable ? " pokeable" : ""}${neutral ? " neutral" : ""}${size < FX_MIN ? " sm" : ""}`;
-  return html`<div className=${cls} style=${style} data-char=${key} data-state=${st} data-shot=${shot || undefined} data-eyes=${eyes}
+  return html`<div class=${cls} style=${style} data-char=${key} data-state=${st} data-shot=${shot || undefined} data-eyes=${eyes}
       aria-hidden="true" onClick=${pokeable ? poke : undefined}>
-    ${lively && html`<i className="bf-shadow"></i>`}
-    <i className="bf-aura"></i>
-    <div className="bf-body">
-      <div className="bf-shot" key=${n}>
-        <div className="bf-look">
-          <svg className="bf-figure" viewBox=${shape.viewBox || "0 0 100 100"} xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d=${shape.path} fill=${shape.color} /></svg>
-          ${c.lens && c.lens.slice(0, 2).map((l) => html`<i className="bf-lens" style=${{ left: l[0] + "%", top: l[1] + "%", "--lens": c.lens[2] * 2 + "%" }}></i>`)}
-          ${c.eyes.map((e) => html`<i className="bf-blush" style=${{ left: (e[0] + (e[0] < 50 ? -5.6 : 5.6)).toFixed(2) + "%", top: (e[1] + 6.2).toFixed(2) + "%" }}></i>`)}
-          <svg className="bf-eyes" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-            <g className="bf-gaze"><g className="bf-glance">
-              ${c.eyes.map((e, i) => html`<g transform=${`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}><g className="bf-lid" transform=${`scale(1 ${shape.eyeStretch || 1.55})`}>${eyeShapes(c.r)}</g></g>`)}
+    ${lively && html`<i class="bf-shadow"></i>`}
+    <i class="bf-aura"></i>
+    <div class="bf-body">
+      <div class="bf-shot" key=${n}>
+        <div class="bf-look">
+          <svg class="bf-figure" viewBox=${shape.viewBox || "0 0 100 100"} xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d=${shape.path} fill=${shape.color} /></svg>
+          ${c.lens && c.lens.slice(0, 2).map((l) => html`<i class="bf-lens" style=${{ left: l[0] + "%", top: l[1] + "%", "--lens": c.lens[2] * 2 + "%" }}></i>`)}
+          ${c.eyes.map((e) => html`<i class="bf-blush" style=${{ left: (e[0] + (e[0] < 50 ? -5.6 : 5.6)).toFixed(2) + "%", top: (e[1] + 6.2).toFixed(2) + "%" }}></i>`)}
+          <svg class="bf-eyes" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <g class="bf-gaze"><g class="bf-glance">
+              ${c.eyes.map((e, i) => html`<g transform=${`translate(${e[0]} ${e[1]})${i ? " scale(-1 1)" : ""}`}><g class="bf-lid" transform=${`scale(1 ${shape.eyeStretch || 1.55})`}>${eyeShapes(c.r)}</g></g>`)}
             </g></g>
           </svg>
-          ${size >= FX_MIN && key === MAIN_CHAR && BUSY.has(st) && html`<span className="fx fx-rings"><i></i><i></i><i></i></span>`}
+          ${size >= FX_MIN && key === MAIN_CHAR && BUSY.has(st) && html`<span class="fx fx-rings"><i></i><i></i><i></i></span>`}
         </div>
         ${size >= FX_MIN && html`<${Fx} char=${key} state=${st} shot=${shot} />`}
       </div>
@@ -217,27 +217,27 @@ export function AvatarPicker({ value, fallback, own = "", onChange, size = 44, l
   const cur = value || fallback;
   const opt = (k) => {
     const c = charText(k);
-    return html`<button type="button" key=${k} className=${`avatar-opt${k === cur ? " on" : ""}`} role="radio" aria-checked=${k === cur}
+    return html`<button type="button" key=${k} class=${`avatar-opt${k === cur ? " on" : ""}`} role="radio" aria-checked=${k === cur}
         title=${`${c.name} · ${c.about}`} onClick=${() => k !== cur && onChange(k)}>
       <${BotAvatar} char=${k} size=${size} state=${k === cur ? "listening" : "idle"} />
-      <span className="avatar-name">${c.name}</span>
-      ${c.field && html`<span className="avatar-field">${c.field}</span>`}
+      <span class="avatar-name">${c.name}</span>
+      ${c.field && html`<span class="avatar-field">${c.field}</span>`}
     </button>`;
   };
-  return html`<div className="avatar-picker" role="radiogroup" aria-label=${label}>
-    ${CATALOG_CHARS[own] && html`<div className="t-label">${t("avatar.groups.own")}</div>
-    <div className="avatar-group">${opt(own)}</div>
-    <div className="t-label">${t("avatar.groups.base")}</div>`}
-    <div className="avatar-group">${BASE_KEYS.map(opt)}</div>
-    <div className="t-label">More shapes</div>
-    <div className="avatar-group">${EXPERT_KEYS.map(opt)}</div>
+  return html`<div class="avatar-picker" role="radiogroup" aria-label=${label}>
+    ${CATALOG_CHARS[own] && html`<div class="t-label">${t("avatar.groups.own")}</div>
+    <div class="avatar-group">${opt(own)}</div>
+    <div class="t-label">${t("avatar.groups.base")}</div>`}
+    <div class="avatar-group">${BASE_KEYS.map(opt)}</div>
+    <div class="t-label">More shapes</div>
+    <div class="avatar-group">${EXPERT_KEYS.map(opt)}</div>
 
   </div>`;
 }
 
 /** AnyModelBot 自己的标志：一个 m 字形的折线 */
 export function AppMark({ size = 32 }) {
-  return html`<div className="app-mark" style=${{ width: size + "px", height: size + "px" }} aria-hidden="true">
-    <svg viewBox="0 0 18 18" fill="none"><path d="M4 12.5V5.5L9 10l5-4.5v7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  return html`<div class="app-mark" style=${{ width: size + "px", height: size + "px" }} aria-hidden="true">
+    <svg viewBox="0 0 18 18" fill="none"><path d="M4 12.5V5.5L9 10l5-4.5v7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
   </div>`;
 }

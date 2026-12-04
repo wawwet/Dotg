@@ -2,7 +2,7 @@
 // 不做厂商图标栏：各厂商 logo 是第三方商标，未取得授权前不用。
 // 对话和机器人设置里打开时先是 TierPanel：性价比（账户级，Key 的路由策略）、模型智能（沿帕累托前沿的几档，
 // lib/frontier.js）和推理强度（全局）；点模型名进完整列表，照样可以手动选。
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Popover, Icon, Seg, Stops } from "./ui.js";
 import { api } from "../lib/api.js";
 import { createStore, useStore, failed } from "../lib/store.js";
@@ -100,7 +100,7 @@ export function useFamilies(groups, current) {
 
 /** 组头的内容：族名、收起时里面的当前模型、数量、箭头（展开时转向下） */
 export function FamilyHead({ name, count, current }) {
-  return html`<span className="v">${familyName(name)}</span><span className="n">${current || ""}</span><span className="cnt">${count}</span><${Icon} name="chevRight" size="xs" class="chev" />`;
+  return html`<span class="v">${familyName(name)}</span><span class="n">${current || ""}</span><span class="cnt">${count}</span><${Icon} name="chevRight" size="xs" class="chev" />`;
 }
 
 // —— 两个滑块 ——
@@ -131,26 +131,26 @@ export function TierPanel({ strategy, showStrategy, stops, cur, anchor, model, c
   const level = levelLabel(cur, n);
   // 彩蛋：看得见的滑块都拉到最右（质量 + 最强）时，弹窗发光、轨道流动、四周飘几粒光点
   const maxed = n >= 2 && cur === n - 1 && (!showStrategy || si === STRATEGIES.length - 1);
-  return html`<div className=${`tiers${maxed ? " maxed" : ""}`}>
+  return html`<div class=${`tiers${maxed ? " maxed" : ""}`}>
     ${maxed && html`<${Sparks} />`}
-    ${canReset && html`<button type="button" className="icon-btn tiers-reset" title=${t("models.tiers.reset")} aria-label=${t("models.tiers.reset")} onClick=${onReset}><${Icon} name="reset" size="sm" /></button>`}
-    ${showStrategy && html`<section className="tier">
-      <div className="tier-head"><span className="tier-name">${t("models.tiers.value")}</span><span className="tier-val">${strategyLabel(strategy)}</span></div>
+    ${canReset && html`<button type="button" class="icon-btn tiers-reset" title=${t("models.tiers.reset")} aria-label=${t("models.tiers.reset")} onClick=${onReset}><${Icon} name="reset" size="sm" /></button>`}
+    ${showStrategy && html`<section class="tier">
+      <div class="tier-head"><span class="tier-name">${t("models.tiers.value")}</span><span class="tier-val">${strategyLabel(strategy)}</span></div>
       <${Stops} count=${STRATEGIES.length} value=${si} label=${t("models.tiers.value")} valueText=${strategyLabel(strategy)} onChange=${(i) => onStrategy(STRATEGIES[i])} />
-      <div className="tier-ticks">${STRATEGIES.map((s) => html`<span key=${s} className=${s === strategy ? "on" : ""}>${strategyLabel(s)}</span>`)}</div>
+      <div class="tier-ticks">${STRATEGIES.map((s) => html`<span key=${s} class=${s === strategy ? "on" : ""}>${strategyLabel(s)}</span>`)}</div>
     </section>`}
-    <section className="tier">
-      <div className="tier-head"><span className="tier-name">${t("models.tiers.intelligence")}</span>${n >= 2 && html`<span className=${`tier-val${cur < 0 ? " custom" : ""}`}>${level}</span>`}</div>
-      <button type="button" className="tier-model" title=${t("models.tiers.allModels")} onClick=${onList}><span className="v">${model ? shortModel(model) : t("common.auto")}</span><${Icon} name="chevRight" size="xs" /></button>
+    <section class="tier">
+      <div class="tier-head"><span class="tier-name">${t("models.tiers.intelligence")}</span>${n >= 2 && html`<span class=${`tier-val${cur < 0 ? " custom" : ""}`}>${level}</span>`}</div>
+      <button type="button" class="tier-model" title=${t("models.tiers.allModels")} onClick=${onList}><span class="v">${model ? shortModel(model) : t("common.auto")}</span><${Icon} name="chevRight" size="xs" /></button>
       ${n >= 2 && html`<${Stops} count=${n} value=${cur} anchor=${anchor} fallback=${defaultStop(n)} autoFocus label=${t("models.tiers.intelligence")}
           valueText=${cur >= 0 ? t("models.tiers.valueText", { level, model: shortModel(stops[cur].id) }) : level} onChange=${(i) => onStop(stops[i].id)} />
-        <div className="tier-ticks ends"><span>${t("models.tiers.cheaper")}</span><span>${t("models.tiers.smarter")}</span></div>`}
+        <div class="tier-ticks ends"><span>${t("models.tiers.cheaper")}</span><span>${t("models.tiers.smarter")}</span></div>`}
     </section>
-    ${showEffort && html`<section className="tier">
-      <div className="tier-head"><span className="tier-name">${t("models.effort.name")}</span></div>
+    ${showEffort && html`<section class="tier">
+      <div class="tier-head"><span class="tier-name">${t("models.effort.name")}</span></div>
       <${Seg} label=${t("models.effort.name")} options=${effortOptions()} value=${effort} onChange=${onEffort} />
     </section>`}
-    <p className="tier-foot">${t("models.tiers.foot", { aa: html`<a href=${AA_URL} target="_blank" rel="noopener noreferrer">Artificial Analysis</a>` })}</p>
+    <p class="tier-foot">${t("models.tiers.foot", { aa: html`<a href=${AA_URL} target="_blank" rel="noopener noreferrer">Artificial Analysis</a>` })}</p>
   </div>`;
 }
 
@@ -161,7 +161,7 @@ const SPARKS = [
   [3, 28, 2, 2.1], [5, 61, 3, 0.9], [96, 22, 3, 1.9], [94, 50, 2, 0.2], [97, 77, 3, 2.6],
 ];
 function Sparks() {
-  return html`<div className="tiers-sparks" aria-hidden="true">${SPARKS.map(([x, y, s, d], i) => html`<i key=${i} style=${{"--x":`${x}%`, "--y":`${y}%`, "--s":`${s}px`, "--d":`${d}s`}} />`)}</div>`;
+  return html`<div class="tiers-sparks" aria-hidden="true">${SPARKS.map(([x, y, s, d], i) => html`<i key=${i} style=${`--x:${x}%;--y:${y}%;--s:${s}px;--d:${d}s`} />`)}</div>`;
 }
 
 /**
@@ -292,10 +292,10 @@ function ModelList({ models, error, current, onPick, onClose, reset, foot, onRet
   const item = (it, label, note) => {
     idx++;
     const i = idx;
-    return html`<li role="option" aria-selected=${sel === i} className=${`${sel === i ? "sel" : ""} ${(!it.reset && sameModel(it.m, current)) || (it.reset && !current) ? "cur" : ""}`}
+    return html`<li role="option" aria-selected=${sel === i} class=${`${sel === i ? "sel" : ""} ${(!it.reset && sameModel(it.m, current)) || (it.reset && !current) ? "cur" : ""}`}
       onPointerMove=${() => setSel(i)} onClick=${() => choose(it)}>
-      <span className="v">${label}</span>${note && html`<span className="n" title=${it.reset || it.custom ? undefined : t("models.noteTitle")}>${note}</span>`}
-      <span className="check"><${Icon} name="check" size="sm" /></span>
+      <span class="v">${label}</span>${note && html`<span class="n" title=${it.reset || it.custom ? undefined : t("models.noteTitle")}>${note}</span>`}
+      <span class="check"><${Icon} name="check" size="sm" /></span>
     </li>`;
   };
   const head = (g, ms) => {
@@ -303,28 +303,28 @@ function ModelList({ models, error, current, onPick, onClose, reset, foot, onRet
     const i = idx;
     const open = isOpen(g);
     const cur = open ? undefined : ms.find(([m]) => sameModel(m, current));
-    return html`<li className=${`fam ${sel === i ? "sel" : ""}`} aria-expanded=${open} onPointerMove=${() => setSel(i)} onClick=${() => toggle(g)}>
+    return html`<li class=${`fam ${sel === i ? "sel" : ""}`} aria-expanded=${open} onPointerMove=${() => setSel(i)} onClick=${() => toggle(g)}>
       <${FamilyHead} name=${g} count=${ms.length} current=${cur?.[1]} />
     </li>`;
   };
   const rows = (ms) => ms.map(([m, label]) => item({ m }, label, modelNote(info, m)));
-  return html`<div className="search">${onBack
-      ? html`<button type="button" className="icon-btn xs search-back" title=${t("models.tiers.back")} aria-label=${t("models.tiers.back")} onClick=${onBack}><${Icon} name="chevLeft" size="sm" /></button>`
+  return html`<div class="search">${onBack
+      ? html`<button type="button" class="icon-btn xs search-back" title=${t("models.tiers.back")} aria-label=${t("models.tiers.back")} onClick=${onBack}><${Icon} name="chevLeft" size="sm" /></button>`
       : html`<${Icon} name="search" size="sm" />`}
       <input ref=${searchRef} placeholder=${t("models.filterOrId")} value=${q} onInput=${(e) => { setQ(e.target.value); setSel(0); }} onKeyDown=${onKey} aria-label=${t("models.filter")} />
     </div>
     <ul role="listbox" ref=${listRef}>
-      ${models === null && !error && [0, 1, 2, 3, 4].map((k) => html`<li key=${k}><span className="skel" style=${{ width: 60 + ((k * 37) % 30) + "%" }}></span></li>`)}
-      ${error && html`<li className="explained" style=${{"pointerEvents":"auto"}}><span className="v" style=${{"whiteSpace":"normal", "color":"var(--red)"}}>${t("models.loadFailed", { error })}</span>
-        ${onRetry && html`<button type="button" className="text" onClick=${onRetry}>${t("common.retry")}</button>`}</li>`}
+      ${models === null && !error && [0, 1, 2, 3, 4].map((k) => html`<li key=${k}><span class="skel" style=${{ width: 60 + ((k * 37) % 30) + "%" }}></span></li>`)}
+      ${error && html`<li class="explained" style="pointer-events:auto"><span class="v" style="white-space:normal;color:var(--red)">${t("models.loadFailed", { error })}</span>
+        ${onRetry && html`<button type="button" class="text" onClick=${onRetry}>${t("common.retry")}</button>`}</li>`}
       ${reset && !q && item({ reset: true }, reset.label, reset.note)}
       ${groups.map(([g, ms]) =>
-        folding ? html`${head(g, ms)}${isOpen(g) && rows(ms)}` : html`${groups.length > 1 && html`<li className="group">${familyName(g)}</li>`}${rows(ms)}`,
+        folding ? html`${head(g, ms)}${isOpen(g) && rows(ms)}` : html`${groups.length > 1 && html`<li class="group">${familyName(g)}</li>`}${rows(ms)}`,
       )}
       ${custom && item({ m: custom, custom: true }, t("models.useCustom", { id: custom }), t("models.customId"))}
-      ${models && !models.length && !q && html`<li className="explained"><span className="v" style=${{"whiteSpace":"normal"}}>${t("models.none")}</span></li>`}
+      ${models && !models.length && !q && html`<li class="explained"><span class="v" style="white-space:normal">${t("models.none")}</span></li>`}
     </ul>
-    ${foot && html`<div className="foot"><button type="button" disabled=${foot.disabled} onClick=${() => { onClose(); foot.onClick(); }}>${foot.label}</button></div>`}
+    ${foot && html`<div class="foot"><button type="button" disabled=${foot.disabled} onClick=${() => { onClose(); foot.onClick(); }}>${foot.label}</button></div>`}
   `;
 }
 
@@ -335,8 +335,8 @@ function ModelList({ models, error, current, onPick, onClose, reset, foot, onRet
 export function PickModel({ value, models, modelsError, reloadModels, onChange, resetLabel, align = "right", label = t("models.choose") }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  return html`<button type="button" className="pick" ref=${ref} aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} onClick=${() => setOpen((v) => !v)}>
-      <span className="v">${value ? shortModel(value) : resetLabel || label}</span><${Icon} name="chevDown" />
+  return html`<button type="button" class="pick" ref=${ref} aria-haspopup="listbox" aria-expanded=${open} aria-label=${label} onClick=${() => setOpen((v) => !v)}>
+      <span class="v">${value ? shortModel(value) : resetLabel || label}</span><${Icon} name="chevDown" />
     </button>
     ${open && html`<${ModelPicker} anchor=${ref.current} align=${align} models=${models} error=${modelsError} onRetry=${reloadModels} current=${value}
       onPick=${onChange} onClose=${() => setOpen(false)} reset=${resetLabel ? { label: resetLabel, onSelect: () => onChange("") } : undefined} />`}`;

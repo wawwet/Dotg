@@ -1,7 +1,7 @@
 // 右侧预览的 CSV / TSV 表格（PRD R11）：表头固定、左边行号列固定（原文件的行号，排序后跟着走）、
 // 列宽按前 200 行估算（60–320，可拖、双击列边自动调整）、数字列右对齐并按数值排序、点表头 升序 → 降序 → 原顺序、
 // 搜索过滤并高亮。只渲染看得见的行（固定行高），5 万行也能流畅滚动。
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, tokenPx } from "./ui.js";
 import { numValue, numericColumns } from "../lib/preview-types.js";
 import { fmtNum, t } from "../lib/i18n.js";
@@ -72,7 +72,7 @@ function marked(text, q) {
   let from = 0;
   if (low.length !== s.length) return text;
   for (let i = low.indexOf(needle); i !== -1 && out.length < 40; i = low.indexOf(needle, i + needle.length)) {
-    out.push(s.slice(from, i), html`<mark className="hit">${s.slice(i, i + needle.length)}</mark>`);
+    out.push(s.slice(from, i), html`<mark class="hit">${s.slice(i, i + needle.length)}</mark>`);
     from = i + needle.length;
   }
   out.push(s.slice(from));
@@ -153,35 +153,35 @@ export function CsvView({ model, view, query, footer, onCount }) {
     redraw((n) => n + 1);
   };
   const cols = `${rnW}px ${widths.map((w) => `${w}px`).join(" ")}`;
-  return html`<div className="csv">
-    <div className="csv-scroll" ref=${scroll} onScroll=${onScroll} role="table" aria-rowcount=${idx.length + 1} aria-colcount=${model.columns + 1}>
-      <div className="csv-inner" style=${{ width: `${total}px`, height: `${(idx.length + 1) * rowH}px`, "--csv-cols": cols, "--csv-row": `${rowH}px` }}>
-        <div className="csv-row csv-head" role="row">
-          <div className="csv-rn" role="columnheader">#</div>
+  return html`<div class="csv">
+    <div class="csv-scroll" ref=${scroll} onScroll=${onScroll} role="table" aria-rowcount=${idx.length + 1} aria-colcount=${model.columns + 1}>
+      <div class="csv-inner" style=${{ width: `${total}px`, height: `${(idx.length + 1) * rowH}px`, "--csv-cols": cols, "--csv-row": `${rowH}px` }}>
+        <div class="csv-row csv-head" role="row">
+          <div class="csv-rn" role="columnheader">#</div>
           ${model.names.map((name, c) => {
             const on = sort?.col === c && sort.dir;
-            return html`<div key=${c} className=${`csv-th${model.numeric[c] ? " num" : ""}${on ? " sorted" : ""}`} role="columnheader" aria-sort=${on ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
-              <button type="button" className="csv-sort" title=${name} onClick=${() => cycle(c)}><span className="v">${name}</span>${on && html`<${Icon} name=${sort.dir === "asc" ? "up" : "down"} size="xs" />`}</button>
-              <span className="csv-grip" aria-hidden="true" onPointerDown=${(e) => resize(c, e)} onDoubleClick=${(e) => fit(c, e)}></span>
+            return html`<div key=${c} class=${`csv-th${model.numeric[c] ? " num" : ""}${on ? " sorted" : ""}`} role="columnheader" aria-sort=${on ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+              <button type="button" class="csv-sort" title=${name} onClick=${() => cycle(c)}><span class="v">${name}</span>${on && html`<${Icon} name=${sort.dir === "asc" ? "up" : "down"} size="xs" />`}</button>
+              <span class="csv-grip" aria-hidden="true" onPointerDown=${(e) => resize(c, e)} onDblClick=${(e) => fit(c, e)}></span>
             </div>`;
           })}
         </div>
         <div style=${{ height: `${first * rowH}px` }}></div>
         ${idx.slice(first, last).map((i) => {
           const r = model.rows[i];
-          return html`<div key=${i} className="csv-row" role="row">
-            <div className="csv-rn num" role="rowheader">${model.lines[i]}</div>
+          return html`<div key=${i} class="csv-row" role="row">
+            <div class="csv-rn num" role="rowheader">${model.lines[i]}</div>
             ${widths.map((_, c) => {
               const v = r[c] ?? "";
-              return html`<div className=${`csv-td${model.numeric[c] ? " num" : ""}`} role="cell" title=${String(v).length > 12 ? v : undefined}>${marked(v, q)}</div>`;
+              return html`<div class=${`csv-td${model.numeric[c] ? " num" : ""}`} role="cell" title=${String(v).length > 12 ? v : undefined}>${marked(v, q)}</div>`;
             })}
           </div>`;
         })}
       </div>
-      ${!model.rows.length && html`<p className="csv-empty">${t("info.preview.csv.headerOnly")}</p>`}
-      ${model.rows.length > 0 && !idx.length && html`<p className="csv-empty">${t("info.preview.csv.noResults", { query: String(query).trim() })}</p>`}
+      ${!model.rows.length && html`<p class="csv-empty">${t("info.preview.csv.headerOnly")}</p>`}
+      ${model.rows.length > 0 && !idx.length && html`<p class="csv-empty">${t("info.preview.csv.noResults", { query: String(query).trim() })}</p>`}
     </div>
-    ${footer && html`<p className="csv-foot">${footer}</p>`}
+    ${footer && html`<p class="csv-foot">${footer}</p>`}
   </div>`;
 }
 

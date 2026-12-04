@@ -6,8 +6,8 @@
 //   还没有实例的目录 Bot 只有工作台和概览。只有当前标签挂载，看不见的标签不轮询。
 // 面板放在外壳的第三列（main.js）：开合、分隔条调宽、窄窗口的抽屉、Windows 标题栏的角都和原来的信息面板一样；
 // 有工作台时更宽（.app.panel-wide 用 --work-w），宽度单独记在 prefs.workW；「预览」有标签时用同一个宽尺寸（PRD R4），切回概览 / 任务 / 记忆时回到窄宽度。
-import { createPortal } from "react-dom";
-import { useLayoutEffect, useRef, useState } from "react";
+import { render } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { html, Icon, Tabs } from "../components/ui.js";
 import { MemoryTab, OverviewTab, TasksTab } from "./info-panel.js";
 import { t } from "../lib/i18n.js";
@@ -17,8 +17,16 @@ import { ResourcePreview } from "./resource-preview.js";
 /** 面板有哪些标签：工作台只给有专属界面的目录 Bot（app），任务、记忆要有实例（bot） */
 export const panelTabs = ({ app, bot, resourcesOnly = false, showEmptySections = false }) => resourcesOnly ? ["resources"] : [...(app ? ["app"] : []), "overview", "resources", ...(bot || showEmptySections ? ["tasks", "memory"] : [])];
 
+/**
+ * 把 children 渲染进另一处的 DOM 节点（into）：没有 preact/compat 的 createPortal，用一个独立的 render 根代替。
+ * into 换了或卸载时清空原来那处。里面不用 context（这个界面也没有用 context 的地方）。
+ */
 export function Portal({ into, children }) {
-  return into ? createPortal(children, into) : null;
+  useLayoutEffect(() => {
+    if (into) render(children, into);
+  });
+  useLayoutEffect(() => () => into && render(null, into), [into]);
+  return null;
 }
 
 /**
@@ -65,22 +73,22 @@ export function WorkPanel({ bot, entry, tabs, tab, onTab, leaving, onClose, expa
   const wrap = useTabsWrap(tabs);
   const pane = (id) => ({ id: `work-pane-${id}`, role: "tabpanel", "aria-labelledby": `work-tab-${id}` });
   // leaving：关上后还在播滑出的那一小会儿（main.js 的 usePresence），不再接收操作
-  return html`<aside className=${`panel${tabs.includes("app") ? " with-app" : ""}${leaving ? " leaving" : ""}`} aria-label=${t("info.aria")} inert=${leaving || undefined}>
-    <div className=${`panel-head${wrap.on ? " tabs-wrap" : ""}`} ref=${wrap.head}>
+  return html`<aside class=${`panel${tabs.includes("app") ? " with-app" : ""}${leaving ? " leaving" : ""}`} aria-label=${t("info.aria")} inert=${leaving || undefined}>
+    <div class=${`panel-head${wrap.on ? " tabs-wrap" : ""}`} ref=${wrap.head}>
       <${Tabs} variant="bare" class="panel-tabs" listRef=${wrap.strip} label=${t("info.tabsLabel")}
         value=${cur} onChange=${onTab}
         items=${tabs.map((id) => ({ value: id, label: t(`info.tab.${id}`), id: `work-tab-${id}`, panelId: `work-pane-${id}` }))} />
-      <span className="grow"></span>
-      ${tabs.includes("app") && html`<button type="button" className="text work-expand" aria-pressed=${!!expanded} onClick=${() => onExpand(!expanded)}>${t(expanded ? "info.restoreWorkspace" : "info.expandWorkspace")}</button>`}
-      ${cur === "resources" && resources?.items.length > 0 && html`<button type="button" className="icon-btn pv-expand" title=${t(previewExpanded ? "info.preview.exitExpand" : "info.preview.expand")} aria-label=${t(previewExpanded ? "info.preview.exitExpand" : "info.preview.expand")}
+      <span class="grow"></span>
+      ${tabs.includes("app") && html`<button type="button" class="text work-expand" aria-pressed=${!!expanded} onClick=${() => onExpand(!expanded)}>${t(expanded ? "info.restoreWorkspace" : "info.expandWorkspace")}</button>`}
+      ${cur === "resources" && resources?.items.length > 0 && html`<button type="button" class="icon-btn pv-expand" title=${t(previewExpanded ? "info.preview.exitExpand" : "info.preview.expand")} aria-label=${t(previewExpanded ? "info.preview.exitExpand" : "info.preview.expand")}
         aria-pressed=${!!previewExpanded} onClick=${() => onPreviewExpand(!previewExpanded)}><${Icon} name=${previewExpanded ? "shrink" : "expand"} size="md" /></button>`}
-      ${bot && html`<button type="button" className="icon-btn" title=${t("info.botSettings")} aria-label=${t("info.botSettings")} onClick=${onOpenBotSettings}><${Icon} name="gear" size="md" /></button>`}
-      <button type="button" className="icon-btn panel-close" title=${t("info.closeTitle")} aria-label=${t("info.closeAria")} onClick=${onClose}><${Icon} name="close" size="md" /></button>
+      ${bot && html`<button type="button" class="icon-btn" title=${t("info.botSettings")} aria-label=${t("info.botSettings")} onClick=${onOpenBotSettings}><${Icon} name="gear" size="md" /></button>`}
+      <button type="button" class="icon-btn panel-close" title=${t("info.closeTitle")} aria-label=${t("info.closeAria")} onClick=${onClose}><${Icon} name="close" size="md" /></button>
     </div>
-    ${tabs.includes("app") && html`<div className="work-host" ...${pane("app")} hidden=${cur !== "app"} ref=${onHost}></div>`}
-    ${cur === "resources" && html`<div className="preview-pane" ...${pane("resources")}><${ResourcePreview} state=${resources} onState=${onResources} convs=${convs} desktop=${desktop} onToggleExpand=${() => onPreviewExpand(!previewExpanded)} /></div>`}
-    ${cur === "overview" && html`<div className="panel-body" ...${pane("overview")}>${frontendOnly && !bot && !entry ? html`<div className="list-head">${t("info.tab.overview")}</div><div className="list"><div className="row"><span className="hint">${t("sidebar.empty")}</span></div></div>` : html`<${OverviewTab} bot=${bot} entry=${entry} onOpenChat=${onOpenChat} onOpenConnections=${onOpenConnections} />`}</div>`}
-    ${cur === "tasks" && (bot || frontendOnly) && html`<div className="panel-body" ...${pane("tasks")}>${bot ? html`<${TasksTab} bot=${bot} onOpenChat=${onOpenChat} />` : html`<div className="list-head">${t("info.tab.tasks")}</div><div className="list"><div className="row"><span className="hint">${t("info.noTasks")}</span></div></div>`}</div>`}
-    ${cur === "memory" && (bot || frontendOnly) && html`<div className="panel-body" ...${pane("memory")}>${bot ? html`<${MemoryTab} bot=${bot} onOpenAboutMe=${() => onOpenSettings?.("aboutMe")} />` : html`<div className="list-head">${t("info.tab.memory")}</div><div className="list"><div className="row"><span className="hint">${t("info.memory.empty")}</span></div></div>`}</div>`}
+    ${tabs.includes("app") && html`<div class="work-host" ...${pane("app")} hidden=${cur !== "app"} ref=${onHost}></div>`}
+    ${cur === "resources" && html`<div class="preview-pane" ...${pane("resources")}><${ResourcePreview} state=${resources} onState=${onResources} convs=${convs} desktop=${desktop} onToggleExpand=${() => onPreviewExpand(!previewExpanded)} /></div>`}
+    ${cur === "overview" && html`<div class="panel-body" ...${pane("overview")}>${frontendOnly && !bot && !entry ? html`<div class="list-head">${t("info.tab.overview")}</div><div class="list"><div class="row"><span class="hint">${t("sidebar.empty")}</span></div></div>` : html`<${OverviewTab} bot=${bot} entry=${entry} onOpenChat=${onOpenChat} onOpenConnections=${onOpenConnections} />`}</div>`}
+    ${cur === "tasks" && (bot || frontendOnly) && html`<div class="panel-body" ...${pane("tasks")}>${bot ? html`<${TasksTab} bot=${bot} onOpenChat=${onOpenChat} />` : html`<div class="list-head">${t("info.tab.tasks")}</div><div class="list"><div class="row"><span class="hint">${t("info.noTasks")}</span></div></div>`}</div>`}
+    ${cur === "memory" && (bot || frontendOnly) && html`<div class="panel-body" ...${pane("memory")}>${bot ? html`<${MemoryTab} bot=${bot} onOpenAboutMe=${() => onOpenSettings?.("aboutMe")} />` : html`<div class="list-head">${t("info.tab.memory")}</div><div class="list"><div class="row"><span class="hint">${t("info.memory.empty")}</span></div></div>`}</div>`}
   </aside>`;
     }

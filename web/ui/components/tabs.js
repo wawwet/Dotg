@@ -1,6 +1,6 @@
 // Shared controlled tabs/segmented control: one owner for content tabs and value selectors.
-import { createElement as h } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { h } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import htm from "htm";
 const html = htm.bind(h);
 
@@ -69,12 +69,12 @@ export function Tabs({ items, value, onChange, label, panelId, idPrefix,
   };
   const classes = [variant === "document" ? "tabs-document" : "tabs", variant === "bare" && "bare",
     variant === "chips" && "tabs-chips", cls].filter(Boolean).join(" ");
-  return html`<div ...${rest} className=${classes} ref=${(node) => {
+  return html`<div ...${rest} class=${classes} ref=${(node) => {
     ref.current = node;
     if (typeof listRef === "function") listRef(node); else if (listRef) listRef.current = node;
   }} role=${radio ? "radiogroup" : "tablist"} aria-label=${label} onKeyDown=${onKeyDown}
     data-active-ready=${active && sliding ? "true" : "false"}>
-    ${sliding && active && html`<span className="tabs__active" aria-hidden="true"
+    ${sliding && active && html`<span class="tabs__active" aria-hidden="true"
       style=${{ transform: `translate3d(${active.x}px, ${active.y}px, 0)`, width: `${active.width}px`, height: `${active.height}px` }}></span>`}
     ${items.map((item) => {
       const props = radio

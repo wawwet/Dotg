@@ -1,5 +1,5 @@
 // 技能的界面都在这一个文件里：浏览的目录、机器人自己的列表、只读详情、对话里的两张卡。
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Button, Icon, Popover, Seg, Sheet, Skeleton, Spinner, Tabs } from "./ui.js";
 import { Switch } from "./switch.js";
 import { api, uploadSkillZip } from "../lib/api.js";
@@ -63,10 +63,10 @@ export function SkillAvatar({ author, big }) {
     setState(ok ? "ok" : "fail");
   };
   const shown = state === "known" || state === "ok";
-  return html`<span className=${`skill-avatar${big ? " big" : ""}${shown && instant.current ? " instant" : ""}`} ref=${ref} role="img" aria-label=${t("skills.author.avatar", { name: authorName(author) })}
+  return html`<span class=${`skill-avatar${big ? " big" : ""}${shown && instant.current ? " instant" : ""}`} ref=${ref} role="img" aria-label=${t("skills.author.avatar", { name: authorName(author) })}
     style=${{ "--skill-tone": `var(--skill-tone-${author.tone || 1})` }}>
-    ${!shown && html`<span className="skill-avatar-initial" aria-hidden="true">${initialOf(author)}</span>`}
-    ${state !== "idle" && state !== "fail" && html`<img src=${avatarSrc(id)} alt="" className=${shown ? "on" : ""} draggable="false" onLoad=${() => done(true)} onError=${() => done(false)} />`}
+    ${!shown && html`<span class="skill-avatar-initial" aria-hidden="true">${initialOf(author)}</span>`}
+    ${state !== "idle" && state !== "fail" && html`<img src=${avatarSrc(id)} alt="" class=${shown ? "on" : ""} draggable="false" onLoad=${() => done(true)} onError=${() => done(false)} />`}
   </span>`;
 }
 
@@ -115,22 +115,22 @@ export function SkillCover({ skill, big = false }) {
   const cx = 20 + (seed % 62);
   const cy = 19 + ((seed >>> 7) % 62);
   const r = 16 + ((seed >>> 17) % 26);
-  return html`<span className=${`skill-cover${big ? " big" : ""}`} role="img"
+  return html`<span class=${`skill-cover${big ? " big" : ""}`} role="img"
     aria-label=${skillText(skill, "title") || skill.id}
     style=${{ "--cover-a": a, "--cover-b": b, "--cover-c": c, "--cover-glow": glow, "--cover-shadow": shadow }}>
     <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
       <ellipse cx=${cx} cy=${cy} rx=${r + 14} ry=${r} fill=${glow} opacity=".47" transform=${`rotate(${tilt} 50 50)`} />
       <path d=${form} fill=${shadow} opacity=".28" transform=${`rotate(${tilt / 3} 50 50)`} />
       <ellipse cx=${100 - cx} cy=${100 - cy} rx=${r / 1.7} ry=${r + 15} fill=${c} opacity=".6" transform=${`rotate(${-tilt} 50 50)`} />
-      <path d=${stroke} fill="none" stroke=${glow} strokeWidth="15" strokeLinecap="round" opacity=".45" />
-      <path d=${stroke} fill="none" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" opacity=".66" />
+      <path d=${stroke} fill="none" stroke=${glow} stroke-width="15" stroke-linecap="round" opacity=".45" />
+      <path d=${stroke} fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity=".66" />
       <circle cx=${77 - (seed % 27)} cy=${20 + ((seed >>> 9) % 28)} r="4" fill="#ffffff" opacity=".38" />
     </svg>
   </span>`;
 }
 
 function Marks({ s }) {
-  return s.marks.slice(0, 2).map((m) => html`<span key=${m} className="skill-mark" title=${t(`skills.markTips.${m}`)} aria-label=${t("skills.markAria", { label: t(`skills.marks.${m}`), tip: t(`skills.markTips.${m}`) })} tabIndex="0">${t(`skills.marks.${m}`)}</span>`);
+  return s.marks.slice(0, 2).map((m) => html`<span key=${m} class="skill-mark" title=${t(`skills.markTips.${m}`)} aria-label=${t("skills.markAria", { label: t(`skills.marks.${m}`), tip: t(`skills.markTips.${m}`) })} tabindex="0">${t(`skills.marks.${m}`)}</span>`);
 }
 
 /**
@@ -139,9 +139,9 @@ function Marks({ s }) {
  */
 function Tags({ s, lib, onAuthor, hover, repo = false }) {
   const a = lib.authors[s.author];
-  return html`<span className="skill-tags">
-    ${repo && html`<button type="button" className="skill-tag" aria-label=${t("skills.openRepoLabel", { name: s.id })} onClick=${(e) => (e.stopPropagation(), openGithub(repoUrl(s)))}>GitHub</button>`}
-    <button type="button" className="skill-tag" aria-label=${t("skills.filterAuthorLabel", { name: authorName(a) })} onClick=${(e) => (e.stopPropagation(), onAuthor(a.id))}
+  return html`<span class="skill-tags">
+    ${repo && html`<button type="button" class="skill-tag" aria-label=${t("skills.openRepoLabel", { name: s.id })} onClick=${(e) => (e.stopPropagation(), openGithub(repoUrl(s)))}>GitHub</button>`}
+    <button type="button" class="skill-tag" aria-label=${t("skills.filterAuthorLabel", { name: authorName(a) })} onClick=${(e) => (e.stopPropagation(), onAuthor(a.id))}
       onMouseEnter=${(e) => hover?.enter(a, e.currentTarget)} onMouseLeave=${() => hover?.leave()}>${authorName(a)}</button>
     <${Marks} s=${s} />
   </span>`;
@@ -158,16 +158,16 @@ function SkillRow({ s, onOpen, onActions, actionsOpen }) {
     e.stopPropagation();
     fn(e);
   };
-  return html`<div className="skill-row" tabIndex="0" role="group" data-skill=${s.id}
+  return html`<div class="skill-row" tabindex="0" role="group" data-skill=${s.id}
     aria-label=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}
     onClick=${(e) => onOpen(s, e.currentTarget)}
     onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget && (e.preventDefault(), onOpen(s, e.currentTarget))}>
-    <span className="skill-row-avatar"><${SkillCover} skill=${s} /></span>
-    <span className="skill-row-text">
-      <span className="skill-row-title" title=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}>${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}</span>
-      <span className="skill-row-sub" title=${skillText(s, "summary")}>${skillText(s, "summary")}</span>
+    <span class="skill-row-avatar"><${SkillCover} skill=${s} /></span>
+    <span class="skill-row-text">
+      <span class="skill-row-title" title=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}>${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") })}</span>
+      <span class="skill-row-sub" title=${skillText(s, "summary")}>${skillText(s, "summary")}</span>
     </span>
-    <button type="button" className="skill-row-more" aria-label=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") }) + " · Skill actions"}
+    <button type="button" class="skill-row-more" aria-label=${t("skills.nameTitle", { name: s.id, title: skillText(s, "title") }) + " · Skill actions"}
       aria-haspopup="dialog" aria-expanded=${actionsOpen} onClick=${stop((e) => onActions(s, e.currentTarget))}>
       <${Icon} name="more" size="md" />
     </button>
@@ -179,17 +179,17 @@ function SkillActions({ s, lib, anchor, copied, onClose, onOpen, onCopy, onAutho
   const act = (fn) => () => { onClose(); fn(); };
   return html`<${Popover} anchor=${anchor} trigger=${anchor} onClose=${onClose}
     class="skill-row-action-pop" width=${300} label="Skill actions">
-    <div className="skill-row-action-body">
-      <p className="skill-row-action-try" title=${tryLine(s)}>${tryLine(s)}</p>
+    <div class="skill-row-action-body">
+      <p class="skill-row-action-try" title=${tryLine(s)}>${tryLine(s)}</p>
       <${Tags} s=${s} lib=${lib} onAuthor=${(id) => { onClose(); onAuthor(id); }} hover=${hover} />
-      <div className="skill-row-action-buttons">
-        <button type="button" className="btn sm skill-act" onClick=${act(() => onOpen(s))}>
+      <div class="skill-row-action-buttons">
+        <button type="button" class="btn sm skill-act" onClick=${act(() => onOpen(s))}>
           <${Icon} name="eye" size="xs" /> ${t("common.view")}
         </button>
-        <button type="button" className="btn sm skill-act" aria-label=${t("skills.openRepoLabel", { name: s.id })} onClick=${act(() => openGithub(s.url))}>
+        <button type="button" class="btn sm skill-act" aria-label=${t("skills.openRepoLabel", { name: s.id })} onClick=${act(() => openGithub(s.url))}>
           GitHub <${Icon} name="ext" size="xs" />
         </button>
-        <button type="button" className=${"btn sm skill-act" + (copied ? " done" : "")}
+        <button type="button" class=${"btn sm skill-act" + (copied ? " done" : "")}
           aria-label=${t("skills.copyLabel", { name: s.id })} onClick=${act(() => onCopy(s))}>
           ${copied ? t("skills.copied") : t("skills.copy")}
         </button>
@@ -209,18 +209,18 @@ function authorMeta(a) {
 function AuthorPop({ pop, lib, onClose, onAuthor, hover }) {
   const a = pop.author;
   return html`<${Popover} anchor=${pop.anchor} onClose=${onClose} width=${300} keepFocus=${!pop.pinned} label=${authorName(a)} class="skill-author-pop-wrap">
-    <div className="skill-author-pop" onMouseEnter=${() => hover.stay()} onMouseLeave=${() => hover.leave()}>
-      <div className="skill-author-head">
+    <div class="skill-author-pop" onMouseEnter=${() => hover.stay()} onMouseLeave=${() => hover.leave()}>
+      <div class="skill-author-head">
         <${SkillAvatar} author=${a} big />
-        <div className="skill-author-names"><strong>${authorName(a)}</strong><span>@${a.id}</span></div>
+        <div class="skill-author-names"><strong>${authorName(a)}</strong><span>@${a.id}</span></div>
       </div>
-      ${a.bio && html`<p className="skill-author-bio">${a.bio}</p>`}
-      <p className="skill-author-meta">${authorMeta(a)}</p>
-      <div className="skill-author-actions">
+      ${a.bio && html`<p class="skill-author-bio">${a.bio}</p>`}
+      <p class="skill-author-meta">${authorMeta(a)}</p>
+      <div class="skill-author-actions">
         <${Button} size="sm" onClick=${() => (onAuthor(a.id), onClose())}>${t("skills.author.only")}<//>
         <${Button} size="sm" onClick=${() => openGithub(`https://github.com/${a.id}`)}>${t("skills.author.profile")}<${Icon} name="ext" size="xs" /><//>
       </div>
-      <p className="skill-author-from">${t("skills.author.from")}</p>
+      <p class="skill-author-from">${t("skills.author.from")}</p>
     </div>
   <//>`;
 }
@@ -250,9 +250,9 @@ function useAuthorHover() {
 }
 
 function Section({ title, count, children }) {
-  return html`<section className="skill-sec">
-    <div className="skill-sec-head"><h2 className="discover-part">${title}</h2><span className="skill-sec-count">${t("skills.sectionCount", { count })}</span></div>
-    <div className="skill-grid">${children}</div>
+  return html`<section class="skill-sec">
+    <div class="skill-sec-head"><h2 class="discover-part">${title}</h2><span class="skill-sec-count">${t("skills.sectionCount", { count })}</span></div>
+    <div class="skill-grid">${children}</div>
   </section>`;
 }
 
@@ -284,9 +284,9 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
   };
 
   if (error) {
-    return html`<div className="page-empty skill-empty"><h2>${t("skills.loadFailed.title")}</h2><p>${t("skills.loadFailed.body")}</p><${Button} onClick=${onRetry}>${t("skills.loadFailed.retry")}<//></div>`;
+    return html`<div class="page-empty skill-empty"><h2>${t("skills.loadFailed.title")}</h2><p>${t("skills.loadFailed.body")}</p><${Button} onClick=${onRetry}>${t("skills.loadFailed.retry")}<//></div>`;
   }
-  if (!lib) return html`<div className="skill-loading"><${Spinner} /></div>`;
+  if (!lib) return html`<div class="skill-loading"><${Spinner} /></div>`;
 
   const searched = lib.skills.filter((s) => matchesSkill(s, q, lib) && (!author || s.author === author));
   const shown = category === "all" ? searched : searched.filter((s) => s.category === category);
@@ -296,18 +296,18 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
   const row = (s) => html`<${SkillRow} key=${s.id} s=${s} onOpen=${open} actionsOpen=${actions?.id === s.id}
     onActions=${(skill, anchor) => (closePop(), setActions((prev) => prev?.id === skill.id ? null : { id: skill.id, anchor }))} />`;
 
-  return html`<div className="skill-panel" data-lang=${lang}>
-    <div className="skill-category-controls">
-      ${authorObj && html`<span className="skill-author-chip">${t("skills.authorFilter", { name: authorName(authorObj) })}
-        <button type="button" className="icon-btn xs" aria-label=${t("skills.clearAuthor")} title=${t("skills.clearAuthor")} onClick=${() => onAuthor("")}><${Icon} name="close" size="xs" /></button></span>`}
+  return html`<div class="skill-panel" data-lang=${lang}>
+    <div class="skill-category-controls">
+      ${authorObj && html`<span class="skill-author-chip">${t("skills.authorFilter", { name: authorName(authorObj) })}
+        <button type="button" class="icon-btn xs" aria-label=${t("skills.clearAuthor")} title=${t("skills.clearAuthor")} onClick=${() => onAuthor("")}><${Icon} name="close" size="xs" /></button></span>`}
       <${Tabs} variant="chips" label=${t("skills.categoryLabel")}
         panelId="skill-category-results" value=${category} onChange=${onCategory}
         items=${[{ value: "all", label: t("skills.allCategories") }, ...lib.categories.map((value) => ({ value, label: categoryName(value) }))]} />
     </div>
-    <div id="skill-category-results" className="skill-category-results"
-      role="tabpanel" aria-labelledby=${`skill-category-results-${category}`} tabIndex="0">
+    <div id="skill-category-results" class="skill-category-results"
+      role="tabpanel" aria-labelledby=${`skill-category-results-${category}`} tabindex="0">
     ${!shown.length
-      ? html`<div className="page-empty skill-empty">
+      ? html`<div class="page-empty skill-empty">
           <h2>${q.trim() ? t("skills.empty.title", { query: q.trim() }) : t("skills.empty.none")}</h2>
           <p>${t("skills.empty.body")}</p>
           ${q.trim() ? html`<${Button} onClick=${onClearSearch}>${t("skills.empty.clear")}<//>` : html`<${Button} onClick=${() => (onCategory("all"), onAuthor(""))}>${t("skills.allCategories")}<//>`}
@@ -319,7 +319,7 @@ export function SkillsPanel({ lib, error, onRetry, q, category, onCategory, auth
           })
         : html`<${Section} title=${categoryName(category)} count=${shown.length}>${shown.map(row)}<//>`}
     </div>
-    <p className="skill-notice">${t("skills.notice.page")}</p>
+    <p class="skill-notice">${t("skills.notice.page")}</p>
     ${pop && html`<${AuthorPop} pop=${pop} lib=${lib} onClose=${closePop} onAuthor=${onAuthor} hover=${hover} />`}
     ${actions && shown.some((s) => s.id === actions.id) && html`<${SkillActions} s=${lib.skills.find((s) => s.id === actions.id)} lib=${lib} anchor=${actions.anchor}
       copied=${copied === actions.id} onClose=${() => setActions(null)} onOpen=${open} onCopy=${copy} onAuthor=${onAuthor} hover=${hover} />`}
@@ -343,52 +343,52 @@ function SkillDetail({ s, lib, manual, nonce, copied, onCopy, onAuthor, onClose 
   const license = s.license === "custom" ? t("skills.detail.customLicense") : s.license;
   const title = skillText(s, "title");
   return html`<${Sheet} onClose=${onClose} label=${t("skills.nameTitle", { name: s.id, title })} class="skill-drawer">
-    <div className="skill-drawer-body">
-      <div className="skill-drawer-top">
-        <button type="button" className="icon-btn skill-drawer-close" aria-label=${t("common.close")} title=${t("common.close")} onClick=${onClose}><${Icon} name="close" size="md" /></button>
+    <div class="skill-drawer-body">
+      <div class="skill-drawer-top">
+        <button type="button" class="icon-btn skill-drawer-close" aria-label=${t("common.close")} title=${t("common.close")} onClick=${onClose}><${Icon} name="close" size="md" /></button>
       </div>
-      <header className="skill-detail-head">
+      <header class="skill-detail-head">
         <${SkillCover} skill=${s} big />
-        <div className="skill-detail-names">
+        <div class="skill-detail-names">
           <h2>${s.id}</h2>
           <p>${title}</p>
           <${Tags} s=${s} lib=${lib} onAuthor=${onAuthor} repo />
         </div>
       </header>
-      <div className="skill-detail-actions">
+      <div class="skill-detail-actions">
         <${Button} variant="primary" data-autofocus aria-label=${t("skills.copyLabel", { name: s.id })} onClick=${() => onCopy(s)}>${copied ? t("skills.copied") : t("skills.copy")}<//>
         <${Button} onClick=${() => openGithub(s.url)}>GitHub<${Icon} name="ext" size="xs" /><//>
       </div>
       ${manual
-        ? html`<textarea className="field skill-prompt multi" ref=${area} readOnly rows="3" value=${prompt} aria-label=${t("skills.detail.promptLabel")}></textarea>`
-        : html`<input className="field skill-prompt" readOnly value=${prompt} aria-label=${t("skills.detail.promptLabel")} onFocus=${(e) => e.currentTarget.select()} />`}
-      <p className="hint skill-prompt-note">${t("skills.detail.promptNote")}</p>
-      <section className="skill-detail-sec"><h3>${t("skills.detail.about")}</h3><p>${skillText(s, "summary")}</p></section>
-      <section className="skill-detail-sec"><h3>${t("skills.detail.howTo")}</h3><p>${tryLine(s)}</p></section>
-      ${s.marks.length > 0 && html`<section className="skill-detail-sec"><h3>${t("skills.detail.labels")}</h3>
-        <ul className="skill-detail-marks">${s.marks.map((m) => html`<li key=${m}><span className="skill-mark">${t(`skills.marks.${m}`)}</span><span>${t(`skills.markTips.${m}`)}</span></li>`)}</ul></section>`}
-      <section className="skill-detail-sec"><h3>${t("skills.detail.author")}</h3>
-        <div className="skill-author-card">
+        ? html`<textarea class="field skill-prompt multi" ref=${area} readonly rows="3" value=${prompt} aria-label=${t("skills.detail.promptLabel")}></textarea>`
+        : html`<input class="field skill-prompt" readonly value=${prompt} aria-label=${t("skills.detail.promptLabel")} onFocus=${(e) => e.currentTarget.select()} />`}
+      <p class="hint skill-prompt-note">${t("skills.detail.promptNote")}</p>
+      <section class="skill-detail-sec"><h3>${t("skills.detail.about")}</h3><p>${skillText(s, "summary")}</p></section>
+      <section class="skill-detail-sec"><h3>${t("skills.detail.howTo")}</h3><p>${tryLine(s)}</p></section>
+      ${s.marks.length > 0 && html`<section class="skill-detail-sec"><h3>${t("skills.detail.labels")}</h3>
+        <ul class="skill-detail-marks">${s.marks.map((m) => html`<li key=${m}><span class="skill-mark">${t(`skills.marks.${m}`)}</span><span>${t(`skills.markTips.${m}`)}</span></li>`)}</ul></section>`}
+      <section class="skill-detail-sec"><h3>${t("skills.detail.author")}</h3>
+        <div class="skill-author-card">
           <${SkillAvatar} author=${a} />
-          <div className="skill-author-names"><strong>${authorName(a)}</strong><span>@${a.id}</span></div>
-          ${a.bio && html`<p className="skill-author-bio">${a.bio}</p>`}
-          <p className="skill-author-meta">${authorMeta(a)}</p>
-          <div className="skill-author-actions">
+          <div class="skill-author-names"><strong>${authorName(a)}</strong><span>@${a.id}</span></div>
+          ${a.bio && html`<p class="skill-author-bio">${a.bio}</p>`}
+          <p class="skill-author-meta">${authorMeta(a)}</p>
+          <div class="skill-author-actions">
             <${Button} size="sm" onClick=${() => onAuthor(a.id)}>${t("skills.author.only")}<//>
             <${Button} size="sm" onClick=${() => openGithub(`https://github.com/${a.id}`)}>${t("skills.author.profile")}<${Icon} name="ext" size="xs" /><//>
           </div>
         </div>
       </section>
-      <section className="skill-detail-sec"><h3>${t("skills.detail.source")}</h3>
-        <dl className="skill-source">
+      <section class="skill-detail-sec"><h3>${t("skills.detail.source")}</h3>
+        <dl class="skill-source">
           <div><dt>${t("skills.detail.repo")}</dt><dd><a href=${repoUrl(s)} onClick=${(e) => (e.preventDefault(), openGithub(repoUrl(s)))}>${s.repo}</a></dd></div>
-          <div><dt>${t("skills.detail.path")}</dt><dd className="mono">${s.path || t("skills.detail.root")}</dd></div>
+          <div><dt>${t("skills.detail.path")}</dt><dd class="mono">${s.path || t("skills.detail.root")}</dd></div>
           <div><dt>${t("skills.detail.license")}</dt><dd>${license}</dd></div>
           <div><dt>${t("skills.detail.stars", { date: lib.checkedAt })}</dt><dd>${s.stars}</dd></div>
         </dl>
       </section>
-      ${s.license === "custom" && html`<p className="skill-license-note">${t("skills.detail.licenseNote", { license })}</p>`}
-      <p className="skill-notice">${t("skills.notice.detail")}</p>
+      ${s.license === "custom" && html`<p class="skill-license-note">${t("skills.detail.licenseNote", { license })}</p>`}
+      <p class="skill-notice">${t("skills.notice.detail")}</p>
     </div>
   <//>`;
     }
@@ -399,16 +399,16 @@ const listErrorText = (e) => e?.data?.code === "mine_name" ? t("mySkills.list.mi
 
 /** 来源：GitHub 安装的带仓库（点了在浏览器打开），ZIP 导入的（含 0.1.35 及以前导入、没有记录的）是本地 ZIP，对话里存下的是我的技能 */
 function SourceLine({ source }) {
-  if (source?.type === "mine") return html`<div className="sub skill-source-line">${t("mySkills.list.sourceMine")}</div>`;
-  if (source?.type !== "github") return html`<div className="sub skill-source-line">${t("botSettings.skills.sourceZip")}</div>`;
+  if (source?.type === "mine") return html`<div class="sub skill-source-line">${t("mySkills.list.sourceMine")}</div>`;
+  if (source?.type !== "github") return html`<div class="sub skill-source-line">${t("botSettings.skills.sourceZip")}</div>`;
   const repo = `${source.owner}/${source.repo}`;
-  return html`<div className="sub skill-source-line">${t("botSettings.skills.sourceGithub", { repo: "" })}<a href=${source.url} onClick=${(e) => (e.preventDefault(), openGithub(source.url))}>${repo}<${Icon} name="ext" size="xs" /></a></div>`;
+  return html`<div class="sub skill-source-line">${t("botSettings.skills.sourceGithub", { repo: "" })}<a href=${source.url} onClick=${(e) => (e.preventDefault(), openGithub(source.url))}>${repo}<${Icon} name="ext" size="xs" /></a></div>`;
 }
 
 /** 名字旁的生效状态：已生效 / 下一条消息起生效（机器人正在跑任务） / 加载中（关掉的不标） */
 function StateBadge({ state }) {
   if (!["active", "waiting", "loading"].includes(state)) return null;
-  return html`<span className=${`badge ${state === "active" ? "ok" : "warn"} skill-state`}>${t(`chat.use.state.${state}`)}</span>`;
+  return html`<span class=${`badge ${state === "active" ? "ok" : "warn"} skill-state`}>${t(`chat.use.state.${state}`)}</span>`;
 }
 
 /**
@@ -416,10 +416,10 @@ function StateBadge({ state }) {
  * 关着的（所有来源）置灰、不能点
  */
 function TryLine({ botId, skill }) {
-  if (!skill.enabled) return skill.example && skill.modelInvocable !== false ? html`<button type="button" className="text skill-try" disabled>${t("chat.use.try", { example: skill.example })}</button>` : null;
-  if (skill.modelInvocable === false) return html`<div className="sub skill-try">${t("botSettings.skills.manualOnly", { name: skill.name })}</div>`;
+  if (!skill.enabled) return skill.example && skill.modelInvocable !== false ? html`<button type="button" class="text skill-try" disabled>${t("chat.use.try", { example: skill.example })}</button>` : null;
+  if (skill.modelInvocable === false) return html`<div class="sub skill-try">${t("botSettings.skills.manualOnly", { name: skill.name })}</div>`;
   if (!skill.example) return null;
-  return html`<button type="button" className="text skill-try" title=${t("chat.use.fillTitle")} onClick=${() => fillChat(botId, skill.example)}>${t("chat.use.try", { example: skill.example })}</button>`;
+  return html`<button type="button" class="text skill-try" title=${t("chat.use.fillTitle")} onClick=${() => fillChat(botId, skill.example)}>${t("chat.use.try", { example: skill.example })}</button>`;
 }
 
 /**
@@ -524,50 +524,50 @@ export function Skills({ botId, botName = "", onBrowse }) {
 
   const row = (skill) => {
     const mine = kindOf(skill) === "mine";
-    return html`<div className=${`row${fresh === skill.name ? " fresh" : ""}${skill.enabled ? "" : " skill-off"}`} key=${`${mine ? "m" : "s"}:${skill.name}`} data-skill=${skill.name}>
-      <div className="who"><div className="name skill-name"><span>${skill.title || skill.name}</span>${mine && skill.title !== skill.name && html`<span className="skill-file">${skill.name}</span>`}${skill.enabled && html`<${StateBadge} state=${skill.state} />`}${mine && skill.mine?.unverified && html`<span className="badge skill-unverified">${t("mySkills.list.unverified")}</span>`}</div>
-        <div className="sub skill-desc" title=${skill.summary || skill.description}>${skill.summary || skill.description}</div><${SourceLine} source=${skill.source} /><${TryLine} botId=${botId} skill=${skill} /></div>
-      <div className="ctl">
-        <button type="button" className="text" disabled=${busy} onClick=${() => view(skill)}>${t(mine ? "mySkills.list.view" : "common.view")}</button>
+    return html`<div class=${`row${fresh === skill.name ? " fresh" : ""}${skill.enabled ? "" : " skill-off"}`} key=${`${mine ? "m" : "s"}:${skill.name}`} data-skill=${skill.name}>
+      <div class="who"><div class="name skill-name"><span>${skill.title || skill.name}</span>${mine && skill.title !== skill.name && html`<span class="skill-file">${skill.name}</span>`}${skill.enabled && html`<${StateBadge} state=${skill.state} />`}${mine && skill.mine?.unverified && html`<span class="badge skill-unverified">${t("mySkills.list.unverified")}</span>`}</div>
+        <div class="sub skill-desc" title=${skill.summary || skill.description}>${skill.summary || skill.description}</div><${SourceLine} source=${skill.source} /><${TryLine} botId=${botId} skill=${skill} /></div>
+      <div class="ctl">
+        <button type="button" class="text" disabled=${busy} onClick=${() => view(skill)}>${t(mine ? "mySkills.list.view" : "common.view")}</button>
         ${mine
-          ? html`<button type="button" className="text" disabled=${busy} onClick=${() => view(skill, true)}>${t("mySkills.list.manage")}</button>`
-          : html`<button type="button" className="text danger" disabled=${busy} onClick=${() => remove(skill)}>${t("common.delete")}</button>`}
-        <span className="skill-switch" title=${t("mySkills.list.toggleHint", { bot: botName })}><${Switch} label=${t("botSettings.skills.enable", { name: skill.title || skill.name })} value=${skill.enabled} disabled=${busy} onChange=${(v) => toggle(skill, v)} /></span>
+          ? html`<button type="button" class="text" disabled=${busy} onClick=${() => view(skill, true)}>${t("mySkills.list.manage")}</button>`
+          : html`<button type="button" class="text danger" disabled=${busy} onClick=${() => remove(skill)}>${t("common.delete")}</button>`}
+        <span class="skill-switch" title=${t("mySkills.list.toggleHint", { bot: botName })}><${Switch} label=${t("botSettings.skills.enable", { name: skill.title || skill.name })} value=${skill.enabled} disabled=${busy} onChange=${(v) => toggle(skill, v)} /></span>
       </div>
     </div>`;
   };
   return html`
-    <div className="list-head" id="bot-skills">${t("botSettings.skills.head")}</div>
-    <p className="set-note">${t("botSettings.skills.note")}</p>
-    ${searching && html`<div className="skill-filter">
-      <div className="search skill-search"><${Icon} name="search" size="sm" />
+    <div class="list-head" id="bot-skills">${t("botSettings.skills.head")}</div>
+    <p class="set-note">${t("botSettings.skills.note")}</p>
+    ${searching && html`<div class="skill-filter">
+      <div class="search skill-search"><${Icon} name="search" size="sm" />
         <input type="search" value=${q} placeholder=${t("mySkills.list.search")} aria-label=${t("mySkills.list.search")} onInput=${(e) => setQ(e.target.value)} />
-        ${q && html`<button type="button" className="text" onClick=${() => setQ("")}>${t("mySkills.list.clear")}</button>`}
+        ${q && html`<button type="button" class="text" onClick=${() => setQ("")}>${t("mySkills.list.clear")}</button>`}
       </div>
       <${Tabs} variant="chips" semantics="radio" label=${t("mySkills.list.search")}
         items=${CHIPS.filter((c) => c === "all" || counts[c] > 0).map((c) => ({ value: c, label: t(`mySkills.list.chips.${c}`, { count: counts[c] }) }))}
         value=${cur} onChange=${setChip} />
     </div>`}
-    <div className="list skill-list" aria-busy=${busy}>
-      <div className="row">
-        <div className="who"><div className="name">${t("botSettings.skills.import")}</div><div className="sub">${t("botSettings.skills.importSub")}</div></div>
-        <div className="ctl"><input type="file" accept=".zip,application/zip" hidden ref=${input} onChange=${select} />
+    <div class="list skill-list" aria-busy=${busy}>
+      <div class="row">
+        <div class="who"><div class="name">${t("botSettings.skills.import")}</div><div class="sub">${t("botSettings.skills.importSub")}</div></div>
+        <div class="ctl"><input type="file" accept=".zip,application/zip" hidden ref=${input} onChange=${select} />
           ${onBrowse && html`<${Button} onClick=${onBrowse}>${t("botSettings.skills.browse")}<//>`}
           <${Button} disabled=${busy || skills === null} onClick=${() => input.current?.click()}>${busy ? t("common.loading") : t("botSettings.skills.import")}<//></div>
       </div>
-      ${error ? html`<div className="row"><div className="who">${error}</div><${Button} disabled=${busy} onClick=${reload}>${t("common.retry")}<//></div>`
-        : skills === null ? html`<div className="row"><${Skeleton} w="60%" /></div>`
-        : !skills.length ? html`<div className="row"><div className="sub">${t("botSettings.skills.empty")}</div></div>`
-        : !shown.length ? html`<div className="row skill-none"><div className="sub">${t("mySkills.list.noMatch", { q: q.trim() })}</div><button type="button" className="text" onClick=${() => setQ("")}>${t("mySkills.list.clearSearch")}</button></div>`
+      ${error ? html`<div class="row"><div class="who">${error}</div><${Button} disabled=${busy} onClick=${reload}>${t("common.retry")}<//></div>`
+        : skills === null ? html`<div class="row"><${Skeleton} w="60%" /></div>`
+        : !skills.length ? html`<div class="row"><div class="sub">${t("botSettings.skills.empty")}</div></div>`
+        : !shown.length ? html`<div class="row skill-none"><div class="sub">${t("mySkills.list.noMatch", { q: q.trim() })}</div><button type="button" class="text" onClick=${() => setQ("")}>${t("mySkills.list.clearSearch")}</button></div>`
         : shown.map(row)}
-      ${folded && html`<div className="row skill-more"><button type="button" className="text" onClick=${() => setAll(true)}>${t("mySkills.list.showAll", { count: rows.length })}</button></div>`}
+      ${folded && html`<div class="row skill-more"><button type="button" class="text" onClick=${() => setAll(true)}>${t("mySkills.list.showAll", { count: rows.length })}</button></div>`}
     </div>
     ${detail && html`<${Sheet} title=${detail.name} onClose=${close}>
-      <p className="body">${detail.description}</p>
-      <p className="body skill-meta">${t("botSettings.skills.files", { count: detail.files, size: Math.ceil(detail.bytes / 1024) })}</p>
-      <p className="body">${t(detail.replaces ? "botSettings.skills.replaceBody" : "botSettings.skills.addBody")}</p>
-      <details className="skill-instructions"><summary>${t("botSettings.skills.instructions")}</summary><pre>${detail.instructions}</pre></details>
-      <div className="actions">
+      <p class="body">${detail.description}</p>
+      <p class="body skill-meta">${t("botSettings.skills.files", { count: detail.files, size: Math.ceil(detail.bytes / 1024) })}</p>
+      <p class="body">${t(detail.replaces ? "botSettings.skills.replaceBody" : "botSettings.skills.addBody")}</p>
+      <details class="skill-instructions"><summary>${t("botSettings.skills.instructions")}</summary><pre>${detail.instructions}</pre></details>
+      <div class="actions">
         <${Button} disabled=${busy} data-autofocus onClick=${close}>${t("common.cancel")}<//>
         <${Button} variant="primary" disabled=${busy} onClick=${install}>${t(detail.replaces ? "botSettings.skills.replace" : "botSettings.skills.add")}<//>
       </div>
@@ -582,13 +582,13 @@ const when = (at) => (at ? new Date(at).toLocaleString(undefined, { dateStyle: "
 /** 「查看」里的完整来源：仓库、路径、分支、安装时的提交号和安装时间（导入的技能） */
 export function SourceDetail({ source }) {
   const at = when(source?.installedAt);
-  if (source?.type !== "github") return html`<dl className="skill-source"><div><dt>${t("botSettings.skills.source")}</dt><dd>${t("botSettings.skills.zip")}</dd></div>${at && html`<div><dt>${t("botSettings.skills.installedAt")}</dt><dd>${at}</dd></div>`}</dl>`;
-  return html`<dl className="skill-source">
+  if (source?.type !== "github") return html`<dl class="skill-source"><div><dt>${t("botSettings.skills.source")}</dt><dd>${t("botSettings.skills.zip")}</dd></div>${at && html`<div><dt>${t("botSettings.skills.installedAt")}</dt><dd>${at}</dd></div>`}</dl>`;
+  return html`<dl class="skill-source">
     <div><dt>${t("botSettings.skills.source")}</dt><dd><a href=${source.url} onClick=${(e) => (e.preventDefault(), openGithub(source.url))}>${source.url}</a></dd></div>
     <div><dt>${t("botSettings.skills.repo")}</dt><dd>${source.owner}/${source.repo}</dd></div>
-    <div><dt>${t("botSettings.skills.path")}</dt><dd className="mono">${source.path || t("botSettings.skills.root")}</dd></div>
-    <div><dt>${t("botSettings.skills.branch")}</dt><dd className="mono">${source.ref}</dd></div>
-    <div><dt>${t("botSettings.skills.commit")}</dt><dd className="mono">${source.commit.slice(0, 12)}</dd></div>
+    <div><dt>${t("botSettings.skills.path")}</dt><dd class="mono">${source.path || t("botSettings.skills.root")}</dd></div>
+    <div><dt>${t("botSettings.skills.branch")}</dt><dd class="mono">${source.ref}</dd></div>
+    <div><dt>${t("botSettings.skills.commit")}</dt><dd class="mono">${source.commit.slice(0, 12)}</dd></div>
     ${at && html`<div><dt>${t("botSettings.skills.installedAt")}</dt><dd>${at}</dd></div>`}
   </dl>`;
 }
@@ -597,7 +597,7 @@ export function SourceDetail({ source }) {
 function MineFields({ skill }) {
   const bots = (skill.bots || []).map((b) => skill.botNames?.[b] || b);
   const apps = (skill.apps || []).map((a) => (a.alias ? t("mySkills.card.appAlias", { app: a.name, alias: a.alias }) : a.name));
-  return html`<dl className="skill-source">
+  return html`<dl class="skill-source">
     <div><dt>${t("mySkills.detail.source")}</dt><dd>${t("mySkills.detail.sourceValue")}</dd></div>
     <div><dt>${t("mySkills.detail.bots")}</dt><dd>${bots.length ? bots.join(t("chat.use.sep")) : t("mySkills.detail.noBots")}</dd></div>
     ${apps.length > 0 && html`<div><dt>${t("mySkills.detail.apps")}</dt><dd>${apps.join(t("chat.use.sep"))}</dd></div>`}
@@ -695,16 +695,16 @@ export function SkillDetailHost() {
     closeSkillDetail();
     refresh();
   });
-  const head = html`<span className="skill-detail-title"><span>${skill.title || skill.name}</span>${skill.title && skill.title !== skill.name && html`<span className="skill-file">${skill.name}</span>`}</span>`;
+  const head = html`<span class="skill-detail-title"><span>${skill.title || skill.name}</span>${skill.title && skill.title !== skill.name && html`<span class="skill-file">${skill.name}</span>`}</span>`;
   return html`<${Sheet} title=${head} label=${skill.title || skill.name} onClose=${close} class="skill-detail">
-    <p className="body">${skill.summary || skill.description}</p>
-    ${mine && skill.unverified && html`<p className="body hint"><span className="badge skill-unverified">${t("mySkills.list.unverified")}</span> ${t("mySkills.detail.unverified")}</p>`}
-    ${mine ? html`<${MineFields} skill=${skill} />` : html`<p className="body skill-meta">${t("botSettings.skills.files", { count: skill.files, size: Math.ceil((skill.bytes || 0) / 1024) })}</p><${SourceDetail} source=${skill.source} />`}
-    <details className="skill-instructions"><summary>${t("mySkills.card.showInstructions")}</summary><pre className="selectable">${skill.instructions}</pre></details>
-    ${manage && html`<p className="hint skill-export-note">${t("mySkills.detail.exportNote")}</p>`}
-    <div className="actions">
+    <p class="body">${skill.summary || skill.description}</p>
+    ${mine && skill.unverified && html`<p class="body hint"><span class="badge skill-unverified">${t("mySkills.list.unverified")}</span> ${t("mySkills.detail.unverified")}</p>`}
+    ${mine ? html`<${MineFields} skill=${skill} />` : html`<p class="body skill-meta">${t("botSettings.skills.files", { count: skill.files, size: Math.ceil((skill.bytes || 0) / 1024) })}</p><${SourceDetail} source=${skill.source} />`}
+    <details class="skill-instructions"><summary>${t("mySkills.card.showInstructions")}</summary><pre class="selectable">${skill.instructions}</pre></details>
+    ${manage && html`<p class="hint skill-export-note">${t("mySkills.detail.exportNote")}</p>`}
+    <div class="actions">
       ${manage && html`<${Button} variant="danger" class="skill-delete" loading=${busy === "delete"} disabled=${!!busy} onClick=${remove}>${t("mySkills.detail.delete")}<//>`}
-      ${manage && html`<span className="grow"></span>`}
+      ${manage && html`<span class="grow"></span>`}
       ${manage && skill.prev && html`<${Button} loading=${busy === "restore"} disabled=${!!busy} onClick=${restore}><${Icon} name="refresh" size="sm" />${t("mySkills.detail.restore")}<//>`}
       ${manage && html`<${Button} loading=${busy === "export"} disabled=${!!busy} onClick=${exportZip}>${t("mySkills.detail.export")}<//>`}
       <${Button} data-autofocus disabled=${!!busy} onClick=${close}>${t("mySkills.detail.close")}<//>
@@ -713,7 +713,7 @@ export function SkillDetailHost() {
 }
 
 /** 等详情加载时的占位（过程区点了技能名、详情还在读） */
-export const DetailLoading = () => html`<span className="skill-detail-loading"><${Spinner} /></span>`;
+export const DetailLoading = () => html`<span class="skill-detail-loading"><${Spinner} /></span>`;
 
 // 对话里的「存成技能」草稿卡（src/skills/drafts.ts）：生成中 → 等你确认 → 保存中 → 已保存 / 已更新；另有已取消、已过期、失败（带重试）。
 // 不点「保存」或「更新」不写任何文件。处理过的卡片只留结果、没有按钮，重启后不变。按钮都是原生按钮：Tab 聚焦、回车触发；状态变化经 aria-live 播报。
@@ -732,7 +732,7 @@ export function unschedulable(s) {
 
 /** 一处个人信息：原文标黄，选「保留」或「运行时再问」（默认运行时再问） */
 function PersonalItem({ p, busy, onKeep }) {
-  return html`<li className="draft-personal-item">
+  return html`<li class="draft-personal-item">
     <mark>${p.text}</mark>
     <${Seg} label=${p.text} value=${!!p.keep} disabled=${busy} onChange=${onKeep}
       options=${[[true, t("mySkills.card.keep")], [false, t("mySkills.card.ask")]]} />
@@ -741,8 +741,8 @@ function PersonalItem({ p, busy, onKeep }) {
 
 /** 和已有的那个比：每处的删改，删掉的划线、加的高亮 */
 function Diff({ hunks }) {
-  return html`<div className="draft-diff">${hunks.slice(0, 12).map((h, i) => html`<div className="draft-hunk" key=${i}>
-    ${h.del.map((l) => html`<div className="del">${l}</div>`)}${h.add.map((l) => html`<div className="add">${l}</div>`)}
+  return html`<div class="draft-diff">${hunks.slice(0, 12).map((h, i) => html`<div class="draft-hunk" key=${i}>
+    ${h.del.map((l) => html`<div class="del">${l}</div>`)}${h.add.map((l) => html`<div class="add">${l}</div>`)}
   </div>`)}</div>`;
 }
 
@@ -755,8 +755,8 @@ export function SkillDraftCard({ id }) {
   const [editing, setEditing] = useState(null);
   const done = !!c && (c.state === "saved" || c.state === "updated");
   const botSkills = useBotSkills(done && c.botExists ? c.botId : null);
-  if (gone) return html`<div className="card skill-card done"><div className="q-detail">${t("mySkills.card.missing")}</div></div>`;
-  if (!c || c.state === "drafting") return html`<div className="card skill-card draft-card" aria-live="polite"><span className="skill-card-line"><${Spinner} />${t("mySkills.card.drafting")}</span></div>`;
+  if (gone) return html`<div class="card skill-card done"><div class="q-detail">${t("mySkills.card.missing")}</div></div>`;
+  if (!c || c.state === "drafting") return html`<div class="card skill-card draft-card" aria-live="polite"><span class="skill-card-line"><${Spinner} />${t("mySkills.card.drafting")}</span></div>`;
 
   const startEdit = async () => {
     try {
@@ -775,7 +775,7 @@ export function SkillDraftCard({ id }) {
   const check = c.check;
   const fixes = d?.corrections || [];
   const askCount = (d?.personal || []).length;
-  const head = html`<div className="q">${t("mySkills.card.title", { bot: c.botName })}</div>`;
+  const head = html`<div class="q">${t("mySkills.card.title", { bot: c.botName })}</div>`;
 
   // —— 处理过的卡片：只留结果 ——
   if (done) {
@@ -785,46 +785,46 @@ export function SkillDraftCard({ id }) {
     const state = mineState(mine);
     const example = r.example;
     const cant = s?.exists ? unschedulable(s) : t("mySkills.card.gone");
-    return html`<div className="card skill-card draft-card done" aria-live="polite">
+    return html`<div class="card skill-card draft-card done" aria-live="polite">
       ${head}
-      <div className="skill-card-result">${[c.state === "saved" ? t("mySkills.card.saved", { bot: c.botName }) : t("mySkills.card.updated", { title: r.title }), s?.exists !== false ? t(`mySkills.card.ready.${state}`) : ""].filter(Boolean).join(/^(zh|ja)/.test(getLang()) ? "" : " ")}</div>
-      ${example && html`<p className="skill-card-try">${t("chat.use.try", { example })}</p>`}
-      ${(s?.sends || []).map((app) => html`<p className="hint draft-sends">${t("mySkills.card.sends", { app })}</p>`)}
-      ${c.botExists && html`<div className="actions">
+      <div class="skill-card-result">${[c.state === "saved" ? t("mySkills.card.saved", { bot: c.botName }) : t("mySkills.card.updated", { title: r.title }), s?.exists !== false ? t(`mySkills.card.ready.${state}`) : ""].filter(Boolean).join(/^(zh|ja)/.test(getLang()) ? "" : " ")}</div>
+      ${example && html`<p class="skill-card-try">${t("chat.use.try", { example })}</p>`}
+      ${(s?.sends || []).map((app) => html`<p class="hint draft-sends">${t("mySkills.card.sends", { app })}</p>`)}
+      ${c.botExists && html`<div class="actions">
         ${example && html`<${Button} onClick=${() => fillChat(c.botId, example)}>${t("chat.use.fill")}<//>`}
         ${example && html`<${Button} onClick=${() => copyExample(example)}>${t("chat.use.copy")}<//>`}
-        <span className="grow"></span>
+        <span class="grow"></span>
         ${s?.exists !== false && html`<${Button} onClick=${() => openSkillDetail({ botId: c.botId, name: r.name, kind: "mine" })}>${t("mySkills.card.view")}<//>`}
         <span title=${cant || undefined}><${Button} variant="primary" disabled=${!!cant} onClick=${() => sendChatTo(c.botId, t("mySkills.scheduleAsk", { title: r.title }))}>${t("mySkills.card.schedule")}<//></span>
       </div>`}
-      ${cant && s?.exists && html`<p className="hint draft-cant">${cant}</p>`}
+      ${cant && s?.exists && html`<p class="hint draft-cant">${cant}</p>`}
     </div>`;
   }
   if (c.state === "canceled" || c.state === "expired") {
-    return html`<div className="card skill-card draft-card done" aria-live="polite">${head}<div className="skill-card-result">${t(c.state === "canceled" ? "mySkills.card.canceled" : c.superseded ? "mySkills.card.superseded" : "mySkills.card.expired")}</div></div>`;
+    return html`<div class="card skill-card draft-card done" aria-live="polite">${head}<div class="skill-card-result">${t(c.state === "canceled" ? "mySkills.card.canceled" : c.superseded ? "mySkills.card.superseded" : "mySkills.card.expired")}</div></div>`;
   }
   if (c.state === "failed") {
     const code = c.error?.code;
     const retry = () => (code === "draft_failed" ? sendChatTo(c.botId, "/skill") : act("retry"));
-    return html`<div className="card skill-card draft-card done" aria-live="polite">
+    return html`<div class="card skill-card draft-card done" aria-live="polite">
       ${head}
-      <div className="skill-card-result warn">${t(code === "mine_full" ? "mySkills.card.full" : code === "draft_failed" ? "mySkills.card.draftFailed" : "mySkills.card.saveFailed")}</div>
-      <div className="actions">
+      <div class="skill-card-result warn">${t(code === "mine_full" ? "mySkills.card.full" : code === "draft_failed" ? "mySkills.card.draftFailed" : "mySkills.card.saveFailed")}</div>
+      <div class="actions">
         ${code === "mine_full" && c.botExists && html`<${Button} onClick=${() => manageMySkills(c.botId)}>${t("mySkills.card.manage")}<//>`}
         <${Button} disabled=${busy} onClick=${retry}>${t("mySkills.card.retry")}<//>
       </div>
     </div>`;
   }
-  if (c.state === "saving") return html`<div className="card skill-card draft-card" aria-live="polite">${head}<span className="skill-card-line"><${Spinner} />${t("mySkills.card.saving")}</span></div>`;
+  if (c.state === "saving") return html`<div class="card skill-card draft-card" aria-live="polite">${head}<span class="skill-card-line"><${Spinner} />${t("mySkills.card.saving")}</span></div>`;
 
   // —— 编辑原文 ——
   if (editing !== null) {
-    return html`<div className="card skill-card draft-card" aria-live="polite">
+    return html`<div class="card skill-card draft-card" aria-live="polite">
       ${head}
-      <label className="draft-edit"><span className="t-label">${t("mySkills.card.editTitle")}</span>
-        <textarea className="field mono" rows="14" value=${editing} onInput=${(e) => setEditing(e.target.value)} spellCheck="false"></textarea></label>
-      <p className="hint">${t("mySkills.card.editHint")}</p>
-      <div className="actions"><span className="grow"></span>
+      <label class="draft-edit"><span class="t-label">${t("mySkills.card.editTitle")}</span>
+        <textarea class="field mono" rows="14" value=${editing} onInput=${(e) => setEditing(e.target.value)} spellcheck="false"></textarea></label>
+      <p class="hint">${t("mySkills.card.editHint")}</p>
+      <div class="actions"><span class="grow"></span>
         <${Button} disabled=${busy} onClick=${() => setEditing(null)}>${t("mySkills.card.cancel")}<//>
         <${Button} variant="primary" loading=${busy} onClick=${finishEdit}>${t("mySkills.card.done")}<//>
       </div>
@@ -841,31 +841,31 @@ export function SkillDraftCard({ id }) {
   const fullNew = c.full && !d.same;
   const canSave = !!check?.ok && !busy;
   const changes = (c.diff || []).length;
-  return html`<div className="card skill-card draft-card" aria-live="polite">
+  return html`<div class="card skill-card draft-card" aria-live="polite">
     ${head}
-    ${d.unfinished && html`<p className="skill-card-hint draft-warn">${t("mySkills.card.unfinished", { step: d.unfinished })}</p>`}
-    ${d.same && html`<div className="draft-same"><b>${t("mySkills.card.same", { title: d.same.title })}</b>${changes > 0 && html`<span className="hint">${t("mySkills.card.changes", { count: changes })}</span>`}${changes > 0 && html`<${Diff} hunks=${c.diff} />`}</div>`}
-    <div className="skill-card-body">
-      <div className="draft-name"><span className="draft-title">${d.title}</span><span className="skill-file">${d.name}</span></div>
-      ${d.description && html`<div className="draft-sec"><div className="t-label">${t("mySkills.card.when")}</div><div className="skill-card-desc">${d.description}</div></div>`}
-      ${!d.edited && d.steps.length > 0 && html`<div className="draft-sec"><div className="t-label">${t("mySkills.card.steps")}</div><ol className="draft-steps">${d.steps.map((x, i) => html`<li key=${i}>${x}</li>`)}</ol></div>`}
-      ${!d.edited && fixes.length > 0 && html`<div className="draft-sec"><div className="t-label">${t("mySkills.card.corrections")}</div>
-        <ul className="draft-fixes">${fixes.map((f, i) => html`<li key=${i}><label className="draft-fix"><${Switch} label=${f.rule} value=${f.on} disabled=${busy} onChange=${(v) => act("correction", { index: i, on: v })} />
-          <span>${f.quote && html`<span className="draft-quote">${t("mySkills.card.said", { quote: f.quote })}</span>`}<span className=${f.on ? "" : "off"}>${f.rule}</span></span></label></li>`)}</ul></div>`}
-      ${d.apps.length > 0 && html`<div className="draft-sec"><div className="t-label">${t("mySkills.card.apps")}</div><div className="skill-card-meta">${d.apps.map((a) => html`<span key=${a.key + (a.alias || "")}>${a.alias ? t("mySkills.card.appAlias", { app: a.name, alias: a.alias }) : a.name}</span>`)}</div></div>`}
-      ${d.uses.length > 0 && html`<div className="draft-sec"><div className="t-label">${t("mySkills.card.skills")}</div><div className="skill-card-meta">${d.uses.map((u) => html`<span key=${u.name}>${u.title || u.name} · ${draftSourceText(u.source)}</span>`)}</div></div>`}
-      ${d.example && html`<div className="draft-sec"><div className="t-label">${t("mySkills.card.tryLabel")}</div><p className="skill-card-try">${d.example}</p></div>`}
-      ${d.secrets > 0 && html`<p className="hint draft-secrets">${t("mySkills.card.secrets", { count: d.secrets })}</p>`}
-      ${askCount > 0 && html`<div className="draft-sec draft-personal"><div className="t-label">${t("mySkills.card.personal", { count: askCount })}</div>
+    ${d.unfinished && html`<p class="skill-card-hint draft-warn">${t("mySkills.card.unfinished", { step: d.unfinished })}</p>`}
+    ${d.same && html`<div class="draft-same"><b>${t("mySkills.card.same", { title: d.same.title })}</b>${changes > 0 && html`<span class="hint">${t("mySkills.card.changes", { count: changes })}</span>`}${changes > 0 && html`<${Diff} hunks=${c.diff} />`}</div>`}
+    <div class="skill-card-body">
+      <div class="draft-name"><span class="draft-title">${d.title}</span><span class="skill-file">${d.name}</span></div>
+      ${d.description && html`<div class="draft-sec"><div class="t-label">${t("mySkills.card.when")}</div><div class="skill-card-desc">${d.description}</div></div>`}
+      ${!d.edited && d.steps.length > 0 && html`<div class="draft-sec"><div class="t-label">${t("mySkills.card.steps")}</div><ol class="draft-steps">${d.steps.map((x, i) => html`<li key=${i}>${x}</li>`)}</ol></div>`}
+      ${!d.edited && fixes.length > 0 && html`<div class="draft-sec"><div class="t-label">${t("mySkills.card.corrections")}</div>
+        <ul class="draft-fixes">${fixes.map((f, i) => html`<li key=${i}><label class="draft-fix"><${Switch} label=${f.rule} value=${f.on} disabled=${busy} onChange=${(v) => act("correction", { index: i, on: v })} />
+          <span>${f.quote && html`<span class="draft-quote">${t("mySkills.card.said", { quote: f.quote })}</span>`}<span class=${f.on ? "" : "off"}>${f.rule}</span></span></label></li>`)}</ul></div>`}
+      ${d.apps.length > 0 && html`<div class="draft-sec"><div class="t-label">${t("mySkills.card.apps")}</div><div class="skill-card-meta">${d.apps.map((a) => html`<span key=${a.key + (a.alias || "")}>${a.alias ? t("mySkills.card.appAlias", { app: a.name, alias: a.alias }) : a.name}</span>`)}</div></div>`}
+      ${d.uses.length > 0 && html`<div class="draft-sec"><div class="t-label">${t("mySkills.card.skills")}</div><div class="skill-card-meta">${d.uses.map((u) => html`<span key=${u.name}>${u.title || u.name} · ${draftSourceText(u.source)}</span>`)}</div></div>`}
+      ${d.example && html`<div class="draft-sec"><div class="t-label">${t("mySkills.card.tryLabel")}</div><p class="skill-card-try">${d.example}</p></div>`}
+      ${d.secrets > 0 && html`<p class="hint draft-secrets">${t("mySkills.card.secrets", { count: d.secrets })}</p>`}
+      ${askCount > 0 && html`<div class="draft-sec draft-personal"><div class="t-label">${t("mySkills.card.personal", { count: askCount })}</div>
         <ul>${d.personal.map((p) => html`<${PersonalItem} key=${p.id} p=${p} busy=${busy} onKeep=${(keep) => act("personal", { id: p.id, keep })} />`)}</ul></div>`}
-      <button type="button" className="text skill-card-more" aria-expanded=${open} onClick=${toggleFull}>${open ? t("mySkills.card.hideInstructions") : t("mySkills.card.showInstructions")}</button>
-      ${open && full !== null && html`<pre className="skill-card-full selectable">${full}</pre>`}
+      <button type="button" class="text skill-card-more" aria-expanded=${open} onClick=${toggleFull}>${open ? t("mySkills.card.hideInstructions") : t("mySkills.card.showInstructions")}</button>
+      ${open && full !== null && html`<pre class="skill-card-full selectable">${full}</pre>`}
     </div>
-    ${problems.map((p) => html`<p className="skill-card-hint warn draft-problem">${p}</p>`)}
-    ${fullNew && html`<p className="skill-card-hint warn">${t("mySkills.card.full")}</p>`}
-    ${pending && html`<div className="skill-card-foot">
-      <span className="hint">${t("mySkills.card.saveTo", { bot: c.botName })}</span>
-      <span className="actions">
+    ${problems.map((p) => html`<p class="skill-card-hint warn draft-problem">${p}</p>`)}
+    ${fullNew && html`<p class="skill-card-hint warn">${t("mySkills.card.full")}</p>`}
+    ${pending && html`<div class="skill-card-foot">
+      <span class="hint">${t("mySkills.card.saveTo", { bot: c.botName })}</span>
+      <span class="actions">
         <${Button} disabled=${busy} onClick=${startEdit}>${t("mySkills.card.edit")}<//>
         <${Button} disabled=${busy} onClick=${() => act("cancel")}>${t("mySkills.card.cancel")}<//>
         ${d.same
@@ -873,7 +873,7 @@ export function SkillDraftCard({ id }) {
           : html`<${Button} variant="primary" disabled=${!canSave || fullNew} onClick=${() => act("save")}>${t("mySkills.card.save")}<//>`}
       </span>
     </div>`}
-    ${pending && fullNew && c.botExists && html`<div className="actions"><${Button} onClick=${() => manageMySkills(c.botId)}>${t("mySkills.card.manage")}<//></div>`}
+    ${pending && fullNew && c.botExists && html`<div class="actions"><${Button} onClick=${() => manageMySkills(c.botId)}>${t("mySkills.card.manage")}<//></div>`}
   </div>`;
 }
 
@@ -925,8 +925,8 @@ export function SkillInstallCard({ id }) {
     const timer = setTimeout(() => tick((n) => n + 1), Math.min(resetAt - Date.now() + 500, 2 ** 31 - 1));
     return () => clearTimeout(timer);
   }, [resetAt]);
-  if (gone) return html`<div className="card skill-card done"><div className="q-detail">${t("skills.card.missing")}</div></div>`;
-  if (!c) return html`<div className="card skill-card"><span className="skill-card-line"><${Spinner} />${t("skills.card.reading")}</span></div>`;
+  if (gone) return html`<div class="card skill-card done"><div class="q-detail">${t("skills.card.missing")}</div></div>`;
+  if (!c) return html`<div class="card skill-card"><span class="skill-card-line"><${Spinner} />${t("skills.card.reading")}</span></div>`;
 
   const s = c.skill;
   const pending = c.state === "pending";
@@ -935,45 +935,45 @@ export function SkillInstallCard({ id }) {
   const where = s ? [`${s.source.owner}/${s.source.repo}`, s.source.path, s.source.ref].filter(Boolean).join(" · ") : "";
   const settingsHref = `#/bot/${encodeURIComponent(c.botId)}/settings/skills`;
   const retryable = c.state === "failed" && ["network", "rate_limited"].includes(c.error?.code || "network") && !(c.error?.code === "rate_limited" && (c.error.resetAt ?? 0) > Date.now());
-  return html`<div className=${`card skill-card${INSTALL_FINAL.includes(c.state) ? " done" : ""}`} aria-live="polite">
-    <div className="q">${t("skills.card.title", { bot: c.botName })}</div>
-    ${c.state === "reading" && html`<span className="skill-card-line"><${Spinner} />${t("skills.card.reading")}</span>`}
-    ${s && html`<div className="skill-card-body">
-      <div className="skill-card-name">${s.name}</div>
-      <div className=${`skill-card-desc${open ? "" : " clamp"}`}>${s.description}</div>
-      ${pending && c.instructions && html`<button type="button" className="text skill-card-more" aria-expanded=${open} onClick=${toggleFull}>${t(open ? "skills.card.hideFull" : "skills.card.showFull")}</button>`}
-      ${open && full !== null && html`<pre className="skill-card-full">${full}</pre>`}
-      <div className="skill-card-meta">
+  return html`<div class=${`card skill-card${INSTALL_FINAL.includes(c.state) ? " done" : ""}`} aria-live="polite">
+    <div class="q">${t("skills.card.title", { bot: c.botName })}</div>
+    ${c.state === "reading" && html`<span class="skill-card-line"><${Spinner} />${t("skills.card.reading")}</span>`}
+    ${s && html`<div class="skill-card-body">
+      <div class="skill-card-name">${s.name}</div>
+      <div class=${`skill-card-desc${open ? "" : " clamp"}`}>${s.description}</div>
+      ${pending && c.instructions && html`<button type="button" class="text skill-card-more" aria-expanded=${open} onClick=${toggleFull}>${t(open ? "skills.card.hideFull" : "skills.card.showFull")}</button>`}
+      ${open && full !== null && html`<pre class="skill-card-full">${full}</pre>`}
+      <div class="skill-card-meta">
         <span>${where}</span>
         <a href=${s.source.url} onClick=${(e) => (e.preventDefault(), openGithub(s.source.url))}>GitHub<${Icon} name="ext" size="xs" /></a>
       </div>
-      <div className="skill-card-meta">${t("skills.card.license", { license: licenseText(s.license) })} · ${t("skills.card.files", { count: s.files, size: fmtSize(s.bytes) })}</div>
-      ${pending && s.scripts > 0 && html`<p className="skill-card-hint">${t("skills.card.scripts", { count: s.scripts, permission: t(`skills.card.perm.${c.permission || "workspace"}`) })}</p>`}
-      ${pending && s.replaces && html`<p className="skill-card-hint">${t("skills.card.replaceHint", { name: s.name, source: installSourceText(s.replaces.source) })}</p>`}
+      <div class="skill-card-meta">${t("skills.card.license", { license: licenseText(s.license) })} · ${t("skills.card.files", { count: s.files, size: fmtSize(s.bytes) })}</div>
+      ${pending && s.scripts > 0 && html`<p class="skill-card-hint">${t("skills.card.scripts", { count: s.scripts, permission: t(`skills.card.perm.${c.permission || "workspace"}`) })}</p>`}
+      ${pending && s.replaces && html`<p class="skill-card-hint">${t("skills.card.replaceHint", { name: s.name, source: installSourceText(s.replaces.source) })}</p>`}
     </div>`}
-    ${c.state === "installing" && html`<span className="skill-card-line"><${Spinner} />${t("skills.card.installing")}</span>`}
-    ${done && html`<div className="skill-card-result">${readyText(c, mine)}</div>`}
-    ${done && example && html`<p className="skill-card-try">${t("chat.use.try", { example })}</p>`}
-    ${done && mine?.enabled && mine.modelInvocable === false && html`<p className="skill-card-hint">${t("botSettings.skills.manualOnly", { name: mine.name })}</p>`}
-    ${c.state === "canceled" && html`<div className="skill-card-result">${t("skills.card.canceled")}</div>`}
-    ${c.state === "expired" && html`<div className="skill-card-result">${t("skills.card.expired")}</div>`}
-    ${c.state === "failed" && html`<div className="skill-card-result warn">${errorText(c)}</div>`}
-    ${pending && html`<div className="skill-card-foot">
-      <span className="hint">${t("skills.card.scope", { bot: c.botName })}</span>
-      <span className="actions">
+    ${c.state === "installing" && html`<span class="skill-card-line"><${Spinner} />${t("skills.card.installing")}</span>`}
+    ${done && html`<div class="skill-card-result">${readyText(c, mine)}</div>`}
+    ${done && example && html`<p class="skill-card-try">${t("chat.use.try", { example })}</p>`}
+    ${done && mine?.enabled && mine.modelInvocable === false && html`<p class="skill-card-hint">${t("botSettings.skills.manualOnly", { name: mine.name })}</p>`}
+    ${c.state === "canceled" && html`<div class="skill-card-result">${t("skills.card.canceled")}</div>`}
+    ${c.state === "expired" && html`<div class="skill-card-result">${t("skills.card.expired")}</div>`}
+    ${c.state === "failed" && html`<div class="skill-card-result warn">${errorText(c)}</div>`}
+    ${pending && html`<div class="skill-card-foot">
+      <span class="hint">${t("skills.card.scope", { bot: c.botName })}</span>
+      <span class="actions">
         <${Button} disabled=${busy} onClick=${() => act("cancel")}>${t("skills.card.cancel")}<//>
         <${Button} variant="primary" disabled=${busy} onClick=${() => act("install")}>${t(s?.replaces ? "skills.card.replace" : "skills.card.install")}<//>
       </span>
     </div>`}
-    ${done && c.botExists && html`<div className="actions">
+    ${done && c.botExists && html`<div class="actions">
       ${example && html`<${Button} variant="primary" onClick=${() => fillChat(c.botId, example)}>${t("chat.use.fill")}<//>`}
       ${example && html`<${Button} onClick=${() => copyExample(example)}>${t("chat.use.copy")}<//>`}
-      <a className="btn" href=${settingsHref}>${t("skills.card.viewSettings")}</a>
+      <a class="btn" href=${settingsHref}>${t("skills.card.viewSettings")}</a>
     </div>`}
-    ${c.state === "failed" && (retryable || c.error?.code === "network" || c.error?.code === "too_many") && html`<div className="actions">
+    ${c.state === "failed" && (retryable || c.error?.code === "network" || c.error?.code === "too_many") && html`<div class="actions">
       ${retryable && html`<${Button} disabled=${busy} onClick=${() => act("retry")}>${t("skills.card.retry")}<//>`}
-      ${c.error?.code === "network" && html`<a className="btn" href="#/settings/network">${t("skills.card.network")}</a>`}
-      ${c.error?.code === "too_many" && c.botExists && html`<a className="btn" href=${settingsHref}>${t("skills.card.openSettings")}</a>`}
+      ${c.error?.code === "network" && html`<a class="btn" href="#/settings/network">${t("skills.card.network")}</a>`}
+      ${c.error?.code === "too_many" && c.botExists && html`<a class="btn" href=${settingsHref}>${t("skills.card.openSettings")}</a>`}
     </div>`}
   </div>`;
 }

@@ -31,8 +31,8 @@
 // the Library) and an onPick handler. The scope chip is then fixed (no ×),
 // a guidance line shows, and pressing a row picks it into the draft as a
 // reference and closes the surface — single pick.
-import { createElement as h } from "react";
-import { useEffect, useRef, useState } from "react";
+import { h } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { html, Icon, Notice, Spinner } from "../components/ui.js";
 import { HEROICONS_SOLID } from "../icons/heroicons-solid.js";
 import { api } from "../lib/api.js";
@@ -63,8 +63,8 @@ const COMMAND_ICONS = {
   settings: "gear", templates: "doc", "new-bot": "plus", discover: "home", apps: "ext",
   modelflare: "chip", appearance: "palette",
 };
-const SolidIcon = ({ name }) => html`<svg className="esx-solid" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${(HEROICONS_SOLID[name] || HEROICONS_SOLID.ext).map((a, i) => h("path", { ...a, key: i }))}</svg>`;
-const Kbd = ({ children, wide }) => html`<kbd className=${`esx-kbd${wide ? " wide" : ""}`}>${children}</kbd>`;
+const SolidIcon = ({ name }) => html`<svg class="esx-solid" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">${(HEROICONS_SOLID[name] || HEROICONS_SOLID.ext).map((a, i) => h("path", { ...a, key: i }))}</svg>`;
+const Kbd = ({ children, wide }) => html`<kbd class=${`esx-kbd${wide ? " wide" : ""}`}>${children}</kbd>`;
 
 // --- recent searches (local, per user) -------------------------------------
 const loadRecents = () => {
@@ -388,14 +388,14 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, onP
     const id = `esx-row-${row.key.replace(/[^A-Za-z0-9_-]/g, "-")}`;
     if (row.type === "command") {
       const c = row.item;
-      return html`<div className=${`esx-row${isSel ? " sel" : ""}`} key=${row.key} id=${id} role="option" aria-selected=${isSel}
+      return html`<div class=${`esx-row${isSel ? " sel" : ""}`} key=${row.key} id=${id} role="option" aria-selected=${isSel}
           onClick=${() => onRowActivate(row)}
           onPointerDown=${(e) => onRowPointerDown(e, row)}
           onContextMenu=${(e) => onRowContextMenu(e, row)}
           onPointerMove=${() => setSel(i)}>
-        <span className="esx-row-icon cmd"><${SolidIcon} name=${COMMAND_ICONS[c.id] || "ext"} /></span>
-        <span className="esx-row-main"><span className="esx-row-title">${commandTitle(c)}</span></span>
-        <span className="esx-row-side">
+        <span class="esx-row-icon cmd"><${SolidIcon} name=${COMMAND_ICONS[c.id] || "ext"} /></span>
+        <span class="esx-row-main"><span class="esx-row-title">${commandTitle(c)}</span></span>
+        <span class="esx-row-side">
           <span>${t("essential.tagTool")}</span>
           ${c.kbd && html`<${Kbd}>${isMac ? c.kbd.mac : c.kbd.other}<//>`}
           <${Kbd}><${Icon} name="enterL" size="xs" /><//>
@@ -403,15 +403,15 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, onP
       </div>`;
     }
     if (row.type === "recent") {
-      return html`<div className=${`esx-row${isSel ? " sel" : ""}`} key=${row.key} id=${id} role="option" aria-selected=${isSel}
+      return html`<div class=${`esx-row${isSel ? " sel" : ""}`} key=${row.key} id=${id} role="option" aria-selected=${isSel}
           onClick=${() => onRowActivate(row)}
           onPointerDown=${(e) => onRowPointerDown(e, row)}
           onContextMenu=${(e) => onRowContextMenu(e, row)}
           onPointerMove=${() => setSel(i)}>
-        <span className="esx-row-icon cmd"><${Icon} name="clock" size="lg" /></span>
-        <span className="esx-row-main"><span className="esx-row-title">${row.query}</span></span>
-        <span className="esx-row-side">
-          <button type="button" className="esx-row-x" aria-label=${t("essential.close")}
+        <span class="esx-row-icon cmd"><${Icon} name="clock" size="lg" /></span>
+        <span class="esx-row-main"><span class="esx-row-title">${row.query}</span></span>
+        <span class="esx-row-side">
+          <button type="button" class="esx-row-x" aria-label=${t("essential.close")}
             onClick=${(e) => { e.stopPropagation(); dropRecent(row.query); setRecents(loadRecents()); }}><${Icon} name="xL" size="xs" /></button>
           <${Kbd}><${Icon} name="enterL" size="xs" /><//>
         </span>
@@ -420,35 +420,35 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, onP
     const item = row.item;
     const isChecked = selected.has(item.unitId);
     const isOpen = expanded === row.key;
-    return html`<div className="esx-item" key=${row.key}>
-      <div className=${`esx-row${isSel ? " sel" : ""}${isOpen ? " open" : ""}`} id=${id} role="option" aria-selected=${isSel}
+    return html`<div class="esx-item" key=${row.key}>
+      <div class=${`esx-row${isSel ? " sel" : ""}${isOpen ? " open" : ""}`} id=${id} role="option" aria-selected=${isSel}
           aria-expanded=${isOpen}
           onClick=${(e) => onRowClick(e, row, liveRows.indexOf(row))}
           onPointerDown=${(e) => onRowPointerDown(e, row)}
           onContextMenu=${(e) => onRowContextMenu(e, row)}
           onPointerMove=${() => setSel(i)}>
-        <button type="button" className="esx-row-check" aria-label=${t("essential.select")} aria-pressed=${isChecked}
+        <button type="button" class="esx-row-check" aria-label=${t("essential.select")} aria-pressed=${isChecked}
           onClick=${(e) => { e.stopPropagation(); if (pressFired.current) { pressFired.current = false; return; } toggleSelect(item.unitId, liveRows.indexOf(row)); }}>
           ${isChecked && html`<${Icon} name="check" size="xs" />`}
         </button>
-        <span className="esx-row-icon thumb"><${Icon} name=${rowIcon(item)} size="lg" /></span>
-        <span className="esx-row-main">
-          <span className="esx-row-title">${displayName(item)}</span>
-          ${rowDesc(item) && html`<span className="esx-row-desc">${rowDesc(item)}</span>`}
+        <span class="esx-row-icon thumb"><${Icon} name=${rowIcon(item)} size="lg" /></span>
+        <span class="esx-row-main">
+          <span class="esx-row-title">${displayName(item)}</span>
+          ${rowDesc(item) && html`<span class="esx-row-desc">${rowDesc(item)}</span>`}
         </span>
-        <span className="esx-row-side">
+        <span class="esx-row-side">
           <span>${typeTag(item)}</span>
           <${Kbd}><${Icon} name="enterL" size="xs" /><//>
         </span>
       </div>
-      ${isOpen && html`<div className="esx-detail">
-        <div className="esx-detail-meta">${rowDesc(item) || typeTag(item)} · ${ownerLabel(item.resource.owner)}</div>
-        <div className="esx-detail-id esx-mono">${item.unitId}</div>
-        <div className="esx-detail-actions">
-          <button type="button" className="btn sm" onClick=${() => copyFeedback(displayName(item), `name:${item.unitId}`)}>
+      ${isOpen && html`<div class="esx-detail">
+        <div class="esx-detail-meta">${rowDesc(item) || typeTag(item)} · ${ownerLabel(item.resource.owner)}</div>
+        <div class="esx-detail-id esx-mono">${item.unitId}</div>
+        <div class="esx-detail-actions">
+          <button type="button" class="btn sm" onClick=${() => copyFeedback(displayName(item), `name:${item.unitId}`)}>
             ${copied === `name:${item.unitId}` ? html`<${Icon} name="check" size="xs" /> ${t("common.copied")}` : t("essential.copyName")}
           </button>
-          <button type="button" className="btn sm" onClick=${() => copyFeedback(item.unitId, `id:${item.unitId}`)}>
+          <button type="button" class="btn sm" onClick=${() => copyFeedback(item.unitId, `id:${item.unitId}`)}>
             ${copied === `id:${item.unitId}` ? html`<${Icon} name="check" size="xs" /> ${t("common.copied")}` : t("essential.copyId")}
           </button>
         </div>
@@ -471,23 +471,23 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, onP
     setScopeOwner(id === "general" ? undefined : id);
     input.current?.focus();
   };
-  return html`<div className=${`esx-scrim esx-form-${SHELL_FORMS.includes(form) ? form : "popup"}`} onPointerDown=${(e) => e.target === e.currentTarget && onClose()}>
-    <button type="button" className="esx-close" aria-label=${t("essential.close")} onClick=${onClose}><${Icon} name="xL" size="md" /></button>
-    <section className="esx-panel" role="dialog" aria-modal="true" aria-label=${t("essential.title")} onKeyDown=${onKey}>
-      <header className="esx-head">
-        <span className="esx-head-icon"><${Icon} name="searchL" size="lg" /></span>
-        ${scopeOwner && html`<span className="esx-scope-chip">${ownerLabel(scopeOwner)}
+  return html`<div class=${`esx-scrim esx-form-${SHELL_FORMS.includes(form) ? form : "popup"}`} onPointerDown=${(e) => e.target === e.currentTarget && onClose()}>
+    <button type="button" class="esx-close" aria-label=${t("essential.close")} onClick=${onClose}><${Icon} name="xL" size="md" /></button>
+    <section class="esx-panel" role="dialog" aria-modal="true" aria-label=${t("essential.title")} onKeyDown=${onKey}>
+      <header class="esx-head">
+        <span class="esx-head-icon"><${Icon} name="searchL" size="lg" /></span>
+        ${scopeOwner && html`<span class="esx-scope-chip">${ownerLabel(scopeOwner)}
           ${!capture && html`<button type="button" aria-label=${t("essential.close")} onClick=${() => setScopeOwner(undefined)}><${Icon} name="xL" size="xs" /></button>`}
         </span>`}
-        <input ref=${input} className="esx-input" type="text" maxLength="200" value=${q}
+        <input ref=${input} class="esx-input" type="text" maxLength="200" value=${q}
           placeholder=${t(placeholder)}
           aria-label=${t(placeholder)}
           onInput=${(e) => setQ(e.target.value)} />
-        <button type="button" ref=${filterBtn} className="esx-filter-btn" aria-label=${t("essential.filters")} aria-expanded=${!!scopeMenu}
+        <button type="button" ref=${filterBtn} class="esx-filter-btn" aria-label=${t("essential.filters")} aria-expanded=${!!scopeMenu}
           onClick=${() => (scopeMenu ? setScopeMenu(null) : openScopeMenu())}><${Icon} name="listFilter" size="md" /></button>
       </header>
-      ${capture && html`<div className="esx-pick-hint">${t("essential.pickHint")}</div>`}
-      <div className="esx-sep"></div>
+      ${capture && html`<div class="esx-pick-hint">${t("essential.pickHint")}</div>`}
+      <div class="esx-sep"></div>
       ${scopeOwner === "library" ? html`<${LibraryComposition}
           items=${items} q=${q} busy=${busy} error=${error} offline=${offline}
           capture=${capture}
@@ -499,32 +499,32 @@ export function EssentialShell({ context, form = "popup", onClose, onAction, onP
           onRowClick=${onRowClick} onRowPointerDown=${onRowPointerDown} onRowContextMenu=${onRowContextMenu}
           menu=${menu} onCloseMenu=${() => setMenu(null)}
           onPick=${onPick} onRetry=${() => setRetry((n) => n + 1)} onVisible=${setLibVisible} />` : html`
-      ${selected.size > 0 && html`<div className="esx-selbar">
+      ${selected.size > 0 && html`<div class="esx-selbar">
         <span>${t("essential.selectedCount", { count: selected.size })}</span>
-        <button type="button" className="btn sm" onClick=${() => setSelected(new Set())}>${t("essential.clearSelection")}</button>
+        <button type="button" class="btn sm" onClick=${() => setSelected(new Set())}>${t("essential.clearSelection")}</button>
       </div>`}
-      <div className=${`esx-list${selected.size > 0 ? " has-selection" : ""}`} ref=${list} role="listbox" aria-activedescendant=${activeRow ? `esx-row-${activeRow.key.replace(/[^A-Za-z0-9_-]/g, "-")}` : undefined}
+      <div class=${`esx-list${selected.size > 0 ? " has-selection" : ""}`} ref=${list} role="listbox" aria-activedescendant=${activeRow ? `esx-row-${activeRow.key.replace(/[^A-Za-z0-9_-]/g, "-")}` : undefined}
           onScroll=${() => menu && setMenu(null)}>
-        ${error && html`<${Notice} tone="red" action=${html`<button type="button" className="btn sm" onClick=${() => setRetry((n) => n + 1)}>${t("common.retry")}</button>`}>${error}<//>`}
-        ${!error && busy && !flat.length && html`<div className="esx-state"><${Spinner} /> ${t("essential.searching")}</div>`}
-        ${!error && !busy && !flat.length && html`<div className="esx-state">${offline && scopeOwner === "library" ? t("essential.needsServer") : q ? t("essential.noResults", { query: q }) : t("essential.noItems")}</div>`}
-        ${sections.map((s) => html`<div className="esx-section" key=${s.id}><h2>${s.title}</h2>${s.rows.map(renderRow)}</div>`)}
+        ${error && html`<${Notice} tone="red" action=${html`<button type="button" class="btn sm" onClick=${() => setRetry((n) => n + 1)}>${t("common.retry")}</button>`}>${error}<//>`}
+        ${!error && busy && !flat.length && html`<div class="esx-state"><${Spinner} /> ${t("essential.searching")}</div>`}
+        ${!error && !busy && !flat.length && html`<div class="esx-state">${offline && scopeOwner === "library" ? t("essential.needsServer") : q ? t("essential.noResults", { query: q }) : t("essential.noItems")}</div>`}
+        ${sections.map((s) => html`<div class="esx-section" key=${s.id}><h2>${s.title}</h2>${s.rows.map(renderRow)}</div>`)}
         ${liveRows.map((row) => renderRow(row))}
       </div>`}
-      <footer className="esx-foot" aria-hidden="true">
-        <span className="esx-foot-group"><span className="esx-foot-keys"><${Kbd}>↑<//><${Kbd}>↓<//></span> ${t("essential.navigate")}</span>
-        <span className="esx-foot-group"><${Kbd}><${Icon} name="enterL" size="xs" /><//> ${t("essential.select")}</span>
-        <span className="esx-foot-group"><${Kbd} wide>Esc<//> ${t("essential.close")}</span>
+      <footer class="esx-foot" aria-hidden="true">
+        <span class="esx-foot-group"><span class="esx-foot-keys"><${Kbd}>↑<//><${Kbd}>↓<//></span> ${t("essential.navigate")}</span>
+        <span class="esx-foot-group"><${Kbd}><${Icon} name="enterL" size="xs" /><//> ${t("essential.select")}</span>
+        <span class="esx-foot-group"><${Kbd} wide>Esc<//> ${t("essential.close")}</span>
       </footer>
     </section>
-    ${scopeMenu && html`<div className="esx-menu" role="menu" aria-label=${t("essential.filters")} style=${{"left":`${scopeMenu.x}px`, "top":`${scopeMenu.y}px`}}>
+    ${scopeMenu && html`<div class="esx-menu" role="menu" aria-label=${t("essential.filters")} style=${`left:${scopeMenu.x}px;top:${scopeMenu.y}px`}>
       ${SCOPES.map((s) => html`<button type="button" key=${s.id} role="menuitemradio" aria-checked=${(s.id === "general" && !scopeOwner) || s.id === scopeOwner}
-          className="esx-menu-item" onClick=${() => pickScope(s.id)}>
-        <span className="esx-menu-check">${((s.id === "general" && !scopeOwner) || s.id === scopeOwner) && html`<${Icon} name="check" size="xs" />`}</span>
+          class="esx-menu-item" onClick=${() => pickScope(s.id)}>
+        <span class="esx-menu-check">${((s.id === "general" && !scopeOwner) || s.id === scopeOwner) && html`<${Icon} name="check" size="xs" />`}</span>
         ${t(s.labelKey)}
       </button>`)}
     </div>`}
-    ${menu && scopeOwner !== "library" && html`<div className="esx-menu" role="menu" style=${{"left":`${menu.x}px`, "top":`${menu.y}px`}}>
+    ${menu && scopeOwner !== "library" && html`<div class="esx-menu" role="menu" style=${`left:${menu.x}px;top:${menu.y}px`}>
       ${menu.row.type === "resource" && html`<button type="button" role="menuitem" onClick=${() => { const row = menu.row; setMenu(null); setExpanded((cur) => (cur === row.key ? null : row.key)); }}>
         ${t("essential.menuDetails")}
       </button>`}

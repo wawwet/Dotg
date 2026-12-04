@@ -1,6 +1,6 @@
 // 对话页（参考 Grok Bot 的顶栏、Codex 的对话与输入框）：顶栏左侧头像 + 名称，右侧新对话 / 信息面板；
 // 760 阅读列，用户消息是浅灰气泡，机器人回复是整列正文，上方一行"思考中 / 正在回复 / 用时"；底部两行输入框。
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, CopyButton, Badge, Notice, Skeleton, autoGrow } from "../components/ui.js";
 import { BotAvatar, MAIN_CHAR } from "../components/avatar.js";
 import { Markdown, Linkified } from "../components/markdown.js";
@@ -116,8 +116,8 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 function SignedBy({ row, chatBot, children }) {
   if (!row || !chatBot || !row.botId || row.botId === chatBot) return children;
   const b = botById(row.botId);
-  return html`<div className="signed-card">
-    <div className="signed-by"><${BotAvatar} bot=${b} id=${row.botId} size=${22} /><span className="name">${b?.name || row.botId}</span><span className="num tone-muted">${fmtClock(row.createdAt)}</span></div>
+  return html`<div class="signed-card">
+    <div class="signed-by"><${BotAvatar} bot=${b} id=${row.botId} size=${22} /><span class="name">${b?.name || row.botId}</span><span class="num tone-muted">${fmtClock(row.createdAt)}</span></div>
     ${children}
   </div>`;
 }
@@ -131,8 +131,8 @@ export function PromptCard({ requestId, fallback, chatBot }) {
   const [picked, setPicked] = useState({});
   const [custom, setCustom] = useState("");
 
-  if (gone || (!row && !requestId)) return html`<${Notice}><span className="pre-wrap">${fallback}</span><//>`;
-  if (!row) return html`<div className="card"><${Skeleton} w="60%" /><${Skeleton} w="40%" /></div>`;
+  if (gone || (!row && !requestId)) return html`<${Notice}><span class="pre-wrap">${fallback}</span><//>`;
+  if (!row) return html`<div class="card"><${Skeleton} w="60%" /><${Skeleton} w="40%" /></div>`;
   const pending = row.status === "pending";
   const sign = (node) => html`<${SignedBy} row=${row} chatBot=${chatBot}>${node}<//>`;
   const decide = (ok, always = false) => act(ok ? "approve" : "deny", always ? { always: true } : {});
@@ -141,41 +141,41 @@ export function PromptCard({ requestId, fallback, chatBot }) {
     const c = row.appConnect;
     const name = c.custom ? c.appName : appDisplayName(c.app, c.appName);
     const connected = row.status === "allowed";
-    return sign(html`<div className=${`card app-card${pending ? "" : " done"}`}>
-      <div className="q">${connected ? t("apps.card.connectedTitle", { app: name }) : t(`apps.card.title.${c.kind}`, { app: name })}</div>
-      ${connected ? html`<div className="q-detail">${t("apps.card.connected")}</div>` : c.reason && html`<div className="q-detail">${c.reason}</div>`}
-      ${pending && html`<div className="actions">
-        <button type="button" className="btn primary" disabled=${busy} onClick=${() => openRepair(c)}>${t(`apps.card.fix.${c.kind}`)}</button>
-        <button type="button" className="text" disabled=${busy} onClick=${() => decide(false)}>${t("apps.card.notNow")}</button>
+    return sign(html`<div class=${`card app-card${pending ? "" : " done"}`}>
+      <div class="q">${connected ? t("apps.card.connectedTitle", { app: name }) : t(`apps.card.title.${c.kind}`, { app: name })}</div>
+      ${connected ? html`<div class="q-detail">${t("apps.card.connected")}</div>` : c.reason && html`<div class="q-detail">${c.reason}</div>`}
+      ${pending && html`<div class="actions">
+        <button type="button" class="btn primary" disabled=${busy} onClick=${() => openRepair(c)}>${t(`apps.card.fix.${c.kind}`)}</button>
+        <button type="button" class="text" disabled=${busy} onClick=${() => decide(false)}>${t("apps.card.notNow")}</button>
       </div>`}
-      ${!pending && !connected && html`<div className="meta"><${Badge} s=${row.status} /></div>`}
+      ${!pending && !connected && html`<div class="meta"><${Badge} s=${row.status} /></div>`}
     </div>`);
   }
   if (row.appTool) {
     const a = row.appTool;
     const name = a.custom ? a.appName : appDisplayName(a.app, a.appName);
     const bot = a.botName || "";
-    return sign(html`<div className=${`card app-card${pending ? "" : " done"}`}>
-      <div className="meta"><span>${t(row.taskTitle ? "chat.approval.neededTask" : "chat.approval.needed", { title: row.taskTitle, code: html`<span className="num">${row.code}</span>` })}</span>
-        ${!pending && html`<span className="app-card-done"><${Badge} s=${row.status} />${row.always && html`<span className="hint">${t("apps.bot.always")}</span>`}</span>`}</div>
-      <div className="q">${t("apps.card.toolTitle", { bot })}</div>
-      <div className="cmd">${[bot, name, a.toolTitle || a.tool].filter(Boolean).join("  ·  ")}</div>
-      ${a.params.length > 0 && html`<dl className="app-card-params">${a.params.map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`}
-      ${pending && html`<div className="actions">
-        <button type="button" className="btn primary" disabled=${busy} onClick=${() => decide(true)}>${t("chat.approval.allowOnce")}</button>
-        ${a.always && html`<button type="button" className="btn" disabled=${busy} onClick=${() => decide(true, true)}>${t("apps.card.always")}</button>`}
-        <button type="button" className="btn" disabled=${busy} onClick=${() => decide(false)}>${t("chat.approval.deny")}</button>
+    return sign(html`<div class=${`card app-card${pending ? "" : " done"}`}>
+      <div class="meta"><span>${t(row.taskTitle ? "chat.approval.neededTask" : "chat.approval.needed", { title: row.taskTitle, code: html`<span class="num">${row.code}</span>` })}</span>
+        ${!pending && html`<span class="app-card-done"><${Badge} s=${row.status} />${row.always && html`<span class="hint">${t("apps.bot.always")}</span>`}</span>`}</div>
+      <div class="q">${t("apps.card.toolTitle", { bot })}</div>
+      <div class="cmd">${[bot, name, a.toolTitle || a.tool].filter(Boolean).join("  ·  ")}</div>
+      ${a.params.length > 0 && html`<dl class="app-card-params">${a.params.map(([k, v]) => html`<div key=${k}><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>`}
+      ${pending && html`<div class="actions">
+        <button type="button" class="btn primary" disabled=${busy} onClick=${() => decide(true)}>${t("chat.approval.allowOnce")}</button>
+        ${a.always && html`<button type="button" class="btn" disabled=${busy} onClick=${() => decide(true, true)}>${t("apps.card.always")}</button>`}
+        <button type="button" class="btn" disabled=${busy} onClick=${() => decide(false)}>${t("chat.approval.deny")}</button>
       </div>`}
     </div>`);
   }
   if (row.kind === "approval") {
-    return sign(html`<div className=${`card${pending ? "" : " done"}`}>
-      <div className="meta"><span>${t(row.taskTitle ? "chat.approval.neededTask" : "chat.approval.needed", { title: row.taskTitle, code: html`<span className="num">${row.code}</span>` })}</span>${!pending && html`<${Badge} s=${row.status} />`}</div>
-      <div className="q">${row.reason || t("chat.approval.fallbackReason")}</div>
-      ${(row.tool || row.detail) && html`<div className="cmd">${row.tool}${row.detail ? "  " + row.detail : ""}</div>`}
-      ${pending && html`<div className="actions">
-        <button type="button" className="btn primary" disabled=${busy} onClick=${() => decide(true)}>${t("chat.approval.allowOnce")}</button>
-        <button type="button" className="btn" disabled=${busy} onClick=${() => decide(false)}>${t("chat.approval.deny")}</button>
+    return sign(html`<div class=${`card${pending ? "" : " done"}`}>
+      <div class="meta"><span>${t(row.taskTitle ? "chat.approval.neededTask" : "chat.approval.needed", { title: row.taskTitle, code: html`<span class="num">${row.code}</span>` })}</span>${!pending && html`<${Badge} s=${row.status} />`}</div>
+      <div class="q">${row.reason || t("chat.approval.fallbackReason")}</div>
+      ${(row.tool || row.detail) && html`<div class="cmd">${row.tool}${row.detail ? "  " + row.detail : ""}</div>`}
+      ${pending && html`<div class="actions">
+        <button type="button" class="btn primary" disabled=${busy} onClick=${() => decide(true)}>${t("chat.approval.allowOnce")}</button>
+        <button type="button" class="btn" disabled=${busy} onClick=${() => decide(false)}>${t("chat.approval.deny")}</button>
       </div>`}
     </div>`);
   }
@@ -196,30 +196,30 @@ export function PromptCard({ requestId, fallback, chatBot }) {
   };
   const sendAll = () =>
     submit(qs.map((q, i) => ({ id: q.id, selected: picked[q.id] || [], ...(i === qs.length - 1 && custom.trim() ? { custom: custom.trim() } : {}) })));
-  return sign(html`<div className=${`card${pending ? "" : " done"}`}>
-    ${row.taskTitle && html`<div className="meta"><span>${t("chat.question.taskAsks", { title: row.taskTitle })}</span></div>`}
-    ${qs.map((q) => html`<div className="q-block">
-      <div className="q">${q.question}</div>
-      ${q.detail && html`<div className="q-detail">${q.detail}</div>`}
-      ${row.note && html`<div className="q-detail">${row.note}</div>`}
-      ${(q.options || []).length > 0 && html`<div className="opts" role=${q.multiSelect ? "group" : "radiogroup"}>
-        ${q.options.map((o, i) => html`<button type="button" className=${`opt${(picked[q.id] || []).includes(o.label) ? " picked" : ""}`} disabled=${!pending || busy}
+  return sign(html`<div class=${`card${pending ? "" : " done"}`}>
+    ${row.taskTitle && html`<div class="meta"><span>${t("chat.question.taskAsks", { title: row.taskTitle })}</span></div>`}
+    ${qs.map((q) => html`<div class="q-block">
+      <div class="q">${q.question}</div>
+      ${q.detail && html`<div class="q-detail">${q.detail}</div>`}
+      ${row.note && html`<div class="q-detail">${row.note}</div>`}
+      ${(q.options || []).length > 0 && html`<div class="opts" role=${q.multiSelect ? "group" : "radiogroup"}>
+        ${q.options.map((o, i) => html`<button type="button" class=${`opt${(picked[q.id] || []).includes(o.label) ? " picked" : ""}`} disabled=${!pending || busy}
           role=${q.multiSelect ? "checkbox" : "radio"} aria-checked=${(picked[q.id] || []).includes(o.label)} onClick=${() => choose(q, o.label)}>
-          <span className="letter">${LETTERS[i] || i + 1}</span>
-          <span>${o.label}${o.description && html`<span className="desc">${o.description}</span>`}</span>
+          <span class="letter">${LETTERS[i] || i + 1}</span>
+          <span>${o.label}${o.description && html`<span class="desc">${o.description}</span>`}</span>
         </button>`)}
       </div>`}
     </div>`)}
-    ${pending && !single && html`<div className="answer">
-      <input className="field" placeholder=${qs.some((q) => (q.options || []).length) ? t("chat.question.otherOptional") : t("chat.question.yourAnswer")} value=${custom}
+    ${pending && !single && html`<div class="answer">
+      <input class="field" placeholder=${qs.some((q) => (q.options || []).length) ? t("chat.question.otherOptional") : t("chat.question.yourAnswer")} value=${custom}
         onInput=${(e) => setCustom(e.target.value)} onKeyDown=${(e) => e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && sendAll()} />
-      <button type="button" className="btn primary" disabled=${busy || (!custom.trim() && !Object.values(picked).some((v) => v.length))} onClick=${sendAll}>${t("chat.question.submit")}</button>
+      <button type="button" class="btn primary" disabled=${busy || (!custom.trim() && !Object.values(picked).some((v) => v.length))} onClick=${sendAll}>${t("chat.question.submit")}</button>
     </div>`}
-    ${pending && single && html`<div className="answer">
-      <input className="field" placeholder=${t("chat.question.orOther")} value=${custom} onInput=${(e) => setCustom(e.target.value)}
+    ${pending && single && html`<div class="answer">
+      <input class="field" placeholder=${t("chat.question.orOther")} value=${custom} onInput=${(e) => setCustom(e.target.value)}
         onKeyDown=${(e) => e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && custom.trim() && submit([{ id: qs[0].id, selected: [], custom: custom.trim() }])} />
     </div>`}
-    ${!pending && html`<div className="meta"><${Badge} s=${row.status} /></div>`}
+    ${!pending && html`<div class="meta"><${Badge} s=${row.status} /></div>`}
   </div>`);
 }
 
@@ -260,7 +260,7 @@ export function WorkLine({ live, stopping, text, startedAt, workedMs, steps, cou
   const phase = !live ? "done" : stopping ? "stop" : !cur && text ? "reply" : "think";
   // 技能名可以点：打开和机器人设置里「查看」同一份只读详情（所有来源都行；宿主自带的生图、电脑操作不能点；应用不能点）
   const name = (u) => (u.kind === "skill" && !HOST_SKILLS.has(u.name)
-    ? html`<button type="button" className="text skill-link" title=${t("mySkills.activity.view")} onClick=${(e) => (e.stopPropagation(), openSkillDetail({ botId, name: u.name }))}>${u.label}</button>`
+    ? html`<button type="button" class="text skill-link" title=${t("mySkills.activity.view")} onClick=${(e) => (e.stopPropagation(), openSkillDetail({ botId, name: u.name }))}>${u.label}</button>`
     : u.label);
   const uses = live ? items.map((u) => ({ key: `${u.kind}:${u.name}:${u.tool || ""}`, status: u.status, text: withMark(usedLine(u, MARK), name(u)) })) : null;
   return html`<${ActivityLine} label=${label} phase=${phase} live=${live} steps=${steps} count=${count} load=${load} used=${live || !items.length ? "" : usedSummaryNodes(items, name)} uses=${uses} />`;
@@ -287,13 +287,13 @@ function usedSummaryNodes(items, name) {
  */
 function userMessage(it) {
   const ua = uiActionOf(it.text);
-  if (!ua) return html`<div className="msg"><${Linkified} text=${it.text} /></div><${MsgActions} text=${it.text} at=${it.at} />`;
-  return html`<div className="msg">${ua.text ? html`<${Linkified} text=${ua.text} />` : html`<span className="tone-muted">${t("firstUse.errors.uiAction")}</span>`}</div><${MsgActions} text=${ua.text || it.text} at=${it.at} />`;
+  if (!ua) return html`<div class="msg"><${Linkified} text=${it.text} /></div><${MsgActions} text=${it.text} at=${it.at} />`;
+  return html`<div class="msg">${ua.text ? html`<${Linkified} text=${ua.text} />` : html`<span class="tone-muted">${t("firstUse.errors.uiAction")}</span>`}</div><${MsgActions} text=${ua.text || it.text} at=${it.at} />`;
 }
 
 /** 消息下方的操作：复制 + 时刻（悬停时出现，最后一条回复常显） */
 export function MsgActions({ text, at }) {
-  return html`<div className="msg-actions"><${CopyButton} text=${text} label=${t("chat.copyMessage")} />${at && html`<span className="when num">${fmtClock(at)}</span>`}</div>`;
+  return html`<div class="msg-actions"><${CopyButton} text=${text} label=${t("chat.copyMessage")} />${at && html`<span class="when num">${fmtClock(at)}</span>`}</div>`;
 }
 
 /**
@@ -327,21 +327,21 @@ export function ErrorNotice({ text, onRetry, onFixKey, onSwitchModel, source = "
   const details = kind !== "unfinished" || e.raw;
   const detailText = redact(text);
   // 反馈这条报错（components/feedback.js）：带上去掉凭据的报错和 Request ID。有"错误详情"时放在复制旁边，没有时放在操作按钮最后
-  const reportButton = html`<button type="button" className="btn sm ghost" aria-haspopup="dialog" onClick=${() => openFeedback({ kind: "bug", errorText: detailText, relatedRequestId: e.requestId })}>${t("feedback.reportError")}</button>`;
-  const detail = details && html`<details className="err-details">
+  const reportButton = html`<button type="button" class="btn sm ghost" aria-haspopup="dialog" onClick=${() => openFeedback({ kind: "bug", errorText: detailText, relatedRequestId: e.requestId })}>${t("feedback.reportError")}</button>`;
+  const detail = details && html`<details class="err-details">
       <summary>${t("firstUse.errors.details")}</summary>
-      ${(e.status || e.requestId) && html`<div className="err-meta">${e.status ? html`<span>${t("firstUse.errors.status", { status: e.status })}</span>` : ""}${e.requestId ? html`<span>Request ID: <code>${e.requestId}</code></span>` : ""}</div>`}
-      <pre className="err-raw">${detailText}</pre>
-      <span className="err-detail-actions"><${CopyButton} text=${detailText} label=${t("firstUse.errors.copy")} />${reportButton}</span>
+      ${(e.status || e.requestId) && html`<div class="err-meta">${e.status ? html`<span>${t("firstUse.errors.status", { status: e.status })}</span>` : ""}${e.requestId ? html`<span>Request ID: <code>${e.requestId}</code></span>` : ""}</div>`}
+      <pre class="err-raw">${detailText}</pre>
+      <span class="err-detail-actions"><${CopyButton} text=${detailText} label=${t("firstUse.errors.copy")} />${reportButton}</span>
     </details>`;
-  return html`<${Notice} tone="red" action=${html`<div className="err-actions">
-      ${kind === "balance" && !source && html`<a className="btn primary" href=${topupUrl || MF_TOPUP} target="_blank" rel="noopener noreferrer">${t("sidebar.topUp")}</a>`}
-      ${auth && onFixKey && html`<button type="button" className="btn" onClick=${onFixKey}>${source ? t("chat.error.fixOfficialKey") : t("chat.error.fixKey")}</button>`}
-      ${(kind === "balance" || kind === "model") && onSwitchModel && html`<button type="button" className="btn" disabled=${disabled || retrying} onClick=${onSwitchModel}>${t("chat.menu.switchModel")}</button>`}
-      ${onRetry && kind !== "auth" && html`<button type="button" className="btn" disabled=${disabled || retrying} title=${t("firstUse.errors.retryHint")} onClick=${retry}>${t("firstUse.errors.retry")}</button>`}
+  return html`<${Notice} tone="red" action=${html`<div class="err-actions">
+      ${kind === "balance" && !source && html`<a class="btn primary" href=${topupUrl || MF_TOPUP} target="_blank" rel="noopener noreferrer">${t("sidebar.topUp")}</a>`}
+      ${auth && onFixKey && html`<button type="button" class="btn" onClick=${onFixKey}>${source ? t("chat.error.fixOfficialKey") : t("chat.error.fixKey")}</button>`}
+      ${(kind === "balance" || kind === "model") && onSwitchModel && html`<button type="button" class="btn" disabled=${disabled || retrying} onClick=${onSwitchModel}>${t("chat.menu.switchModel")}</button>`}
+      ${onRetry && kind !== "auth" && html`<button type="button" class="btn" disabled=${disabled || retrying} title=${t("firstUse.errors.retryHint")} onClick=${retry}>${t("firstUse.errors.retry")}</button>`}
       ${!details && reportButton}</div>${detailsAfterActions && detail}`}>
-    <div className="err-main">${main}</div>
-    ${hint && html`<div className="err-hint">${hint}</div>`}
+    <div class="err-main">${main}</div>
+    ${hint && html`<div class="err-hint">${hint}</div>`}
     ${!detailsAfterActions && detail}
 
   <//>`;
@@ -899,12 +899,12 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
     for (const it of shownItems || []) {
       // 「已开始新对话」：一条灰色分隔线，不另画时间；下一条消息不和分隔线前的连成一组
       if (it.kind === "divider") {
-        out.push(html`<div className=${`conv-divider${it.enter ? " enter" : ""}`} role="separator" aria-label=${t("chat.newConv.divider")} key=${it.id}><span>${t("chat.newConv.divider")}</span></div>`);
+        out.push(html`<div class=${`conv-divider${it.enter ? " enter" : ""}`} role="separator" aria-label=${t("chat.newConv.divider")} key=${it.id}><span>${t("chat.newConv.divider")}</span></div>`);
         afterDivider = true;
         continue;
       }
       if (it.at && (!prev?.at || new Date(it.at).toDateString() !== new Date(prev.at).toDateString() || it.at - prev.at > 15 * 60_000)) {
-        out.push(html`<div className="time-sep" key=${"t" + it.id}>${fmtSep(it.at)}</div>`);
+        out.push(html`<div class="time-sep" key=${"t" + it.id}>${fmtSep(it.at)}</div>`);
         prev = null;
       }
       const role = it.kind === "msg" ? it.role : "assistant";
@@ -912,46 +912,46 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
       afterDivider = false;
       const cls = `msg-row ${role}${cont ? " cont" : ""}${it.enter ? " enter" : ""}${it.live ? " live" : ""}`;
       if (it.kind === "collab") {
-        out.push(html`<div className="msg-row assistant collab-row" key=${it.id}><${CollabItem} x=${it.line} /></div>`);
+        out.push(html`<div class="msg-row assistant collab-row" key=${it.id}><${CollabItem} x=${it.line} /></div>`);
         prev = it;
         continue;
       }
       if (it.kind === "msg") {
         // 回复：工作状态行（处理过程折叠在里面）、模型说的话（回合中间说的在前）、交付的文件
         const shown = it.permissionWait ? "" : it.role === "user" ? it.text : shownText(it);
-        out.push(html`<div className=${`${cls}${it.id === lastAi ? " last" : ""}`} data-message-id=${it.mid} key=${it.id}>
+        out.push(html`<div class=${`${cls}${it.id === lastAi ? " last" : ""}`} data-message-id=${it.mid} key=${it.id}>
           ${it.role === "user"
             ? userMessage(it)
-            : html`${co.before.has(it.id) && html`<div className="collab-lines">${coItems(co.before.get(it.id))}</div>`}
+            : html`${co.before.has(it.id) && html`<div class="collab-lines">${coItems(co.before.get(it.id))}</div>`}
               ${(it.live || it.workedMs || it.steps) && html`<${WorkLine} live=${it.live} stopping=${it.live && stopping} text=${it.text} startedAt=${it.startedAt} workedMs=${it.workedMs}
                 steps=${it.activity} count=${it.steps} used=${it.used} botId=${bot?.id} load=${it.mid ? loadActivity(it.mid) : undefined} />`}
               ${it.permissionWait && html`<${CuPermissionCard} botId=${bot?.id} messageId=${it.mid} />`}
               ${it.ruleSource && html`<${RuleSource} source=${it.ruleSource} botId=${bot?.id} />`}
-              ${shown && html`<div className="msg"><${Markdown} text=${shown} conv=${convId.current || `${bot?.id}:web:console`} canOpen=${canOpen} /></div>`}
+              ${shown && html`<div class="msg"><${Markdown} text=${shown} conv=${convId.current || `${bot?.id}:web:console`} canOpen=${canOpen} /></div>`}
               ${files(it)}
               ${chips(it)}
               <${AboutMeNotes} list=${notes.get(it.id)} onChanged=${loadAboutMe} />
-              ${co.after.has(it.id) && html`<div className="collab-lines">${coItems(co.after.get(it.id))}</div>`}
+              ${co.after.has(it.id) && html`<div class="collab-lines">${coItems(co.after.get(it.id))}</div>`}
               ${ruleActions.filter((a) => a.messageId === it.mid).map((a) => html`<${RuleCard} key=${a.id} action=${a} />`)}
               ${!it.live && html`<${MsgActions} text=${shown} at=${it.at} />`}`}
         </div>`);
       } else if (it.kind === "prompt") {
-        out.push(html`<div className=${cls} key=${it.id}>${it.pkind === "skill_install" ? html`<${SkillInstallCard} id=${it.requestId} />` : it.pkind === "skill_draft" ? html`<${SkillDraftCard} id=${it.requestId} />` : html`<${PromptCard} requestId=${it.requestId} fallback=${it.prompt} chatBot=${bot?.id} />`}</div>`);
+        out.push(html`<div class=${cls} key=${it.id}>${it.pkind === "skill_install" ? html`<${SkillInstallCard} id=${it.requestId} />` : it.pkind === "skill_draft" ? html`<${SkillDraftCard} id=${it.requestId} />` : html`<${PromptCard} requestId=${it.requestId} fallback=${it.prompt} chatBot=${bot?.id} />`}</div>`);
       } else if (it.kind === "media-demo") {
-        out.push(html`<div className=${cls} key=${it.id} data-guide-sample><${MediaDemo} onLoad=${onMedia} account=${account} /></div>`);
+        out.push(html`<div class=${cls} key=${it.id} data-guide-sample><${MediaDemo} onLoad=${onMedia} account=${account} /></div>`);
       } else if (it.kind === "error") {
-        out.push(html`<div className=${cls} data-message-id=${it.mid} key=${it.id}>
+        out.push(html`<div class=${cls} data-message-id=${it.mid} key=${it.id}>
           ${(it.activity?.length || it.steps) && html`<${WorkLine} workedMs=${it.workedMs} steps=${it.activity} count=${it.steps} used=${it.used} botId=${bot?.id} load=${it.mid ? loadActivity(it.mid) : undefined} />`}
-          ${it.interim?.length > 0 && html`<div className="msg"><${Markdown} text=${it.interim.join("\n\n")} conv=${convId.current || `${bot?.id}:web:console`} canOpen=${canOpen} /></div>`}
+          ${it.interim?.length > 0 && html`<div class="msg"><${Markdown} text=${it.interim.join("\n\n")} conv=${convId.current || `${bot?.id}:web:console`} canOpen=${canOpen} /></div>`}
           ${files(it)}
           <${ErrorNotice} text=${it.text} topupUrl=${account?.topupUrl} onRetry=${it.retry ? () => send(it.retry) : undefined} source=${officialSource(effective)} ranSteps=${!!(it.activity?.length || it.steps || it.files?.length)}
             onSwitchModel=${() => composer.current?.openModel()} onFixKey=${() => onOpenSettings("modelflare", officialSource(effective) ? "official-add" : "account")} />
         </div>`);
       }
       // 回复下面直接挂在同一行里（在复制按钮之前）；挂在卡片、文件、出错提示后面时自成一行
-      if (!(it.kind === "msg" && it.role === "assistant") && chipsAfter.has(it.id)) out.push(html`<div className="msg-row assistant cont" key=${"task-" + it.id}>${chips(it)}</div>`);
+      if (!(it.kind === "msg" && it.role === "assistant") && chipsAfter.has(it.id)) out.push(html`<div class="msg-row assistant cont" key=${"task-" + it.id}>${chips(it)}</div>`);
       // 出错提示后面的提示行、灰色小字（这一轮记下了、发出了，回复却出错了）
-      if (it.kind === "error" && (notes.has(it.id) || co.after.has(it.id))) out.push(html`<div className="msg-row assistant cont" key=${"co-" + it.id}><${AboutMeNotes} list=${notes.get(it.id)} onChanged=${loadAboutMe} />${co.after.has(it.id) && html`<div className="collab-lines">${coItems(co.after.get(it.id))}</div>`}</div>`);
+      if (it.kind === "error" && (notes.has(it.id) || co.after.has(it.id))) out.push(html`<div class="msg-row assistant cont" key=${"co-" + it.id}><${AboutMeNotes} list=${notes.get(it.id)} onChanged=${loadAboutMe} />${co.after.has(it.id) && html`<div class="collab-lines">${coItems(co.after.get(it.id))}</div>`}</div>`);
       prev = it;
     }
     return out;
@@ -988,49 +988,49 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
   const replying = generating && (items || []).some((x) => x.live && x.text);
   const face = pending > 0 ? "waiting" : generating ? (replying ? "replying" : "thinking") : text.trim() ? "listening" : "idle";
   const toBottomBtn = usePresence(!atBottom);
-  return html`<section className=${`chat${scrolled ? " scrolled" : ""}${findOpen || history.context || history.loading || history.error ? " has-chat-tools" : ""}`} data-screen="chat" aria-label=${bot ? t("chat.aria", { name: bot.name }) : t("sidebar.chat")}>
-    <header className="chat-head">
+  return html`<section class=${`chat${scrolled ? " scrolled" : ""}${findOpen || history.context || history.loading || history.error ? " has-chat-tools" : ""}`} data-screen="chat" aria-label=${bot ? t("chat.aria", { name: bot.name }) : t("sidebar.chat")}>
+    <header class="chat-head">
       ${onBackToSearch && html`<${IconButton} icon="chevLeft" label=${t("search.backResults")} onClick=${onBackToSearch} />`}
-      <button type="button" className="head-bot bot-hover" data-guide="info" aria-pressed=${infoOpen} title=${t("chat.infoPanel")} onClick=${onToggleInfo}>
+      <button type="button" class="head-bot bot-hover" data-guide="info" aria-pressed=${infoOpen} title=${t("chat.infoPanel")} onClick=${onToggleInfo}>
         <${BotAvatar} bot=${bot} char=${bot ? undefined : MAIN_CHAR} size=${22} state=${face} cue=${cue} />
-        <span className="name">${bot?.name || "Dotg"}</span>
+        <span class="name">${bot?.name || "Dotg"}</span>
       </button>
-      <span className="grow"></span>
+      <span class="grow"></span>
       <${IconButton} icon="search" iconSize="md" label=${t("search.findInChat")} onClick=${() => bot ? setFindOpen(true) : onOpenSearch?.()} />
       <${IconButton} icon="compose" iconSize="md" label=${generating ? t("chat.newConv.busy") : t("chat.newConvCmd")} disabled=${generating} aria-busy=${newBusy || undefined} onClick=${newConversation} />
       <${IconButton} icon="panel" iconSize="md" label=${t("chat.infoPanel")} on=${infoOpen} aria-pressed=${infoOpen} onClick=${onToggleInfo} />
     </header>
     ${bot?.origin === "catalog" && html`<${OfficialGuideNotice} installed busy=${generating || !!pending || !!cuBlocked} />`}
-    <div className="chat-tools" hidden=${!(findOpen || history.context || history.loading || history.error)}>
+    <div class="chat-tools" hidden=${!(findOpen || history.context || history.loading || history.error)}>
       <${ConversationFind} scope=${{ conversation: viewId }} onMatch=${history.show} scroller=${scroller} open=${findOpen} onOpen=${() => setFindOpen(true)} onClose=${() => { setFindOpen(false); history.clearHighlight(); }} />
       <${HistoryBar} history=${history} onLatest=${toBottom} />
     </div>
-    <div className="chat-scroll" ref=${scroller} onScroll=${onScroll}>
-      <div className=${`chat-col${items ? " ready" : ""}`} role="log" aria-live="polite" aria-busy=${generating}>
+    <div class="chat-scroll" ref=${scroller} onScroll=${onScroll}>
+      <div class=${`chat-col${items ? " ready" : ""}`} role="log" aria-live="polite" aria-busy=${generating}>
         <${HistoryPageButton} history=${history} direction="before" />
-        ${loadErr && html`<${Notice} tone="red" action=${html`<button type="button" className="btn" onClick=${() => load()}>${t("common.retry")}</button>`}>${t("chat.error.loadHistory", { error: loadErr })}<//>`}
-        ${items === null && html`<div className="chat-skel"><${Skeleton} w="40%" /><${Skeleton} w="28%" /></div>`}
-        ${empty && html`<div className=${`chat-empty${showGuide ? " with-guide" : ""}`}>
+        ${loadErr && html`<${Notice} tone="red" action=${html`<button type="button" class="btn" onClick=${() => load()}>${t("common.retry")}</button>`}>${t("chat.error.loadHistory", { error: loadErr })}<//>`}
+        ${items === null && html`<div class="chat-skel"><${Skeleton} w="40%" /><${Skeleton} w="28%" /></div>`}
+        ${empty && html`<div class=${`chat-empty${showGuide ? " with-guide" : ""}`}>
           <${BotAvatar} bot=${bot} char=${bot ? undefined : MAIN_CHAR} size=${88} state=${face} cue=${cue} lively pokeable greet />
           ${showGuide
             ? html`<${Welcome} bot=${bot} />`
             : html`<h2>${t("chat.empty.title", { name: bot?.name || "Dotg" })}</h2>
               <p>${bot ? t("welcome.normalBody") : t("welcome.subtitle")}</p>
-              ${bot && html`<div className=${`chips${starters?.length ? " starters" : ""}`}>
+              ${bot && html`<div class=${`chips${starters?.length ? " starters" : ""}`}>
                 ${starters?.length
-                  ? starters.map((x) => html`<button type="button" className="chip" key=${x} onClick=${() => send(x)}>${x}</button>`)
-                  : html`<button type="button" className="chip" onClick=${() => send(t("chat.empty.sample"))}>${t("chat.empty.sample")}</button>`}
+                  ? starters.map((x) => html`<button type="button" class="chip" key=${x} onClick=${() => send(x)}>${x}</button>`)
+                  : html`<button type="button" class="chip" onClick=${() => send(t("chat.empty.sample"))}>${t("chat.empty.sample")}</button>`}
               </div>`}`}
         </div>`}
         ${rows}
         ${bot && html`<${GuideCompletion} bot=${bot} account=${account} />`}
-        ${samples.map((id) => html`<div className="msg-row assistant" key=${id} data-guide-sample><${MediaDemo} account=${account} onLoad=${onMedia} /></div>`)}
+        ${samples.map((id) => html`<div class="msg-row assistant" key=${id} data-guide-sample><${MediaDemo} account=${account} onLoad=${onMedia} /></div>`)}
         <${HistoryPageButton} history=${history} direction="after" />
       </div>
     </div>
-    ${toBottomBtn.mounted && html`<button type="button" className=${`to-bottom${toBottomBtn.leaving ? " leaving" : ""}`} aria-label=${t("chat.toBottom")} onClick=${toBottom}><${Icon} name="down" size="md" />${unseen && html`<span className="new"></span>`}</button>`}
-    ${hint && html`<div className="chat-hint" role="status" key=${hint.text}>${hint.text}</div>`}
-    <div className="composer-dock">
+    ${toBottomBtn.mounted && html`<button type="button" class=${`to-bottom${toBottomBtn.leaving ? " leaving" : ""}`} aria-label=${t("chat.toBottom")} onClick=${toBottom}><${Icon} name="down" size="md" />${unseen && html`<span class="new"></span>`}</button>`}
+    ${hint && html`<div class="chat-hint" role="status" key=${hint.text}>${hint.text}</div>`}
+    <div class="composer-dock">
       <${Composer} bot=${bot} text=${text} setText=${setText} taRef=${ta} ctl=${composer} guide=${!!bot} steer onNewConversation=${newConversation} showPerm=${!!bot}
         placeholder=${t("chat.composer.placeholder", { name: bot?.name || "Dotg" })} label=${t("chat.composer.label")}
         generating=${generating} stopping=${stopping} sent=${sentOnce.current} onSend=${send} onStop=${stop}

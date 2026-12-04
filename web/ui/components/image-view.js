@@ -2,7 +2,7 @@
 // −、百分比、+、适应、1:1；⌘ / Ctrl 加滚轮、触控板捏合以指针为中心缩放（10%–800%，每次约 1.25 倍）；
 // 比内容区大时按住拖动，双击在「适应」和 100% 之间切换。透明图片下面是浅灰棋盘格，GIF 照常播放，SVG 当图片显示（不运行脚本）。
 // 缩放和位置记在标签的 view 里：换标签再回来不变；自动刷新后像素尺寸变了才回到「适应」。
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { html, IconButton } from "./ui.js";
 import { t } from "../lib/i18n.js";
 
@@ -96,9 +96,9 @@ export function ImageView({ src, alt, view, onSize, onError }) {
     } else fit();
   };
   const pct = Math.round(scale * 100);
-  return html`<div className=${`iv${draggable ? " pan" : ""}${drag.current ? " grabbing" : ""}`} ref=${box} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onDoubleClick=${dbl}
+  return html`<div class=${`iv${draggable ? " pan" : ""}${drag.current ? " grabbing" : ""}`} ref=${box} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onDblClick=${dbl}
       aria-label=${draggable ? t("info.preview.image.pan") : undefined}>
-    <img className=${`iv-img${loaded ? " on" : ""}`} src=${src} alt=${alt} draggable=${false} decoding="async" referrerPolicy="no-referrer"
+    <img class=${`iv-img${loaded ? " on" : ""}`} src=${src} alt=${alt} draggable=${false} decoding="async" referrerpolicy="no-referrer"
       style=${{ width: nw ? `${w}px` : undefined, height: nh ? `${h}px` : undefined, transform: `translate(${pos.x}px, ${pos.y}px)` }}
       onLoad=${(e) => {
         const img = e.currentTarget;
@@ -110,13 +110,13 @@ export function ImageView({ src, alt, view, onSize, onError }) {
         onSize?.(view.nw, view.nh);
       }}
       onError=${onError} />
-    ${loaded && html`<div className="iv-bar" role="toolbar" aria-label=${alt} onPointerDown=${(e) => e.stopPropagation()} onDoubleClick=${(e) => e.stopPropagation()}>
+    ${loaded && html`<div class="iv-bar" role="toolbar" aria-label=${alt} onPointerDown=${(e) => e.stopPropagation()} onDblClick=${(e) => e.stopPropagation()}>
       <${IconButton} icon="minus" label=${t("info.preview.image.zoomOut")} disabled=${scale <= MIN + 1e-6} onClick=${() => zoomTo(scale / STEP)} />
-      <span className="iv-pct num" aria-live="polite">${pct}%</span>
+      <span class="iv-pct num" aria-live="polite">${pct}%</span>
       <${IconButton} icon="plus" label=${t("info.preview.image.zoomIn")} disabled=${scale >= MAX - 1e-6} onClick=${() => zoomTo(scale * STEP)} />
-      <span className="iv-sep" aria-hidden="true"></span>
-      <button type="button" className=${`iv-btn${fitting ? " on" : ""}`} aria-pressed=${fitting} onClick=${fit}>${t("info.preview.image.fit")}</button>
-      <button type="button" className=${`iv-btn${!fitting && Math.abs(scale - 1) < 0.001 ? " on" : ""}`} onClick=${() => zoomTo(1)}>1:1</button>
+      <span class="iv-sep" aria-hidden="true"></span>
+      <button type="button" class=${`iv-btn${fitting ? " on" : ""}`} aria-pressed=${fitting} onClick=${fit}>${t("info.preview.image.fit")}</button>
+      <button type="button" class=${`iv-btn${!fitting && Math.abs(scale - 1) < 0.001 ? " on" : ""}`} onClick=${() => zoomTo(1)}>1:1</button>
     </div>`}
   </div>`;
 }

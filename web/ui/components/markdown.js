@@ -2,8 +2,8 @@
 // 图片（PRD R7、R8）：https 直接加载（不带来源信息）、data 内嵌的 png / jpg / gif / webp 直接显示、本地图片走文件接口
 // （预览里相对路径按 Markdown 文件所在的文件夹，对话里按工作区）；其他地址不加载，说明文字显示成普通链接。
 // 点图片在右侧「预览」新开图片标签（没有面板的页面在浏览器里打开），图片外面有链接时走链接。
-import { createElement as h } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { h } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { parseMarkdown, linkify, safeHref } from "../lib/markdown.js";
 import { html, CopyButton, Icon } from "./ui.js";
 import { appFileResource, fileResource, localFilePath, resourceFileUrl, openResource, plainClick, previewWebsite, webImageResource } from "../lib/resource-preview.js";
@@ -54,20 +54,20 @@ function MdImage({ node, ctx }) {
   };
   const url = src.kind === "local" && attempt ? `${src.url}&r=${attempt}` : src.url;
   if (state === "error") {
-    return html`<span className=${`md-img-fail${ctx.doc ? " doc" : ""}`} role="img" aria-label=${node.alt ? `${node.alt} · ${t("markdown.imageFailed")}` : t("markdown.imageFailed")}>
+    return html`<span class=${`md-img-fail${ctx.doc ? " doc" : ""}`} role="img" aria-label=${node.alt ? `${node.alt} · ${t("markdown.imageFailed")}` : t("markdown.imageFailed")}>
       <${Icon} name="photo" size="lg" />
-      ${node.alt && html`<span className="md-img-alt">${node.alt}</span>`}
+      ${node.alt && html`<span class="md-img-alt">${node.alt}</span>`}
       <span>${t("markdown.imageFailed")}</span>
-      <span className="md-img-src"><span className="v">${src.label}</span> · <button type="button" className="link" onClick=${(e) => { e.preventDefault(); e.stopPropagation(); setState("loading"); setAttempt((n) => n + 1); }}>${t("common.retry")}</button></span>
+      <span class="md-img-src"><span class="v">${src.label}</span> · <button type="button" class="link" onClick=${(e) => { e.preventDefault(); e.stopPropagation(); setState("loading"); setAttempt((n) => n + 1); }}>${t("common.retry")}</button></span>
     </span>`;
   }
   const img = h("img", {
-    key: attempt, src: url, alt: node.alt, title: node.title || undefined, "referrerPolicy": "no-referrer", loading: "lazy", decoding: "async",
+    key: attempt, src: url, alt: node.alt, title: node.title || undefined, referrerpolicy: "no-referrer", loading: "lazy", decoding: "async",
     onLoad: () => setState("ok"), onError: () => setState("error"),
   });
   const cls = `md-img${ctx.doc ? " doc" : ""}${state === "loading" ? " loading" : ""}`;
-  if (ctx.inLink) return h("span", { "className": cls }, img);
-  return h("a", { "className": cls, href: src.kind === "data" ? undefined : src.url, target: "_blank", rel: "noopener noreferrer", title: node.title || node.alt || undefined, onClick: open }, img);
+  if (ctx.inLink) return h("span", { class: cls }, img);
+  return h("a", { class: cls, href: src.kind === "data" ? undefined : src.url, target: "_blank", rel: "noopener noreferrer", title: node.title || node.alt || undefined, onClick: open }, img);
 }
 
 function inline(nodes, ctx) {
@@ -117,8 +117,8 @@ function CodeBlock({ lang, text, color }) {
     });
     return () => { live = false; };
   }, [text, lang, color]);
-  return html`<div className="codeblock">
-    <div className="bar"><span className="lang">${lang || t("markdown.code")}</span><${CopyButton} text=${text} label=${t("markdown.copyCode")} /></div>
+  return html`<div class="codeblock">
+    <div class="bar"><span class="lang">${lang || t("markdown.code")}</span><${CopyButton} text=${text} label=${t("markdown.copyCode")} /></div>
     <pre><code ref=${ref}>${color ? null : text}</code></pre>
   </div>`;
 }
@@ -139,13 +139,13 @@ function blocks(list, ctx) {
       case "ul":
       case "ol":
         return h(b.t, { key: i, start: b.t === "ol" && b.start !== 1 ? b.start : undefined, class: b.items.some((it) => it.task !== undefined) ? "tasks" : undefined }, b.items.map((it, k) =>
-          h("li", { key: k, "className": it.task !== undefined ? "task" : undefined },
+          h("li", { key: k, class: it.task !== undefined ? "task" : undefined },
             it.task !== undefined ? h("input", { type: "checkbox", checked: it.task, disabled: true, tabIndex: -1, "aria-label": t(it.task ? "markdown.taskDone" : "markdown.taskTodo") }) : null,
             inline(it.c, ctx), it.sub.length ? blocks(it.sub, { ...ctx, top: false }) : null)));
       case "table":
         return h(
           "div",
-          { key: i, "className": "table-wrap" },
+          { key: i, class: "table-wrap" },
           h("table", null, h("thead", null, h("tr", null, b.head.map((c, k) => h("th", { key: k, style: b.align[k] ? { textAlign: b.align[k] } : undefined }, inline(c, ctx))))), h("tbody", null, b.rows.map((r, k) => h("tr", { key: k }, r.map((c, j) => h("td", { key: j, style: b.align[j] ? { textAlign: b.align[j] } : undefined }, inline(c, ctx))))))),
         );
       default:
@@ -156,7 +156,7 @@ function blocks(list, ctx) {
 
 /** document：右侧预览里的整篇文档（图片放大一些、代码块着色、顶层标题带 data-h 序号给大纲用）；默认是对话里的消息 */
 export function Markdown({ text, conv, botId, filePath, canOpen, document: doc = false }) {
-  return h("div", { "className": `md${doc ? " md-doc" : ""}` }, blocks(parseMarkdown(text, !!(conv || botId)), { conv, botId, filePath, canOpen, doc, top: doc, heads: { n: 0 } }));
+  return h("div", { class: `md${doc ? " md-doc" : ""}` }, blocks(parseMarkdown(text, !!(conv || botId)), { conv, botId, filePath, canOpen, doc, top: doc, heads: { n: 0 } }));
 }
 
 export function Linkified({ text }) {

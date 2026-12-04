@@ -1,6 +1,6 @@
 // 用户头像：有 Modelflare 头像就显示（圆形裁切），打不开时换成首字；没有头像时名称第一个字放在纯色圆底上
 // （色板沿用 Modelflare web/default/src/lib/avatar.ts 的 12 色，按账号稳定选色）；名称是「Modelflare 账号」时用 Modelflare 标志。
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
 import { html } from "./ui.js";
 import { t } from "../lib/i18n.js";
 
@@ -32,10 +32,10 @@ export function accountIdentity(account) {
 export function UserAvatar({ name = "", tone, class: cls = "", src = "", fallback = false, loading = false }) {
   const [broken, setBroken] = useState(false);
   useEffect(() => setBroken(false), [src]);
-  if (loading) return html`<span className=${`user-avatar loading ${cls}`} aria-hidden="true"></span>`;
+  if (loading) return html`<span class=${`user-avatar loading ${cls}`} aria-hidden="true"></span>`;
   const img = src && !broken;
   const logo = !img && fallback;
-  return html`<span className=${`user-avatar${logo ? " logo" : ""} ${cls}`} style=${userAvatarTone(tone || name)} aria-hidden="true">
-    ${img ? html`<img src=${src} alt="" referrerPolicy="no-referrer" onError=${() => setBroken(true)} />`
+  return html`<span class=${`user-avatar${logo ? " logo" : ""} ${cls}`} style=${userAvatarTone(tone || name)} aria-hidden="true">
+    ${img ? html`<img src=${src} alt="" referrerpolicy="no-referrer" onError=${() => setBroken(true)} />`
       : logo ? html`<img src="/amb/static/assets/modelflare.svg" alt="" />` : [...name.trim()][0]?.toUpperCase() || "?"}</span>`;
 }

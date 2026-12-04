@@ -6,7 +6,7 @@
 // 状态是"点 + 文字"：绿 = 进行中（问了个有默认回答的问题、接着在做的也是：「进行中，有个问题等你回答」），黄 = 等你，
 // 红 = 失败，灰 = 已完成 / 已停止。
 // 健康时不多占地方：花费有了才写，清理只在定了日期时出现。行、胶囊、每次运行都是一句话（「已进行 12 分钟，花了约 $0.08」）。
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { html, Icon, Notice } from "./ui.js";
 import { ActivityLine } from "./activity.js";
 import { RuleRow, RuleEditor } from "./rules.js";
@@ -154,33 +154,33 @@ export function TaskDetail({ task, onChanged, origin = true, question = true, on
   const from = o && t("tasks.originLine", { where: channelName(o.channel), when: fmtSep(o.at), text: clip(o.text.replace(/\s+/g, " "), 60) });
   const budget = hasCost(view.spentUsd) ? t("tasks.costOf", { spent: money(view.spentUsd), budget: money(view.budgetUsd) }) : money(view.budgetUsd);
   const asked = question && view.question;
-  return html`<div className="task-detail">
-    ${from && html`<div className="task-line"><span className="t-label">${t("tasks.origin")}</span>
-      ${onOpenConv ? html`<button type="button" className="v task-origin" title=${t("tasks.openConv")} onClick=${onOpenConv}>${from}</button>` : html`<span className="v selectable">${from}</span>`}</div>`}
-    ${asked && html`<div className="task-line"><span className="t-label">${t("tasks.question")}</span>
-      <span className="v selectable">${asked.text}${asked.note && html`<span className="task-note">${asked.note}</span>`}</span></div>`}
-    ${view.latest && html`<div className="task-line"><span className="t-label">${t("tasks.latest")}</span><span className="v selectable">${view.latest}</span></div>`}
-    ${(!ended || hasCost(view.spentUsd)) && html`<div className="task-line"><span className="t-label">${t("tasks.budget")}</span>
+  return html`<div class="task-detail">
+    ${from && html`<div class="task-line"><span class="t-label">${t("tasks.origin")}</span>
+      ${onOpenConv ? html`<button type="button" class="v task-origin" title=${t("tasks.openConv")} onClick=${onOpenConv}>${from}</button>` : html`<span class="v selectable">${from}</span>`}</div>`}
+    ${asked && html`<div class="task-line"><span class="t-label">${t("tasks.question")}</span>
+      <span class="v selectable">${asked.text}${asked.note && html`<span class="task-note">${asked.note}</span>`}</span></div>`}
+    ${view.latest && html`<div class="task-line"><span class="t-label">${t("tasks.latest")}</span><span class="v selectable">${view.latest}</span></div>`}
+    ${(!ended || hasCost(view.spentUsd)) && html`<div class="task-line"><span class="t-label">${t("tasks.budget")}</span>
       ${editing
-        ? html`<span className="v task-budget-edit">$<input ref=${input} className="field num" type="number" min="0.01" step="0.5" value=${amount} aria-label=${t("tasks.budget")}
+        ? html`<span class="v task-budget-edit">$<input ref=${input} class="field num" type="number" min="0.01" step="0.5" value=${amount} aria-label=${t("tasks.budget")}
               onInput=${(e) => setAmount(e.target.value)} onKeyDown=${(e) => (e.key === "Enter" && saveBudget(), e.key === "Escape" && (e.stopPropagation(), setEditing(false)))} />
-            <button type="button" className="text accent" disabled=${!(Number(amount) > 0) || busy === "budget"} onClick=${saveBudget}>${t("common.save")}</button>
-            <button type="button" className="text" onClick=${() => setEditing(false)}>${t("common.cancel")}</button></span>`
-        : html`<span className="v num">${budget}</span>${!ended && html`<button type="button" className="text" onClick=${() => (setAmount(String(view.budgetUsd)), setEditing(true))}>${t("tasks.change")}</button>`}`}
+            <button type="button" class="text accent" disabled=${!(Number(amount) > 0) || busy === "budget"} onClick=${saveBudget}>${t("common.save")}</button>
+            <button type="button" class="text" onClick=${() => setEditing(false)}>${t("common.cancel")}</button></span>`
+        : html`<span class="v num">${budget}</span>${!ended && html`<button type="button" class="text" onClick=${() => (setAmount(String(view.budgetUsd)), setEditing(true))}>${t("tasks.change")}</button>`}`}
     </div>`}
-    ${view.folder && html`<div className="task-line"><span className="t-label">${t("tasks.folder")}</span>
-      <span className="v mono selectable">${view.folder}</span>${d?.sizes?.folder > 0 && html`<span className="n num">${fmtSize(d.sizes.folder)}</span>`}
-      ${d?.canOpen && html`<button type="button" className="text" disabled=${busy === "open"} onClick=${open}>${t("common.open")}</button>`}</div>`}
-    ${view.cleanupAt > 0 && html`<div className="task-line"><span className="t-label">${t("tasks.cleanup")}</span>
-      <span className="v">${t("tasks.cleanupOn", { date: fmtDay(view.cleanupAt) })}</span><button type="button" className="text" disabled=${busy === "keep"} onClick=${keep}>${t("tasks.keep")}</button></div>`}
+    ${view.folder && html`<div class="task-line"><span class="t-label">${t("tasks.folder")}</span>
+      <span class="v mono selectable">${view.folder}</span>${d?.sizes?.folder > 0 && html`<span class="n num">${fmtSize(d.sizes.folder)}</span>`}
+      ${d?.canOpen && html`<button type="button" class="text" disabled=${busy === "open"} onClick=${open}>${t("common.open")}</button>`}</div>`}
+    ${view.cleanupAt > 0 && html`<div class="task-line"><span class="t-label">${t("tasks.cleanup")}</span>
+      <span class="v">${t("tasks.cleanupOn", { date: fmtDay(view.cleanupAt) })}</span><button type="button" class="text" disabled=${busy === "keep"} onClick=${keep}>${t("tasks.keep")}</button></div>`}
     ${runs.map(
       (r, i) => html`<${ActivityLine} key=${r.id + (r.state === "ended" ? ":e" : "")} label=${runLabel(r, i, now)} live=${r.state === "running" || r.state === "settling"} count=${r.steps} steps=${r.stepList}
         load=${() => api(`/tasks/${id}/runs/${encodeURIComponent(r.id)}/activity`).then((x) => x.steps)} />`,
     )}
-    <div className="task-actions">
-      ${working && html`<button type="button" className="text danger" disabled=${busy === "stop"} onClick=${stop}>${busy === "stop" ? t("tasks.stopping") : t("tasks.stop")}</button>`}
-      ${!data && html`<a className="text" href=${exportUrl("tasks", task.id)} download>${t("tasks.export")}</a>`}
-      ${!working && html`<button type="button" className="text danger" disabled=${busy === "del"} onClick=${del}>${t("common.delete")}</button>`}
+    <div class="task-actions">
+      ${working && html`<button type="button" class="text danger" disabled=${busy === "stop"} onClick=${stop}>${busy === "stop" ? t("tasks.stopping") : t("tasks.stop")}</button>`}
+      ${!data && html`<a class="text" href=${exportUrl("tasks", task.id)} download>${t("tasks.export")}</a>`}
+      ${!working && html`<button type="button" class="text danger" disabled=${busy === "del"} onClick=${del}>${t("common.delete")}</button>`}
     </div>
   </div>`;
 }
@@ -190,11 +190,11 @@ export function TaskChip({ task, onChanged, data }) {
   const [open, setOpen] = useState(false);
   const dot = stageDot(task.stage);
   const k = `tasks.chipLine.${stageName(task.stage)}`;
-  const title = html`<span className="t">${task.title}</span>`;
-  return html`<div className=${`task-chip${open ? " open" : ""}`}>
-    <button type="button" className="task-pill" aria-expanded=${open} title=${open ? t("tasks.collapse") : t("tasks.view")} onClick=${() => setOpen(!open)}>
-      <span className=${`dot ${dot}`} aria-hidden="true"></span>
-      <span className="l">${has(k) ? t(k, { title }) : t("tasks.chipAny", { title, stage: task.stage.label })}</span>
+  const title = html`<span class="t">${task.title}</span>`;
+  return html`<div class=${`task-chip${open ? " open" : ""}`}>
+    <button type="button" class="task-pill" aria-expanded=${open} title=${open ? t("tasks.collapse") : t("tasks.view")} onClick=${() => setOpen(!open)}>
+      <span class=${`dot ${dot}`} aria-hidden="true"></span>
+      <span class="l">${has(k) ? t(k, { title }) : t("tasks.chipAny", { title, stage: task.stage.label })}</span>
       <${Icon} name="chevRight" size="xs" class="chev" />
     </button>
     ${open && html`<${TaskDetail} task=${task} origin=${false} onChanged=${onChanged} data=${data} />`}
@@ -214,16 +214,16 @@ export function TaskRow({ task, onChanged, open, onToggle, onOpenConv, data }) {
     if (await stopTask(task)) onChanged?.();
     setStopping(false);
   };
-  return html`<div className=${`row compact clickable task-row${open ? " open" : ""}`} role="button" tabIndex="0" aria-expanded=${!!open}
+  return html`<div class=${`row compact clickable task-row${open ? " open" : ""}`} role="button" tabindex="0" aria-expanded=${!!open}
       onClick=${onToggle} onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && e.target === e.currentTarget && (e.preventDefault(), onToggle?.())}>
-      <span className=${`dot ${stageDot(task.stage)}`} aria-hidden="true"></span>
-      <div className="who">
-        <div className="name">${task.title}</div>
-        <div className="sub">${taskSub(task)}</div>
+      <span class=${`dot ${stageDot(task.stage)}`} aria-hidden="true"></span>
+      <div class="who">
+        <div class="name">${task.title}</div>
+        <div class="sub">${taskSub(task)}</div>
       </div>
-      ${working && !open && html`<button type="button" className="text danger" disabled=${stopping} onClick=${stop} onKeyDown=${(e) => e.stopPropagation()}>${stopping ? t("tasks.stopping") : t("tasks.stop")}</button>`}
+      ${working && !open && html`<button type="button" class="text danger" disabled=${stopping} onClick=${stop} onKeyDown=${(e) => e.stopPropagation()}>${stopping ? t("tasks.stopping") : t("tasks.stop")}</button>`}
     </div>
-    ${open && html`<div className="row-edit task-edit"><${TaskDetail} task=${task} data=${data} onChanged=${onChanged} onOpenConv=${onOpenConv} /></div>`}`;
+    ${open && html`<div class="row-edit task-edit"><${TaskDetail} task=${task} data=${data} onChanged=${onChanged} onOpenConv=${onOpenConv} /></div>`}`;
 }
 
 /** 行的第二行：一次性规则跑完了只留一天 */
@@ -270,16 +270,16 @@ export function TaskGroup({ botId, onOpenConv, tasks: givenTasks, rules: givenRu
   const toggle = (id) => setOpenId(openId === id ? "" : id);
   const row = (x) => html`<${TaskRow} key=${x.id} task=${x} open=${openId === x.id} onToggle=${() => toggle(x.id)} onChanged=${reload} data=${details?.[x.id]}
     onOpenConv=${onOpenConv && (() => onOpenConv(x))} />`;
-  return html`${head && html`<div className="list-head">${t("info.tasks")}</div>`}
-    <div className="actions"><span className="grow"></span><button type="button" className="text" onClick=${openScheduled}>${t("scheduled.viewAll")}</button></div>
-    <div className="list task-group">
+  return html`${head && html`<div class="list-head">${t("info.tasks")}</div>`}
+    <div class="actions"><span class="grow"></span><button type="button" class="text" onClick=${openScheduled}>${t("scheduled.viewAll")}</button></div>
+    <div class="list task-group">
       ${list.map(row)}
-      <div className="rules-section-head"><b>${t("scheduled.rule")} ${rs.length}</b><button type="button" className="text" onClick=${() => setCreating(true)}><${Icon} name="plus" size="sm" />${t("scheduled.newRule")}</button></div>
-      ${!rs.length && html`<p className="hint">${t("scheduled.example")}</p>`}
-      ${!rs.length && !sample && html`<p className="hint rule-library-link"><button type="button" className="text" onClick=${() => openLibrary({ botId })}>${t("routines.pickFromLibrary")}</button></p>`}
+      <div class="rules-section-head"><b>${t("scheduled.rule")} ${rs.length}</b><button type="button" class="text" onClick=${() => setCreating(true)}><${Icon} name="plus" size="sm" />${t("scheduled.newRule")}</button></div>
+      ${!rs.length && html`<p class="hint">${t("scheduled.example")}</p>`}
+      ${!rs.length && !sample && html`<p class="hint rule-library-link"><button type="button" class="text" onClick=${() => openLibrary({ botId })}>${t("routines.pickFromLibrary")}</button></p>`}
       ${rs.map((r) => html`<${RuleRow} key=${r.id} rule=${r} open=${openId === r.id} onToggle=${() => toggle(r.id)} onChanged=${reload} />`)}
-      ${done.length > 0 && html`<button type="button" className=${`row compact clickable task-ended${showEnded ? " open" : ""}`} aria-expanded=${showEnded} onClick=${() => setShowEnded(!showEnded)}>
-        <span className="who"><span className="name">${t("tasks.ended", { count: done.length })}</span></span><${Icon} name="chevRight" size="xs" class="chev" />
+      ${done.length > 0 && html`<button type="button" class=${`row compact clickable task-ended${showEnded ? " open" : ""}`} aria-expanded=${showEnded} onClick=${() => setShowEnded(!showEnded)}>
+        <span class="who"><span class="name">${t("tasks.ended", { count: done.length })}</span></span><${Icon} name="chevRight" size="xs" class="chev" />
       </button>`}
       ${showEnded && done.map(row)}
     </div>${creating && html`<${RuleEditor} botId=${botId} onClose=${() => setCreating(false)} onSaved=${() => { setCreating(false); reload(); }} />`}`;
@@ -297,5 +297,5 @@ export function PausedLine({ onResume }) {
     }
     setBusy(false);
   };
-  return html`<${Notice} action=${html`<button type="button" className="btn" disabled=${busy} aria-busy=${busy || undefined} onClick=${resume}>${t("tasks.resume")}</button>`}>${t("tasks.paused")}<//>`;
+  return html`<${Notice} action=${html`<button type="button" class="btn" disabled=${busy} aria-busy=${busy || undefined} onClick=${resume}>${t("tasks.resume")}</button>`}>${t("tasks.paused")}<//>`;
 }

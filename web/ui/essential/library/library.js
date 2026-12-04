@@ -25,8 +25,8 @@
 // no Formation owner yet, so folder rename/delete/favorite use the
 // existing /library/folders API directly (the old screen's path); that is
 // a known gap, not a bypass of an owner that exists.
-import { Fragment, createElement as h } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, h } from "preact";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, Notice, Spinner } from "../../components/ui.js";
 import { api } from "../../lib/api.js";
 import { fold } from "../../lib/text-fold.js";
@@ -61,7 +61,7 @@ const copyText = async (text) => {
   }
 };
 
-const Kbd = ({ children }) => html`<kbd className="esx-kbd"><${Icon} name="enterL" size="xs" /><//>`;
+const Kbd = ({ children }) => html`<kbd class="esx-kbd"><${Icon} name="enterL" size="xs" /><//>`;
 
 const FILTERS = [
   { id: "all", labelKey: "essential.chipAll" },
@@ -262,41 +262,41 @@ export function LibraryComposition(props) {
     const kind = item.resource?.kind || "other";
     const hasBytes = (item.size || 0) > 0;
     const mode = rowMode?.unitId === item.unitId ? rowMode.mode : null;
-    return html`<div className="esx-detail">
-      ${kind === "image" && hasBytes && item.fileId && !previewFailed.has(item.unitId) && html`<img className="esx-lib-preview" src=${libraryFileUrl(item.fileId)} alt="" loading="lazy" decoding="async"
+    return html`<div class="esx-detail">
+      ${kind === "image" && hasBytes && item.fileId && !previewFailed.has(item.unitId) && html`<img class="esx-lib-preview" src=${libraryFileUrl(item.fileId)} alt="" loading="lazy" decoding="async"
           onError=${() => setPreviewFailed((prev) => new Set(prev).add(item.unitId))} />`}
-      ${kind === "video" && hasBytes && item.fileId && !previewFailed.has(item.unitId) && html`<video className="esx-lib-preview" src=${libraryFileUrl(item.fileId)} preload="metadata" muted playsInline
+      ${kind === "video" && hasBytes && item.fileId && !previewFailed.has(item.unitId) && html`<video class="esx-lib-preview" src=${libraryFileUrl(item.fileId)} preload="metadata" muted playsInline
           onError=${() => setPreviewFailed((prev) => new Set(prev).add(item.unitId))}></video>`}
-      <div className="esx-lib-meta">
-        ${hasBytes && html`<div><span>${t("essential.libSize")}</span><span className="num">${fmtSize(item.size)} (${fmtNum(item.size)} ${t("essential.bytes")})</span></div>`}
+      <div class="esx-lib-meta">
+        ${hasBytes && html`<div><span>${t("essential.libSize")}</span><span class="num">${fmtSize(item.size)} (${fmtNum(item.size)} ${t("essential.bytes")})</span></div>`}
         ${folder && html`<div><span>${t("essential.libFolder")}</span><span>${folder.name}</span></div>`}
         ${item.modifiedAt && html`<div><span>${t("essential.libModified")}</span><span>${fmtTime(item.modifiedAt)}</span></div>`}
       </div>
-      ${capture ? html`<div className="esx-detail-actions">
-        <button type="button" className="btn sm" onClick=${() => onPick({ unitId: item.unitId, label: displayName(item) })}>${t("essential.addToDraft")}</button>
-      </div>` : mode === "rename" ? html`<div className="esx-lib-edit">
+      ${capture ? html`<div class="esx-detail-actions">
+        <button type="button" class="btn sm" onClick=${() => onPick({ unitId: item.unitId, label: displayName(item) })}>${t("essential.addToDraft")}</button>
+      </div>` : mode === "rename" ? html`<div class="esx-lib-edit">
         <input type="text" value=${renameText} maxLength="120" aria-label=${t("essential.menuRename")}
           onInput=${(e) => setRenameText(e.target.value)}
           onKeyDown=${(e) => { if (e.key === "Enter") saveRename(item); if (e.key === "Escape") onRowMode(null); }} />
-        <button type="button" className="btn sm" onClick=${() => saveRename(item)}>${t("common.save")}</button>
-        <button type="button" className="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
-      </div>` : mode === "move" ? html`<div className="esx-lib-move">
-        <div className="esx-lib-move-title">${t("essential.libMoveTitle")}</div>
-        ${[{ id: null, name: t("essential.libMoveRoot") }, ...folders].map((f) => html`<button type="button" key=${f.id ?? "root"} className="esx-lib-move-item" onClick=${() => moveAsset(item, f.id)}>
+        <button type="button" class="btn sm" onClick=${() => saveRename(item)}>${t("common.save")}</button>
+        <button type="button" class="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
+      </div>` : mode === "move" ? html`<div class="esx-lib-move">
+        <div class="esx-lib-move-title">${t("essential.libMoveTitle")}</div>
+        ${[{ id: null, name: t("essential.libMoveRoot") }, ...folders].map((f) => html`<button type="button" key=${f.id ?? "root"} class="esx-lib-move-item" onClick=${() => moveAsset(item, f.id)}>
           ${f.id === (item.folderId ?? null) ? html`<${Icon} name="check" size="xs" />` : ""}
           <span>${f.name}</span>
         </button>`)}
-        <button type="button" className="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
-      </div>` : mode === "delete" ? html`<div className="esx-lib-confirm">
+        <button type="button" class="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
+      </div>` : mode === "delete" ? html`<div class="esx-lib-confirm">
         <span>${t("essential.libDeleteConfirm", { name: displayName(item) })}</span>
-        <button type="button" className="btn sm danger" onClick=${() => deleteAsset(item)}>${t("common.delete")}</button>
-        <button type="button" className="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
-      </div>` : html`<div className="esx-detail-actions">
-        ${hasBytes && item.fileId && html`<button type="button" className="btn sm" onClick=${() => window.open(libraryFileUrl(item.fileId), "_blank", "noopener")}>${t("essential.menuPreview")}</button>`}
-        <button type="button" className="btn sm" onClick=${() => { setRenameText(displayName(item)); onRowMode({ unitId: item.unitId, mode: "rename" }); }}>${t("essential.menuRename")}</button>
-        <button type="button" className="btn sm" onClick=${() => onRowMode({ unitId: item.unitId, mode: "move" })}>${t("essential.menuMove")}</button>
-        <button type="button" className="btn sm" onClick=${() => toggleFavorite(item)}>${item.favorite ? t("essential.menuUnfavorite") : t("essential.menuFavorite")}</button>
-        <button type="button" className="btn sm danger" onClick=${() => onRowMode({ unitId: item.unitId, mode: "delete" })}>${t("common.delete")}</button>
+        <button type="button" class="btn sm danger" onClick=${() => deleteAsset(item)}>${t("common.delete")}</button>
+        <button type="button" class="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
+      </div>` : html`<div class="esx-detail-actions">
+        ${hasBytes && item.fileId && html`<button type="button" class="btn sm" onClick=${() => window.open(libraryFileUrl(item.fileId), "_blank", "noopener")}>${t("essential.menuPreview")}</button>`}
+        <button type="button" class="btn sm" onClick=${() => { setRenameText(displayName(item)); onRowMode({ unitId: item.unitId, mode: "rename" }); }}>${t("essential.menuRename")}</button>
+        <button type="button" class="btn sm" onClick=${() => onRowMode({ unitId: item.unitId, mode: "move" })}>${t("essential.menuMove")}</button>
+        <button type="button" class="btn sm" onClick=${() => toggleFavorite(item)}>${item.favorite ? t("essential.menuUnfavorite") : t("essential.menuFavorite")}</button>
+        <button type="button" class="btn sm danger" onClick=${() => onRowMode({ unitId: item.unitId, mode: "delete" })}>${t("common.delete")}</button>
       </div>`}
     </div>`;
   };
@@ -308,31 +308,31 @@ export function LibraryComposition(props) {
     const isChecked = selected.has(item.unitId);
     const folder = item.folderId ? folderById.get(item.folderId) : null;
     const kind = item.resource?.kind || "other";
-    return html`<div className="esx-item" key=${row.key}>
-      <div className=${`esx-row${isSel ? " sel" : ""}${isOpen ? " open" : ""}`} id=${rowDomId(row.key)} role="option" aria-selected=${isSel}
+    return html`<div class="esx-item" key=${row.key}>
+      <div class=${`esx-row${isSel ? " sel" : ""}${isOpen ? " open" : ""}`} id=${rowDomId(row.key)} role="option" aria-selected=${isSel}
           aria-expanded=${isOpen}
           onClick=${(e) => onRowClick(e, row, index)}
           onPointerDown=${(e) => onRowPointerDown(e, row)}
           onContextMenu=${(e) => onRowContextMenu(e, row)}
           onPointerMove=${() => onHoverSel(index)}>
-        ${!capture && html`<button type="button" className="esx-row-check" aria-label=${t("essential.select")} aria-pressed=${isChecked}
+        ${!capture && html`<button type="button" class="esx-row-check" aria-label=${t("essential.select")} aria-pressed=${isChecked}
             onClick=${(e) => { e.stopPropagation(); onToggleSelect(item.unitId, index); }}>
             ${isChecked && html`<${Icon} name="check" size="xs" />`}
           </button>`}
-        <span className="esx-row-icon thumb esx-lib-thumb">
+        <span class="esx-row-icon thumb esx-lib-thumb">
           ${kind === "image" && (item.size || 0) > 0 && item.fileId && !thumbFailed.has(item.unitId)
             ? html`<img src=${libraryFileUrl(item.fileId)} alt="" loading="lazy" decoding="async"
                 onError=${() => setThumbFailed((prev) => new Set(prev).add(item.unitId))} />`
             : html`<${Icon} name=${iconFor(kind)} size="lg" />`}
         </span>
-        <span className="esx-row-main">
-          <span className="esx-row-title">${displayName(item)}${item.favorite ? html` <span className="esx-lib-star"><${Icon} name="star" size="xs" /></span>` : ""}</span>
-          <span className="esx-row-desc">${rowDesc(item, folder)}</span>
+        <span class="esx-row-main">
+          <span class="esx-row-title">${displayName(item)}${item.favorite ? html` <span class="esx-lib-star"><${Icon} name="star" size="xs" /></span>` : ""}</span>
+          <span class="esx-row-desc">${rowDesc(item, folder)}</span>
         </span>
-        <span className="esx-row-side">
+        <span class="esx-row-side">
           <span>${kindLabel(kind)}</span>
           ${capture
-            ? html`<span className="esx-lib-add">${t("essential.libAdd")}</span><${Kbd} />`
+            ? html`<span class="esx-lib-add">${t("essential.libAdd")}</span><${Kbd} />`
             : html`<${Kbd} />`}
         </span>
       </div>
@@ -342,26 +342,26 @@ export function LibraryComposition(props) {
 
   const renderFolderDetail = (folder) => {
     const mode = rowMode?.unitId === folder.id ? rowMode.mode : null;
-    return html`<div className="esx-detail">
-      <div className="esx-lib-meta">
+    return html`<div class="esx-detail">
+      <div class="esx-lib-meta">
         <div><span>${t("essential.libFolder")}</span><span>${t("essential.folderCount", { count: folder.count || 0 })}</span></div>
         ${folder.createdAt && html`<div><span>${t("essential.libCreated")}</span><span>${fmtTime(folder.createdAt)}</span></div>`}
       </div>
-      ${mode === "rename" ? html`<div className="esx-lib-edit">
+      ${mode === "rename" ? html`<div class="esx-lib-edit">
         <input type="text" value=${renameText} maxLength="80" aria-label=${t("essential.menuRename")}
           onInput=${(e) => setRenameText(e.target.value)}
           onKeyDown=${(e) => { if (e.key === "Enter") renameFolder(folder); if (e.key === "Escape") onRowMode(null); }} />
-        <button type="button" className="btn sm" onClick=${() => renameFolder(folder)}>${t("common.save")}</button>
-        <button type="button" className="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
-      </div>` : mode === "delete" ? html`<div className="esx-lib-confirm">
+        <button type="button" class="btn sm" onClick=${() => renameFolder(folder)}>${t("common.save")}</button>
+        <button type="button" class="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
+      </div>` : mode === "delete" ? html`<div class="esx-lib-confirm">
         <span>${t("essential.libDeleteConfirm", { name: folder.name })}</span>
-        <button type="button" className="btn sm danger" onClick=${() => deleteFolder(folder)}>${t("common.delete")}</button>
-        <button type="button" className="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
-      </div>` : html`<div className="esx-detail-actions">
-        <button type="button" className="btn sm" onClick=${() => openFolderById(folder.id)}>${t("essential.menuOpen")}</button>
-        <button type="button" className="btn sm" onClick=${() => { setRenameText(folder.name); onRowMode({ unitId: folder.id, mode: "rename" }); }}>${t("essential.menuRename")}</button>
-        <button type="button" className="btn sm" onClick=${() => toggleFolderFavorite(folder)}>${folder.favorite ? t("essential.menuUnfavorite") : t("essential.menuFavorite")}</button>
-        <button type="button" className="btn sm danger" onClick=${() => onRowMode({ unitId: folder.id, mode: "delete" })}>${t("common.delete")}</button>
+        <button type="button" class="btn sm danger" onClick=${() => deleteFolder(folder)}>${t("common.delete")}</button>
+        <button type="button" class="btn sm" onClick=${() => onRowMode(null)}>${t("common.cancel")}</button>
+      </div>` : html`<div class="esx-detail-actions">
+        <button type="button" class="btn sm" onClick=${() => openFolderById(folder.id)}>${t("essential.menuOpen")}</button>
+        <button type="button" class="btn sm" onClick=${() => { setRenameText(folder.name); onRowMode({ unitId: folder.id, mode: "rename" }); }}>${t("essential.menuRename")}</button>
+        <button type="button" class="btn sm" onClick=${() => toggleFolderFavorite(folder)}>${folder.favorite ? t("essential.menuUnfavorite") : t("essential.menuFavorite")}</button>
+        <button type="button" class="btn sm danger" onClick=${() => onRowMode({ unitId: folder.id, mode: "delete" })}>${t("common.delete")}</button>
       </div>`}
     </div>`;
   };
@@ -370,22 +370,22 @@ export function LibraryComposition(props) {
     const folder = row.folder;
     const isSel = index === sel;
     const isOpen = expanded === row.key;
-    return html`<div className="esx-item" key=${row.key}>
-      <div className=${`esx-row${isSel ? " sel" : ""}${isOpen ? " open" : ""}`} id=${rowDomId(row.key)} role="option" aria-selected=${isSel}
+    return html`<div class="esx-item" key=${row.key}>
+      <div class=${`esx-row${isSel ? " sel" : ""}${isOpen ? " open" : ""}`} id=${rowDomId(row.key)} role="option" aria-selected=${isSel}
           aria-expanded=${isOpen}
           onClick=${(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; onRowClick(e, row, index); }}
           onPointerDown=${(e) => onRowPointerDown(e, row)}
           onContextMenu=${(e) => onRowContextMenu(e, row)}
           onPointerMove=${() => onHoverSel(index)}>
-        <span className="esx-row-icon thumb"><${Icon} name="folder" size="lg" /></span>
-        <span className="esx-row-main">
-          <span className="esx-row-title">${folder.name}${folder.favorite ? html` <span className="esx-lib-star"><${Icon} name="star" size="xs" /></span>` : ""}</span>
-          <span className="esx-row-desc">${t("essential.tagFolder")} · ${t("essential.folderCount", { count: folder.count || 0 })}</span>
+        <span class="esx-row-icon thumb"><${Icon} name="folder" size="lg" /></span>
+        <span class="esx-row-main">
+          <span class="esx-row-title">${folder.name}${folder.favorite ? html` <span class="esx-lib-star"><${Icon} name="star" size="xs" /></span>` : ""}</span>
+          <span class="esx-row-desc">${t("essential.tagFolder")} · ${t("essential.folderCount", { count: folder.count || 0 })}</span>
         </span>
-        <span className="esx-row-side">
+        <span class="esx-row-side">
           <span>${t("essential.tagFolder")}</span>
           ${capture
-            ? html`<span className="esx-lib-add">${t("essential.libAdd")}</span><${Kbd} />`
+            ? html`<span class="esx-lib-add">${t("essential.libAdd")}</span><${Kbd} />`
             : html`<${Kbd} />`}
         </span>
       </div>
@@ -429,62 +429,62 @@ export function LibraryComposition(props) {
   // Preact 11 renders that as a text node "[object Object]". Use the
   // explicit Fragment, as the rest of the UI does.
   return html`<${Fragment}>
-    <div className="esx-lib-chips" role="tablist" aria-label=${t("essential.filters")}>
-      ${FILTERS.map((f) => html`<button type="button" key=${f.id} role="tab" className="esx-lib-chip" aria-selected=${filter === f.id} onClick=${() => setFilter(f.id)}>${t(f.labelKey)}</button>`)}
+    <div class="esx-lib-chips" role="tablist" aria-label=${t("essential.filters")}>
+      ${FILTERS.map((f) => html`<button type="button" key=${f.id} role="tab" class="esx-lib-chip" aria-selected=${filter === f.id} onClick=${() => setFilter(f.id)}>${t(f.labelKey)}</button>`)}
     </div>
-    ${openFolder && html`<div className="esx-lib-crumb">
-      <button type="button" className="esx-scope-chip" onClick=${closeFolder}>${openFolderName || "…"}
-        <span className="esx-lib-crumb-x"><${Icon} name="xL" size="xs" /></span>
+    ${openFolder && html`<div class="esx-lib-crumb">
+      <button type="button" class="esx-scope-chip" onClick=${closeFolder}>${openFolderName || "…"}
+        <span class="esx-lib-crumb-x"><${Icon} name="xL" size="xs" /></span>
       </button>
     </div>`}
-    ${selected.size > 0 && !capture && html`<div className="esx-selbar">
+    ${selected.size > 0 && !capture && html`<div class="esx-selbar">
       <span>${t("essential.selectedCount", { count: selected.size })}</span>
-      <span className="esx-lib-bulk-actions">
-        <button type="button" className="btn sm" disabled=${bulkBusy} onClick=${() => setBulkMode(bulkMode === "move" ? null : "move")}>${t("essential.menuMove")}</button>
-        <button type="button" className="btn sm" disabled=${bulkBusy} onClick=${() => setBulkMode(bulkMode === "delete" ? null : "delete")}>${t("common.delete")}</button>
-        <button type="button" className="btn sm" disabled=${bulkBusy} onClick=${() => runBulk((item) => ["asset.update", item.unitId, { patch: { favorite: true } }])}>${t("essential.menuFavorite")}</button>
-        <button type="button" className="btn sm" onClick=${onClearSelection}>${t("essential.clearSelection")}</button>
+      <span class="esx-lib-bulk-actions">
+        <button type="button" class="btn sm" disabled=${bulkBusy} onClick=${() => setBulkMode(bulkMode === "move" ? null : "move")}>${t("essential.menuMove")}</button>
+        <button type="button" class="btn sm" disabled=${bulkBusy} onClick=${() => setBulkMode(bulkMode === "delete" ? null : "delete")}>${t("common.delete")}</button>
+        <button type="button" class="btn sm" disabled=${bulkBusy} onClick=${() => runBulk((item) => ["asset.update", item.unitId, { patch: { favorite: true } }])}>${t("essential.menuFavorite")}</button>
+        <button type="button" class="btn sm" onClick=${onClearSelection}>${t("essential.clearSelection")}</button>
       </span>
     </div>`}
-    ${bulkMode === "delete" && selected.size > 0 && html`<div className="esx-lib-bar">
+    ${bulkMode === "delete" && selected.size > 0 && html`<div class="esx-lib-bar">
       <span>${t("essential.libDeleteBulk", { count: selectedAssets.length })}</span>
-      <span className="esx-lib-names">${selectedNames.join(", ")}</span>
-      <span className="esx-lib-bar-actions">
-        <button type="button" className="btn sm danger" disabled=${bulkBusy} onClick=${() => runBulk((item) => ["asset.delete", item.unitId, {}])}>${t("common.delete")}</button>
-        <button type="button" className="btn sm" onClick=${() => setBulkMode(null)}>${t("common.cancel")}</button>
+      <span class="esx-lib-names">${selectedNames.join(", ")}</span>
+      <span class="esx-lib-bar-actions">
+        <button type="button" class="btn sm danger" disabled=${bulkBusy} onClick=${() => runBulk((item) => ["asset.delete", item.unitId, {}])}>${t("common.delete")}</button>
+        <button type="button" class="btn sm" onClick=${() => setBulkMode(null)}>${t("common.cancel")}</button>
       </span>
     </div>`}
-    ${bulkMode === "move" && selected.size > 0 && html`<div className="esx-lib-bar">
+    ${bulkMode === "move" && selected.size > 0 && html`<div class="esx-lib-bar">
       <span>${t("essential.libMoveTitle")}</span>
-      <span className="esx-lib-bar-actions">
-        ${[{ id: null, name: t("essential.libMoveRoot") }, ...folders].map((f) => html`<button type="button" key=${f.id ?? "root"} className="btn sm" disabled=${bulkBusy}
+      <span class="esx-lib-bar-actions">
+        ${[{ id: null, name: t("essential.libMoveRoot") }, ...folders].map((f) => html`<button type="button" key=${f.id ?? "root"} class="btn sm" disabled=${bulkBusy}
             onClick=${() => { setBulkMode(null); runBulk((item) => ["asset.update", item.unitId, { patch: { folderId: f.id } }]); }}>${f.name}</button>`)}
-        <button type="button" className="btn sm" onClick=${() => setBulkMode(null)}>${t("common.cancel")}</button>
+        <button type="button" class="btn sm" onClick=${() => setBulkMode(null)}>${t("common.cancel")}</button>
       </span>
     </div>`}
-    <div className=${`esx-list${selected.size > 0 ? " has-selection" : ""}`} ref=${listRef} role="listbox"
+    <div class=${`esx-list${selected.size > 0 ? " has-selection" : ""}`} ref=${listRef} role="listbox"
         aria-activedescendant=${activeRow ? rowDomId(activeRow.key) : undefined}
         onScroll=${() => menu && onCloseMenu()}>
-      ${error && html`<${Notice} tone="red" action=${html`<button type="button" className="btn sm" onClick=${onRetry}>${t("common.retry")}</button>`}>${error}<//>`}
-      ${!error && busy && !rows.length && html`<div className="esx-state"><${Spinner} /> ${t("essential.searching")}</div>`}
+      ${error && html`<${Notice} tone="red" action=${html`<button type="button" class="btn sm" onClick=${onRetry}>${t("common.retry")}</button>`}>${error}<//>`}
+      ${!error && busy && !rows.length && html`<div class="esx-state"><${Spinner} /> ${t("essential.searching")}</div>`}
       ${showEmpty && (offline
-        ? html`<div className="esx-state">${t("essential.needsServer")}</div>`
-        : html`<div className="esx-lib-empty">
-          <span className="esx-lib-empty-icon"><${Icon} name="library" size="xl" /></span>
+        ? html`<div class="esx-state">${t("essential.needsServer")}</div>`
+        : html`<div class="esx-lib-empty">
+          <span class="esx-lib-empty-icon"><${Icon} name="library" size="xl" /></span>
           <h3>${capture ? t("essential.libEmptyPick") : t("essential.libEmptyTitle")}</h3>
           <p>${t("essential.libEmptyBody")}</p>
-          <button type="button" className="btn" onClick=${() => uploadRef.current?.click()}>${t("essential.libUpload")}</button>
-          <span className="esx-lib-empty-note">${t("essential.libEmptyNote")}</span>
+          <button type="button" class="btn" onClick=${() => uploadRef.current?.click()}>${t("essential.libUpload")}</button>
+          <span class="esx-lib-empty-note">${t("essential.libEmptyNote")}</span>
         </div>`)}
-      ${uploading && html`<div className="esx-row" key="uploading">
-        <span className="esx-row-icon thumb"><${Spinner} /></span>
-        <span className="esx-row-main"><span className="esx-row-title">${t("essential.libUploading", { name: uploading.name })}</span></span>
+      ${uploading && html`<div class="esx-row" key="uploading">
+        <span class="esx-row-icon thumb"><${Spinner} /></span>
+        <span class="esx-row-main"><span class="esx-row-title">${t("essential.libUploading", { name: uploading.name })}</span></span>
       </div>`}
       ${rows.map((row, i) => (row.type === "folder" ? renderFolderRow(row, i) : renderAssetRow(row, i)))}
     </div>
     <input ref=${uploadRef} type="file" hidden onChange=${onUploadFiles} />
-    ${menu?.row && html`<div className="esx-menu" role="menu" style=${{"left":`${menu.x}px`, "top":`${menu.y}px`}}>
-      ${menuItems(menu.row).map((mi) => html`<button type="button" key=${mi.key} role="menuitem" className="esx-menu-item" onClick=${mi.run}>${mi.label}</button>`)}
+    ${menu?.row && html`<div class="esx-menu" role="menu" style=${`left:${menu.x}px;top:${menu.y}px`}>
+      ${menuItems(menu.row).map((mi) => html`<button type="button" key=${mi.key} role="menuitem" class="esx-menu-item" onClick=${mi.run}>${mi.label}</button>`)}
     </div>`}
   </${Fragment}>`;
 }

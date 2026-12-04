@@ -10,8 +10,8 @@ const TOOLS = [
 ];
 
 export function ToolsSection() {
-  return html`<section className="tools-section">
-    <h2 className="tools-title">Tools</h2>
+  return html`<section class="tools-section">
+    <h2 class="tools-title">Tools</h2>
     <${ConnectorList} label="Tools">
       ${TOOLS.map((item) => html`<${ConnectorRow} key=${item.id}
         mark=${html`<${Icon} name=${item.icon} size="lg" />`}

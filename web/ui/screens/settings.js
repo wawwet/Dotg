@@ -3,7 +3,7 @@
 // 入口只有左下角账户按钮、⌘/Ctrl+, 和命令面板。
 // 外观（主题、字体、动画…）和对话习惯（发送键、通知）是本机界面偏好，存在浏览器里（lib/theme.js、lib/prefs.js）；
 // 其余设置走服务端 /settings。
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {html, Button, Icon, IconButton, Seg, Sheet, CopyButton, Skeleton, Menu} from "../components/ui.js";
 import { Dropdown } from "../components/dropdown.js";
 import { Switch } from "../components/switch.js";
@@ -85,17 +85,17 @@ const ALERT_LINES = () => [
  */
 function Row({ id, name, sub, title, children, flash, off, go, href, ext, disabled }) {
   if (go || href) {
-    const body = html`<div className="who"><div className="name">${name}</div>${sub && html`<div className="sub">${sub}</div>`}</div>
-    <span className="row-go" aria-hidden="true"><${Icon} name=${href || ext ? "ext" : "chevRight"} size="xs" /></span>`;
+    const body = html`<div class="who"><div class="name">${name}</div>${sub && html`<div class="sub">${sub}</div>`}</div>
+    <span class="row-go" aria-hidden="true"><${Icon} name=${href || ext ? "ext" : "chevRight"} size="xs" /></span>`;
     const c = `row clickable go${flash ? " flash" : ""}`;
     return href
-      ? html`<a className=${c} id=${`set-${id}`} href=${disabled ? undefined : href} aria-disabled=${disabled || undefined} target="_blank" rel="noopener noreferrer" title=${title}
+      ? html`<a class=${c} id=${`set-${id}`} href=${disabled ? undefined : href} aria-disabled=${disabled || undefined} target="_blank" rel="noopener noreferrer" title=${title}
           onKeyDown=${(e) => e.key === " " && (e.preventDefault(), e.currentTarget.click())}>${body}</a>`
-      : html`<button type="button" className=${c} id=${`set-${id}`} disabled=${disabled} title=${title} onClick=${go}>${body}</button>`;
+      : html`<button type="button" class=${c} id=${`set-${id}`} disabled=${disabled} title=${title} onClick=${go}>${body}</button>`;
   }
-  return html`<div className=${`row${flash ? " flash" : ""}${off ? " off" : ""}`} id=${`set-${id}`} title=${title}>
-    <div className="who"><div className="name">${name}</div>${sub && html`<div className="sub">${sub}</div>`}</div>
-    <div className="ctl">${children}</div>
+  return html`<div class=${`row${flash ? " flash" : ""}${off ? " off" : ""}`} id=${`set-${id}`} title=${title}>
+    <div class="who"><div class="name">${name}</div>${sub && html`<div class="sub">${sub}</div>`}</div>
+    <div class="ctl">${children}</div>
   </div>`;
 }
 
@@ -122,8 +122,8 @@ function FontInput({ id, value, onChange, placeholder, suggest, fallback, label 
     if (document.activeElement !== ref.current) setV(value);
   }, [value]);
   const stack = fontStack(v);
-  return html`<input ref=${ref} className="field font-in" type="text" list=${`${id}-list`} aria-label=${label} placeholder=${placeholder} value=${v}
-      spellCheck="false" autoComplete="off" style=${{ fontFamily: stack ? `${stack}, ${fallback}` : "" }}
+  return html`<input ref=${ref} class="field font-in" type="text" list=${`${id}-list`} aria-label=${label} placeholder=${placeholder} value=${v}
+      spellcheck="false" autocomplete="off" style=${{ fontFamily: stack ? `${stack}, ${fallback}` : "" }}
       onFocus=${() => !(fonts && fonts.length) && loadLocalFonts().then(setFonts)}
       onInput=${(e) => { setV(e.target.value); onChange(e.target.value); }}
       onChange=${() => saved()} />
@@ -153,7 +153,7 @@ function SaveInput({ id, value = "", secret, label, placeholder, onSave }) {
     if (secret ? x : x !== value) onSave(x);
     if (secret) setV("");
   };
-  return html`<input ref=${ref} id=${id} className="field mono key-in" type=${secret ? "password" : "url"} autoComplete="off" spellCheck="false"
+  return html`<input ref=${ref} id=${id} class="field mono key-in" type=${secret ? "password" : "url"} autocomplete="off" spellcheck="false"
     aria-label=${label} placeholder=${placeholder} value=${v} onInput=${(e) => setV(e.target.value)} onBlur=${commit}
     onKeyDown=${(e) => e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && (e.preventDefault(), e.currentTarget.blur())} />`;
 }
@@ -181,24 +181,24 @@ function ThemeCards({ value, flash, onChange }) {
     onChange(id);
     document.getElementById(`theme-${id}`)?.focus();
   };
-  return html`<div data-slot="radio-group" className=${`theme-cards${flash ? " flash" : ""}`}
+  return html`<div data-slot="radio-group" class=${`theme-cards${flash ? " flash" : ""}`}
     id="set-theme" role="radiogroup" aria-label=${t("settings.rows.theme.name")}
     aria-required="false" aria-disabled="false" data-orientation="vertical" data-radio-group-root>
-    ${options.map(([v, label], index) => html`<label data-slot="label" className="theme-card"
-      key=${v} id=${`theme-label-${v}`} data-label-root htmlFor=${`theme-${v}`}>
-      <div className="theme-thumb">
-        <img className="theme-image" draggable="false" src=${THEME_PREVIEW_IMAGES[v]}
+    ${options.map(([v, label], index) => html`<label data-slot="label" class="theme-card"
+      key=${v} id=${`theme-label-${v}`} data-label-root for=${`theme-${v}`}>
+      <div class="theme-thumb">
+        <img class="theme-image" draggable="false" src=${THEME_PREVIEW_IMAGES[v]}
           alt=${`${v[0].toUpperCase() + v.slice(1)} Theme Preview`} />
       </div>
-      <div className="theme-choice">
+      <div class="theme-choice">
         <button data-slot="radio-group-item" type="button" role="radio" id=${`theme-${v}`}
-          className="theme-radio" data-value=${v} data-orientation="vertical"
+          class="theme-radio" data-value=${v} data-orientation="vertical"
           data-state=${value === v ? "checked" : "unchecked"}
           aria-checked=${value === v ? "true" : "false"}
-          data-radio-group-item tabIndex=${value === v ? 0 : -1}
+          data-radio-group-item tabindex=${value === v ? 0 : -1}
           onClick=${() => v !== value && onChange(v)}
           onKeyDown=${(e) => onRadioKeyDown(e, index)}>
-          ${value === v && html`<span data-slot="radio-group-indicator" className="theme-radio-indicator"></span>`}
+          ${value === v && html`<span data-slot="radio-group-indicator" class="theme-radio-indicator"></span>`}
         </button>
         ${label}
       </div>
@@ -208,8 +208,8 @@ function ThemeCards({ value, flash, onChange }) {
 
 /** 文字预览：排在「文字」这组的最后，跟着字体大小、字体、代码字体和代码换行实时变 */
 function TextPreview() {
-  return html`<div className="text-sample" aria-hidden="true">
-    <span className="t-label">${t("settings.preview.label")}</span>
+  return html`<div class="text-sample" aria-hidden="true">
+    <span class="t-label">${t("settings.preview.label")}</span>
     <p>${t("settings.preview.reply", { b: html`<b>${t("settings.rows.codeWrap.name")}</b>` })}</p>
     <pre>const res = await fetch(\`\${base}/v1/chat/completions\`, { method: "POST", headers, body: JSON.stringify({ model, messages }) });</pre>
   </div>`;
@@ -237,32 +237,32 @@ function NoticesSheet({ onClose }) {
     return () => { active = false; };
   }, [lang]);
   return html`<${Sheet} title=${t("settings.rows.licenses.name")} wide onClose=${onClose}>
-    <pre className="doc">${d ? `${d.license}\n\n${d.notices}` : t("common.loading")}</pre>
+    <pre class="doc">${d ? `${d.license}\n\n${d.notices}` : t("common.loading")}</pre>
   <//>`;
 }
 
 /** 设置时的侧栏：返回应用 | 查找设置 | 分页 | 账户 */
 export function SettingsSide({ tab, query, onQuery, onTab, onBack, username, account, update, onUpdateChanged, nav }) {
   const searching = !!query.trim();
-  return html`<aside id="dotg-sidebar" className="side" aria-label=${t("settings.side.label")}>
-    <div className="side-top start">
-      ${nav && html`<${SideActions} ...${nav}><span className="grow"></span><//>`}
-    </div><div className="settings-back-row">
-      <button type="button" className="side-back" title=${t("settings.side.backTitle")} onClick=${onBack}><${Icon} name="arrowLeft" size="md" />${t("settings.side.back")}</button>
+  return html`<aside id="dotg-sidebar" class="side" aria-label=${t("settings.side.label")}>
+    <div class="side-top start">
+      ${nav && html`<${SideActions} ...${nav}><span class="grow"></span><//>`}
+    </div><div class="settings-back-row">
+      <button type="button" class="side-back" title=${t("settings.side.backTitle")} onClick=${onBack}><${Icon} name="arrowLeft" size="md" />${t("settings.side.back")}</button>
     </div>
-    <label className="side-search">
+    <label class="side-search">
       <${Icon} name="search" size="sm" />
       <input type="search" placeholder=${t("settings.side.search")} aria-label=${t("settings.side.search")} value=${query} onInput=${(e) => onQuery(e.target.value)}
         onKeyDown=${(e) => e.key === "Escape" && !e.isComposing && e.keyCode !== 229 && query && (e.stopPropagation(), onQuery(""))} />
     </label>
-    <nav className="side-list" aria-label=${t("settings.side.nav")}>
+    <nav class="side-list" aria-label=${t("settings.side.nav")}>
       ${TABS.map(([id, label, icon]) => {
         const on = !searching && id === tab;
-        return html`<button type="button" key=${id} className=${`nav-item${on ? " sel" : ""}`} aria-current=${on ? "page" : undefined}
+        return html`<button type="button" key=${id} class=${`nav-item${on ? " sel" : ""}`} aria-current=${on ? "page" : undefined}
           onClick=${() => { onQuery(""); onTab(id); }}><${Icon} name=${icon} size="md" /><span>${tabLabel(label)}</span></button>`;
       })}
     </nav>
-    <div className="side-foot side-reference-footer"><${AccountButton} username=${username} account=${account} update=${update} onUpdateChanged=${onUpdateChanged} settingsOn onSettings=${() => onTab("general")} onModelflare=${() => { onQuery(""); onTab("modelflare"); }} /></div>
+    <div class="side-foot side-reference-footer"><${AccountButton} username=${username} account=${account} update=${update} onUpdateChanged=${onUpdateChanged} settingsOn onSettings=${() => onTab("general")} onModelflare=${() => { onQuery(""); onTab("modelflare"); }} /></div>
   </aside>`;
 }
 
@@ -298,12 +298,12 @@ function SettingsMobileNav({ tab, onTab, onQuery }) {
       };
     }).filter(Boolean),
   ]);
-  return html`<div className="settings-mobile-nav" data-slot="settings-mobile-nav">
-    <button type="button" ref=${trigger} className="settings-mobile-nav-trigger"
+  return html`<div class="settings-mobile-nav" data-slot="settings-mobile-nav">
+    <button type="button" ref=${trigger} class="settings-mobile-nav-trigger"
       aria-label=${t("settings.side.nav")} aria-haspopup="menu" aria-expanded=${open}
       onClick=${() => setOpen((v) => !v)}
       onKeyDown=${(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); } }}>
-      <span className="settings-mobile-nav-current">
+      <span class="settings-mobile-nav-current">
         <${Icon} name=${current[2]} size="md" />
         <span>${tabLabel(current[1])}</span>
       </span>
@@ -511,7 +511,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
       g.loaded && { tab: "general", id: "guide", name: t("settings.rows.guide.name"),
         sub: g.seen.includes("completed") ? t("guide.completed") : g.hidden ? t("settings.rows.guide.hidden") : t("settings.rows.guide.progress", { done: progress(g), total: guideSteps.length }),
         keys: t("settings.rows.guide.keys"),
-        ctl: html`<button type="button" className="btn sm" onClick=${() => (g.hidden ? showGuide() : resetGuide()).catch(failed)}>${t(g.hidden ? "welcome.showAgain" : "settings.rows.guide.restart")}</button>` },
+        ctl: html`<button type="button" class="btn sm" onClick=${() => (g.hidden ? showGuide() : resetGuide()).catch(failed)}>${t(g.hidden ? "welcome.showAgain" : "settings.rows.guide.restart")}</button>` },
       desktop && { tab: "general", group: "desktop", id: "close", name: t("settings.rows.close.name"), sub: t("settings.rows.close.sub"), keys: t("settings.rows.close.keys"),
         ctl: html`<${Seg} label=${t("settings.rows.close.name")} value=${s.closeToTray} onChange=${(v) => put({ closeToTray: v }, { closeToTray: v })} options=${[[true, t("settings.rows.close.tray")], [false, t("settings.rows.close.quit")]]} />` },
       desktop && s.autostart.supported && { tab: "general", group: "desktop", id: "autostart", name: t("settings.rows.autostart.name"), sub: t("settings.rows.autostart.sub"), keys: t("settings.rows.autostart.keys"),
@@ -548,20 +548,20 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
       { tab: "appearance", group: "effects", id: "motion", name: t("settings.rows.motion.name"), sub: t("settings.rows.motion.sub"), keys: t("settings.rows.motion.keys"),
         ctl: html`<${Seg} label=${t("settings.rows.motion.name")} value=${p.motion} onChange=${(v) => { setPrefs({ motion: v }); saved(); }} options=${AUTO_ON_OFF()} />` },
       { tab: "appearance", id: "reset-appearance", name: t("settings.rows.resetAppearance.name"), sub: desktop ? t("settings.rows.resetAppearance.subDesktop") : t("settings.rows.resetAppearance.sub"), keys: t("settings.rows.resetAppearance.keys"),
-        ctl: html`<button type="button" className="btn sm" disabled=${!customized} onClick=${resetLook}>${t("settings.rows.resetAppearance.button")}</button>` },
+        ctl: html`<button type="button" class="btn sm" disabled=${!customized} onClick=${resetLook}>${t("settings.rows.resetAppearance.button")}</button>` },
 
       managed && acct && { tab: "modelflare", searchOnly: true, id: "account", name: t("settings.rows.account.name"),
         sub: signedIn ? (acct.billedToEnterprise ? t("settings.rows.account.enterprise", { name: who.name }) : acctName) : acct.state === "unavailable" ? acct.error : t("settings.rows.account.signedOut"), keys: t("settings.rows.account.keys"),
         ctl: signedIn
-          ? html`${acct.nameFrom !== "nickname" && html`<a className="btn sm" href=${acct.profileUrl} target="_blank" rel="noopener noreferrer">${t("welcome.setNickname")}</a>`}<span className="badge ok">${t("settings.rows.account.signedIn")}</span>`
-          : acct.state === "signed_out" ? html`<button type="button" className="btn sm" onClick=${() => setSheet("login")}>${t("settings.rows.account.login")}</button>` : null },
+          ? html`${acct.nameFrom !== "nickname" && html`<a class="btn sm" href=${acct.profileUrl} target="_blank" rel="noopener noreferrer">${t("welcome.setNickname")}</a>`}<span class="badge ok">${t("settings.rows.account.signedIn")}</span>`
+          : acct.state === "signed_out" ? html`<button type="button" class="btn sm" onClick=${() => setSheet("login")}>${t("settings.rows.account.login")}</button>` : null },
       !managed && { tab: "modelflare", id: "connection", name: t("settings.rows.connection.name"), sub: t("settings.rows.connection.subExternal"), keys: "",
-        ctl: html`<span className="val" title=${mf && mf.baseUrl}>${mf && mf.baseUrl}</span>` },
+        ctl: html`<span class="val" title=${mf && mf.baseUrl}>${mf && mf.baseUrl}</span>` },
       managed && acct && mf.connected && { tab: "modelflare", searchOnly: true, id: "balance", name: t("settings.rows.balance.name"),
         sub: acct.error ? t("settings.rows.balance.error", { error: acct.error }) : acct.updatedAt ? t("settings.rows.balance.updated", { time: fmtTimeOfDay(acct.updatedAt) }) : t("common.reading"), keys: t("settings.rows.balance.keys"),
-        ctl: html`${acct.lowBalance && !acct.error && html`<span className="dot warn"></span>`}<span className="balance">${balanceText(acct)}</span>
+        ctl: html`${acct.lowBalance && !acct.error && html`<span class="dot warn"></span>`}<span class="balance">${balanceText(acct)}</span>
           <${Button} variant="ghost" size="sm" icon="refresh" aria-label=${t("settings.rows.balance.refresh")} loading=${balanceRefreshing} onClick=${refreshBalance}>${t("common.refresh")}<//>
-          <a className="btn" href=${acct.topupUrl || MF_TOPUP} target="_blank" rel="noopener noreferrer">${t("settings.rows.balance.topUp")}</a>` },
+          <a class="btn" href=${acct.topupUrl || MF_TOPUP} target="_blank" rel="noopener noreferrer">${t("settings.rows.balance.topUp")}</a>` },
       managed && acct && mf.connected && { tab: "modelflare", group: "account", id: "low-balance", name: t("settings.rows.lowBalance.name"), sub: t("settings.rows.lowBalance.sub"), keys: t("settings.rows.lowBalance.keys"),
         ctl: html`<${Seg} label=${t("settings.rows.lowBalance.name")} value=${acct.alerts.lowBalanceUsd} onChange=${(v) => putAlerts({ lowBalanceUsd: v })}
           options=${alertLines.some(([v]) => v === acct.alerts.lowBalanceUsd) ? alertLines : [...alertLines, [acct.alerts.lowBalanceUsd, usd(acct.alerts.lowBalanceUsd)]]} />` },
@@ -572,7 +572,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
       signedIn && { tab: "modelflare", group: "account", id: "notifications", name: t("settings.rows.notifications.name"), sub: unread ? t("settings.rows.notifications.unread", { count: unread }) : t("settings.rows.notifications.sub"), keys: t("settings.rows.notifications.keys"),
         go: () => setSheet("notifications") },
       signedIn && invite && { tab: "modelflare", group: "account", id: "invite", name: t("settings.rows.invite.name"), sub: t("settings.rows.invite.sub"), keys: t("settings.rows.invite.keys"),
-        ctl: html`<span className="val">${invite.code}</span><${CopyButton} text=${invite.url} label=${t("settings.rows.invite.copy")} />` },
+        ctl: html`<span class="val">${invite.code}</span><${CopyButton} text=${invite.url} label=${t("settings.rows.invite.copy")} />` },
       (!managed || mf.connected) && { tab: "modelflare", group: "account", id: "console", name: t("settings.rows.console.name"), sub: t("settings.rows.console.sub"), keys: t("settings.rows.console.keys"),
         href: MF_CONSOLE },
       { tab: "modelflare", group: "models", id: "default-model", name: t("settings.rows.defaultModel.name"), sub: t("settings.rows.defaultModel.sub"), keys: t("settings.rows.defaultModel.keys"),
@@ -587,7 +587,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
           resetLabel=${media && media.recommended.video ? t("settings.rows.autoModel", { model: shortModel(media.recommended.video) }) : t("common.auto")} label=${t("settings.rows.videoModel.name")}
           onChange=${(m) => put({ videoModel: m }, { videoModel: m })} />` },
       { tab: "modelflare", group: "models", id: "models", name: t("settings.rows.models.name"), sub: modelsError ? t("settings.rows.models.error", { error: modelsError }) : t("settings.rows.models.sub"), keys: t("settings.rows.models.keys"),
-        ctl: html`<span className="val num">${models ? t("settings.rows.models.count", { count: models.length }) : "…"}</span><button type="button" className="btn sm" onClick=${() => reloadModels().then(() => saved())}>${t("common.refresh")}</button>` },
+        ctl: html`<span class="val num">${models ? t("settings.rows.models.count", { count: models.length }) : "…"}</span><button type="button" class="btn sm" onClick=${() => reloadModels().then(() => saved())}>${t("common.refresh")}</button>` },
       managed && mf.connected && { tab: "modelflare", group: "models", id: "reasoning-effort", name: t("models.effort.name"), sub: t("settings.rows.effort.sub"), keys: t("settings.rows.effort.keys"),
         ctl: html`<${Seg} label=${t("models.effort.name")} value=${effort} onChange=${(v) => setEffort(v).then((ok) => ok && saved())} options=${effortOptions()} />` },
       showsStrategy(acct) && { tab: "modelflare", group: "models", id: "key-quality", name: t("settings.rows.keyQuality.name"), sub: t("settings.rows.keyQuality.sub"), keys: t("settings.rows.keyQuality.keys"),
@@ -597,8 +597,8 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
             ...official.filter((p) => p.connected).map((p, i) => ({
               tab: "modelflare", group: "official", groupNote: i === 0 ? t("official.note") : undefined, id: `official-${p.id}`, name: officialName(p),
               sub: t("official.connected", { tail: p.keyTail, count: p.models }), keys: t("official.keys"),
-              ctl: html`<button type="button" className="btn sm" onClick=${() => setKeySheet(p)}>${t("official.replace")}</button>
-                <button type="button" className="btn sm danger soft" onClick=${() => removeOfficial(p)}>${t("official.removeButton")}</button>`,
+              ctl: html`<button type="button" class="btn sm" onClick=${() => setKeySheet(p)}>${t("official.replace")}</button>
+                <button type="button" class="btn sm danger soft" onClick=${() => removeOfficial(p)}>${t("official.removeButton")}</button>`,
             })),
             official.some((p) => !p.connected) && {
               tab: "modelflare", group: "official", groupNote: official.some((p) => p.connected) ? undefined : t("official.note"), id: "official-add", name: t("official.addName"), sub: t("official.addSub"), keys: t("official.keys"),
@@ -610,7 +610,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
         ctl: html`<${DomainConnection} value=${mf.line} onChange=${setLine} />` },
 
       { tab: "computer", id: "cu-status", name: t("settings.rows.cuStatus.name"), sub: cu ? cu.reason : t("common.reading"), keys: t("settings.rows.cuStatus.keys"),
-        ctl: cu && html`<span className=${`badge ${cu.available ? "ok" : "err"}`}>${t(cu.available ? "settings.rows.cuStatus.ready" : "settings.rows.cuStatus.notReady")}</span>` },
+        ctl: cu && html`<span class=${`badge ${cu.available ? "ok" : "err"}`}>${t(cu.available ? "settings.rows.cuStatus.ready" : "settings.rows.cuStatus.notReady")}</span>` },
       cu && cu.notice && { tab: "computer", id: "cu-notice", name: t("settings.rows.cuNotice.name"), sub: cu.notice, title: cu.notice, keys: t("settings.rows.cuNotice.keys"), ctl: null },
       { tab: "computer", id: "cu-per-bot", name: t("settings.rows.cuPerBot.name"), sub: t("settings.rows.cuPerBot.sub"), keys: t("settings.rows.cuPerBot.keys"),
         go: bots && bots[0] ? () => onOpenBotSettings(bots[0].id, "computer") : undefined, ctl: null },
@@ -618,7 +618,7 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
       { tab: "privacy", id: "key-storage", name: t("settings.rows.keyStorage.name"), sub: t("settings.rows.keyStorage.sub"), ctl: null, keys: t("settings.rows.keyStorage.keys") },
       { tab: "privacy", id: "account-storage", name: t("settings.rows.accountStorage.name"), sub: t("settings.rows.accountStorage.sub"), ctl: null, keys: t("settings.rows.accountStorage.keys") },
       { tab: "privacy", id: "token", name: t("settings.rows.token.name"), sub: s.listen.tokenRequired ? t("settings.rows.token.required") : t("settings.rows.token.local"), keys: t("settings.rows.token.keys"),
-        ctl: html`<span className=${`badge ${s.listen.tokenRequired ? "ok" : "off"}`}>${t(s.listen.tokenRequired ? "common.on" : "common.off")}</span>` },
+        ctl: html`<span class=${`badge ${s.listen.tokenRequired ? "ok" : "off"}`}>${t(s.listen.tokenRequired ? "common.on" : "common.off")}</span>` },
       { tab: "privacy", id: "sandbox", name: t("settings.rows.sandbox.name"), sub: t("settings.rows.sandbox.sub"), ctl: null, keys: t("settings.rows.sandbox.keys") },
       { tab: "privacy", id: "screens", name: t("settings.rows.screens.name"), sub: t("settings.rows.screens.sub"), ctl: null, keys: t("settings.rows.screens.keys") },
 
@@ -632,18 +632,18 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
         const name = t("settings.rows.webSearchKey.name", { provider: SEARCH_OPTIONS().find(([v]) => v === ws.provider)[1] });
         return { tab: "network", id: "web-search-key", name, sub: ws.keyRejected ? t("settings.rows.webSearchKey.rejected") : "", keys: t("settings.rows.webSearchKey.keys"),
           ctl: html`<${SaveInput} key=${ws.provider} id="web-search-key-in" secret label=${name} placeholder=${ws.keyTail ? `••••${ws.keyTail}` : t("settings.rows.webSearchKey.placeholder")} onSave=${(key) => putSearch({ key })} />
-            ${ws.keyTail && html`<button type="button" className="btn sm danger soft" onClick=${() => putSearch({ key: "" })}>${t("settings.rows.webSearchKey.remove")}</button>`}` };
+            ${ws.keyTail && html`<button type="button" class="btn sm danger soft" onClick=${() => putSearch({ key: "" })}>${t("settings.rows.webSearchKey.remove")}</button>`}` };
       })(),
       { tab: "network", id: "listen", name: t("settings.rows.listen.name"), sub: t("settings.rows.listen.sub"), keys: t("settings.rows.listen.keys"),
-        ctl: html`<span className="val">${s.listen.host}:${s.listen.port}</span><${CopyButton} text=${`http://${s.listen.host === "0.0.0.0" ? "127.0.0.1" : s.listen.host}:${s.listen.port}/`} label=${t("settings.rows.listen.copy")} />` },
+        ctl: html`<span class="val">${s.listen.host}:${s.listen.port}</span><${CopyButton} text=${`http://${s.listen.host === "0.0.0.0" ? "127.0.0.1" : s.listen.host}:${s.listen.port}/`} label=${t("settings.rows.listen.copy")} />` },
 
       { tab: "data", id: "data-dir", name: t("settings.rows.dataDir.name"), sub: t("settings.rows.dataDir.sub"), keys: t("settings.rows.dataDir.keys"),
-        ctl: html`<span className="val" title=${s.dataDir}>${s.dataDir}</span><${CopyButton} text=${s.dataDir} label=${t("settings.rows.dataDir.copy")} />
-          ${desktop && html`<button type="button" className="btn sm" onClick=${() => api("/desktop/open-data-dir", { method: "POST", body: {} }).catch(failed)}>${t("common.open")}</button>`}` },
+        ctl: html`<span class="val" title=${s.dataDir}>${s.dataDir}</span><${CopyButton} text=${s.dataDir} label=${t("settings.rows.dataDir.copy")} />
+          ${desktop && html`<button type="button" class="btn sm" onClick=${() => api("/desktop/open-data-dir", { method: "POST", body: {} }).catch(failed)}>${t("common.open")}</button>`}` },
 
       { tab: "about", id: "version", name: t("settings.rows.version.name"), keys: t("settings.rows.version.keys"),
         sub: updateDescription(update),
-        ctl: html`<span className="val">${status ? status.version : ""}</span>
+        ctl: html`<span class="val">${status ? status.version : ""}</span>
           <${UpdateActions} update=${update} onChanged=${onUpdateChanged} rowName=${t("settings.rows.version.name")} />` },
       { tab: "about", id: "licenses", name: t("settings.rows.licenses.name"), sub: t("settings.rows.licenses.sub"), keys: t("settings.rows.licenses.keys"),
         go: () => setNotices(true) },
@@ -661,12 +661,12 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
         go: () => { setQ(""); onTab?.("troubleshoot"); } },
       // 意见和反馈：打开应用内反馈弹窗（components/feedback.js）
       { tab: "about", id: "feedback", name: t("feedback.title"), sub: t("feedback.settingsSub"), keys: t("feedback.settingsKeys"),
-        ctl: html`<button type="button" className="btn sm" aria-haspopup="dialog" onClick=${() => openFeedback()}>${t("feedback.settingsButton")}</button>` },
+        ctl: html`<button type="button" class="btn sm" aria-haspopup="dialog" onClick=${() => openFeedback()}>${t("feedback.settingsButton")}</button>` },
       // 社群（lib/community.js）：中文界面后面多一个 QQ 群号 + 复制（和监听地址、数据目录那几行一样）
       { tab: "about", id: "community", name: t("settings.rows.community.name"), sub: t("settings.rows.community.sub"), keys: t("settings.rows.community.keys"),
-        ctl: html`<${CommunityLinks} />${lang === "zh-CN" && html`<span className="val">${QQ_GROUP}</span><${CopyButton} text=${QQ_GROUP} label=${t("settings.rows.community.copyQq")} />`}` },
+        ctl: html`<${CommunityLinks} />${lang === "zh-CN" && html`<span class="val">${QQ_GROUP}</span><${CopyButton} text=${QQ_GROUP} label=${t("settings.rows.community.copyQq")} />`}` },
       { tab: "about", id: "links", name: "Modelflare", sub: t("settings.rows.links.sub"),
-        ctl: html`<a className="btn sm" href=${MF_CONSOLE} target="_blank" rel="noopener noreferrer">modelflare.dev ↗</a><a className="btn sm" href=${MF_DOCS_LINK} target="_blank" rel="noopener noreferrer">${t("settings.rows.links.docs")}</a>` },
+        ctl: html`<a class="btn sm" href=${MF_CONSOLE} target="_blank" rel="noopener noreferrer">modelflare.dev ↗</a><a class="btn sm" href=${MF_DOCS_LINK} target="_blank" rel="noopener noreferrer">${t("settings.rows.links.docs")}</a>` },
     ].filter(Boolean);
   }, [s, mf, mode, p, models, modelsError, cu, status, update, bots, acct, invite, unread, g, media, lang, langPref, conn.accounts, conn.channelAccounts, effort, official, leaving, balanceRefreshing]);
 
@@ -678,22 +678,22 @@ export function SettingsScreen({ tab, query: q, onQuery: setQ, onTab, focusRow, 
   const balRow = rows.find((r) => r.id === "balance");
 
   const title = needle ? t("settings.searchResults") : tabLabel((TABS.find(([id]) => id === tab) || TABS[0])[1]);
-  return html`<section className="settings view" data-screen="settings" key=${needle ? "search" : tab}>
+  return html`<section class="settings view" data-screen="settings" key=${needle ? "search" : tab}>
     <${SettingsMobileNav} tab=${tab} onTab=${onTab} onQuery=${setQ} />
-    <div className="set-head"><h1 className="set-title">${title}</h1></div>
-    <div className="set-body">
-      ${!s && html`<div className="list settings-card settings-card-rows"><div className="row"><${Skeleton} w="40%" /></div><div className="row"><${Skeleton} w="55%" /></div></div>`}
-      ${s && !shown.length && (needle || (tab !== "aboutMe" && tab !== "collab")) && html`<p className="set-none">${t("settings.noMatch")}</p>`}
-      ${s && !needle && tab === "appearance" && html`<div className="set-part">${t("settings.groups.theme")}</div>
+    <div class="set-head"><h1 class="set-title">${title}</h1></div>
+    <div class="set-body">
+      ${!s && html`<div class="list settings-card settings-card-rows"><div class="row"><${Skeleton} w="40%" /></div><div class="row"><${Skeleton} w="55%" /></div></div>`}
+      ${s && !shown.length && (needle || (tab !== "aboutMe" && tab !== "collab")) && html`<p class="set-none">${t("settings.noMatch")}</p>`}
+      ${s && !needle && tab === "appearance" && html`<div class="set-part">${t("settings.groups.theme")}</div>
         <${ThemeCards} value=${mode} flash=${flash === "theme"} onChange=${(m) => { setThemeMode(m); saved(); }} />`}
-      ${s && !needle && tab === "modelflare" && acctRow && html`<div className="list settings-card settings-card-rows acct-card">
+      ${s && !needle && tab === "modelflare" && acctRow && html`<div class="list settings-card settings-card-rows acct-card">
         <${Row} id=${acctRow.id} name=${acctRow.name} sub=${acctRow.sub} title=${acctRow.sub} flash=${flash === acctRow.id}>${acctRow.ctl}<//>
         ${balRow && html`<${AccountBalance} account=${acct} refreshing=${balanceRefreshing} onRefresh=${refreshBalance} flash=${flash === balRow.id} />`}
       </div>`}
       ${s && !needle && tab === "aboutMe" && html`<${AboutMePane} />`}
       ${s && !needle && tab === "collab" && html`<${CollabPane} onSignIn=${() => (managed ? setSheet("login") : onTab?.("modelflare"))} />`}
-      ${s && !needle && (tab === "aboutMe" || tab === "collab") ? "" : s && !needle && tab === "troubleshoot" ? html`<${TroubleshootPane} bots=${bots} desktop=${desktop} />` : parts.map(({ label, note, rows: list }) => html`${label && html`<div className="set-part">${label}</div>`}${note && html`<p className="set-note">${note}</p>`}
-        <div className="list settings-card settings-card-rows">${list.map((r) => r.custom || html`<${Row} key=${r.id} id=${r.id} name=${r.name} sub=${r.sub} title=${r.title || r.sub} go=${r.go} href=${r.href} ext=${r.ext} disabled=${r.disabled} flash=${flash === r.id || conn.fresh === r.id}>${r.ctl}<//>`)}</div>`)}
+      ${s && !needle && (tab === "aboutMe" || tab === "collab") ? "" : s && !needle && tab === "troubleshoot" ? html`<${TroubleshootPane} bots=${bots} desktop=${desktop} />` : parts.map(({ label, note, rows: list }) => html`${label && html`<div class="set-part">${label}</div>`}${note && html`<p class="set-note">${note}</p>`}
+        <div class="list settings-card settings-card-rows">${list.map((r) => r.custom || html`<${Row} key=${r.id} id=${r.id} name=${r.name} sub=${r.sub} title=${r.title || r.sub} go=${r.go} href=${r.href} ext=${r.ext} disabled=${r.disabled} flash=${flash === r.id || conn.fresh === r.id}>${r.ctl}<//>`)}</div>`)}
     </div>
     ${notices && html`<${NoticesSheet} onClose=${() => setNotices(false)} />`}
     <${ConnectionSheets} conn=${conn} bots=${bots} />

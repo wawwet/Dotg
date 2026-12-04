@@ -2,7 +2,7 @@
 // 「技能」标签是技能库（components/skills.js），只展示和导航，安装在对话里完成。
 // 集成目录还展示参考设计的品牌标志：仅内置连接器能实际连接，其余仅供识别、不可发起假授权。已有 10 个原生连接器、自定义 MCP 和技能流程保持原样。
 // 页面和发现页同一种结构：占满主区、内容列居中、顶上一条通栏的拖动区。连接、管理、自定义连接器都是弹窗（components/app-dialogs.js）。
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Button, Icon, Menu, Seg, Skeleton, Spinner } from "../components/ui.js";
 import { SkillsPanel } from "../components/skills.js";
 import { loadLibrary, libraryNow, matchesSkill } from "../lib/skill-library.js";
@@ -19,7 +19,7 @@ function CardState({ view }) {
   const tools = view.accounts.reduce((n, a) => Math.max(n, a.tools), 0);
   // 内置应用：已连接 + 账号名（多个账号时是数量）；自定义连接器：已连接 + 工具数；其余是状态
   const text = view.state !== "connected" || view.custom ? stateText(view.state, tools) : view.accounts.length > 1 ? t("apps.card.connectedAccounts", { n: view.accounts.length }) : `${t("apps.state.connected")}${view.accounts[0]?.label ? ` · ${view.accounts[0].label}` : ""}`;
-  return html`<span className=${`apps-state ${stateTone(view.state)}`}>${attention && html`<span className="dot warn"></span>`}${view.state === "testing" && html`<${Spinner} />`}${text}</span>`;
+  return html`<span class=${`apps-state ${stateTone(view.state)}`}>${attention && html`<span class="dot warn"></span>`}${view.state === "testing" && html`<${Spinner} />`}${text}</span>`;
 }
 
 /** Krea-style compact rows keep the existing Dotg connection and management actions. */
@@ -28,39 +28,39 @@ function BuiltinCard({ entry, view, lang, reference }) {
   const linked = !!(view && view.accounts.length > 0);
   const open = () => (linked ? openManage(entry.id) : openConnect(entry.id));
   const action = t(linked ? "apps.card.manage" : "apps.card.connect");
-  return html`<div className="apps-card" role="group" aria-label=${name}>
-    <button type="button" className="apps-card-main" disabled=${frontendOnly} onClick=${open} aria-label=${action + " " + name}>
+  return html`<div class="apps-card" role="group" aria-label=${name}>
+    <button type="button" class="apps-card-main" disabled=${frontendOnly} onClick=${open} aria-label=${action + " " + name}>
       <${IntegrationMark} app=${entry.id} name=${name} />
-      <span className="apps-card-info">
-        <span className="apps-card-name">${name}</span>
-        <span className="apps-card-desc">${reference?.description || (has(`apps.catalog.${entry.id}.desc`) ? t(`apps.catalog.${entry.id}.desc`) : methodLabel(builtinMethod(entry)))}</span>
+      <span class="apps-card-info">
+        <span class="apps-card-name">${name}</span>
+        <span class="apps-card-desc">${reference?.description || (has(`apps.catalog.${entry.id}.desc`) ? t(`apps.catalog.${entry.id}.desc`) : methodLabel(builtinMethod(entry)))}</span>
       </span>
     </button>
-    <button type="button" className="apps-card-action" disabled=${frontendOnly} onClick=${open} title=${action + " " + name} aria-label=${action + " " + name}>
+    <button type="button" class="apps-card-action" disabled=${frontendOnly} onClick=${open} title=${action + " " + name} aria-label=${action + " " + name}>
       ${linked ? html`<${Icon} name="check" size="md" />` : html`<${Icon} name="plus" size="md" />`}
     </button>
-    ${linked && html`<span className="apps-card-status"><${CardState} view=${view} /></span>`}
+    ${linked && html`<span class="apps-card-status"><${CardState} view=${view} /></span>`}
   </div>`;
 }
 
 function CustomCard({ view }) {
   const c = view.config || {};
   const open = () => openManage(view.key);
-  return html`<div className="apps-card" role="group" aria-label=${view.name}>
-    <button type="button" className="apps-card-main" disabled=${frontendOnly} onClick=${open} aria-label=${t("apps.card.manage") + " " + view.name}>
-      ${view.iconDataUrl ? html`<span className="apps-mark branded" aria-hidden="true"><img src=${view.iconDataUrl} alt="" draggable="false" /></span>` : html`<${IntegrationMark} name=${view.name} />`}
-      <span className="apps-card-info">
-        <span className="apps-card-name">${view.name}</span>
-        <span className="apps-card-desc">${view.description || (t(c.transport === "stdio" ? "apps.custom.type.local" : "apps.custom.type.remote") + " · " + methodLabel(view.accounts[0]?.method || "none"))}</span>
+  return html`<div class="apps-card" role="group" aria-label=${view.name}>
+    <button type="button" class="apps-card-main" disabled=${frontendOnly} onClick=${open} aria-label=${t("apps.card.manage") + " " + view.name}>
+      ${view.iconDataUrl ? html`<span class="apps-mark branded" aria-hidden="true"><img src=${view.iconDataUrl} alt="" draggable="false" /></span>` : html`<${IntegrationMark} name=${view.name} />`}
+      <span class="apps-card-info">
+        <span class="apps-card-name">${view.name}</span>
+        <span class="apps-card-desc">${view.description || (t(c.transport === "stdio" ? "apps.custom.type.local" : "apps.custom.type.remote") + " · " + methodLabel(view.accounts[0]?.method || "none"))}</span>
       </span>
     </button>
-    <button type="button" className="apps-card-action" disabled=${frontendOnly} onClick=${open} title=${t("apps.card.manage")} aria-label=${t("apps.card.manage") + " " + view.name}><${Icon} name="check" size="md" /></button>
-    <span className="apps-card-status"><${CardState} view=${view} /></span>
+    <button type="button" class="apps-card-action" disabled=${frontendOnly} onClick=${open} title=${t("apps.card.manage")} aria-label=${t("apps.card.manage") + " " + view.name}><${Icon} name="check" size="md" /></button>
+    <span class="apps-card-status"><${CardState} view=${view} /></span>
   </div>`;
 }
 
 function Skeletons() {
-  return html`<div className="apps-krea-grid">${[0, 1, 2, 3, 4, 5].map((i) => html`<div key=${i} className="apps-card apps-card-skeleton"><${Skeleton} w="42px" h="42px" /><span className="apps-card-info"><${Skeleton} w="45%" /><${Skeleton} w="82%" /></span></div>`)}</div>`;
+  return html`<div class="apps-krea-grid">${[0, 1, 2, 3, 4, 5].map((i) => html`<div key=${i} class="apps-card apps-card-skeleton"><${Skeleton} w="42px" h="42px" /><span class="apps-card-info"><${Skeleton} w="45%" /><${Skeleton} w="82%" /></span></div>`)}</div>`;
 }
 
 /** Visual grouping from the supplied DOM. Missing backend connectors remain display-only. */
@@ -217,19 +217,19 @@ const matchesReference = (item, query) => !query.trim() || (item.name + " " + it
 /** Reference-only entries never pretend to have an OAuth/MCP connector. */
 function ReferenceCard({ item }) {
   const info = "No built-in connector is configured for this integration";
-  return html`<div className="apps-card apps-reference-only" role="group" aria-label=${item.name + ". " + info}>
-    <button type="button" className="apps-card-main" disabled title=${info} aria-label=${item.name + ". " + info}>
+  return html`<div class="apps-card apps-reference-only" role="group" aria-label=${item.name + ". " + info}>
+    <button type="button" class="apps-card-main" disabled title=${info} aria-label=${item.name + ". " + info}>
       <${IntegrationMark} app=${item.id} name=${item.name} />
-      <span className="apps-card-info">
-        <span className="apps-card-name">${item.name}</span>
-        <span className="apps-card-desc">${item.description}</span>
+      <span class="apps-card-info">
+        <span class="apps-card-name">${item.name}</span>
+        <span class="apps-card-desc">${item.description}</span>
       </span>
     </button>
-    ${item.id !== "krea" && html`<button type="button" className="apps-card-action" disabled title=${info} aria-label=${info}><${Icon} name="plus" size="md" /></button>`}
+    ${item.id !== "krea" && html`<button type="button" class="apps-card-action" disabled title=${info} aria-label=${info}><${Icon} name="plus" size="md" /></button>`}
   </div>`;
 }
 
-const filterPill = (on, label, n, onClick) => html`<button type="button" role="radio" aria-checked=${on} className=${`skill-pill${on ? " on" : ""}`} onClick=${onClick}>${label}<span className="skill-pill-n">${n}</span></button>`;
+const filterPill = (on, label, n, onClick) => html`<button type="button" role="radio" aria-checked=${on} class=${`skill-pill${on ? " on" : ""}`} onClick=${onClick}>${label}<span class="skill-pill-n">${n}</span></button>`;
 
 /**
  * 「应用与技能」页：顶上标题、说明和同时搜应用和技能的搜索框，下面「应用 {n} | 技能 {n}」两个标签（默认「应用」）。
@@ -422,15 +422,15 @@ export function AppsScreen({ initialTab = "all", bot }) {
     }
   };
 
-  return html`<section className="discover apps" data-screen="apps" ref=${scroller}>
-    <header className="discover-head apps-krea-header">
-      <div className="apps-krea-heading">
-        <div className="apps-krea-heading-copy">
+  return html`<section class="discover apps" data-screen="apps" ref=${scroller}>
+    <header class="discover-head apps-krea-header">
+      <div class="apps-krea-heading">
+        <div class="apps-krea-heading-copy">
           <h1>Skills & Integrations</h1>
           <p>Automate your workflow with connected apps and custom skills.</p>
         </div>
-        ${tab === "skills" ? html`<div className="apps-krea-skill-create-wrap">
-          <button type="button" className="btn primary apps-krea-create apps-krea-new-skill"
+        ${tab === "skills" ? html`<div class="apps-krea-skill-create-wrap">
+          <button type="button" class="btn primary apps-krea-create apps-krea-new-skill"
             ref=${skillMenuAnchor} aria-haspopup="menu" aria-expanded=${skillMenuOpen}
             onClick=${() => setSkillMenuOpen((v) => !v)}
             onKeyDown=${(e) => { if (e.key === "ArrowDown" && !skillMenuOpen) { e.preventDefault(); setSkillMenuOpen(true); } }}>
@@ -443,59 +443,59 @@ export function AppsScreen({ initialTab = "all", bot }) {
               { label: "Import skill", icon: "skillUpload", onSelect: () => skillAction("zip") },
               { label: "Import from GitHub", icon: "github", onSelect: () => skillAction("github") },
             ]} />`}
-        </div>` : html`<button type="button" className="btn primary apps-krea-create" disabled=${full}
+        </div>` : html`<button type="button" class="btn primary apps-krea-create" disabled=${full}
           title=${full ? t("apps.limit", { max: s.maxCustom }) : undefined} onClick=${() => openCustom()}>
           New integration <${Icon} name="plus" size="md" />
         </button>`}
       </div>
-      <nav className="apps-krea-nav" ref=${navRef} aria-label="Skills and Integrations">
-        <span aria-hidden="true" className="apps-krea-pill" style=${{ width: navPill.width, transform: "translateX(" + navPill.left + "px)" }}></span>
+      <nav class="apps-krea-nav" ref=${navRef} aria-label="Skills and Integrations">
+        <span aria-hidden="true" class="apps-krea-pill" style=${{ width: navPill.width, transform: "translateX(" + navPill.left + "px)" }}></span>
         <a href="#/apps" aria-current=${tab === "apps" ? "page" : undefined} onClick=${(e) => { e.preventDefault(); show("apps", true); }}>Integrations</a>
         <a href="#/skills" aria-current=${tab === "skills" ? "page" : undefined} onClick=${(e) => { e.preventDefault(); show("skills", true); }}>Skills</a>
         <a href="#/apps/custom" aria-current=${tab === "plugins" ? "page" : undefined} onClick=${(e) => { e.preventDefault(); show("plugins", true); }}>Plugins</a>
       </nav>
     </header>
-    <label className="apps-krea-search">
-      <span className="sr-only">Search ${tab === "skills" ? "skills" : tab === "plugins" ? "plugins" : "integrations"}</span>
+    <label class="apps-krea-search">
+      <span class="sr-only">Search ${tab === "skills" ? "skills" : tab === "plugins" ? "plugins" : "integrations"}</span>
       <${Icon} name="search" size="md" />
       <input type="search" ref=${searchBox} placeholder=${"Search " + (tab === "skills" ? "skills" : tab === "plugins" ? "plugins" : "integrations")}
         aria-label=${"Search " + (tab === "skills" ? "skills" : tab === "plugins" ? "plugins" : "integrations")} value=${q} onInput=${(e) => onSearch(e.target.value)} />
     </label>
-    ${bothEmpty && html`<div className="page-empty skill-empty">
+    ${bothEmpty && html`<div class="page-empty skill-empty">
       <h2>${t("skills.empty.title", { query: q.trim() })}</h2><p>${t("skills.empty.body")}</p><${Button} onClick=${clearSearch}>${t("skills.empty.clear")}<//>
     </div>`}
-    ${!bothEmpty && tab === "skills" && html`<div className="apps-krea-content">
+    ${!bothEmpty && tab === "skills" && html`<div class="apps-krea-content">
       <${SkillsPanel} lib=${lib} error=${libError} onRetry=${readLibrary} q=${q} category=${category}
         onCategory=${setCategory} author=${author} onAuthor=${(id) => { setAuthor(id); if (id) setCategory("all"); }} onClearSearch=${clearSearch} />
     </div>`}
-    ${!bothEmpty && tab !== "skills" && html`<div className="apps-krea-content">
-      ${connectedOnly && !customOnly && html`<div className="apps-krea-filter">
+    ${!bothEmpty && tab !== "skills" && html`<div class="apps-krea-content">
+      ${connectedOnly && !customOnly && html`<div class="apps-krea-filter">
         ${filterPill(false, t("apps.tab.all"), allCount, () => { setFilter("all"); location.hash = "/apps"; })}
         ${filterPill(true, t("apps.tab.connected"), connectedCount, () => setFilter("connected"))}
       </div>`}
-      ${!s.loaded && !s.error && html`<section className="discover-sec"><h2 className="discover-part">Productivity</h2><${Skeletons} /></section>`}
-      ${!s.loaded && s.error && html`<div className="apps-empty"><p>${t("apps.loadFailed")}</p><${Button} onClick=${loadApps}>${t("apps.fix.retry")}<//></div>`}
+      ${!s.loaded && !s.error && html`<section class="discover-sec"><h2 class="discover-part">Productivity</h2><${Skeletons} /></section>`}
+      ${!s.loaded && s.error && html`<div class="apps-empty"><p>${t("apps.loadFailed")}</p><${Button} onClick=${loadApps}>${t("apps.fix.retry")}<//></div>`}
       ${s.loaded && html`
-        ${full && html`<p className="hint">${t("apps.limit", { max: s.maxCustom })}</p>`}
-        ${!customOnly && grouped.map((group) => html`<section className="discover-sec" key=${group.title} aria-label=${group.title}>
-          <h2 className="discover-part">${group.title}</h2>
-          <div className="apps-krea-grid">${group.items.map(({ reference, native }) => native ? html`<${BuiltinCard} key=${reference.id} entry=${native} reference=${reference} view=${viewOf(native.id)} lang=${lang} />` : html`<${ReferenceCard} key=${reference.id} item=${reference} />`)}</div>
+        ${full && html`<p class="hint">${t("apps.limit", { max: s.maxCustom })}</p>`}
+        ${!customOnly && grouped.map((group) => html`<section class="discover-sec" key=${group.title} aria-label=${group.title}>
+          <h2 class="discover-part">${group.title}</h2>
+          <div class="apps-krea-grid">${group.items.map(({ reference, native }) => native ? html`<${BuiltinCard} key=${reference.id} entry=${native} reference=${reference} view=${viewOf(native.id)} lang=${lang} />` : html`<${ReferenceCard} key=${reference.id} item=${reference} />`)}</div>
         </section>`)}
-        ${!customOnly && other.length > 0 && html`<section className="discover-sec" aria-label="Other">
-          <h2 className="discover-part">Other</h2><div className="apps-krea-grid">${other.map((e) => html`<${BuiltinCard} key=${e.id} entry=${e} view=${viewOf(e.id)} lang=${lang} />`)}</div>
+        ${!customOnly && other.length > 0 && html`<section class="discover-sec" aria-label="Other">
+          <h2 class="discover-part">Other</h2><div class="apps-krea-grid">${other.map((e) => html`<${BuiltinCard} key=${e.id} entry=${e} view=${viewOf(e.id)} lang=${lang} />`)}</div>
         </section>`}
-        ${shownCustom.length > 0 && html`<section className="discover-sec" aria-label="Custom MCP">
-          <h2 className="discover-part">${customOnly ? "Plugins" : t("apps.mine")}</h2>
-          <div className="apps-krea-grid">${shownCustom.map((v) => html`<${CustomCard} key=${v.key} view=${v} />`)}</div>
+        ${shownCustom.length > 0 && html`<section class="discover-sec" aria-label="Custom MCP">
+          <h2 class="discover-part">${customOnly ? "Plugins" : t("apps.mine")}</h2>
+          <div class="apps-krea-grid">${shownCustom.map((v) => html`<${CustomCard} key=${v.key} view=${v} />`)}</div>
         </section>`}
-        ${customOnly && !shownCustom.length && html`<div className="page-empty">
+        ${customOnly && !shownCustom.length && html`<div class="page-empty">
           <h2>${t("apps.mine")}</h2>
           <p>${searching ? t("apps.searchEmpty") : t("apps.customEmpty")}</p>
           <${Button} disabled=${full} onClick=${() => openCustom()}>${t("apps.addCustom")}<//>
         </div>`}
-        ${!customOnly && nothing && searching && html`<div className="apps-empty"><p>${t("apps.searchEmpty")}</p>
+        ${!customOnly && nothing && searching && html`<div class="apps-empty"><p>${t("apps.searchEmpty")}</p>
           <${Button} disabled=${full} onClick=${() => openCustom()}>${t("apps.addCustom")}<//></div>`}
-        ${!customOnly && nothing && !searching && connectedOnly && html`<div className="page-empty">
+        ${!customOnly && nothing && !searching && connectedOnly && html`<div class="page-empty">
           <h2>${t("apps.connectedEmpty")}</h2>
           <${Button} onClick=${() => { setFilter("all"); location.hash = "/apps"; }}>${t("apps.goConnect")}<//>
         </div>`}

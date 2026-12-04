@@ -359,14 +359,12 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
       const rel = path.normalize(url.pathname.slice("/amb/static/".length)).replace(/^(\.\.[/\\])+/, "");
       return serveFile(res, path.join(uiDir, rel));
     }
-    for (const css of ["hairline.css", "hairline-tokens.css", "basic-dock.css"]) {
-      if (url.pathname === `/amb/vendor/${css}`) {
-        return serveFile(res, path.join(appRoot, "ui", "design", "css", css));
-      }
+    if (url.pathname === "/amb/vendor/hairline-dock.css") {
+      return serveFile(res, path.join(appRoot, "ui", "live", "mobile-dock.css"));
     }
-    if (url.pathname === "/amb/vendor/dotg-ui.mjs") {
-      void import(pathToFileURL(path.join(appRoot, "web", "scripts", "build-ui.mjs")).href)
-        .then((module) => module.buildUi() as Promise<string>)
+    if (url.pathname === "/amb/vendor/hairline-live.mjs") {
+      void import(pathToFileURL(path.join(appRoot, "ui", "live", "build.mjs")).href)
+        .then((module) => module.prepareLiveUi() as Promise<string>)
         .then((source) => {
           res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" });
           res.end(source);

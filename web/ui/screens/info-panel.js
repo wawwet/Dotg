@@ -1,5 +1,5 @@
 // 右侧面板里关于这个机器人的几个标签（screens/work-panel.js 摆放）：概览（渠道、待审批、最近会话，目录 Bot 的说明）、任务、记忆。
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import { html, Icon, Badge, Button, Sheet, Skeleton } from "../components/ui.js";
 import { ActivityLine, currentStep, useNow } from "../components/activity.js";
 import { PromptCard } from "./chat.js";
@@ -55,19 +55,19 @@ function MemorySection({ botId, onOpenAboutMe }) {
   };
   const me = d?.aboutMe;
   const all = d ? [...(me?.lines || []).map((l) => ({ me: l })), ...d.scopes.flatMap((sc) => [...sc.entries.map((e) => ({ sc, e })), ...sc.topics.flatMap((tp) => tp.entries.map((e) => ({ sc, e, topic: tp.name })))])] : [];
-  return html`<div className="list-head">${t("info.memory.title")}<span className="grow"></span><button type="button" className="icon-btn" title=${t("common.refresh")} aria-label=${t("info.memory.refresh")} onClick=${reload}><${Icon} name="refresh" size="sm" /></button></div>
-    ${me && html`<button type="button" className="aboutme-entry" onClick=${() => onOpenAboutMe?.()}>
-      <span className="grow">${me.reads ? t("aboutMe.memoryEntry", { count: me.count }) : t("aboutMe.memoryOff")}</span><span className="text">${t("aboutMe.view")} ›</span>
+  return html`<div class="list-head">${t("info.memory.title")}<span class="grow"></span><button type="button" class="icon-btn" title=${t("common.refresh")} aria-label=${t("info.memory.refresh")} onClick=${reload}><${Icon} name="refresh" size="sm" /></button></div>
+    ${me && html`<button type="button" class="aboutme-entry" onClick=${() => onOpenAboutMe?.()}>
+      <span class="grow">${me.reads ? t("aboutMe.memoryEntry", { count: me.count }) : t("aboutMe.memoryOff")}</span><span class="text">${t("aboutMe.view")} ›</span>
     </button>`}
-    <div className="list">
-      ${!d && html`<div className="row"><span className="hint">${err || t("common.loading")}</span></div>`}
-      ${d && !all.length && html`<div className="row"><span className="hint">${t("info.memory.empty")}</span></div>`}
-      ${all.slice(0, 40).map(({ sc, e, topic, me: l }) => l ? html`<div className="row compact">
-        <div className="who"><div className="sub wrap selectable tone-fg t-control">${l.text}</div><div className="sub">${t("aboutMe.memorySource")}</div></div>
-        <button type="button" className="icon-btn" title=${t("common.delete")} aria-label=${t("info.memory.delete")} onClick=${() => removeAboutMe(l)}><${Icon} name="trash" size="sm" /></button>
-      </div>` : html`<div className="row compact">
-        <div className="who"><div className="sub wrap selectable tone-fg t-control">${e.text}</div><div className="sub">${sc.label}${topic ? " · " + topic : ""}</div></div>
-        <button type="button" className="icon-btn" title=${t("common.delete")} aria-label=${t("info.memory.delete")} onClick=${() => forget(sc, e.text, topic)}><${Icon} name="trash" size="sm" /></button>
+    <div class="list">
+      ${!d && html`<div class="row"><span class="hint">${err || t("common.loading")}</span></div>`}
+      ${d && !all.length && html`<div class="row"><span class="hint">${t("info.memory.empty")}</span></div>`}
+      ${all.slice(0, 40).map(({ sc, e, topic, me: l }) => l ? html`<div class="row compact">
+        <div class="who"><div class="sub wrap selectable tone-fg t-control">${l.text}</div><div class="sub">${t("aboutMe.memorySource")}</div></div>
+        <button type="button" class="icon-btn" title=${t("common.delete")} aria-label=${t("info.memory.delete")} onClick=${() => removeAboutMe(l)}><${Icon} name="trash" size="sm" /></button>
+      </div>` : html`<div class="row compact">
+        <div class="who"><div class="sub wrap selectable tone-fg t-control">${e.text}</div><div class="sub">${sc.label}${topic ? " · " + topic : ""}</div></div>
+        <button type="button" class="icon-btn" title=${t("common.delete")} aria-label=${t("info.memory.delete")} onClick=${() => forget(sc, e.text, topic)}><${Icon} name="trash" size="sm" /></button>
       </div>`)}
     </div>`;
 }
@@ -91,12 +91,12 @@ function LiveTurn({ turn, convId }) {
   const d = fmtDur(now - turn.since);
   const step = cur || (turn.lastProgress ? "" : t("info.turn.waitingAgent"));
   const label = step ? t("activity.stepFor", { step, d }) : t("info.turn.processing", { d });
-  return html`<div className="transcript-turn">
+  return html`<div class="transcript-turn">
     <${ActivityLine} label=${label} live steps=${turn.steps} />
-    ${turn.interim?.length > 0 && html`<div className="transcript-msg"><div className="bubble selectable">${turn.interim.join("\n\n")}</div></div>`}
-    <div className="cluster">
-      ${idle >= 60_000 && html`<span className="hint">${t("info.turn.idle", { d: fmtDur(idle) })}</span>`}
-      <span className="grow"></span>
+    ${turn.interim?.length > 0 && html`<div class="transcript-msg"><div class="bubble selectable">${turn.interim.join("\n\n")}</div></div>`}
+    <div class="cluster">
+      ${idle >= 60_000 && html`<span class="hint">${t("info.turn.idle", { d: fmtDur(idle) })}</span>`}
+      <span class="grow"></span>
       <${Button} variant="danger" size="sm" loading=${stopping} onClick=${stop}>${t("info.turn.stop")}</${Button}>
     </div>
   </div>`;
@@ -114,14 +114,14 @@ function ConversationSheet({ conv, onClose }) {
     busy.current = !!turn;
   }, [!!turn]);
   return html`<${Sheet} title=${`${channelName(conv.channel) || conv.channel} · ${conv.title || conv.peerId}`} wide onClose=${onClose}>
-    <div className="transcript">
-      ${!d && html`<span className="hint">${t("common.loading")}</span>`}
-      ${d && !d.messages.length && !turn && html`<span className="hint">${t("info.noMessages")}</span>`}
-      ${d && d.messages.map((m) => html`<div className=${`transcript-msg${m.role === "user" ? " user" : ""}`}>
+    <div class="transcript">
+      ${!d && html`<span class="hint">${t("common.loading")}</span>`}
+      ${d && !d.messages.length && !turn && html`<span class="hint">${t("info.noMessages")}</span>`}
+      ${d && d.messages.map((m) => html`<div class=${`transcript-msg${m.role === "user" ? " user" : ""}`}>
         ${m.steps && html`<${ActivityLine} label=${t("info.turn.activity")} count=${m.steps} load=${() => api(`/conversations/${enc}/messages/${m.id}/activity`).then((x) => x.steps)} />`}
-        <div className="bubble selectable">${m.role === "user" ? html`<${Linkified} text=${m.content} />` : html`<${Markdown} text=${[...(m.interim || []), m.content].join("\n\n")} conv=${conv.id} canOpen=${d.canOpen} />`}</div>
+        <div class="bubble selectable">${m.role === "user" ? html`<${Linkified} text=${m.content} />` : html`<${Markdown} text=${[...(m.interim || []), m.content].join("\n\n")} conv=${conv.id} canOpen=${d.canOpen} />`}</div>
         <${DeliveredFiles} files=${m.files} conv=${conv.id} canOpen=${d.canOpen} />
-        <div className="hint">${fmtTime(m.createdAt)}</div>
+        <div class="hint">${fmtTime(m.createdAt)}</div>
       </div>`)}
       ${turn && html`<${LiveTurn} key=${turn.since} turn=${turn} convId=${conv.id} />`}
     </div>
@@ -131,14 +131,14 @@ function ConversationSheet({ conv, onClose }) {
 /** 目录 Bot 的说明：能做什么、用到的技能（作者和许可证，链回原页面）、需要的权限。和面板上别的分组同一种写法 */
 export function AboutSection({ entry }) {
   const lang = useLang();
-  const notes = (list) => html`<div className="list">${list.map((x) => html`<div key=${x} className="row compact"><div className="who"><div className="sub wrap tone-fg t-control">${x}</div></div></div>`)}</div>`;
-  return html`<div className="list-head">${t("botapp.info.what")}</div>
+  const notes = (list) => html`<div class="list">${list.map((x) => html`<div key=${x} class="row compact"><div class="who"><div class="sub wrap tone-fg t-control">${x}</div></div></div>`)}</div>`;
+  return html`<div class="list-head">${t("botapp.info.what")}</div>
     ${notes(tr(entry.about, lang) || [])}
-    ${entry.skills.length > 0 && html`<div className="list-head">${t("botapp.info.skills")}</div>
-      <div className="list">${entry.skills.map((s) => html`<a key=${s.url} className="row compact clickable" href=${s.url} target="_blank" rel="noopener noreferrer">
-        <div className="who"><div className="name">${s.name}</div><div className="sub">${s.author} · ${s.license}</div></div>
+    ${entry.skills.length > 0 && html`<div class="list-head">${t("botapp.info.skills")}</div>
+      <div class="list">${entry.skills.map((s) => html`<a key=${s.url} class="row compact clickable" href=${s.url} target="_blank" rel="noopener noreferrer">
+        <div class="who"><div class="name">${s.name}</div><div class="sub">${s.author} · ${s.license}</div></div>
       </a>`)}</div>`}
-    <div className="list-head">${t("botapp.info.perms")}</div>
+    <div class="list-head">${t("botapp.info.perms")}</div>
     ${notes(entry.permissions.map((p) => t(`botapp.perm.${p}`)))}`;
 }
 
@@ -164,34 +164,34 @@ function BotOverview({ bot, onOpenChat, onOpenConnections }) {
     if (channels?.accounts?.some((a) => a.status?.state === "connected")) markDone("weixin");
   }, [channels]);
   return html`${detail?.bot?.settings?.paused && html`<${PausedLine} onResume=${async () => (await api(`/bots/${bot.id}/settings`, { method: "PUT", body: { paused: false } }), reloadDetail())} />`}
-      <div className="list-head">${t("info.channels")}</div>
-      <div className="list">
-        ${mine.map((a) => html`<div key=${`${a.channel}-${a.key}`} className="row clickable" role="button" tabIndex="0" onClick=${() => onOpenConnections(`channel-${a.channel}-${a.key}`)} onKeyDown=${(e) => e.key === "Enter" && onOpenConnections(`channel-${a.channel}-${a.key}`)}>
-          <div className="who"><div className="name">${accountName(a)}</div><div className="sub">${a.status?.detail || t("info.channelsDefault")}</div></div>
+      <div class="list-head">${t("info.channels")}</div>
+      <div class="list">
+        ${mine.map((a) => html`<div key=${`${a.channel}-${a.key}`} class="row clickable" role="button" tabindex="0" onClick=${() => onOpenConnections(`channel-${a.channel}-${a.key}`)} onKeyDown=${(e) => e.key === "Enter" && onOpenConnections(`channel-${a.channel}-${a.key}`)}>
+          <div class="who"><div class="name">${accountName(a)}</div><div class="sub">${a.status?.detail || t("info.channelsDefault")}</div></div>
           <${Badge} s=${a.status?.state} />
         </div>`)}
-        <div className="row clickable" data-guide="weixin" role="button" tabIndex="0" onClick=${() => onOpenConnections()} onKeyDown=${(e) => e.key === "Enter" && onOpenConnections()}>
-          <div className="who"><div className="name">${t("info.channelsManage")}</div><div className="sub">${t("info.channelsSub")}</div></div>
+        <div class="row clickable" data-guide="weixin" role="button" tabindex="0" onClick=${() => onOpenConnections()} onKeyDown=${(e) => e.key === "Enter" && onOpenConnections()}>
+          <div class="who"><div class="name">${t("info.channelsManage")}</div><div class="sub">${t("info.channelsSub")}</div></div>
         </div>
       </div>
 
-      <div className="list-head">${t("info.approvals")}${pending.length > 0 && html`<span className="badge count warn">${pending.length}</span>`}</div>
+      <div class="list-head">${t("info.approvals")}${pending.length > 0 && html`<span class="badge count warn">${pending.length}</span>`}</div>
       ${pending.length
-        ? html`<div className="stack">${pending.map((a) => html`<div key=${a.id} className="stack approval" style=${{"--gap":"var(--space-1)"}}>
-            <span className="hint">${channelName(a.conversationId.split(":")[1]) || ""} · ${fmtAgo(a.createdAt)} · ${t("info.due", { time: fmtClock(a.expiresAt) })}</span>
+        ? html`<div class="stack">${pending.map((a) => html`<div key=${a.id} class="stack approval" style="--gap: var(--space-1)">
+            <span class="hint">${channelName(a.conversationId.split(":")[1]) || ""} · ${fmtAgo(a.createdAt)} · ${t("info.due", { time: fmtClock(a.expiresAt) })}</span>
             <${PromptCard} requestId=${a.id} fallback="" />
           </div>`)}
-          <button type="button" className="text" style=${{"justifySelf":"start"}} onClick=${reloadAppr}>${t("common.refresh")}</button></div>`
-        : html`<div className="list"><div className="row"><span className="hint">${t("info.noApprovals")}</span></div></div>`}
+          <button type="button" class="text" style="justify-self:start" onClick=${reloadAppr}>${t("common.refresh")}</button></div>`
+        : html`<div class="list"><div class="row"><span class="hint">${t("info.noApprovals")}</span></div></div>`}
 
-      <div className="list-head">${t("info.recent")}</div>
-      <div className="list">
-        ${!convs && html`<div className="row"><${Skeleton} w="60%" /></div>`}
-        ${convs && !convs.conversations.length && html`<div className="row"><span className="hint">${t("info.noConvs")}</span></div>`}
-        ${convs && convs.conversations.slice(0, 12).map((c) => html`<div className="row compact clickable" role="button" tabIndex="0"
+      <div class="list-head">${t("info.recent")}</div>
+      <div class="list">
+        ${!convs && html`<div class="row"><${Skeleton} w="60%" /></div>`}
+        ${convs && !convs.conversations.length && html`<div class="row"><span class="hint">${t("info.noConvs")}</span></div>`}
+        ${convs && convs.conversations.slice(0, 12).map((c) => html`<div class="row compact clickable" role="button" tabindex="0"
             onClick=${() => (c.channel === "web" ? onOpenChat() : setViewing(c))} onKeyDown=${(e) => e.key === "Enter" && (c.channel === "web" ? onOpenChat() : setViewing(c))}>
-          <div className="who"><div className="name">${channelName(c.channel) || c.channel} · ${c.title || c.peerId}</div><div className="sub">${(c.lastMessage || "").replace(/^⚠️\s*/, "") || t("info.emptyMessage")}</div></div>
-          <span className="hint num">${fmtAgo(c.updatedAt)}</span>
+          <div class="who"><div class="name">${channelName(c.channel) || c.channel} · ${c.title || c.peerId}</div><div class="sub">${(c.lastMessage || "").replace(/^⚠️\s*/, "") || t("info.emptyMessage")}</div></div>
+          <span class="hint num">${fmtAgo(c.updatedAt)}</span>
         </div>`)}
       </div>
     ${viewing && html`<${ConversationSheet} conv=${viewing} onClose=${() => setViewing(null)} />`}`;

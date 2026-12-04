@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState } from "preact/hooks";
 import {html, Spinner} from "./ui.js";
 import { Dropdown } from "./dropdown.js";
 import { api } from "../lib/api.js";
@@ -40,19 +40,19 @@ export function DomainConnection({ value, onChange, disabled = false }) {
     if (last?.status) return `HTTP ${last.status}`;
     return last?.error === "timeout" ? t("onboarding.line.timeout") : t("onboarding.line.unreachable");
   };
-  return html`<div className="domain-connection">
-    <div className="domain-actions">
+  return html`<div class="domain-connection">
+    <div class="domain-actions">
       <${Dropdown} label=${t("onboarding.line.label")} options=${lineOptions()} value=${value === "auto" ? "global" : value} onChange=${onChange} disabled=${disabled} />
-      <button type="button" className="btn sm" disabled=${disabled || busy} aria-busy=${busy || undefined} onClick=${test}>
+      <button type="button" class="btn sm" disabled=${disabled || busy} aria-busy=${busy || undefined} onClick=${test}>
         ${busy && html`<${Spinner} />`}${busy ? t("onboarding.line.testing") : t("onboarding.line.test")}
       </button>
     </div>
-    <p className="hint">${t("onboarding.line.testNote")}</p>
+    <p class="hint">${t("onboarding.line.testNote")}</p>
     <div role="status" aria-live="polite" aria-busy=${busy}>
-      ${results && html`<dl className="domain-results">${results.map((r) => html`<div key=${r.line}>
+      ${results && html`<dl class="domain-results">${results.map((r) => html`<div key=${r.line}>
         <dt>${r.domain}</dt><dd>${resultText(r)}</dd>
       </div>`)}</dl>`}
-      ${error && html`<p className="err-text">${error}</p>`}
+      ${error && html`<p class="err-text">${error}</p>`}
     </div>
   </div>`;
 }

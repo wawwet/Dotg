@@ -13,7 +13,7 @@
 // 开发时缺失的键回退到英文（中文仍用中文），再回退到键名本身；发布校验禁止缺失（开发时控制台警告一次）。
 // 切换语言时 App 订阅 useLang() 整棵树重渲染：模块顶层不要缓存翻译后的字符串（写成函数，渲染时再取），
 // useMemo 的依赖里要带上 useLang() 的返回值。
-import { useEffect, useState } from "react";
+import { useEffect, useState } from "preact/hooks";
 import { frontendOnly } from "./runtime.js";
 import zhCN from "../locales/zh-CN/index.js";
 import en from "../locales/en/index.js";

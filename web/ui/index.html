@@ -51,7 +51,7 @@
   <!-- 设计库（token / 基础 / 组件 / 工具类，见 ui/design/README.md）+ 页面样式（@layer app） -->
   <link rel="preload" href="/amb/static/assets/fonts/hairline-geist.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/amb/static/design/index.css" />
-  <link rel="stylesheet" href="/amb/vendor/hairline.css" />
+  <link rel="stylesheet" href="/amb/static/design/themes/hairline.css" />
   <link rel="stylesheet" href="/amb/static/css/shell.css" />
   <link rel="stylesheet" href="/amb/static/css/chat.css" />
   <link rel="stylesheet" href="/amb/static/css/scheduled.css" />
@@ -75,9 +75,9 @@
   <link rel="stylesheet" href="/amb/static/css/library.css" />
   <!-- Composer v2 overrides both legacy chat and Discover variants with the shared source-based states. -->
   <link rel="stylesheet" href="/amb/static/css/composer-next.css" />
-  <link rel="stylesheet" href="/amb/vendor/basic-dock.css" />
+  <link rel="stylesheet" href="/amb/vendor/hairline-dock.css" />
   <script type="importmap">
-    { "imports": { "react": "/amb/vendor/dotg-ui.mjs", "react-dom": "/amb/vendor/dotg-ui.mjs", "react-dom/client": "/amb/vendor/dotg-ui.mjs", "dotg/ui": "/amb/vendor/dotg-ui.mjs", "htm": "/amb/vendor/htm.mjs" } }
+    { "imports": { "preact": "/amb/vendor/hairline-live.mjs", "preact/hooks": "/amb/vendor/hairline-live.mjs", "htm": "/amb/vendor/htm.mjs" } }
   </script>
 </head>
 <body>

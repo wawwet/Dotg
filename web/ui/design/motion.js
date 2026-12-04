@@ -1,6 +1,6 @@
 // 动效的 JS 一侧：读取 CSS 时长 token、尊重"减少 / 关闭动画"、让退场动画播完再卸载。
 // 时长只在 tokens/motion.css 里定义一次，JS 用 ms("--dur-base") 读，不要再写死毫秒数。
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
 

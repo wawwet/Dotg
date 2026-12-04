@@ -7,7 +7,7 @@ const IDS = new Set(["krea","linear","notion","airtable","google-docs","google-s
 
 export function IntegrationMark({ app, name }) {
   if (!IDS.has(app)) return html`<${AppMark} app=${app} name=${name} />`;
-  return html`<span className="apps-mark branded" aria-hidden="true">
+  return html`<span class="apps-mark branded" aria-hidden="true">
     <img src=${"/amb/static/assets/apps/reference/" + app + ".svg"} width="22" height="22" alt="" draggable="false" />
   </span>`;
 }

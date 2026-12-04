@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Assembly } from "./assembly";
+import { Assembly } from "../components/assembly";
+import { h } from "./compat";
 
 type Link = { title: string; id: string; href?: string; action?: () => void };
 const chatViews = new Set(["chat", "group", "saved-session", "conversation", "bot-settings", "bot-app", "new", "templates", "template-preview"]);
@@ -35,4 +36,11 @@ export function HomeHero({ title, accent, text, children }: { title: string; acc
       <div className="hl-home-art" aria-hidden="true"><Assembly /></div>
     </div>
   );
+}
+
+/* The common action used by existing form, settings, chat and bot screens.
+   The bridge normalizes the native props for existing htm call sites. */
+export function Action({ icon, busy, children, native }: { icon?: ReactNode; busy?: boolean; children?: ReactNode; native: Record<string, unknown> }) {
+  return h("button", { ...native, "data-hairline-component": "action", "data-busy": busy || undefined },
+    icon, children);
 }

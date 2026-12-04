@@ -1,6 +1,6 @@
 // 群聊（服务端见 src/core/groups.ts）：和单聊同一套对话流和输入框，每条回复上面多一行头像和名字。
 // @ 谁谁回答；没 @ 时上一个回答的接着答。同一时刻只有一个机器人在答（live），答完重新读时间线。
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, Notice, Popover, Sheet, Skeleton, Spinner, autoGrow } from "../components/ui.js";
 import { BotAvatar } from "../components/avatar.js";
 import { Markdown, Linkified } from "../components/markdown.js";
@@ -54,8 +54,8 @@ export function mentionAt(value, caret) {
 /** 几个头像叠在一起：pile = 侧栏行里两个错开放进一个头像的位置，其余是一排 */
 export function GroupAvatars({ bots, size = 22, pile }) {
   const shown = bots.slice(0, pile ? 2 : 4);
-  return html`<span className=${`group-avatars${pile ? " pile" : ""}`} style=${{ "--ga-size": `${size}px` }} aria-hidden="true">
-    ${shown.map((b) => html`<span className="ga" key=${b.id}><${BotAvatar} bot=${b} size=${pile ? Math.round(size * 0.68) : size} /></span>`)}
+  return html`<span class=${`group-avatars${pile ? " pile" : ""}`} style=${{ "--ga-size": `${size}px` }} aria-hidden="true">
+    ${shown.map((b) => html`<span class="ga" key=${b.id}><${BotAvatar} bot=${b} size=${pile ? Math.round(size * 0.68) : size} /></span>`)}
   </span>`;
 }
 
@@ -80,23 +80,23 @@ export function GroupSheet({ group, bots, onClose, onSaved }) {
   };
   return html`<${Sheet} title=${group ? t("group.sheet.editTitle") : t("group.sheet.newTitle")} onClose=${onClose}>
     <form onSubmit=${submit}>
-      ${!group && html`<p className="hint">${t("firstUse.groupPurpose")}</p>`}
-      <label className="set-field"><span className="k">${t("group.sheet.name")}</span>
-        <input className="field" maxLength="80" value=${name} placeholder=${t("firstUse.groupName")} onInput=${(e) => setName(e.target.value)} data-autofocus />
-        <span className="hint">${t("firstUse.groupNameHint")}</span>
+      ${!group && html`<p class="hint">${t("firstUse.groupPurpose")}</p>`}
+      <label class="set-field"><span class="k">${t("group.sheet.name")}</span>
+        <input class="field" maxlength="80" value=${name} placeholder=${t("firstUse.groupName")} onInput=${(e) => setName(e.target.value)} data-autofocus />
+        <span class="hint">${t("firstUse.groupNameHint")}</span>
       </label>
-      <div className="set-field">
-        <span className="k">${t("group.sheet.members")}<span className="hint">${t("firstUse.groupMembers")}</span></span>
-        <div className="group-picks">
+      <div class="set-field">
+        <span class="k">${t("group.sheet.members")}<span class="hint">${t("firstUse.groupMembers")}</span></span>
+        <div class="group-picks">
           ${bots.map((b) => {
             const on = picked.includes(b.id);
-            return html`<button type="button" key=${b.id} className=${`group-pick${on ? " on" : ""}`} aria-pressed=${on} onClick=${() => toggle(b.id)}>
-              <${BotAvatar} bot=${b} size=${28} /><span className="v">${b.name}</span>${on && html`<${Icon} name="check" size="sm" strong />`}
+            return html`<button type="button" key=${b.id} class=${`group-pick${on ? " on" : ""}`} aria-pressed=${on} onClick=${() => toggle(b.id)}>
+              <${BotAvatar} bot=${b} size=${28} /><span class="v">${b.name}</span>${on && html`<${Icon} name="check" size="sm" strong />`}
             </button>`;
           })}
         </div>
       </div>
-      <div className="actions"><button type="submit" className="btn primary" disabled=${busy || picked.length < 2}>${group ? t("group.sheet.save") : t("group.sheet.create")}</button></div>
+      <div class="actions"><button type="submit" class="btn primary" disabled=${busy || picked.length < 2}>${group ? t("group.sheet.save") : t("group.sheet.create")}</button></div>
     </form>
   <//>`;
 }
@@ -357,18 +357,18 @@ export function GroupScreen({ group, bots, onEdit, onOpenSettings, onChanged, in
     const lastAi = (items || []).findLast((x) => x.kind === "msg" && x.role === "assistant")?.id;
     for (const it of list) {
       if (it.at && (!prev?.at || new Date(it.at).toDateString() !== new Date(prev.at).toDateString() || it.at - prev.at > 15 * 60_000)) {
-        out.push(html`<div className="time-sep" key=${"t" + it.id}>${fmtSep(it.at)}</div>`);
+        out.push(html`<div class="time-sep" key=${"t" + it.id}>${fmtSep(it.at)}</div>`);
         prev = null;
       }
       if (it.kind === "note") {
-        out.push(html`<div className="group-note" key=${it.id}>${it.text}</div>`);
+        out.push(html`<div class="group-note" key=${it.id}>${it.text}</div>`);
         prev = it;
         continue;
       }
       if (it.kind === "prompt" && (it.pkind === "skill_install" || it.pkind === "skill_draft")) {
         const cont = prev && prev.kind !== "note" && !(prev.kind === "msg" && prev.role === "user") && prev.botId === it.botId;
-        out.push(html`<div className=${`msg-row assistant${cont ? " cont" : ""}`} key=${it.id}>
-          ${!cont && html`<div className="msg-author"><${BotAvatar} bot=${botOf(it.botId) || { id: it.botId }} size=${20} state="idle" /><span>${nameOf(it.botId)}</span></div>`}
+        out.push(html`<div class=${`msg-row assistant${cont ? " cont" : ""}`} key=${it.id}>
+          ${!cont && html`<div class="msg-author"><${BotAvatar} bot=${botOf(it.botId) || { id: it.botId }} size=${20} state="idle" /><span>${nameOf(it.botId)}</span></div>`}
           ${it.pkind === "skill_draft" ? html`<${SkillDraftCard} id=${it.requestId} />` : html`<${SkillInstallCard} id=${it.requestId} />`}
         </div>`);
         prev = it;
@@ -376,7 +376,7 @@ export function GroupScreen({ group, bots, onEdit, onOpenSettings, onChanged, in
       }
       const isUser = it.kind === "msg" && it.role === "user";
       const same = prev && prev.kind !== "note" && (isUser ? prev.kind === "msg" && prev.role === "user" : prev.botId === it.botId);
-      const author = !isUser && !same && html`<div className="msg-author"><${BotAvatar} bot=${botOf(it.botId) || { id: it.botId }} size=${20} state=${it.live ? "working" : "idle"} /><span>${nameOf(it.botId)}</span></div>`;
+      const author = !isUser && !same && html`<div class="msg-author"><${BotAvatar} bot=${botOf(it.botId) || { id: it.botId }} size=${20} state=${it.live ? "working" : "idle"} /><span>${nameOf(it.botId)}</span></div>`;
       const cls = `msg-row ${isUser ? "user" : "assistant"}${same ? " cont" : ""}${it.live ? " live" : ""}`;
       if (it.kind === "error") {
         const model = it.errorContext?.model ?? (botOf(it.botId)?.defaultModel || defaultModel);
@@ -390,18 +390,18 @@ export function GroupScreen({ group, bots, onEdit, onOpenSettings, onChanged, in
           }
           await load();
         };
-        out.push(html`<div className=${cls} data-message-id=${it.mid} key=${it.id}>${author}<${ErrorNotice} detailsAfterActions text=${it.text} source=${officialSource(model)} topupUrl=${account?.topupUrl} ranSteps=${ranSteps} disabled=${running}
+        out.push(html`<div class=${cls} data-message-id=${it.mid} key=${it.id}>${author}<${ErrorNotice} detailsAfterActions text=${it.text} source=${officialSource(model)} topupUrl=${account?.topupUrl} ranSteps=${ranSteps} disabled=${running}
           onRetry=${retry} onSwitchModel=${(e) => setModelPicker({ anchor: e.currentTarget, botId: it.botId, model: memberModels[it.botId] || botOf(it.botId)?.defaultModel || defaultModel })} onFixKey=${() => onOpenSettings("modelflare", officialSource(model) ? "official-add" : "account")} /></div>`);
       } else if (isUser) {
-        out.push(html`<div className=${cls} data-message-id=${it.mid} key=${it.id}><div className="msg"><${Linkified} text=${it.text} /></div><${MsgActions} text=${it.text} at=${it.at} /></div>`);
+        out.push(html`<div class=${cls} data-message-id=${it.mid} key=${it.id}><div class="msg"><${Linkified} text=${it.text} /></div><${MsgActions} text=${it.text} at=${it.at} /></div>`);
       } else {
         const shown = shownText(it);
-        out.push(html`<div className=${`${cls}${it.id === lastAi ? " last" : ""}`} data-message-id=${it.mid} key=${it.id}>
+        out.push(html`<div class=${`${cls}${it.id === lastAi ? " last" : ""}`} data-message-id=${it.mid} key=${it.id}>
           ${author}
           ${(it.live || it.steps) && html`<${WorkLine} live=${it.live} stopping=${it.live && stopping} text=${it.text} startedAt=${it.startedAt} steps=${it.activity} count=${it.steps} used=${it.used} botId=${it.botId} load=${it.mid ? loadActivity(it) : undefined} />`}
           ${(it.prompts || []).map((p) => (p.kind === "skill_install" ? html`<${SkillInstallCard} key=${p.requestId} id=${p.requestId} />` : p.kind === "skill_draft" ? html`<${SkillDraftCard} key=${p.requestId} id=${p.requestId} />` : html`<${PromptCard} key=${p.requestId} requestId=${p.requestId} fallback=${p.prompt} />`))}
           ${it.ruleSource && html`<${RuleSource} source=${it.ruleSource} botId=${it.botId} />`}
-          ${shown && html`<div className="msg"><${Markdown} text=${shown} conv=${it.conv} canOpen=${canOpen} /></div>`}
+          ${shown && html`<div class="msg"><${Markdown} text=${shown} conv=${it.conv} canOpen=${canOpen} /></div>`}
           ${files(it)}
           <${AboutMeNotes} list=${notes.get(it.id)} onChanged=${loadAboutMe} />
           ${ruleActions.filter((a) => a.messageId === it.mid).map((a) => html`<${RuleCard} key=${a.id} action=${a} />`)}
@@ -412,7 +412,7 @@ export function GroupScreen({ group, bots, onEdit, onOpenSettings, onChanged, in
     }
     // 等你批准或回答的，已经挂在进行中的回复上的不重复
     const shownIds = new Set((live?.prompts || []).map((p) => p.requestId));
-    for (const p of pending) if (!shownIds.has(p.id)) out.push(html`<div className="msg-row assistant" key=${"p" + p.id}><${PromptCard} requestId=${p.id} fallback="" /></div>`);
+    for (const p of pending) if (!shownIds.has(p.id)) out.push(html`<div class="msg-row assistant" key=${"p" + p.id}><${PromptCard} requestId=${p.id} fallback="" /></div>`);
     return out;
   }, [items, history.context, live, pending, stopping, canOpen, bots, lang, ruleActions, running, account?.topupUrl, defaultModel, memberModels, notes]);
 
@@ -440,55 +440,55 @@ export function GroupScreen({ group, bots, onEdit, onOpenSettings, onChanged, in
   };
   const empty = !history.context && items && items.length === 0 && !live;
   const canSend = !!text.trim();
-  return html`<section className=${`chat${scrolled ? " scrolled" : ""}${findOpen || history.context || history.loading || history.error ? " has-chat-tools" : ""}`} data-screen="group" aria-label=${group.name}>
-    <header className="chat-head">
+  return html`<section class=${`chat${scrolled ? " scrolled" : ""}${findOpen || history.context || history.loading || history.error ? " has-chat-tools" : ""}`} data-screen="group" aria-label=${group.name}>
+    <header class="chat-head">
       ${onBackToSearch && html`<${IconButton} icon="chevLeft" label=${t("search.backResults")} onClick=${onBackToSearch} />`}
-      <button type="button" className="head-bot" title=${t("group.editTitle")} onClick=${onEdit}>
+      <button type="button" class="head-bot" title=${t("group.editTitle")} onClick=${onEdit}>
         <${GroupAvatars} bots=${members} size=${22} />
-        <span className="name">${group.name}</span>
+        <span class="name">${group.name}</span>
       </button>
-      <span className="grow"></span>
+      <span class="grow"></span>
       <${IconButton} icon="search" label=${t("search.findInChat")} onClick=${() => setFindOpen(true)} />
     </header>
-    <div className="chat-tools" hidden=${!(findOpen || history.context || history.loading || history.error)}>
+    <div class="chat-tools" hidden=${!(findOpen || history.context || history.loading || history.error)}>
       <${ConversationFind} scope=${{ group: group.id }} onMatch=${history.show} scroller=${scroller} open=${findOpen} onOpen=${() => setFindOpen(true)} onClose=${() => { setFindOpen(false); history.clearHighlight(); }} />
       <${HistoryBar} history=${history} onLatest=${toBottom} />
     </div>
-    <div className="chat-scroll" ref=${scroller} onScroll=${onScroll}>
-      <div className=${`chat-col${items ? " ready" : ""}`} role="log" aria-live="polite" aria-busy=${running}>
+    <div class="chat-scroll" ref=${scroller} onScroll=${onScroll}>
+      <div class=${`chat-col${items ? " ready" : ""}`} role="log" aria-live="polite" aria-busy=${running}>
         <${HistoryPageButton} history=${history} direction="before" />
-        ${loadErr && html`<${Notice} tone="red" action=${html`<button type="button" className="btn" onClick=${load}>${t("common.retry")}</button>`}>${t("chat.error.loadHistory", { error: loadErr })}<//>`}
-        ${items === null && html`<div className="chat-skel"><${Skeleton} w="40%" /><${Skeleton} w="28%" /></div>`}
-        ${empty && html`<div className="chat-empty group-empty">
+        ${loadErr && html`<${Notice} tone="red" action=${html`<button type="button" class="btn" onClick=${load}>${t("common.retry")}</button>`}>${t("chat.error.loadHistory", { error: loadErr })}<//>`}
+        ${items === null && html`<div class="chat-skel"><${Skeleton} w="40%" /><${Skeleton} w="28%" /></div>`}
+        ${empty && html`<div class="chat-empty group-empty">
           <${GroupAvatars} bots=${members} size=${56} />
           <h2>${group.name}</h2>
           <p>${t("firstUse.groupTitle")}</p>
-          <ul className="group-rules">
+          <ul class="group-rules">
             <li>${t("firstUse.groupRule1")}</li>
             <li>${t("firstUse.groupRule2")}</li>
             <li>${t("firstUse.groupRule3")}</li>
           </ul>
-          ${examples.length > 0 && html`<div className="group-examples" role="list" aria-label=${t("firstUse.groupExamples")}>
-            ${examples.map((e) => html`<button type="button" role="listitem" className="group-example" key=${e} onClick=${() => fillExample(e)}>${e}</button>`)}
+          ${examples.length > 0 && html`<div class="group-examples" role="list" aria-label=${t("firstUse.groupExamples")}>
+            ${examples.map((e) => html`<button type="button" role="listitem" class="group-example" key=${e} onClick=${() => fillExample(e)}>${e}</button>`)}
           </div>`}
         </div>`}
         ${rows}
         <${HistoryPageButton} history=${history} direction="after" />
       </div>
     </div>
-    ${!atBottom && html`<button type="button" className="to-bottom" aria-label=${t("chat.toBottom")} onClick=${toBottom}><${Icon} name="down" size="md" /></button>`}
-    <div className="composer-dock">
-      <div className="composer">
+    ${!atBottom && html`<button type="button" class="to-bottom" aria-label=${t("chat.toBottom")} onClick=${toBottom}><${Icon} name="down" size="md" /></button>`}
+    <div class="composer-dock">
+      <div class="composer">
         <textarea ref=${ta} rows="1" placeholder=${t("firstUse.groupComposer")} aria-label=${t("chat.composer.label")} value=${text}
           onInput=${(e) => { setText(e.target.value); readMention(e.target); autoGrow(e.target); }}
           onClick=${(e) => readMention(e.target)} onKeyDown=${onKey} />
-        <div className="composer-bar" data-slot="prompt-box-bottom">
-          <div className="composer-bar-left" data-slot="prompt-box-bottom-left"></div>
-          <div className="composer-bar-center grow" data-slot="prompt-box-bottom-center"></div>
-          <div className="composer-bar-right" data-slot="prompt-box-bottom-right">
-          ${running && html`<button type="button" className="send stop" aria-label=${stopping ? t("chat.composer.stopping") : t("chat.composer.stop")} title=${stopping ? t("chat.composer.stopping") : t("chat.composer.stopTitle")}
+        <div class="composer-bar" data-slot="prompt-box-bottom">
+          <div class="composer-bar-left" data-slot="prompt-box-bottom-left"></div>
+          <div class="composer-bar-center grow" data-slot="prompt-box-bottom-center"></div>
+          <div class="composer-bar-right" data-slot="prompt-box-bottom-right">
+          ${running && html`<button type="button" class="send stop" aria-label=${stopping ? t("chat.composer.stopping") : t("chat.composer.stop")} title=${stopping ? t("chat.composer.stopping") : t("chat.composer.stopTitle")}
             disabled=${stopping} aria-busy=${stopping} onMouseDown=${(e) => e.preventDefault()} onClick=${stop}>${stopping ? html`<${Spinner} />` : html`<${Icon} name="stop" size="md" />`}</button>`}
-          ${(!running || canSend) && html`<button type="button" className="send" aria-label=${t("chat.composer.send")} title=${t("chat.composer.sendTitle", { key: sendKey === "mod" ? MOD_ENTER : "Enter" })}
+          ${(!running || canSend) && html`<button type="button" class="send" aria-label=${t("chat.composer.send")} title=${t("chat.composer.sendTitle", { key: sendKey === "mod" ? MOD_ENTER : "Enter" })}
             disabled=${!canSend} onMouseDown=${(e) => e.preventDefault()} onClick=${send}><${Icon} name="sparkle" size="md" /></button>`}
           </div>
         </div>
@@ -501,9 +501,9 @@ export function GroupScreen({ group, bots, onEdit, onOpenSettings, onChanged, in
     }} />`}
     ${mentionOpen && ta.current && html`<${Popover} anchor=${ta.current} prefer="up" width=${260} keepFocus label=${t("group.mentionLabel")} onClose=${() => setMention(null)}>
       <ul role="listbox" aria-label=${t("group.mentionLabel")}>
-        ${mentionHits.map((o, i) => html`<li role="option" key=${o.id} aria-selected=${i === mentionSel} className=${i === Math.min(mentionSel, mentionHits.length - 1) ? "sel" : ""}
+        ${mentionHits.map((o, i) => html`<li role="option" key=${o.id} aria-selected=${i === mentionSel} class=${i === Math.min(mentionSel, mentionHits.length - 1) ? "sel" : ""}
           onPointerDown=${(e) => e.preventDefault()} onPointerMove=${() => setMentionSel(i)} onClick=${() => pickMention(o)}>
-          ${o.bot ? html`<${BotAvatar} bot=${o.bot} size=${20} />` : null}<span className="v">${o.name}</span>
+          ${o.bot ? html`<${BotAvatar} bot=${o.bot} size=${20} />` : null}<span class="v">${o.name}</span>
         </li>`)}
       </ul>
     <//>`}

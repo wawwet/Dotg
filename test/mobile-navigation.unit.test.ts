@@ -4,10 +4,10 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../web/ui");
 const main = fs.readFileSync(path.join(root, "main.js"), "utf8");
-const dock = path.join(import.meta.dirname, "../ui/components/basic-dock");
-const nav = fs.readFileSync(path.join(dock, "index.tsx"), "utf8");
-const icons = fs.readFileSync(path.join(dock, "icons.tsx"), "utf8");
-const style = fs.readFileSync(path.resolve(import.meta.dirname, "../ui/design/css/basic-dock.css"), "utf8");
+const dock = path.join(import.meta.dirname, "../ui/live");
+const nav = fs.readFileSync(path.join(dock, "mobile-dock.tsx"), "utf8");
+const icons = fs.readFileSync(path.join(dock, "mobile-dock-icons.tsx"), "utf8");
+const style = fs.readFileSync(path.join(dock, "mobile-dock.css"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const chat = fs.readFileSync(path.join(root, "css/chat.css"), "utf8");
 const settings = fs.readFileSync(path.join(root, "screens/settings.js"), "utf8");
@@ -15,11 +15,11 @@ const settingsCss = fs.readFileSync(path.join(root, "css/settings.css"), "utf8")
 
 describe("mobile bottom navigation", () => {
   it("mounts one React dock below the mobile layout and loads its own stylesheet", () => {
-    expect(main.match(/<\$\{BasicDock\}/g)).toHaveLength(1);
-    expect(main).toContain('${mobile && html`<${BasicDock} view=${view}');
+    expect(main.match(/<\$\{MobileDock\}/g)).toHaveLength(1);
+    expect(main).toContain('${mobile && html`<${MobileDock} view=${view}');
     expect(main).toContain('home: openDiscover, chat: () => openChat(), customize: openExtensions');
     expect(main).toContain('id: "library", title: "Library", action: sidebarFiles');
-    expect(html).toContain('href="/amb/vendor/basic-dock.css"');
+    expect(html).toContain('href="/amb/vendor/hairline-dock.css"');
     expect(style).toContain('.hl-dock { display: none; }');
     expect(main).not.toContain("Capsule");
   });
@@ -70,7 +70,7 @@ describe("mobile bottom navigation", () => {
     expect(settings).toContain('export const TABS = [');
     expect(settings).toContain('function SettingsMobileNav({ tab, onTab, onQuery })');
     expect(settings).toContain('<${SettingsMobileNav} tab=${tab} onTab=${onTab} onQuery=${setQ} />');
-    expect(settings).toContain('className="settings-mobile-nav-trigger"');
+    expect(settings).toContain('class="settings-mobile-nav-trigger"');
     expect(settings).toContain('aria-haspopup="menu" aria-expanded=${open}');
     expect(settings).toContain('class="settings-mobile-select-pop"');
     expect(settings).toContain('<${Menu} anchor=${trigger.current}');

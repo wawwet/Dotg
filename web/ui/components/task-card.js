@@ -2,7 +2,7 @@
 // 三张卡共用同一套（对话里的技能草稿、技能安装、审批），内容各写各的،命只一份。
 // base：记录的接口前缀；field：响应里那条记录的键；isOpen：还没完结就继续轮询؛
 // pollMs：轮询间隔（等确认时 5 秒،干活时 1 秒）。
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "preact/hooks";
 import { api } from "../lib/api.js";
 import { failed } from "../lib/store.js";
 

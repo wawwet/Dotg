@@ -24,14 +24,12 @@ if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
 
 // On Pages with Root Directory = web, the validation step installs root dependencies.
 // Resolve the shared runtime builder only after that install.
-const { buildUi } = await import("./build-ui.mjs");
+const { prepareLiveUi } = await import("../../ui/live/build.mjs");
 
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
-await writeFile(join(output, "amb", "vendor", "dotg-ui.mjs"), await buildUi());
-for (const css of ["hairline.css", "hairline-tokens.css", "basic-dock.css"]) {
-  await cp(join(root, "..", "ui", "design", "css", css), join(output, "amb", "vendor", css));
-}
+await writeFile(join(output, "amb", "vendor", "hairline-live.mjs"), await prepareLiveUi());
+await cp(join(root, "..", "ui", "live", "mobile-dock.css"), join(output, "amb", "vendor", "hairline-dock.css"));
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.

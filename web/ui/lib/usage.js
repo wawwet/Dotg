@@ -1,6 +1,6 @@
 // 装好的技能、连上的应用在对话里怎么用：加号菜单「技能与应用」、过程区「正在使用 / 已使用」、设置列表和成功提示里的「试试这样说」共用这一套——
 // 机器人的技能清单（显示名、简介、示例和生效状态由服务端算好，src/skills/display.ts）、应用的名字和示例、往输入框里填一句话。
-import { useEffect } from "react";
+import { useEffect } from "preact/hooks";
 import { createStore, failed, successToast, toast, useStore } from "./store.js";
 import { api } from "./api.js";
 import { fill } from "./guide.js";

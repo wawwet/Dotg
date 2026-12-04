@@ -2,7 +2,7 @@
 // 「用起来」弹窗（R4：选机器人、填几项、什么时候、结果发到、就地补齐缺的应用、更多设置、原话预览）和先试一次（R5）。
 // 任务数据和文案从 GET /routines 来（lib/routines.js）；规则名称和原话由服务端按参数写（POST /routines/draft），
 // 「打开」「先试一次」都走 POST /routines/save，试跑的结果轮询 GET /routines/trial/<规则>。
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {html, Icon, Button, IconButton, Notice, Seg, Sheet, Spinner, Popover} from "../components/ui.js";
 import { Dropdown } from "../components/dropdown.js";
 import { BotAvatar } from "../components/avatar.js";
@@ -50,13 +50,13 @@ function RoutineCard({ task, data, apps, local, variant = "suggest" }) {
   const used = usageOf(data, task).length;
   const tags = tagsOf(task, apps);
   const meta = variant === "library" ? [task.when, runsText(task)].filter(Boolean).join(" · ") : [task.when, tags.map((x) => x.text).join(" · ") || t("routines.needsNothing")].filter(Boolean).join(" · ");
-  return html`<button type="button" className=${`routine-card ${variant}`} onClick=${() => openRoutine(task.id)}>
-    <span className="routine-card-head"><span className="routine-icon" aria-hidden="true"><${Icon} name=${task.icon} size="md" /></span>
-      <span className="routine-card-name"><b>${task.title}</b>${isNew(task, local) && html`<span className="routine-pill new">${t("routines.new")}</span>`}</span>
-      ${used > 0 && html`<span className="routine-pill">${t("routines.inUse", { count: used })}</span>`}</span>
-    <span className="routine-card-line">${task.oneLine}</span>
-    <span className="routine-card-meta">${meta}</span>
-    ${variant === "library" && html`<span className="routine-tags">${tags.map((x) => html`<span className=${`routine-tag${x.warn ? " warn" : ""}`}>${x.text}</span>`)}</span>`}
+  return html`<button type="button" class=${`routine-card ${variant}`} onClick=${() => openRoutine(task.id)}>
+    <span class="routine-card-head"><span class="routine-icon" aria-hidden="true"><${Icon} name=${task.icon} size="md" /></span>
+      <span class="routine-card-name"><b>${task.title}</b>${isNew(task, local) && html`<span class="routine-pill new">${t("routines.new")}</span>`}</span>
+      ${used > 0 && html`<span class="routine-pill">${t("routines.inUse", { count: used })}</span>`}</span>
+    <span class="routine-card-line">${task.oneLine}</span>
+    <span class="routine-card-meta">${meta}</span>
+    ${variant === "library" && html`<span class="routine-tags">${tags.map((x) => html`<span class=${`routine-tag${x.warn ? " warn" : ""}`}>${x.text}</span>`)}</span>`}
   </button>`;
 }
 
@@ -73,12 +73,12 @@ function useLibrary() {
 export function RoutineSuggestions() {
   const { data, apps, local } = useLibrary();
   const cards = recommended(data.tasks);
-  return html`<div className="routine-empty">
-    <h2>${t("routines.emptyTitle")}</h2><p className="hint">${t("routines.emptyHint")}</p>
-    ${!data.loaded ? html`<${Spinner} />` : html`<div className="routine-grid suggest">${cards.map((task) => html`<${RoutineCard} key=${task.id} task=${task} data=${data} apps=${apps} local=${local} />`)}</div>
-      <button type="button" className="text routine-browse" onClick=${() => openLibrary()}>${t("routines.browseAll", { count: data.tasks.filter((x) => !x.hidden).length })}</button>`}
-    <div className="routine-divider"></div>
-    <p className="hint">${t("scheduled.example")}</p>
+  return html`<div class="routine-empty">
+    <h2>${t("routines.emptyTitle")}</h2><p class="hint">${t("routines.emptyHint")}</p>
+    ${!data.loaded ? html`<${Spinner} />` : html`<div class="routine-grid suggest">${cards.map((task) => html`<${RoutineCard} key=${task.id} task=${task} data=${data} apps=${apps} local=${local} />`)}</div>
+      <button type="button" class="text routine-browse" onClick=${() => openLibrary()}>${t("routines.browseAll", { count: data.tasks.filter((x) => !x.hidden).length })}</button>`}
+    <div class="routine-divider"></div>
+    <p class="hint">${t("scheduled.example")}</p>
     <${Button} icon="plus" onClick=${newRule}>${t("scheduled.newRule")}<//>
   </div>`;
 }
@@ -86,14 +86,14 @@ export function RoutineSuggestions() {
 /** 有规则时列表最下面的「试试任务库」（R1 入口三）：没用过的前 3 条；全用过时一行字；收起后只剩「任务库 ›」，按本机记住 */
 export function TryLibrary() {
   const { data, apps, local } = useLibrary();
-  if (local.tryHidden) return html`<div className="routine-try collapsed"><button type="button" className="text" onClick=${() => openLibrary()}>${t("routines.collapsed")}</button></div>`;
+  if (local.tryHidden) return html`<div class="routine-try collapsed"><button type="button" class="text" onClick=${() => openLibrary()}>${t("routines.collapsed")}</button></div>`;
   const fresh = listed(data.tasks, local).sort((a, b) => a.rank - b.rank).filter((x) => !usageOf(data, x).length).slice(0, 3);
-  return html`<section className="routine-try">
-    <div className="routine-try-head"><h2>${t("routines.tryTitle")}</h2><span className="grow"></span>
-      <button type="button" className="text" onClick=${() => openLibrary()}>${t("routines.browse")}</button>
+  return html`<section class="routine-try">
+    <div class="routine-try-head"><h2>${t("routines.tryTitle")}</h2><span class="grow"></span>
+      <button type="button" class="text" onClick=${() => openLibrary()}>${t("routines.browse")}</button>
       <${IconButton} icon="close" label=${t("routines.hide")} onClick=${() => setLocal({ tryHidden: true })} /></div>
-    ${!data.loaded ? html`<${Spinner} />` : fresh.length ? html`<div className="routine-grid try">${fresh.map((task) => html`<${RoutineCard} key=${task.id} task=${task} data=${data} apps=${apps} local=${local} />`)}</div>`
-      : html`<button type="button" className="text" onClick=${() => openLibrary()}>${t("routines.allUsed")}</button>`}
+    ${!data.loaded ? html`<${Spinner} />` : fresh.length ? html`<div class="routine-grid try">${fresh.map((task) => html`<${RoutineCard} key=${task.id} task=${task} data=${data} apps=${apps} local=${local} />`)}</div>`
+      : html`<button type="button" class="text" onClick=${() => openLibrary()}>${t("routines.allUsed")}</button>`}
   </section>`;
 }
 
@@ -105,17 +105,17 @@ export function RoutineLibraryPage() {
   const all = listed(data.tasks, local);
   const needle = fold(q.trim());
   const hits = all.filter((x) => (cat === "all" || x.category === cat) && (!needle || fold(x.search).includes(needle) || fold(x.title).includes(needle)));
-  const grid = (list) => html`<div className="routine-grid library">${list.map((task) => html`<${RoutineCard} key=${task.id} task=${task} data=${data} apps=${apps} local=${local} variant="library" />`)}</div>`;
-  return html`<section className="scheduled-page routine-library" data-screen="routine-library">
-    <button type="button" className="text routine-back" onClick=${() => { location.hash = "/scheduled"; }}><${Icon} name="arrowLeft" size="sm" />${t("scheduled.title")}</button>
-    <header className="scheduled-head"><div><h1>${t("routines.library")}</h1><p className="hint">${t("routines.libraryHint")}</p></div></header>
-    <div className="routine-search"><${Icon} name="search" size="md" /><input className="field" data-autofocus value=${q} aria-label=${t("routines.search")} placeholder=${t("routines.search")} onInput=${(e) => setQ(e.target.value)} /></div>
+  const grid = (list) => html`<div class="routine-grid library">${list.map((task) => html`<${RoutineCard} key=${task.id} task=${task} data=${data} apps=${apps} local=${local} variant="library" />`)}</div>`;
+  return html`<section class="scheduled-page routine-library" data-screen="routine-library">
+    <button type="button" class="text routine-back" onClick=${() => { location.hash = "/scheduled"; }}><${Icon} name="arrowLeft" size="sm" />${t("scheduled.title")}</button>
+    <header class="scheduled-head"><div><h1>${t("routines.library")}</h1><p class="hint">${t("routines.libraryHint")}</p></div></header>
+    <div class="routine-search"><${Icon} name="search" size="md" /><input class="field" data-autofocus value=${q} aria-label=${t("routines.search")} placeholder=${t("routines.search")} onInput=${(e) => setQ(e.target.value)} /></div>
     <${Seg} label=${t("routines.library")} value=${cat} onChange=${setCat} options=${[["all", t("routines.allCount", { count: all.length })], ...CATEGORIES.map((c) => [c, t(`routines.categories.${c}`)])]} />
     ${!data.loaded && html`<${Spinner} />`}
-    ${data.loaded && !hits.length && html`<div className="page-empty"><p>${t("routines.noResults")}</p><${Button} icon="plus" onClick=${newRule}>${t("scheduled.newRule")}<//></div>`}
+    ${data.loaded && !hits.length && html`<div class="page-empty"><p>${t("routines.noResults")}</p><${Button} icon="plus" onClick=${newRule}>${t("scheduled.newRule")}<//></div>`}
     ${data.loaded && hits.length > 0 && (cat === "all" ? CATEGORIES.map((c) => {
       const list = hits.filter((x) => x.category === c);
-      return list.length ? html`<section className="routine-section" key=${c}><h2>${t(`routines.categories.${c}`)}</h2>${grid(list)}</section>` : null;
+      return list.length ? html`<section class="routine-section" key=${c}><h2>${t(`routines.categories.${c}`)}</h2>${grid(list)}</section>` : null;
     }) : grid(hits))}
   </section>`;
 }
@@ -123,12 +123,12 @@ export function RoutineLibraryPage() {
 /** 依赖的一行：已具备 / 已连接 / 未连接（去连接）/ 要重新授权（重新连接）/ 可选 / 群聊 */
 function NeedRow({ need, apps }) {
   const name = appName(apps, need.id);
-  if (need.kind === "web") return html`<li><span>${t("routines.need.web")}</span><span className="hint">${t("routines.need.ready")}</span></li>`;
-  if (need.kind === "group") return html`<li><span>${t("routines.need.groupName")}</span><span className="hint">${t("routines.need.group")}</span></li>`;
-  if (need.state === "connected") return html`<li><span>${name}</span><span className="routine-ok">${t("routines.need.connected")}</span></li>`;
-  const fix = html`<button type="button" className="text" onClick=${() => connectApp(need.id)}>${t(need.state === "reauth" ? "routines.reconnect" : "routines.connect")}</button>`;
-  if (!need.required) return html`<li><span>${name}</span><span className="hint">${t("routines.need.optional", { app: name })}</span>${fix}</li>`;
-  return html`<li className="warn"><span>${need.ids.map((id) => appName(apps, id)).join(" / ")}</span><span>${t(need.state === "reauth" ? "routines.need.reauth" : "routines.need.missing")}</span>${need.ids.length > 1 ? need.ids.map((id) => html`<button type="button" className="text" onClick=${() => connectApp(id)}>${t("routines.connectApp", { app: appName(apps, id) })}</button>`) : fix}</li>`;
+  if (need.kind === "web") return html`<li><span>${t("routines.need.web")}</span><span class="hint">${t("routines.need.ready")}</span></li>`;
+  if (need.kind === "group") return html`<li><span>${t("routines.need.groupName")}</span><span class="hint">${t("routines.need.group")}</span></li>`;
+  if (need.state === "connected") return html`<li><span>${name}</span><span class="routine-ok">${t("routines.need.connected")}</span></li>`;
+  const fix = html`<button type="button" class="text" onClick=${() => connectApp(need.id)}>${t(need.state === "reauth" ? "routines.reconnect" : "routines.connect")}</button>`;
+  if (!need.required) return html`<li><span>${name}</span><span class="hint">${t("routines.need.optional", { app: name })}</span>${fix}</li>`;
+  return html`<li class="warn"><span>${need.ids.map((id) => appName(apps, id)).join(" / ")}</span><span>${t(need.state === "reauth" ? "routines.need.reauth" : "routines.need.missing")}</span>${need.ids.length > 1 ? need.ids.map((id) => html`<button type="button" class="text" onClick=${() => connectApp(id)}>${t("routines.connectApp", { app: appName(apps, id) })}</button>`) : fix}</li>`;
 }
 /** 打开「应用与技能」里这个应用的连接弹窗（要重新授权的带上账号，走修复） */
 function connectApp(id) {
@@ -153,19 +153,19 @@ function RoutineDetail({ task, bots, onClose }) {
   useEffect(() => { loadApps(); }, []);
   return html`<${Sheet} wide framed class="routine-detail" title=${task.title} onClose=${onClose}
     footer=${html`<${Button} onClick=${onClose}>${t("common.close")}<//><${Button} variant="primary" disabled=${frontendOnly} onClick=${() => startRoutine(task.id, { from: routineDialog.get()?.from })}>${t("routines.use")}<//>`}>
-    <div className="routine-detail-body">
-      <p>${task.oneLine}</p><p className="hint">${t("routines.audience", { audience: task.audience })}</p>
-      <section><h3 className="t-label">${t("routines.heads.steps")}</h3><ol className="routine-steps">${task.steps.map((x) => html`<li>${x}</li>`)}</ol></section>
-      <section><h3 className="t-label">${t("routines.heads.example")}</h3><p className="hint">${t("routines.exampleHint")}</p>
-        <div className=${`routine-sample ${task.kind === "check" && task.resultStyle === "brief" ? "brief" : "line"}`}>${task.kind === "check" && task.resultStyle === "brief" ? html`<${Markdown} text=${task.sample} />` : task.sample}</div></section>
-      <section><h3 className="t-label">${t("routines.heads.schedule")}</h3>
+    <div class="routine-detail-body">
+      <p>${task.oneLine}</p><p class="hint">${t("routines.audience", { audience: task.audience })}</p>
+      <section><h3 class="t-label">${t("routines.heads.steps")}</h3><ol class="routine-steps">${task.steps.map((x) => html`<li>${x}</li>`)}</ol></section>
+      <section><h3 class="t-label">${t("routines.heads.example")}</h3><p class="hint">${t("routines.exampleHint")}</p>
+        <div class=${`routine-sample ${task.kind === "check" && task.resultStyle === "brief" ? "brief" : "line"}`}>${task.kind === "check" && task.resultStyle === "brief" ? html`<${Markdown} text=${task.sample} />` : task.sample}</div></section>
+      <section><h3 class="t-label">${t("routines.heads.schedule")}</h3>
         <p>${[`${task.when}${data.timeZone ? t("routines.zone", { zone: data.timeZone }) : ""}`, runsText(task)].filter(Boolean).join(" · ")}</p>
-        <p className="hint">${t(task.kind === "remind" ? "routines.quotaRemind" : "routines.quotaCheck")}</p></section>
-      <section><h3 className="t-label">${t("routines.heads.needs")}</h3>
-        ${task.kind === "remind" && !task.needs.web && !task.needs.apps.length ? html`<p className="hint">${t("routines.tag.remind")}</p>` : !needsOf(task, apps).length ? html`<p className="hint">${t("routines.needsNothing")}</p>` : html`<ul className="routine-needs">${needsOf(task, apps).map((n) => html`<${NeedRow} need=${n} apps=${apps} />`)}</ul>`}</section>
-      <section><h3 className="t-label">${t("routines.heads.bot")}</h3><p>${tplBot ? t("routines.willUse", { bot: tplBot.name }) : task.suggestedTemplate ? t("routines.suggested", { template: templateOf(task.suggestedTemplate)?.name || task.suggestedTemplate }) : t("routines.anyBot")}</p></section>
-      ${task.params.length > 0 && html`<section><h3 className="t-label">${t("routines.heads.fill")}</h3><div className="routine-chips">${task.params.map((p) => html`<span className="chip">${p.label}</span>`)}</div></section>`}
-      ${byBot.map((x) => html`<p className="hint routine-in-use">${t("routines.inUseOn", { bot: x.bot.name, count: x.rules.length })} · <button type="button" className="text" onClick=${() => view(x.rules[0])}>${t("routines.view")}</button></p>`)}
+        <p class="hint">${t(task.kind === "remind" ? "routines.quotaRemind" : "routines.quotaCheck")}</p></section>
+      <section><h3 class="t-label">${t("routines.heads.needs")}</h3>
+        ${task.kind === "remind" && !task.needs.web && !task.needs.apps.length ? html`<p class="hint">${t("routines.tag.remind")}</p>` : !needsOf(task, apps).length ? html`<p class="hint">${t("routines.needsNothing")}</p>` : html`<ul class="routine-needs">${needsOf(task, apps).map((n) => html`<${NeedRow} need=${n} apps=${apps} />`)}</ul>`}</section>
+      <section><h3 class="t-label">${t("routines.heads.bot")}</h3><p>${tplBot ? t("routines.willUse", { bot: tplBot.name }) : task.suggestedTemplate ? t("routines.suggested", { template: templateOf(task.suggestedTemplate)?.name || task.suggestedTemplate }) : t("routines.anyBot")}</p></section>
+      ${task.params.length > 0 && html`<section><h3 class="t-label">${t("routines.heads.fill")}</h3><div class="routine-chips">${task.params.map((p) => html`<span class="chip">${p.label}</span>`)}</div></section>`}
+      ${byBot.map((x) => html`<p class="hint routine-in-use">${t("routines.inUseOn", { bot: x.bot.name, count: x.rules.length })} · <button type="button" class="text" onClick=${() => view(x.rules[0])}>${t("routines.view")}</button></p>`)}
     </div>
   <//>`;
 }
@@ -173,45 +173,45 @@ function RoutineDetail({ task, bots, onClose }) {
 /** 参数输入：文字（带字数）、列表（逗号或换行分开）、单选 / 多选胶囊、数字、日期（月、日）、每月几号、群、应用（只列已连接的） */
 function ParamField({ p, value, onChange, error, groups, apps }) {
   const id = `routine-param-${p.key}`;
-  const label = html`<span className="routine-field-label">${p.label}${p.required && html`<span className="routine-required">${t("routines.required")}</span>`}</span>`;
+  const label = html`<span class="routine-field-label">${p.label}${p.required && html`<span class="routine-required">${t("routines.required")}</span>`}</span>`;
   const errorText = error && error !== "required" ? t(`routines.errors.${error}`, { max: p.maxItems || p.max || 0 }) : "";
   const count = (v) => [...String(v ?? "")].length;
   if (p.type === "select" || p.type === "app") {
     const opts = p.type === "app" ? p.options.filter((o) => appState(o.value, apps) === "connected") : p.options;
-    if (p.type === "app" && !opts.length) return html`<div className="routine-field">${label}<span className="hint">${t("routines.appNone")}</span></div>`;
+    if (p.type === "app" && !opts.length) return html`<div class="routine-field">${label}<span class="hint">${t("routines.appNone")}</span></div>`;
     const options = opts.map((o) => [o.value, p.type === "app" ? appName(apps, o.value) : o.label]);
     // 选项少而短时用分段，多了（语言、品种）用下拉
-    if (options.length > 3 || options.some(([, text]) => [...text].length > 12)) return html`<label className="routine-field" htmlFor=${id}>${label}<${Dropdown} id=${id} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${!p.default ? [["", t("routines.pickOne")], ...options] : options} /></label>`;
-    return html`<div className="routine-field">${label}<${Seg} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${options} /></div>`;
+    if (options.length > 3 || options.some(([, text]) => [...text].length > 12)) return html`<label class="routine-field" for=${id}>${label}<${Dropdown} id=${id} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${!p.default ? [["", t("routines.pickOne")], ...options] : options} /></label>`;
+    return html`<div class="routine-field">${label}<${Seg} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${options} /></div>`;
   }
   if (p.type === "multiselect") {
     const list = Array.isArray(value) ? value : [];
     const toggle = (v) => onChange(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-    return html`<div className="routine-field">${label}<div className="routine-chips">${p.options.map((o) => html`<button type="button" className=${`chip${list.includes(o.value) ? " on" : ""}`} aria-pressed=${list.includes(o.value)} onClick=${() => toggle(o.value)}>${o.label}</button>`)}</div></div>`;
+    return html`<div class="routine-field">${label}<div class="routine-chips">${p.options.map((o) => html`<button type="button" class=${`chip${list.includes(o.value) ? " on" : ""}`} aria-pressed=${list.includes(o.value)} onClick=${() => toggle(o.value)}>${o.label}</button>`)}</div></div>`;
   }
   if (p.type === "group") {
-    return html`<div className="routine-field">${label}${groups?.length ? html`<${Dropdown} label=${p.label} value=${value || ""} onChange=${onChange} options=${[["", t("scheduled.groupMissing")], ...groups.map((g) => [g.id, g.name])]} />` : html`<span className="hint">${t("routines.noGroups")}</span>`}</div>`;
+    return html`<div class="routine-field">${label}${groups?.length ? html`<${Dropdown} label=${p.label} value=${value || ""} onChange=${onChange} options=${[["", t("scheduled.groupMissing")], ...groups.map((g) => [g.id, g.name])]} />` : html`<span class="hint">${t("routines.noGroups")}</span>`}</div>`;
   }
   if (p.type === "dayOfMonth") {
-    return html`<label className="routine-field" htmlFor=${id}>${label}<${Dropdown} id=${id} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${[["", t("routines.pickDay")], ...Array.from({ length: 31 }, (_, i) => [String(i + 1), t("routines.dayOption", { day: i + 1 })]), ["last", t("scheduled.lastDay")]]} /></label>`;
+    return html`<label class="routine-field" for=${id}>${label}<${Dropdown} id=${id} label=${p.label} value=${value ?? ""} onChange=${onChange} options=${[["", t("routines.pickDay")], ...Array.from({ length: 31 }, (_, i) => [String(i + 1), t("routines.dayOption", { day: i + 1 })]), ["last", t("scheduled.lastDay")]]} /></label>`;
   }
   if (p.type === "date") {
     const [m, d] = String(value || "").split("-");
     const max = m ? new Date(2024, Number(m), 0).getDate() : 31;
     const set = (mm, dd) => onChange(mm && dd ? `${String(mm).padStart(2, "0")}-${String(Math.min(Number(dd), new Date(2024, Number(mm), 0).getDate())).padStart(2, "0")}` : mm ? `${String(mm).padStart(2, "0")}-` : "");
-    return html`<div className="routine-field">${label}<div className="routine-date">
+    return html`<div class="routine-field">${label}<div class="routine-date">
       <${Dropdown} label=${p.label} value=${m ? String(m) : ""} onChange=${(v) => set(v, d || 1)} options=${[["", t("routines.pickMonth")], ...Array.from({ length: 12 }, (_, i) => [String(i + 1), new Date(2024, i, 1).toLocaleDateString(locale(), { month: "long" })])]} />
       <${Dropdown} label=${p.label} value=${d ? String(d) : ""} onChange=${(v) => set(m || 1, v)} options=${[["", t("routines.pickDay")], ...Array.from({ length: max }, (_, i) => [String(i + 1), String(i + 1)])]} /></div>
-      ${errorText && html`<span className="tone-danger">${errorText}</span>`}</div>`;
+      ${errorText && html`<span class="tone-danger">${errorText}</span>`}</div>`;
   }
   if (p.type === "list" || p.type === "repo") {
     const text = Array.isArray(value) ? value.join(", ") : value ?? "";
-    return html`<label className="routine-field" htmlFor=${id}>${label}<input className="field" id=${id} value=${text} placeholder=${p.placeholder} onInput=${(e) => onChange(e.target.value)} />
-      <span className=${errorText ? "tone-danger" : "hint"}>${errorText || t("routines.listHint", { count: p.maxItems || 1 })}</span></label>`;
+    return html`<label class="routine-field" for=${id}>${label}<input class="field" id=${id} value=${text} placeholder=${p.placeholder} onInput=${(e) => onChange(e.target.value)} />
+      <span class=${errorText ? "tone-danger" : "hint"}>${errorText || t("routines.listHint", { count: p.maxItems || 1 })}</span></label>`;
   }
-  return html`<label className="routine-field" htmlFor=${id}>${label}<input className="field" id=${id} inputMode=${p.type === "number" ? "decimal" : undefined} value=${value ?? ""} maxLength=${p.type === "text" && p.max ? p.max : undefined} placeholder=${p.placeholder}
+  return html`<label class="routine-field" for=${id}>${label}<input class="field" id=${id} inputmode=${p.type === "number" ? "decimal" : undefined} value=${value ?? ""} maxlength=${p.type === "text" && p.max ? p.max : undefined} placeholder=${p.placeholder}
       onInput=${(e) => onChange(p.type === "text" ? e.target.value.replace(/[\r\n]+/g, " ") : e.target.value)} />
-    ${p.type === "text" && p.max ? html`<span className=${errorText ? "tone-danger" : "hint"}>${errorText || t("routines.count", { n: count(value), max: p.max })}</span>` : errorText && html`<span className="tone-danger">${errorText}</span>`}</label>`;
+    ${p.type === "text" && p.max ? html`<span class=${errorText ? "tone-danger" : "hint"}>${errorText || t("routines.count", { n: count(value), max: p.max })}</span>` : errorText && html`<span class="tone-danger">${errorText}</span>`}</label>`;
 }
 
 /** 下拉选机器人（和「给哪个机器人建？」同一个样子）：头像、名字、人设第一行；超过 8 个可搜索；满 30 条的置灰；最后可以「用模板新建」 */
@@ -222,16 +222,16 @@ function BotSelect({ bots, value, onChange, template, counts }) {
   const cur = bots.find((b) => b.id === value);
   const list = bots.filter((b) => fold(b.name).includes(fold(q.trim())));
   const pick = (id) => { setOpen(false); onChange(id); };
-  return html`<button type="button" className="pick block routine-bot-pick" ref=${ref} aria-haspopup="dialog" aria-expanded=${open} onClick=${() => setOpen(!open)}>
-      <span className="v">${value === "template" ? html`<span>${t("routines.newFromTemplate", { template: template?.name || "" })}</span>` : cur ? html`<${BotAvatar} bot=${cur} size=${20} /><span>${cur.name}</span>` : t("routines.pickBot")}</span><${Icon} name="chevDown" /></button>
+  return html`<button type="button" class="pick block routine-bot-pick" ref=${ref} aria-haspopup="dialog" aria-expanded=${open} onClick=${() => setOpen(!open)}>
+      <span class="v">${value === "template" ? html`<span>${t("routines.newFromTemplate", { template: template?.name || "" })}</span>` : cur ? html`<${BotAvatar} bot=${cur} size=${20} /><span>${cur.name}</span>` : t("routines.pickBot")}</span><${Icon} name="chevDown" /></button>
     ${open && html`<${Popover} anchor=${ref.current} onClose=${() => setOpen(false)} width=${ref.current?.offsetWidth || 360} label=${t("routines.sections.bot")} class="routine-bot-pop">
-      ${bots.length > 8 && html`<div className="rule-bot-search"><${Icon} name="search" size="md" /><input className="field" data-autofocus value=${q} aria-label=${t("scheduled.searchBots")} placeholder=${t("scheduled.searchBots")} onInput=${(e) => setQ(e.target.value)} /></div>`}
-      <div className="rule-bot-picker">${list.map((bot) => {
+      ${bots.length > 8 && html`<div class="rule-bot-search"><${Icon} name="search" size="md" /><input class="field" data-autofocus value=${q} aria-label=${t("scheduled.searchBots")} placeholder=${t("scheduled.searchBots")} onInput=${(e) => setQ(e.target.value)} /></div>`}
+      <div class="rule-bot-picker">${list.map((bot) => {
         const full = (counts[bot.id] || 0) >= MAX_RULES_PER_BOT;
-        return html`<button type="button" className=${`rule-bot-option${bot.id === value ? " cur" : ""}`} key=${bot.id} disabled=${full} onClick=${() => pick(bot.id)}><${BotAvatar} bot=${bot} size=${32} /><span><b>${bot.name}</b>${full ? html`<small>${t("routines.botFull")}</small>` : bot.systemPrompt?.trim() && html`<small>${bot.systemPrompt.trim().split(/\r?\n/)[0]}</small>`}</span></button>`;
+        return html`<button type="button" class=${`rule-bot-option${bot.id === value ? " cur" : ""}`} key=${bot.id} disabled=${full} onClick=${() => pick(bot.id)}><${BotAvatar} bot=${bot} size=${32} /><span><b>${bot.name}</b>${full ? html`<small>${t("routines.botFull")}</small>` : bot.systemPrompt?.trim() && html`<small>${bot.systemPrompt.trim().split(/\r?\n/)[0]}</small>`}</span></button>`;
       })}
-        ${!list.length && q && html`<p className="hint">${t("scheduled.noBotsMatch", { query: q })}</p>`}
-        ${template && html`<button type="button" className=${`rule-bot-option${value === "template" ? " cur" : ""}`} onClick=${() => pick("template")}><span className="routine-icon" aria-hidden="true"><${Icon} name="plus" size="md" /></span><span><b>${t("routines.newFromTemplate", { template: template.name })}</b><small>${t("routines.newFromTemplateHint")}</small></span></button>`}
+        ${!list.length && q && html`<p class="hint">${t("scheduled.noBotsMatch", { query: q })}</p>`}
+        ${template && html`<button type="button" class=${`rule-bot-option${value === "template" ? " cur" : ""}`} onClick=${() => pick("template")}><span class="routine-icon" aria-hidden="true"><${Icon} name="plus" size="md" /></span><span><b>${t("routines.newFromTemplate", { template: template.name })}</b><small>${t("routines.newFromTemplateHint")}</small></span></button>`}
       </div><//>`}`;
 }
 
@@ -437,9 +437,9 @@ function RoutineUse({ task: initial, bots, from, models, defaultModel, account, 
     const where = done.destination || t("scheduled.destinationMissing");
     return html`<${Sheet} framed class="routine-use" title=${t("routines.useTitle", { task: task.title })} onClose=${onClose}
       footer=${html`<${Button} onClick=${() => { onClose(); openLibrary(); }}>${t("routines.pickAnother")}<//><${Button} variant="primary" onClick=${() => viewRule(done)}>${t("routines.viewRule")}<//>`}>
-      <div className="routine-done"><span className="routine-icon ok" aria-hidden="true"><${Icon} name="check" size="lg" /></span>
+      <div class="routine-done"><span class="routine-icon ok" aria-hidden="true"><${Icon} name="check" size="lg" /></span>
         <h3>${t("routines.done", { name: done.title })}</h3>
-        <p className="hint">${[done.nextRunAt ? t("routines.doneNext", { next: fmtNext(done.nextRunAt, Date.now(), done.trigger?.schedule?.tz) }) : "", t("routines.doneWhere", { where })].filter(Boolean).join(" · ")}</p></div>
+        <p class="hint">${[done.nextRunAt ? t("routines.doneNext", { next: fmtNext(done.nextRunAt, Date.now(), done.trigger?.schedule?.tz) }) : "", t("routines.doneWhere", { where })].filter(Boolean).join(" · ")}</p></div>
     <//>`;
   }
   const run = trial?.run;
@@ -447,54 +447,54 @@ function RoutineUse({ task: initial, bots, from, models, defaultModel, account, 
   const failedWhy = trial?.error || (run?.state === "ended" && run.outcome !== "done" ? (run.errorCode === "timeout" ? t("routines.trial.timeout") : run.outcome === "interrupted" || run.errorCode === "trial_interrupted" ? t("routines.trial.interrupted") : run.outcome === "stopped" ? t("routines.trial.stopped") : run.message || run.error || run.line) : "");
   const appFailed = failedWhy && run?.outcome === "failed" && run.errorCode !== "timeout" && needs.find((n) => n.kind === "app" && n.required);
   return html`<${Sheet} wide framed sticky class="routine-use" title=${t("routines.useTitle", { task: task.title })} onClose=${closeLatest}
-    footer=${html`<div className="routine-footer">
-      ${dup ? html`<div className="routine-dup" role="alert"><span>${t("routines.duplicate", { bot: bot?.name || "" })}</span><span className="grow"></span><${Button} onClick=${() => viewRule(dup)}>${t("routines.viewIt")}<//><${Button} variant="primary" loading=${busy === "on"} onClick=${() => turnOn(true)}>${t("routines.createAnyway")}<//></div>`
-        : html`${reason && reason !== "…" && html`<p className="routine-reason tone-warning">${reason}</p>`}
-        <div className="routine-buttons">${check && html`<span className="hint">${t("routines.quotaNote")}</span>`}<span className="grow"></span>
+    footer=${html`<div class="routine-footer">
+      ${dup ? html`<div class="routine-dup" role="alert"><span>${t("routines.duplicate", { bot: bot?.name || "" })}</span><span class="grow"></span><${Button} onClick=${() => viewRule(dup)}>${t("routines.viewIt")}<//><${Button} variant="primary" loading=${busy === "on"} onClick=${() => turnOn(true)}>${t("routines.createAnyway")}<//></div>`
+        : html`${reason && reason !== "…" && html`<p class="routine-reason tone-warning">${reason}</p>`}
+        <div class="routine-buttons">${check && html`<span class="hint">${t("routines.quotaNote")}</span>`}<span class="grow"></span>
           <${Button} onClick=${close}>${t("common.cancel")}<//>
           ${check && html`<${Button} loading=${busy === "try"} disabled=${blocked || !!busy || trialRunning} onClick=${tryOnce}>${t(trial ? "routines.tryAgain" : "routines.try")}<//>`}
           <${Button} variant="primary" loading=${busy === "on"} disabled=${blocked || !!busy} onClick=${() => turnOn(false)}>${t("routines.turnOn")}<//></div>`}
     </div>`}>
-    <div className="rule-form routine-form">
-      <section><h3 className="rule-group-title">${t("routines.sections.bot")}</h3>
-        ${!mine.length && !template ? html`<p className="hint">${t("routines.reason.noBot")}</p>` : html`<${BotSelect} bots=${mine} value=${botId} onChange=${(id) => { setBotId(id); setGone(false); }} template=${template} counts=${counts} />`}
-        ${botId === "template" && html`<p className="hint">${t("routines.newFromTemplateHint")}</p>`}
+    <div class="rule-form routine-form">
+      <section><h3 class="rule-group-title">${t("routines.sections.bot")}</h3>
+        ${!mine.length && !template ? html`<p class="hint">${t("routines.reason.noBot")}</p>` : html`<${BotSelect} bots=${mine} value=${botId} onChange=${(id) => { setBotId(id); setGone(false); }} template=${template} counts=${counts} />`}
+        ${botId === "template" && html`<p class="hint">${t("routines.newFromTemplateHint")}</p>`}
         ${gone && html`<${Notice} tone="amber">${t("routines.botGone")}<//>`}
-        ${paused && html`<${Notice} tone="amber" action=${html`<button type="button" className="btn" onClick=${resume}>${t("routines.resume")}</button>`}>${t("routines.botPaused")}<//>`}
-        ${noModel && check && html`<${Notice} tone="amber" action=${html`<button type="button" className="btn" onClick=${() => { onClose(); location.hash = `/bot/${encodeURIComponent(bot.id)}/settings`; }}>${t("routines.setUp")}</button>`}>${t("routines.noModel")}<//>`}
+        ${paused && html`<${Notice} tone="amber" action=${html`<button type="button" class="btn" onClick=${resume}>${t("routines.resume")}</button>`}>${t("routines.botPaused")}<//>`}
+        ${noModel && check && html`<${Notice} tone="amber" action=${html`<button type="button" class="btn" onClick=${() => { onClose(); location.hash = `/bot/${encodeURIComponent(bot.id)}/settings`; }}>${t("routines.setUp")}</button>`}>${t("routines.noModel")}<//>`}
       </section>
-      ${task.params.length > 0 && html`<section><h3 className="rule-group-title">${t("routines.sections.fill")}</h3>
+      ${task.params.length > 0 && html`<section><h3 class="rule-group-title">${t("routines.sections.fill")}</h3>
         ${task.params.map((p) => html`<${ParamField} key=${p.key} p=${p} value=${values[p.key]} onChange=${(v) => setParam(p.key, v)} error=${draft?.errors?.[p.key]} groups=${groups} apps=${apps} />`)}</section>`}
-      <section className="rule-when"><h3 className="rule-group-title">${t("routines.sections.when")}</h3>
-        ${!draft?.schedule && !touched ? html`<p className="hint">${task.when}</p>` : html`<${ScheduleFields} f=${f} setF=${(x) => { setF(x); setTouched(true); }} zone=${zone} preview=${preview} error=${touched ? scheduleError : ""} remind=${!check} more=${more} setMore=${setMore} compact />`}
-        ${(draft?.schedule || touched) && html`<button type="button" className="text routine-more-time" aria-expanded=${more} onClick=${() => setMore(!more)}>${t("scheduled.more")}<${Icon} name="chevDown" class=${more ? "flipped" : ""} size="xs" /></button>`}
+      <section class="rule-when"><h3 class="rule-group-title">${t("routines.sections.when")}</h3>
+        ${!draft?.schedule && !touched ? html`<p class="hint">${task.when}</p>` : html`<${ScheduleFields} f=${f} setF=${(x) => { setF(x); setTouched(true); }} zone=${zone} preview=${preview} error=${touched ? scheduleError : ""} remind=${!check} more=${more} setMore=${setMore} compact />`}
+        ${(draft?.schedule || touched) && html`<button type="button" class="text routine-more-time" aria-expanded=${more} onClick=${() => setMore(!more)}>${t("scheduled.more")}<${Icon} name="chevDown" class=${more ? "flipped" : ""} size="xs" /></button>`}
       </section>
-      <section className="rule-delivery-group"><h3 className="rule-group-title">${t("routines.sections.to")}</h3>
+      <section class="rule-delivery-group"><h3 class="rule-group-title">${t("routines.sections.to")}</h3>
         ${botId === "template" ? html`<p>${t("routines.desktopOnly", { bot: template?.name || "" })}</p>` : choices ? html`<${DestinationPicker} destinations=${choices.destinations} value=${conv} onChange=${setConv} />` : bot ? html`<${Spinner} />` : null}
-        ${botId !== "template" && bot && !choices?.destinations.some((d) => d.channel === "weixin" || d.channel === "feishu") && html`<p className="hint"><button type="button" className="text" onClick=${() => { close(); location.hash = "/settings/connections"; }}>${t("routines.connectChannel")}</button></p>`}
-        ${quiet && html`<${Notice} tone="amber" action=${html`<button type="button" className="btn" onClick=${() => { setF({ ...f, time: bot.settings.quietHours.to }); setTouched(true); }}>${t("routines.changeTime")}</button>`}>${t("routines.quiet", { time: firstClock, end: bot.settings.quietHours.to })}<//>`}
+        ${botId !== "template" && bot && !choices?.destinations.some((d) => d.channel === "weixin" || d.channel === "feishu") && html`<p class="hint"><button type="button" class="text" onClick=${() => { close(); location.hash = "/settings/connections"; }}>${t("routines.connectChannel")}</button></p>`}
+        ${quiet && html`<${Notice} tone="amber" action=${html`<button type="button" class="btn" onClick=${() => { setF({ ...f, time: bot.settings.quietHours.to }); setTouched(true); }}>${t("routines.changeTime")}</button>`}>${t("routines.quiet", { time: firstClock, end: bot.settings.quietHours.to })}<//>`}
         ${channel === "weixin" && check && dailyChecks >= 3 && html`<${Notice} tone="amber">${t("routines.weixinCap")}<//>`}
-        ${channel === "weixin" && !check && sendsPerDay > 1 && html`<p className="hint">${t("routines.perDay", { count: sendsPerDay })}</p>`}
+        ${channel === "weixin" && !check && sendsPerDay > 1 && html`<p class="hint">${t("routines.perDay", { count: sendsPerDay })}</p>`}
       </section>
-      ${(missingApps.length > 0 || noGroups) && html`<section className="routine-missing"><h3 className="rule-group-title">${t("routines.sections.missing")}</h3>
-        ${missingApps.map((n) => html`<div className="routine-missing-row"><span>${t("routines.missingApp", { app: (picked ? [picked] : n.ids).map((id) => appName(apps, id)).join(" / ") })}</span><span className="grow"></span>
+      ${(missingApps.length > 0 || noGroups) && html`<section class="routine-missing"><h3 class="rule-group-title">${t("routines.sections.missing")}</h3>
+        ${missingApps.map((n) => html`<div class="routine-missing-row"><span>${t("routines.missingApp", { app: (picked ? [picked] : n.ids).map((id) => appName(apps, id)).join(" / ") })}</span><span class="grow"></span>
           ${(picked ? [picked] : n.ids).map((id) => html`<${Button} size="sm" onClick=${() => connectApp(id)}>${n.ids.length > 1 && !picked ? t("routines.connectApp", { app: appName(apps, id) }) : t(appState(id, apps) === "reauth" ? "routines.reconnect" : "routines.connect")}<//>`)}</div>`)}
-        ${missingApps.length > 0 && task.fallback && html`<button type="button" className="text" onClick=${switchToWeb}>${t("routines.useWeb")}</button>`}
-        ${noGroups && html`<p className="hint">${t("routines.noGroups")}</p>`}</section>`}
-      <details className="rule-advanced"><summary><${Icon} name="chevRight" size="xs" />${t("routines.sections.more")}</summary><div className="rule-form">
-        ${f.kind !== "every" && html`<span className="t-label">${t("scheduled.missedPolicy")}</span><${Seg} label=${t("scheduled.missedPolicy")} options=${[["catchup", t("scheduled.catchup")], ["skip", t("scheduled.skip")]]} value=${missed} onChange=${setMissed} />`}
-        ${check && html`<div className="rule-when-row"><label>${t("rules.perRun")} ($)<input className="field num" type="number" min="0.01" step="0.01" placeholder=${String(task.budget?.runUsd ?? 0.1)} value=${runB} onInput=${(e) => setRunB(e.target.value)} /></label><label>${t("rules.perMonth")} ($)<input className="field num" type="number" min="0.01" step="0.5" placeholder=${String(task.budget?.monthUsd ?? 3)} value=${monthB} onInput=${(e) => setMonthB(e.target.value)} /></label></div>`}
+        ${missingApps.length > 0 && task.fallback && html`<button type="button" class="text" onClick=${switchToWeb}>${t("routines.useWeb")}</button>`}
+        ${noGroups && html`<p class="hint">${t("routines.noGroups")}</p>`}</section>`}
+      <details class="rule-advanced"><summary><${Icon} name="chevRight" size="xs" />${t("routines.sections.more")}</summary><div class="rule-form">
+        ${f.kind !== "every" && html`<span class="t-label">${t("scheduled.missedPolicy")}</span><${Seg} label=${t("scheduled.missedPolicy")} options=${[["catchup", t("scheduled.catchup")], ["skip", t("scheduled.skip")]]} value=${missed} onChange=${setMissed} />`}
+        ${check && html`<div class="rule-when-row"><label>${t("rules.perRun")} ($)<input class="field num" type="number" min="0.01" step="0.01" placeholder=${String(task.budget?.runUsd ?? 0.1)} value=${runB} onInput=${(e) => setRunB(e.target.value)} /></label><label>${t("rules.perMonth")} ($)<input class="field num" type="number" min="0.01" step="0.5" placeholder=${String(task.budget?.monthUsd ?? 3)} value=${monthB} onInput=${(e) => setMonthB(e.target.value)} /></label></div>`}
       </div></details>
-      <details className="rule-advanced routine-words"><summary><${Icon} name="chevRight" size="xs" />${t("routines.preview")}</summary>
-        ${draft && html`<p className="selectable routine-words-text">${check ? draft.instruction : draft.message}</p><p className="hint">${t("routines.previewEdit")}</p>`}</details>
-      ${check && trial && html`<section className="routine-trial" aria-live="polite">
-        ${trialRunning && html`<div className="routine-trial-state"><${Spinner} /><span>${run?.state === "queued" ? t("routines.trial.queued") : t("routines.trial.running")}</span><span className="grow"></span><${Button} size="sm" onClick=${stopTrial}>${t("routines.trial.stop")}<//></div>`}
-        ${run?.state === "ended" && run.outcome === "done" && run.message && html`<p className="hint">${t("routines.trial.head", { s: seconds })}</p>
-          <div className=${`routine-sample ${draft?.resultStyle === "brief" ? "brief" : "line"}`}>${draft?.resultStyle === "brief" ? html`<${Markdown} text=${run.message} />` : run.message}</div>
-          <p className="hint">${t("routines.trial.hint")}</p>`}
+      <details class="rule-advanced routine-words"><summary><${Icon} name="chevRight" size="xs" />${t("routines.preview")}</summary>
+        ${draft && html`<p class="selectable routine-words-text">${check ? draft.instruction : draft.message}</p><p class="hint">${t("routines.previewEdit")}</p>`}</details>
+      ${check && trial && html`<section class="routine-trial" aria-live="polite">
+        ${trialRunning && html`<div class="routine-trial-state"><${Spinner} /><span>${run?.state === "queued" ? t("routines.trial.queued") : t("routines.trial.running")}</span><span class="grow"></span><${Button} size="sm" onClick=${stopTrial}>${t("routines.trial.stop")}<//></div>`}
+        ${run?.state === "ended" && run.outcome === "done" && run.message && html`<p class="hint">${t("routines.trial.head", { s: seconds })}</p>
+          <div class=${`routine-sample ${draft?.resultStyle === "brief" ? "brief" : "line"}`}>${draft?.resultStyle === "brief" ? html`<${Markdown} text=${run.message} />` : run.message}</div>
+          <p class="hint">${t("routines.trial.hint")}</p>`}
         ${run?.state === "ended" && run.outcome === "done" && !run.message && html`<p>${t("routines.trial.quiet")}</p>`}
-        ${run?.state === "ended" && (run.approvals || []).map((a) => html`<p className="hint">${t("routines.trial.approval", { action: a })}</p>`)}
-        ${failedWhy && html`<${Notice} tone="amber" action=${html`${appFailed && html`<button type="button" className="btn" onClick=${() => connectApp(appFailed.id)}>${t("routines.trial.reconnect", { app: appName(apps, appFailed.id) })}</button>`}<button type="button" className="btn" disabled=${blocked || !!busy} onClick=${tryOnce}>${t("routines.tryAgain")}</button>`}>${t("routines.trial.failed", { reason: failedWhy })}<//>`}
+        ${run?.state === "ended" && (run.approvals || []).map((a) => html`<p class="hint">${t("routines.trial.approval", { action: a })}</p>`)}
+        ${failedWhy && html`<${Notice} tone="amber" action=${html`${appFailed && html`<button type="button" class="btn" onClick=${() => connectApp(appFailed.id)}>${t("routines.trial.reconnect", { app: appName(apps, appFailed.id) })}</button>`}<button type="button" class="btn" disabled=${blocked || !!busy} onClick=${tryOnce}>${t("routines.tryAgain")}</button>`}>${t("routines.trial.failed", { reason: failedWhy })}<//>`}
       </section>`}
     </div>
   <//>`;

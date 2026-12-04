@@ -5,7 +5,7 @@ import { useStore } from "../lib/store.js";
 // - 还没有实例：主区是 Bot 的开场白和示例（BotIntro），底部是和对话页同一个输入框；界面显示示例数据。
 //   不创建实例、不装技能、不起进程。第一次发消息（打字或界面上的操作）才创建，主区换成对话页，这一句交给对话页发。
 // iframe 由这里渲染、桥接也在这里，只是通过 Portal 放进面板给的宿主（frameHost）：面板关上时宿主没了，界面跟着卸载，再打开时重新载入。
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { html, IconButton, Notice, Spinner, autoGrow } from "../components/ui.js";
 import { BotAvatar } from "../components/avatar.js";
 import { Composer, convModelOf, setConvModel } from "../components/composer.js";
@@ -35,21 +35,21 @@ function BotIntro({ entry, lang, busy, onSend }) {
   if (!entry) return null;
   const about = tr(entry.about, lang) || [];
   const starters = tr(entry.starters, lang) || [];
-  return html`<div className="botapp-intro">
-    <div className="botapp-intro-col"><${OfficialGuideNotice} busy=${busy} />
-      <div className="botapp-intro-msg">
+  return html`<div class="botapp-intro">
+    <div class="botapp-intro-col"><${OfficialGuideNotice} busy=${busy} />
+      <div class="botapp-intro-msg">
         <${BotAvatar} char=${entry.avatar} size=${36} greet />
-        <div className="botapp-intro-text">
-          <p className="botapp-intro-hello">${t("botapp.intro.hello", { name: tr(entry.name, lang) })}</p>
+        <div class="botapp-intro-text">
+          <p class="botapp-intro-hello">${t("botapp.intro.hello", { name: tr(entry.name, lang) })}</p>
           <p>${tr(entry.summary, lang)}</p>
           ${about.length > 0 && html`<ul>${about.map((x) => html`<li key=${x}>${x}</li>`)}</ul>`}
         </div>
       </div>
-      ${starters.length > 0 && html`<div className="botapp-intro-try" role="list" aria-label=${t("botapp.intro.try")}>
-        <h3 className="t-label">${t("botapp.intro.try")}</h3>
-        ${starters.map((s) => html`<button type="button" role="listitem" className="botapp-intro-starter" key=${s} disabled=${busy} onClick=${() => onSend(s)}>${s}</button>`)}
+      ${starters.length > 0 && html`<div class="botapp-intro-try" role="list" aria-label=${t("botapp.intro.try")}>
+        <h3 class="t-label">${t("botapp.intro.try")}</h3>
+        ${starters.map((s) => html`<button type="button" role="listitem" class="botapp-intro-starter" key=${s} disabled=${busy} onClick=${() => onSend(s)}>${s}</button>`)}
       </div>`}
-      <p className="botapp-intro-note">${t("botapp.intro.note")}</p>
+      <p class="botapp-intro-note">${t("botapp.intro.note")}</p>
     </div>
   </div>`;
 }
@@ -377,12 +377,12 @@ export function BotAppScreen({ catalogId, catalogEntry, bot, frameHost, panelOpe
     requestAnimationFrame(() => autoGrow(ta.current));
   };
   // 工作台标签里的东西：下架 / 界面出错的提示、界面本身、加载中
-  const stage = html`<div className="work-app">
+  const stage = html`<div class="work-app">
     ${removed && html`<${Notice} tone="amber">${t(removed.security ? "botapp.app.removedSecurity" : "botapp.app.removed")}<//>`}
     ${uiFailed && !removed && html`<${Notice} tone="amber">${t("botapp.app.uiFailed")}<//>`}
     ${loadErr && bot && html`<${Notice} tone="red">${loadErr}<//>`}
-    ${base && !uiFailed && html`<iframe ref=${setFrame} className="botapp-frame" title=${name} src=${`${base}index.html`} sandbox="allow-scripts allow-forms"></iframe>`}
-    ${!base && !loadErr && !uiFailed && html`<div className="botapp-loading"><${Spinner} /></div>`}
+    ${base && !uiFailed && html`<iframe ref=${setFrame} class="botapp-frame" title=${name} src=${`${base}index.html`} sandbox="allow-scripts allow-forms"></iframe>`}
+    ${!base && !loadErr && !uiFailed && html`<div class="botapp-loading"><${Spinner} /></div>`}
   </div>`;
   const portal = html`<${Portal} into=${frameHost}>${stage}<//>`;
   if (bot) {
@@ -390,16 +390,16 @@ export function BotAppScreen({ catalogId, catalogEntry, bot, frameHost, panelOpe
         infoOpen=${panelOpen} onToggleInfo=${onTogglePanel} />
       ${portal}`;
   }
-  return html`<section className="botapp" data-screen="bot-app" aria-label=${name}>
-      <header className="chat-head">
-        <span className="head-bot static">${entry && html`<${BotAvatar} char=${entry.avatar} size=${22} />`}<span className="name">${name}</span></span>
-        ${entry && html`<span className="botapp-sample">${t("botapp.app.sample")}</span>`}
-        <span className="grow"></span>
+  return html`<section class="botapp" data-screen="bot-app" aria-label=${name}>
+      <header class="chat-head">
+        <span class="head-bot static">${entry && html`<${BotAvatar} char=${entry.avatar} size=${22} />`}<span class="name">${name}</span></span>
+        ${entry && html`<span class="botapp-sample">${t("botapp.app.sample")}</span>`}
+        <span class="grow"></span>
         <${IconButton} icon="panel" iconSize="md" label=${t("chat.infoPanel")} on=${panelOpen} aria-pressed=${panelOpen} onClick=${onTogglePanel} />
       </header>
       ${loadErr && html`<${Notice} tone="red">${loadErr}<//>`}
-      ${entry ? html`<${BotIntro} entry=${entry} lang=${lang} busy=${busy} onSend=${send} />` : html`<div className="botapp-loading">${!loadErr && html`<${Spinner} />`}</div>`}
-      <div className="botapp-dock">
+      ${entry ? html`<${BotIntro} entry=${entry} lang=${lang} busy=${busy} onSend=${send} />` : html`<div class="botapp-loading">${!loadErr && html`<${Spinner} />`}</div>`}
+      <div class="botapp-dock">
         ${installErr && html`<${Notice} tone="red">${installErr}<//>`}
         <${Composer} bot=${null} modelKey=${previewKey} text=${draft} setText=${setDraft} taRef=${ta} showPerm=${false}
           placeholder=${t("botapp.app.placeholder")} label=${t("botapp.app.placeholder")} generating=${busy} sent=${used}

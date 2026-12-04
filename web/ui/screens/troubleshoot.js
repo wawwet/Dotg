@@ -1,6 +1,6 @@
 // 设置 → 故障排查：状态（网关、代理进程、版本、目录）、测试模型（经内置网关 vs 直连端点）、测试代理（逐段定位卡在哪）、
 // 重启代理进程、最近日志、复制诊断信息、反馈问题（默认勾上附带诊断信息）。所有内容由后端脱敏，界面不再拼接任何密钥。
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { html, Button, CopyButton, Icon, Menu, Skeleton } from "../components/ui.js";
 import { api } from "../lib/api.js";
 import { failed, toast } from "../lib/store.js";
@@ -67,18 +67,18 @@ function hostSub(h) {
 }
 
 function Row({ id, name, sub, mono, children, compact }) {
-  return html`<div className=${`row${compact ? " compact" : ""}`} id=${id ? `ts-${id}` : undefined}>
-    <div className="who"><div className="name">${name}</div>${sub && html`<div className=${`sub wrap${mono ? " ts-mono" : ""}`}>${sub}</div>`}</div>
-    <div className="ctl">${children}</div>
+  return html`<div class=${`row${compact ? " compact" : ""}`} id=${id ? `ts-${id}` : undefined}>
+    <div class="who"><div class="name">${name}</div>${sub && html`<div class=${`sub wrap${mono ? " ts-mono" : ""}`}>${sub}</div>`}</div>
+    <div class="ctl">${children}</div>
   </div>`;
 }
 
 const State = ({ map, s }) => {
   const [text, kind] = map[s] || [s || t("common.unknown"), "off"];
-  return html`<span className="ts-state"><span className=${`dot ${kind === "off" ? "" : kind}`}></span>${text}</span>`;
+  return html`<span class="ts-state"><span class=${`dot ${kind === "off" ? "" : kind}`}></span>${text}</span>`;
 };
 
-const Verdict = ({ ok }) => html`<span className="ts-state"><span className=${`dot ${ok ? "ok" : "err"}`}></span>${ok ? t("troubleshoot.verdict.ok") : t("troubleshoot.verdict.bad")}</span>`;
+const Verdict = ({ ok }) => html`<span class="ts-state"><span class=${`dot ${ok ? "ok" : "err"}`}></span>${ok ? t("troubleshoot.verdict.ok") : t("troubleshoot.verdict.bad")}</span>`;
 
 const ms = (v) => (v === undefined || v === null ? "" : v >= 10_000 ? secsText((v / 1000).toFixed(1)) : `${v} ms`);
 const exitText = (e) => (e ? t("troubleshoot.lastExit", { code: e.code ?? "-", signal: e.signal ? ` signal=${e.signal}` : "" }) : "");
@@ -140,9 +140,9 @@ function PwshRows({ ps, busy, onRecheck, onInstall, onMode }) {
   ];
   const dis = !!busy || installing;
   return html`<${Row} id="pwsh" name="PowerShell" sub=${sub}>
-    <span className="ts-state"><span className=${`dot ${kind}`}></span>${text}</span>
+    <span class="ts-state"><span class=${`dot ${kind}`}></span>${text}</span>
     ${primary && html`<${Button} size="sm" variant="primary" loading=${busy === "pwsh-install"} disabled=${dis} onClick=${primary[1]}>${busy === "pwsh-install" ? `${primary[0]}…` : primary[0]}<//>`}
-    <button type="button" className="icon-btn" ref=${more} title=${t("troubleshoot.pwsh.more")} aria-label=${t("troubleshoot.pwsh.moreLabel")} aria-haspopup="menu" aria-expanded=${menu} disabled=${dis} onClick=${() => setMenu(!menu)}><${Icon} name="more" size="sm" /></button>
+    <button type="button" class="icon-btn" ref=${more} title=${t("troubleshoot.pwsh.more")} aria-label=${t("troubleshoot.pwsh.moreLabel")} aria-haspopup="menu" aria-expanded=${menu} disabled=${dis} onClick=${() => setMenu(!menu)}><${Icon} name="more" size="sm" /></button>
     ${menu && html`<${Menu} anchor=${more.current} align="right" width=${300} label="PowerShell" items=${items} onClose=${() => setMenu(false)} />`}
   <//>`;
 }
@@ -150,13 +150,13 @@ function PwshRows({ ps, busy, onRecheck, onInstall, onMode }) {
 /** 测试模型的一条线路（经内置网关 / 直连端点）：状态码和耗时；成功时带回显的模型名和回复，失败时带错误原文 */
 function ProbeRow({ name, p }) {
   if (!p) return null;
-  if (p.skipped) return html`<${Row} compact name=${name} sub=${p.skipped}><span className="ts-state"><span className="dot"></span>${t("troubleshoot.probe.untested")}</span><//>`;
+  if (p.skipped) return html`<${Row} compact name=${name} sub=${p.skipped}><span class="ts-state"><span class="dot"></span>${t("troubleshoot.probe.untested")}</span><//>`;
   const sub = p.ok
     ? join(p.url, p.echoedModel && t("troubleshoot.probe.echoed", { model: p.echoedModel }), p.reply && t("troubleshoot.probe.reply", { reply: p.reply }))
     : join(p.url, p.error);
   return html`<${Row} compact name=${name} sub=${sub} mono=${!p.ok}>
-    <span className="ts-state"><span className=${`dot ${p.ok ? "ok" : "err"}`}></span>${p.status ? `HTTP ${p.status}` : t(p.ok ? "troubleshoot.probe.ok" : "troubleshoot.stage.fail")}</span>
-    ${p.ms !== undefined && html`<span className="val num">${ms(p.ms)}</span>`}
+    <span class="ts-state"><span class=${`dot ${p.ok ? "ok" : "err"}`}></span>${p.status ? `HTTP ${p.status}` : t(p.ok ? "troubleshoot.probe.ok" : "troubleshoot.stage.fail")}</span>
+    ${p.ms !== undefined && html`<span class="val num">${ms(p.ms)}</span>`}
   <//>`;
 }
 
@@ -222,15 +222,15 @@ export function TroubleshootPane({ bots, desktop }) {
       toast(t("troubleshoot.copied"));
     });
 
-  if (!st) return html`<div className="list"><div className="row"><${Skeleton} w="40%" /></div><div className="row"><${Skeleton} w="55%" /></div></div>`;
+  if (!st) return html`<div class="list"><div class="row"><${Skeleton} w="40%" /></div><div class="row"><${Skeleton} w="55%" /></div></div>`;
 
   const g = st.gateway || {};
   const hosts = Object.entries(st.agent?.hosts || {});
   const tail = hosts.flatMap(([, h]) => h.stderrTail || []).slice(-12);
   const stageMap = STAGE();
   return html`
-    <div className="set-part">${t("troubleshoot.status")}</div>
-    <div className="list">
+    <div class="set-part">${t("troubleshoot.status")}</div>
+    <div class="list">
       <${Row} id="gateway" name=${t("troubleshoot.gateway.name")}
         sub=${g.mode === "managed" ? join(g.pid && `pid ${g.pid}`, g.restarts ? t("troubleshoot.restarts", { count: g.restarts }) : "", exitText(g.lastExit), g.lastError) : join(t("troubleshoot.gateway.fromEnv", { env: "AMB_MAGPIE_BASE_URL" }), g.url)}>
         <${State} map=${GATEWAY()} s=${g.state} />
@@ -241,22 +241,22 @@ export function TroubleshootPane({ bots, desktop }) {
         sub=${hostSub(h)}>
         <${State} map=${HOST()} s=${h.state} />
       <//>`)}
-      ${tail.length > 0 && html`<div className="row-edit ts-tail"><span className="t-label">${t("troubleshoot.agent.stderr", { count: tail.length })}</span><pre className="ts-mono">${tail.join("\n")}</pre></div>`}
+      ${tail.length > 0 && html`<div class="row-edit ts-tail"><span class="t-label">${t("troubleshoot.agent.stderr", { count: tail.length })}</span><pre class="ts-mono">${tail.join("\n")}</pre></div>`}
       <${PwshRows} ps=${st.pwsh} busy=${busy} onRecheck=${recheckPs} onInstall=${installPs} onMode=${modePs} />
       <${Row} id="version" name=${t("troubleshoot.version")} sub=${join(st.os, st.electron && `Electron ${st.electron}`, `Node ${st.node}`)}>
-        <span className="val">${st.version} · ${st.platform} ${st.arch}</span>
+        <span class="val">${st.version} · ${st.platform} ${st.arch}</span>
       <//>
       <${Row} id="data-dir" name=${t("troubleshoot.dataDir")}>
-        <span className="val" title=${st.dataDir}>${st.dataDir}</span><${CopyButton} text=${st.dataDir} label=${t("troubleshoot.copyPath")} />
-        ${desktop && html`<button type="button" className="btn sm" onClick=${() => api("/desktop/open-data-dir", { method: "POST", body: {} }).catch(failed)}>${t("common.open")}</button>`}
+        <span class="val" title=${st.dataDir}>${st.dataDir}</span><${CopyButton} text=${st.dataDir} label=${t("troubleshoot.copyPath")} />
+        ${desktop && html`<button type="button" class="btn sm" onClick=${() => api("/desktop/open-data-dir", { method: "POST", body: {} }).catch(failed)}>${t("common.open")}</button>`}
       <//>
       <${Row} id="log-file" name=${t("troubleshoot.logFile")} sub=${t("troubleshoot.logFileSub")}>
-        <span className="val" title=${st.logFile || ""}>${st.logFile || t("troubleshoot.logFileOff")}</span>${st.logFile && html`<${CopyButton} text=${st.logFile} label=${t("troubleshoot.copyPath")} />`}
+        <span class="val" title=${st.logFile || ""}>${st.logFile || t("troubleshoot.logFileOff")}</span>${st.logFile && html`<${CopyButton} text=${st.logFile} label=${t("troubleshoot.copyPath")} />`}
       <//>
     </div>
 
-    <div className="set-part">${t("troubleshoot.checks")}</div>
-    <div className="list">
+    <div class="set-part">${t("troubleshoot.checks")}</div>
+    <div class="list">
       <${Row} id="test-model" name=${t("troubleshoot.testModel.name")} sub=${t("troubleshoot.testModel.sub")}>
         <${Button} size="sm" loading=${busy === "model"} disabled=${!!busy} onClick=${testModel}>${busy === "model" ? t("troubleshoot.testing") : t("troubleshoot.test")}<//>
       <//>
@@ -275,21 +275,21 @@ export function TroubleshootPane({ bots, desktop }) {
           <${Verdict} ok=${agentRes.ok} />
         <//>
         ${agentRes.stages.map((s) => html`<${Row} compact key=${s.id} name=${s.label} sub=${s.detail} mono=${s.status === "fail" || s.status === "timeout"}>
-          <${State} map=${stageMap} s=${s.status} />${s.ms !== undefined && html`<span className="val num">${ms(s.ms)}</span>`}
+          <${State} map=${stageMap} s=${s.status} />${s.ms !== undefined && html`<span class="val num">${ms(s.ms)}</span>`}
         <//>`)}`}
       <${Row} id="restart-agent" name=${t("troubleshoot.restart.name")} sub=${t("troubleshoot.restart.sub")}>
         <${Button} size="sm" loading=${busy === "restart"} disabled=${!!busy} onClick=${restart}>${busy === "restart" ? t("troubleshoot.restart.restarting") : t("troubleshoot.restart.button")}<//>
       <//>
     </div>
 
-    <div className="set-part ts-log-head">
-      <span>${t("troubleshoot.logs.title")}</span><span className="t-meta">${logs ? t("troubleshoot.logs.lines", { count: logs.lines.length }) : ""}</span><span className="grow"></span>
+    <div class="set-part ts-log-head">
+      <span>${t("troubleshoot.logs.title")}</span><span class="t-meta">${logs ? t("troubleshoot.logs.lines", { count: logs.lines.length }) : ""}</span><span class="grow"></span>
       <${Button} size="sm" icon="refresh" onClick=${loadLogs}>${t("common.refresh")}<//>
       <${Button} size="sm" icon="copy" loading=${busy === "copy"} disabled=${!!busy && busy !== "copy"} onClick=${copy}>${t("troubleshoot.copyReport")}<//>
       <${Button} size="sm" icon="chat" aria-haspopup="dialog" onClick=${() => openFeedback({ kind: "bug", includeDiagnostics: true })}>${t("feedback.reportProblem")}<//>
     </div>
-    <pre className="ts-log" ref=${logRef} tabIndex="0" aria-label=${t("troubleshoot.logs.title")}>${logs ? logs.lines.join("\n") || t("troubleshoot.logs.empty") : t("common.loading")}</pre>
-    <p className="ts-note">${t("troubleshoot.note")}</p>
-    <p className="ts-note ts-community"><span>${t("troubleshoot.community")}</span><${CommunityLinks} /></p>
+    <pre class="ts-log" ref=${logRef} tabindex="0" aria-label=${t("troubleshoot.logs.title")}>${logs ? logs.lines.join("\n") || t("troubleshoot.logs.empty") : t("common.loading")}</pre>
+    <p class="ts-note">${t("troubleshoot.note")}</p>
+    <p class="ts-note ts-community"><span>${t("troubleshoot.community")}</span><${CommunityLinks} /></p>
   `;
 }
