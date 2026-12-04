@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { nextCue, nearbyIndex } from "./motion";
+import { isDoubleTap, nextCue, nearbyIndex, type Tap } from "./motion";
 import { positionOf, toWorld, type Board, type Camera, type Element, type Point } from "./types";
 
 const itemWidth = 260;
@@ -39,14 +39,17 @@ type Props = {
   onCamera: (camera: Camera) => void;
   onSelect: (id: string | null) => void;
   onEdit: (element: Element) => void;
+  onInsertText: (point: Point) => void;
   onMove: (id: string, point: Point) => Promise<boolean>;
   children?: ReactNode;
 };
 
-export function BoardSurface({ board, camera, onCamera, selected, editingId, locked, onSize, onSelect, onEdit, onMove, children }: Props) {
+export function BoardSurface({ board, camera, onCamera, selected, editingId, locked, onSize, onSelect, onEdit, onInsertText, onMove, children }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const hits = useRef<Hit[]>([]);
   const gesture = useRef<Gesture | null>(null);
+  const lastTap = useRef<Tap | null>(null);
+  const lastTouch = useRef(-Infinity);
   const [size, setSize] = useState({ x: 0, y: 0 });
   const drag = useRef<{ id: string; point: Point } | null>(null);
   const pan = useRef<Camera | null>(null);
@@ -210,8 +213,15 @@ export function BoardSurface({ board, camera, onCamera, selected, editingId, loc
     x: g.initial.x + (p.x - g.start.x) / (g.id ? camera.zoom : 1),
     y: g.initial.y + (p.y - g.start.y) / (g.id ? camera.zoom : 1),
   });
+  function openTextAt(p: Point) {
+    if (locked) return;
+    const hit = pick(p);
+    if (hit?.element.asset?.kind === "text") onEdit(hit.element);
+    else if (!hit) onInsertText(toWorld(p, camera));
+  }
   function cancelGesture(pointer: number) {
     if (gesture.current?.pointer !== pointer) return;
+    lastTap.current = null;
     gesture.current = null;
     drag.current = null;
     pan.current = null;
@@ -246,6 +256,7 @@ export function BoardSurface({ board, camera, onCamera, selected, editingId, loc
         if (!g.moving) {
           if (Math.hypot(p.x - g.start.x, p.y - g.start.y) < 4) return;
           g.moving = true;
+          lastTap.current = null;
           if (!g.id) setPanning(true);
         }
         const point = nextPoint(g, p);
@@ -259,7 +270,18 @@ export function BoardSurface({ board, camera, onCamera, selected, editingId, loc
         if (!g || g.pointer !== e.pointerId) return;
         gesture.current = null;
         setPanning(false);
-        if (!g.moving) return;
+        if (e.pointerType === "touch") lastTouch.current = e.timeStamp;
+        if (!g.moving) {
+          if (!locked && e.pointerType === "touch") {
+            const point = local(e.currentTarget, screenPoint(e));
+            const tap = { ...point, at: e.timeStamp, id: pick(point)?.element.id };
+            if (isDoubleTap(lastTap.current, tap)) {
+              lastTap.current = null;
+              openTextAt(point);
+            } else lastTap.current = tap;
+          }
+          return;
+        }
         const point = nextPoint(g, screenPoint(e));
         if (g.id) {
           const finish = { id: g.id, point };
@@ -279,8 +301,9 @@ export function BoardSurface({ board, camera, onCamera, selected, editingId, loc
       onPointerCancel={e => cancelGesture(e.pointerId)}
       onLostPointerCapture={e => cancelGesture(e.pointerId)}
       onDoubleClick={e => {
-        const hit = pick(local(e.currentTarget, { x: e.clientX, y: e.clientY }));
-        if (hit?.element.asset?.kind === "text" && !locked) onEdit(hit.element);
+        // A touch pair is already handled in pointerup, even on browsers that synthesize dblclick.
+        if (e.timeStamp - lastTouch.current < 450) return;
+        openTextAt(local(e.currentTarget, { x: e.clientX, y: e.clientY }));
       }}
       onKeyDown={e => {
         const offsets: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };

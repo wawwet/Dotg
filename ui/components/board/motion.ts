@@ -22,3 +22,11 @@ export function nextCue(current: number, target: number, ms: number, reduced: bo
   if (reduced || Math.abs(target - current) < .01) return target;
   return target + (current - target) * Math.exp(-Math.max(0, ms) / 44);
 }
+
+export type Tap = Point & { at: number; id?: string };
+
+export function isDoubleTap(previous: Tap | null, next: Tap): boolean {
+  if (!previous || previous.id !== next.id) return false;
+  const elapsed = next.at - previous.at;
+  return elapsed >= 0 && elapsed <= 350 && Math.hypot(next.x - previous.x, next.y - previous.y) <= 24;
+}

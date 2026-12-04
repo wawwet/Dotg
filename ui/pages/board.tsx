@@ -97,6 +97,12 @@ export function BoardPage({ client }: { client: BoardClient }) {
     }
     return p;
   };
+  const insertText = (point: Point) => {
+    if (!board || inFlight.current || draft || picker !== null) return;
+    setCursor(0);
+    // Anchor the visible text/caret to the tapped point, not to the editor padding.
+    setDraft({ point: { x: point.x - 8, y: point.y - 5 }, text: "", mentions: [] });
+  };
   const edit = (element: Element) => {
     if (!board || element.asset?.mimeText === undefined) return;
     setPicker(null);
@@ -127,13 +133,12 @@ export function BoardPage({ client }: { client: BoardClient }) {
     const point = toWorld(anchor, camera);
     setCamera({ x: anchor.x - point.x * next, y: anchor.y - point.y * next, zoom: next });
   };
-  const chosen = board?.elements.find(e => e.id === selected);
-  const editorWidth = Math.min(Math.max(1, size.x - 16), 260 * camera.zoom);
-  const editorTop = draft ? Math.max(8, Math.min(camera.y + draft.point.y * camera.zoom, size.y - 36)) : 0;
+  const editorLeft = draft ? camera.x + draft.point.x * camera.zoom : 0;
+  const editorTop = draft ? camera.y + draft.point.y * camera.zoom : 0;
   const overlay = draft ? {
-    left: Math.max(8, Math.min(camera.x + draft.point.x * camera.zoom, size.x - editorWidth - 8)),
+    left: editorLeft,
     top: editorTop,
-    width: editorWidth,
+    width: Math.min(260 * camera.zoom, Math.max(64, size.x - editorLeft)),
     fontSize: Math.max(16, 16 * camera.zoom),
     lineHeight: `${Math.max(21, 21 * camera.zoom)}px`,
     maxHeight: Math.max(28, size.y - editorTop - 8),
@@ -155,9 +160,7 @@ export function BoardPage({ client }: { client: BoardClient }) {
       </select>}
       <Button size="sm" disabled={busy || editing} onClick={() => { setDraft(null); setPicker(null); setCreateName(""); }}>New board</Button>
       {board && <>
-        <Button size="sm" disabled={busy || editing} onClick={() => { setPicker(null); setCursor(0); setDraft({ point: spawn(), text: "", mentions: [] }); }}>Add text</Button>
         {client.options && <Button size="sm" disabled={busy || editing} onClick={() => { setDraft(null); setPicker(value => value === null ? "" : null); }}>Library</Button>}
-        {chosen?.asset?.mimeText !== undefined && <Button size="sm" disabled={busy || editing} onClick={() => edit(chosen)}>Edit text</Button>}
         <div className="board-view-controls">
           <Button variant="ghost" size="sm" disabled={editing} aria-label="Zoom out" onClick={() => zoom(1 / 1.25)}>−</Button>
           <Button variant="ghost" size="sm" disabled={editing} aria-label="Reset view" onClick={() => setCamera(origin)}>{Math.round(camera.zoom * 100)}%</Button>
@@ -183,7 +186,7 @@ export function BoardPage({ client }: { client: BoardClient }) {
       <Button size="sm" variant="ghost" onClick={() => setCreateName(null)}>Cancel</Button>
     </form>}
     {board ? <BoardSurface key={board.id} board={board} camera={camera} selected={editing ? null : selected} editingId={draft?.element?.id} locked={busy || !!draft || picker !== null}
-      onSize={measure} onCamera={setCamera} onSelect={setSelected} onEdit={edit}
+      onSize={measure} onCamera={setCamera} onSelect={setSelected} onEdit={edit} onInsertText={insertText}
       onMove={(elementId, position) => apply({ kind: "position", elementId, position })}>
       {picker !== null && <div className="board-picker">
         <input aria-label="Find a Library item" placeholder="Search shared resources" autoFocus value={picker} onChange={e => setPicker(e.target.value)} />
@@ -199,7 +202,7 @@ export function BoardPage({ client }: { client: BoardClient }) {
       {draft && <div ref={inline} className="board-inline-text" style={overlay}
         onBlur={e => { if (!inline.current?.contains(e.relatedTarget)) void saveNote(); }}>
         <textarea ref={input} aria-label="Board text" aria-keyshortcuts="Control+Enter Meta+Enter Escape"
-          dir="auto" rows={1} value={draft.text} maxLength={12000} readOnly={busy}
+          dir={draft.text ? "auto" : "ltr"} placeholder="text" rows={1} value={draft.text} maxLength={12000} readOnly={busy}
           style={{ padding: `${5 * camera.zoom}px ${8 * camera.zoom}px` }}
           onSelect={e => setCursor(e.currentTarget.selectionStart)}
           onChange={e => { setCursor(e.target.selectionStart); setDraft({ ...draft, text: e.target.value }); }}
@@ -214,7 +217,7 @@ export function BoardPage({ client }: { client: BoardClient }) {
         </div>}
         {suggestions?.error && <p className="board-note" role="alert">{suggestions.error}</p>}
       </div>}
-      {!board.elements.length && !draft && picker === null && <p className="board-surface-hint">Add text to start. Drag empty space to pan.</p>}
+      {!board.elements.length && !draft && picker === null && <p className="board-surface-hint">Double-tap or double-click to type.</p>}
     </BoardSurface> : <p className="board-note">{busy ? "Loading boards…" : "Create a board to start."}</p>}
   </section>;
 }

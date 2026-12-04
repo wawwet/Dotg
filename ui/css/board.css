@@ -66,6 +66,7 @@
   resize: none;
   overflow-wrap: anywhere;
 }
+.board-inline-text textarea::placeholder { color: var(--color-faint); opacity: .82; }
 .board-inline-suggestions {
   position: absolute;
   inset: 100% 0 auto;

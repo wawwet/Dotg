@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nearbyIndex, nextCue } from "../ui/components/board/motion";
+import { isDoubleTap, nearbyIndex, nextCue } from "../ui/components/board/motion";
 
 describe("Board motion cues", () => {
   const items = [{ bounds: { x: 0, y: 0, width: 24, height: 20 } },
@@ -10,6 +10,15 @@ describe("Board motion cues", () => {
     expect(nearbyIndex(items, { x: 26, y: 2 })).toBe(-1);
     expect(nearbyIndex(items, { x: 26, y: 2 }, 8)).toBe(0);
     expect(nearbyIndex(items, { x: 50, y: 10 }, 8)).toBe(-1);
+  });
+
+  it("recognizes two nearby touch taps on the same target, not taps across items", () => {
+    const first = { x: 80, y: 90, at: 100 };
+    expect(isDoubleTap(first, { x: 96, y: 95, at: 320 })).toBe(true);
+    expect(isDoubleTap(first, { x: 125, y: 95, at: 320 })).toBe(false);
+    expect(isDoubleTap(first, { x: 96, y: 95, at: 500 })).toBe(false);
+    expect(isDoubleTap(first, { x: 96, y: 95, at: 320, id: "existing" })).toBe(false);
+    expect(isDoubleTap(null, { x: 96, y: 95, at: 320 })).toBe(false);
   });
 
   it("settles cleanly and immediately respects reduced motion", () => {
