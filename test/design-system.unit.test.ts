@@ -288,6 +288,35 @@ describe("设计规范", () => {
     const want = ["tokens", "base", "components"].flatMap((d) =>
       fs.readdirSync(path.join(UI, "design", d)).filter((f) => f.endsWith(".css")).map((f) => `${d}/${f}`),
     );
-    expect(want.filter((f) => !entry.includes(`"${f}"`))).toEqual([]);
+    // Theme layers have their own entry so sandboxed bot apps can keep the base design only.
+    const themeDir = path.join(UI, "design", "themes");
+    const themes = fs.readdirSync(themeDir).filter((f) => f.endsWith(".css"))
+      .map((f) => fs.readFileSync(path.join(themeDir, f), "utf8"));
+    expect(want.filter((f) => !entry.includes(`"${f}"`) &&
+      !themes.some((theme) => theme.includes(`"../${f}"`)))).toEqual([]);
+  });
+});
+
+describe("the live Hairline theme", () => {
+  it("loads after the common design layer without swapping the live application entry", () => {
+    const html = fs.readFileSync(path.join(UI, "index.html"), "utf8");
+    const base = html.indexOf("/amb/static/design/index.css");
+    const theme = html.indexOf("/amb/static/design/themes/hairline.css");
+    expect(base).toBeGreaterThan(0);
+    expect(theme).toBeGreaterThan(base);
+    expect(html).toContain('type="module" src="/amb/static/main.js"');
+    const layer = fs.readFileSync(path.join(UI, "design/themes/hairline.css"), "utf8");
+    expect(layer).toContain("@layer tokens, base, components, app, utilities, hairline;");
+    expect(layer).toContain('@import url("../tokens/hairline.css") layer(hairline);');
+  });
+  it("keeps local fonts, license notices and light/dark theme assets together", () => {
+    const tokens = fs.readFileSync(path.join(TOKENS, "hairline.css"), "utf8");
+    expect(tokens).toContain('[data-theme="dark"]');
+    for (const name of ["geist", "geist-mono", "instrument-serif"]) {
+      expect(tokens).toContain(`hairline-${name}.woff2`);
+      for (const file of [`hairline-${name}.woff2`, `hairline-${name}-ofl.txt`]) {
+        expect(fs.statSync(path.join(UI, "assets/fonts", file)).size).toBeGreaterThan(0);
+      }
+    }
   });
 });

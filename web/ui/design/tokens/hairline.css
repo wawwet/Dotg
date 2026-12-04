@@ -1,0 +1,169 @@
+/* Hairline palette, one-pixel rings and lift adapted from Hairline apps/site
+   (MIT, © 2026 Lucas Marques; see ../themes/hairline-license.txt). Shared DotG chrome only;
+   do not filter user media, recolor status semantics or restyle sandboxed apps. */
+@font-face {
+  font-family: "Hairline Geist";
+  src: url("../../assets/fonts/hairline-geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Hairline Geist Mono";
+  src: url("../../assets/fonts/hairline-geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hairline Instrument Serif";
+  src: url("../../assets/fonts/hairline-instrument-serif.woff2") format("woff2");
+  font-style: italic;
+  font-display: swap;
+}
+
+:root, [data-theme="light"] {
+  --hl-canvas: #fff;
+  --hl-surface: #fff;
+  --hl-stone: #f4f4f4;
+  --hl-pressed: #eaeaea;
+  --hl-ink: #0a0a0a;
+  --hl-muted: #737373;
+  --hl-faint: #a3a3a3;
+  --hl-opposite: #fff;
+  --hl-line: rgba(0, 0, 0, .07);
+  --hl-strong: rgba(0, 0, 0, .18);
+  --hl-card: 0 0 0 1px #0000000f, 0 1px 2px -1px #0000000f, 0 2px 4px 0 #0000000a;
+  --hl-lift: 0 1px 2px #00000008, 0 10px 28px -16px #00000024;
+  --hl-lift-lg: 0 1px 2px #00000008, 0 2px 6px #00000008, 0 32px 64px -34px #00000038;
+}
+[data-theme="dark"] {
+  --hl-canvas: #0a0a0a;
+  --hl-surface: #141414;
+  --hl-stone: #202020;
+  --hl-pressed: #2a2a2a;
+  --hl-ink: #fafafa;
+  --hl-muted: #aaa;
+  --hl-faint: #777;
+  --hl-opposite: #0a0a0a;
+  --hl-line: rgba(255, 255, 255, .12);
+  --hl-strong: rgba(255, 255, 255, .23);
+  --hl-card: 0 0 0 1px #ffffff18, 0 1px 2px -1px #00000048, 0 2px 4px #00000032;
+  --hl-lift: 0 1px 2px #00000032, 0 10px 28px -16px #000000a0;
+  --hl-lift-lg: 0 1px 2px #00000048, 0 2px 6px #00000048, 0 32px 64px -34px #000000c0;
+}
+
+:root, [data-theme] {
+  --bg: var(--hl-canvas);
+  --surface: var(--hl-surface);
+  --surface-solid: var(--hl-surface);
+  --card: var(--hl-surface);
+  --fg: var(--hl-ink);
+  --fg-2: color-mix(in srgb, var(--hl-ink) 78%, var(--hl-surface));
+  --muted: var(--hl-muted);
+  --faint: var(--hl-faint);
+  --ctl-fg: var(--fg-2);
+  --placeholder: var(--hl-muted);
+  --line: var(--hl-line);
+  --line-2: var(--hl-line);
+  --line-strong: var(--hl-strong);
+  --split-line: var(--hl-strong);
+  --well: var(--hl-stone);
+  --well-hover: var(--hl-pressed);
+  --well-press: var(--hl-pressed);
+  --pill: var(--hl-stone);
+  --pill-hover: var(--hl-pressed);
+  --pill-press: var(--hl-pressed);
+  --fill-field: var(--hl-stone);
+  --fill-field-hover: var(--hl-pressed);
+  --side-solid: var(--hl-canvas);
+  --side-solid-on: var(--hl-stone);
+  --side-hover: var(--hl-stone);
+  --side-active: var(--hl-stone);
+  --side-press: var(--hl-pressed);
+  --seg-track: var(--hl-stone);
+  --seg-thumb-bg: var(--hl-surface);
+  --seg-edge: var(--hl-card);
+  --sel: var(--hl-stone);
+  --sel-press: var(--hl-pressed);
+  --bubble-user: var(--hl-stone);
+  --bubble-ai: var(--hl-stone);
+  --accent: var(--hl-ink);
+  --accent-soft: var(--hl-line);
+  --brand: var(--hl-ink);
+  --on-brand: var(--hl-opposite);
+  --brand-line: var(--hl-strong);
+  --mark: var(--hl-pressed);
+  --primary: var(--hl-ink);
+  --primary-hover: color-mix(in srgb, var(--hl-ink) 86%, var(--hl-surface));
+  --primary-press: var(--hl-ink);
+  --on-primary: var(--hl-opposite);
+  --send-bg: var(--primary);
+  --send-fg: var(--on-primary);
+  --drop-float: var(--hl-lift);
+  --drop-pop: var(--hl-lift);
+  --drop-modal: var(--hl-lift-lg);
+  --glass-edge: var(--hl-line);
+  --site-glass-edge: var(--hl-line);
+  --site-card-border: var(--hl-line);
+  --site-card-ring: var(--hl-card);
+  --site-grain: none;
+  --site-glass-ring: inset 0 0 0 1px var(--hl-line);
+  --site-surface-bg: var(--hl-surface);
+  --settings-canvas: var(--hl-canvas);
+  --glass-panel: var(--hl-surface);
+  --glass-settings: var(--hl-surface);
+  --glass-sheet: var(--hl-surface);
+  --glass-menu: var(--hl-surface);
+  --glass-pop: var(--hl-surface);
+  --glass-float: var(--hl-surface);
+  --glass-chrome: color-mix(in srgb, var(--hl-surface) 82%, transparent);
+  --glass-filter: blur(12px);
+  --glass-filter-sm: blur(12px);
+  --glass-filter-lg: blur(12px);
+  --site-card-blur: none;
+  --site-picker-search: var(--hl-stone);
+  --site-picker-hover: var(--hl-pressed);
+  --composer-next-surface-bg: var(--hl-surface);
+  --glass-field-bg: var(--hl-surface);
+  --glass-field-border: var(--hl-line);
+  --glass-field-shadow: var(--hl-lift);
+  --capsule-bg: var(--hl-surface);
+  --capsule-border: var(--hl-line);
+  --capsule-indicator: var(--hl-stone);
+  --capsule-shadow: var(--hl-card);
+  --syn-keyword: var(--muted);
+  --syn-string: var(--fg-2);
+  --syn-number: var(--fg);
+  --syn-comment: var(--muted);
+  --syn-title: var(--fg-2);
+  --syn-tag: var(--fg);
+}
+
+:root, :root.win {
+  --font-system: "Hairline Geist", system-ui, sans-serif;
+  --code-system: "Hairline Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  --home-header-font: var(--font-system);
+  --home-title-font: "Hairline Instrument Serif", Georgia, serif;
+  --r-btn: 9px;
+  --r-ctl: 9px;
+  --r-field: 10px;
+  --r-tile: 10px;
+  --r-tile-sm: 8px;
+  --r-row: 8px;
+  --r-card: 12px;
+  --r-card-lg: 14px;
+  --r-pane: 14px;
+  --r-bubble: 14px;
+  --r-composer: 14px;
+  --essential-panel-radius: var(--r-pane);
+  --essential-panel-radius-squircle: var(--r-pane);
+  --btn-press-scale: .96;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+}
+
+:root[data-glass="off"], :root[data-glass="off"] [data-theme] {
+  --glass-filter: none;
+  --glass-filter-sm: none;
+  --glass-filter-lg: none;
+  --glass-chrome: var(--hl-surface);
+}

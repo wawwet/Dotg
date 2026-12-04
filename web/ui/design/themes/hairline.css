@@ -1,0 +1,7 @@
+@layer tokens, base, components, app, utilities, hairline;
+@import url("../tokens/hairline.css") layer(hairline);
+
+@layer hairline {
+  .home-title { font-style: italic; font-weight: 400; }
+  .composer.composer-next { font-family: var(--font); }
+}
