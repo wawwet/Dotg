@@ -8,7 +8,7 @@ beforeEach(async () => {
   vi.stubGlobal("window", win);
   vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
   // @ts-expect-error Unbundled browser module.
-  login = await import("../web/ui/lib/account-login.js");
+  login = await import("../ui/lib/account-login.js");
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe("共享浏览器登录", () => {

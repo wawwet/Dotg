@@ -8,14 +8,14 @@ beforeAll(async () => {
   vi.stubGlobal("document", { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, removeEventListener() {} });
   vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
   // @ts-expect-error Native browser JavaScript module.
-  ui = await import("../web/ui/components/ui.js");
+  ui = await import("../ui/components/ui.js");
 });
 afterAll(() => vi.unstubAllGlobals());
 
 describe("Application operation icons", () => {
   it("renders every public icon with the upstream viewport and accessible button-compatible SVG", () => {
-    const source = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/heroicons-source.json"), "utf8"));
-    const panels = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/lucide-source.json"), "utf8"));
+    const source = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../ui/icons/heroicons-source.json"), "utf8"));
+    const panels = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../ui/icons/lucide-source.json"), "utf8"));
     Object.assign(source.icons, panels.icons);
     expect(new Set(ui.ICONS).size).toBe(ui.ICONS.length);
     // Four additional geometry entries are retained in lucide.js. The original
@@ -31,7 +31,7 @@ describe("Application operation icons", () => {
       expect(shapes.every((n: any) => ["path", "circle", "rect", "line", "polyline", "polygon", "ellipse"].includes(n.type))).toBe(true);
       if (!additional.includes(name)) expect(source.icons[name].sha256).toMatch(/^[a-f0-9]{64}$/);
     }
-    expect(fs.readFileSync(path.join(import.meta.dirname, "../web/ui/icons/LICENSE"), "utf8")).toContain("Tailwind Labs");
+    expect(fs.readFileSync(path.join(import.meta.dirname, "../ui/icons/LICENSE"), "utf8")).toContain("Tailwind Labs");
   });
 
   it.each([["xs", 12], ["sm", 14], ["md", 16], ["lg", 20], ["xl", 24]])("keeps %s and its legacy numeric values on the same CSS size", (size, pixels) => {
@@ -40,17 +40,17 @@ describe("Application operation icons", () => {
       const numeric = ui.Icon({ name: "chevRight", size: value });
       expect(numeric.props.width).toBe(named.props.width);
       expect(numeric.props.height).toBe(named.props.height);
-      expect(numeric.props.class).toBe(named.props.class);
+      expect(numeric.props.className).toBe(named.props.className);
     }
     expect(named.props.width).toBe(pixels);
-    expect(named.props.class).toContain(`ic-${size}`);
+    expect(named.props.className).toContain(`ic-${size}`);
   });
 
   it("preserves the default size and strong/custom classes without accepting arbitrary size classes", () => {
     for (const size of [undefined, 18, "huge"]) {
       const svg = ui.Icon({ name: "up", size, strong: true, class: "send-icon" });
       expect(svg.props.width).toBe(16);
-      expect(svg.props.class).toBe("ic ic-md ic-strong send-icon");
+      expect(svg.props.className).toBe("ic ic-md ic-strong send-icon");
     }
   });
 });

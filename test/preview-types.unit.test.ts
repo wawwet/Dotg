@@ -2,9 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 // @ts-expect-error UI modules are native JavaScript.
-import * as pt from "../web/ui/lib/preview-types.js";
+import * as pt from "../ui/lib/preview-types.js";
 // @ts-expect-error UI modules are native JavaScript.
-import { parseMarkdown, parseInline } from "../web/ui/lib/markdown.js";
+import { parseMarkdown, parseInline } from "../ui/lib/markdown.js";
 import { cutToLine, decodeText, pdfPages, withLinkScript } from "../web/src/file-previews.js";
 import { watchFiles } from "../web/src/preview-watch.js";
 
@@ -91,7 +91,7 @@ describe("highlighting and outline", () => {
   });
 
   it("ships the vendored highlighter with the languages the viewer maps to", () => {
-    const dir = path.join(import.meta.dirname, "../web/ui/vendor/hljs");
+    const dir = path.join(import.meta.dirname, "../ui/vendor/hljs");
     expect(fs.existsSync(path.join(dir, "core.js"))).toBe(true);
     for (const lang of Object.keys(pt.LANGS)) expect(fs.existsSync(path.join(dir, "languages", `${lang}.js`)), lang).toBe(true);
     expect(fs.readFileSync(path.join(dir, "LICENSE"), "utf8")).toContain("BSD 3-Clause");
@@ -116,7 +116,7 @@ describe("Markdown image sources", () => {
     vi.stubGlobal("document", { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} } }, addEventListener() {} });
     vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
     // @ts-expect-error UI modules are native JavaScript.
-    md = await import("../web/ui/components/markdown.js");
+    md = await import("../ui/components/markdown.js");
   });
   afterAll(() => vi.unstubAllGlobals());
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// README 素材录制用的模拟后端：零依赖（只用 Node 内置模块）。
+// README 素材录制用的模拟后端。
 //
-// - 提供 ui/ 的静态文件（与 src/web/server.ts 同样的路径：/、/amb/static/*、/amb/vendor/*），preact / htm 取自 node_modules；
+// - 提供 ui/ 的静态文件（与 src/web/server.ts 同样的路径：/、/amb/static/*、/amb/vendor/*），React / TSX 和 htm 使用 DotG 的真实构建；
 // - 用演示数据实现界面实际调用的 /amb/api/* 接口，响应格式照抄 src/web/server.ts；
 // - 网页对话的流式回复（POST /bots/:id/chat/stream，SSE）按场景脚本分段推送：activity / prompt / text / file / done；
 //   审批卡片会一直等到界面上点了允许或拒绝，脚本才继续；
@@ -19,6 +19,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { EventEmitter } from "node:events";
+import { prepareUi } from "../../../../ui/build.mjs";
 import * as D from "./demo-data.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -35,18 +36,6 @@ const MIME = {
   ".json": "application/json",
   ".woff2": "font/woff2",
 };
-
-/** preact / htm 的 ESM 文件：AMB_NODE_MODULES > 仓库的 node_modules（npm ci 之后） */
-function vendorFiles() {
-  const dirs = [process.env.AMB_NODE_MODULES, path.join(REPO, "node_modules")].filter(Boolean);
-  const nm = dirs.find((d) => fs.existsSync(path.join(d, "preact", "dist", "preact.mjs")));
-  if (!nm) throw new Error(`找不到 preact：先在仓库根目录 npm ci，或用 AMB_NODE_MODULES 指向一个装了 preact 和 htm 的 node_modules（试过：${dirs.join("、")}）`);
-  return {
-    "preact.mjs": path.join(nm, "preact", "dist", "preact.mjs"),
-    "hooks.mjs": path.join(nm, "preact", "hooks", "dist", "hooks.mjs"),
-    "htm.mjs": path.join(nm, "htm", "dist", "htm.mjs"),
-  };
-}
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -262,7 +251,7 @@ function sse(res) {
 export async function startMock({ port = 0, host = "127.0.0.1", scene = "demo", sceneOpts = {}, genDir = "", log = () => {} } = {}) {
   const uiDir = path.join(REPO, "ui");
   const stageDir = path.join(HERE, "stage");
-  const vendor = vendorFiles();
+  const { runtime, modules } = await prepareUi(uiDir);
   const events = new EventEmitter();
   const ctl = {
     url: "",
@@ -747,9 +736,15 @@ export async function startMock({ port = 0, host = "127.0.0.1", scene = "demo", 
       return;
     }
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
-    if (url.pathname.startsWith("/amb/static/")) return serveFile(res, safeJoin(uiDir, url.pathname.slice("/amb/static/".length)));
+    if (url.pathname.startsWith("/amb/static/")) {
+      const key = url.pathname.slice("/amb/static/".length);
+      if (Object.hasOwn(modules, key)) return res.writeHead(200, { "content-type": MIME[".js"] }).end(modules[key]);
+      return serveFile(res, safeJoin(uiDir, key));
+    }
     if (url.pathname.startsWith("/amb/vendor/")) {
-      const f = vendor[url.pathname.slice("/amb/vendor/".length)];
+      const name = url.pathname.slice("/amb/vendor/".length);
+      if (name === "react-runtime.mjs") return res.writeHead(200, { "content-type": MIME[".mjs"] }).end(runtime);
+      const f = name === "htm.mjs" ? path.join(REPO, "node_modules", "htm", "dist", "htm.mjs") : undefined;
       return f ? serveFile(res, f) : void res.writeHead(404).end();
     }
     if (url.pathname === "/__stage/" || url.pathname === "/__stage") return serveFile(res, path.join(stageDir, "index.html"));

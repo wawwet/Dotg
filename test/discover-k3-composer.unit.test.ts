@@ -5,13 +5,13 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const source = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 
-const composer = source("web/ui/components/composer.js");
-const command = source("web/ui/components/command-picker.js");
-const upload = source("web/ui/lib/composer-attachments.js");
-const css = source("web/ui/css/discover-hero.css");
-const tokens = source("web/ui/design/tokens/discover.css");
-const discover = source("web/ui/screens/home.js");
-const main = source("web/ui/main.js");
+const composer = source("ui/components/composer.js");
+const command = source("ui/components/command-picker.js");
+const upload = source("ui/lib/composer-attachments.js");
+const css = source("ui/css/discover-hero.css");
+const tokens = source("ui/design/tokens/discover.css");
+const discover = source("ui/screens/home.js");
+const main = source("ui/main.js");
 
 describe("Discover Composer Krea 3 variant", () => {
   it("uses one shared source-based Composer for Chat and Discover", () => {

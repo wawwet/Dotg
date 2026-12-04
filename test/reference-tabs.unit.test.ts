@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-const root = join(import.meta.dirname, "..", "web", "ui");
+const root = join(import.meta.dirname, "..", "ui");
 const read = (file: string) => readFileSync(join(root, file), "utf8");
 const component = read("components/tabs.js");
 const css = read("design/components/tabs.css");

@@ -1,4 +1,4 @@
-// Every relative import in web/ui must resolve to a real file that git can track.
+// Every relative import in ui must resolve to a real file that git can track.
 // Catches a new module that is missing or silently ignored by .gitignore (e.g. a data/ directory).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -6,7 +6,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const UI = path.join(ROOT, "web/ui");
+const UI = path.join(ROOT, "ui");
 const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (e.name === "vendor" || e.name === "node_modules" ? [] : walk(path.join(d, e.name))) : e.name.endsWith(".js") ? [path.join(d, e.name)] : []);
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^;'"]*?from\s*["'](\.{1,2}\/[^"']+)["']|import\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)|(?:^|\n)\s*import\s*["'](\.{1,2}\/[^"']+)["']/g;
 
@@ -23,7 +23,7 @@ describe("界面相对导入", () => {
       }
     }
     // 构建产物（脚本生成、本来就不入库）不检查
-    const BUILT = ["web/ui/board/engine/", "web/ui/botkit/vendor/"];
+    const BUILT = ["ui/board/engine/", "ui/botkit/vendor/"];
     const list = [...targets].map((p) => path.relative(ROOT, p)).filter((p) => !BUILT.some((b) => p.startsWith(b)));
     let ignored: string[] = [];
     try {

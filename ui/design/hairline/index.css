@@ -1,0 +1,37 @@
+/* DotG's visual system, from Hairline's original neutral palette, thin
+   borders and type pairing (MIT, © Lucas Marques). Existing semantic
+   aliases keep application behavior independent of the visual system. */
+@font-face { font-family: "DotG Geist"; src: url("../../assets/hairline/geist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "DotG Geist Mono"; src: url("../../assets/hairline/geist-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "DotG Instrument Serif"; src: url("../../assets/hairline/instrument-serif-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+
+:root, [data-theme] {
+  --bg: var(--hl-canvas); --surface: var(--hl-canvas); --surface-solid: var(--hl-canvas);
+  --card: var(--hl-canvas); --well: var(--hl-stone); --pill: var(--hl-stone);
+  --fg: var(--hl-ink); --fg-2: var(--hl-muted); --muted: var(--hl-muted);
+  --faint: var(--hl-muted); --line: var(--hl-line); --line-2: var(--hl-line);
+  --glass-side: var(--hl-canvas); --glass-chrome: var(--hl-canvas); --glass-pop: var(--hl-canvas);
+  --glass-panel: var(--hl-canvas); --glass-float: var(--hl-canvas); --glass-menu: var(--hl-canvas);
+  --glass-sheet: var(--hl-canvas); --glass-edge: var(--hl-line); --glass-settings: var(--hl-canvas);
+  --settings-canvas: var(--hl-canvas);
+  --fill-field: var(--hl-stone); --primary: var(--hl-ink); --on-primary: var(--hl-canvas);
+  --accent: var(--hl-ink); --ease-out: var(--hl-ease);
+  --r-pane: var(--hl-r-surface); --r-card-lg: var(--hl-r-surface); --r-card: var(--hl-r-card); --r-row: var(--hl-r-btn);
+  --r-item: var(--hl-r-btn); --r-item-sm: var(--hl-r-btn); --r-btn: var(--hl-r-btn); --r-ctl: var(--hl-r-btn);
+  --r-field: var(--hl-r-btn); --r-bubble: var(--hl-r-surface); --r-composer: var(--hl-r-composer);
+  --shadow-pane: none; --shadow-menu: var(--hl-card), var(--hl-lift);
+  --shadow-float: var(--hl-card); --shadow-pop: var(--hl-card), var(--hl-lift);
+  --site-grain: none; --site-card-ring: 0 0 0 1px var(--hl-line); /* 描边：Hairline panel ring */
+}
+:root:not([data-font="serif"]):not([data-font="custom"]) { --font: var(--hl-sans); }
+:root { --code: var(--hl-mono); }
+.btn { --btn-r: var(--hl-r-btn); border: 1px solid transparent; } /* 描边：focus ring reserve */
+.btn:not(.primary):not(.danger):not(.ghost):not(.glass) { border-color: var(--hl-line); }
+.btn.primary { background: var(--hl-ink); color: var(--hl-canvas); box-shadow: var(--hl-lift); }
+.btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--hl-ink) 83%, var(--hl-canvas)); }
+.field, .composer-frame { border-color: var(--hl-line); }
+.field:focus-within { border-color: var(--hl-edge); }
+.side, .work-panel { border-inline-end: 1px solid var(--hl-line); }
+.sheet, .popover, .dropdown { background: var(--hl-canvas); box-shadow: var(--hl-card), var(--hl-lift); }
+.nav-item, .side-row { border-radius: var(--hl-r-btn); }
+.chat-head, .settings-head { border-bottom: 1px solid var(--hl-line); }

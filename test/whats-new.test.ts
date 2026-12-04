@@ -186,7 +186,7 @@ describe("界面：弹窗里的版本分组", () => {
     (globalThis as any).document ??= { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, removeEventListener() {} };
     (globalThis as any).localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    return import("../web/ui/components/whats-new.js");
+    return import("../ui/components/whats-new.js");
   };
   const e = (version: string) => ({ version, date: "", markdown: "-" });
   const list = [e("0.1.31"), e("0.1.30"), e("0.1.29"), e("0.1.28"), e("0.1.10")];

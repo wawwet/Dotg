@@ -7,7 +7,7 @@ beforeEach(async () => {
   vi.stubGlobal("window", { matchMedia: () => ({ matches: false }), addEventListener() {}, dispatchEvent() {} });
   vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
   // @ts-expect-error Unbundled browser module.
-  ui = await import("../web/ui/lib/guide.js");
+  ui = await import("../ui/lib/guide.js");
 });
 afterEach(() => vi.unstubAllGlobals());
 describe("首次欢迎的会话边界", () => {
@@ -37,9 +37,9 @@ describe("主动点清单步骤", () => {
     vi.stubGlobal("document", { documentElement: { dataset: {} } });
     vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "140ms" }));
     // @ts-expect-error Unbundled browser module.
-    const store = await import("../web/ui/lib/store.js");
+    const store = await import("../ui/lib/store.js");
     // @ts-expect-error Unbundled browser module.
-    const { t } = await import("../web/ui/lib/i18n.js");
+    const { t } = await import("../ui/lib/i18n.js");
     for (const reason of ["permission", "needs", "replying"]) {
       ui.stepBlock.set(reason);
       expect(ui.focusStep("hello")).toBe(false);
@@ -55,7 +55,7 @@ describe("引导卡判断有没有弹层挡着", () => {
   it("一直挂在页面上、关着时 hidden 的消息搜索遮罩不算弹层；真正显示的弹层才算", async () => {
     vi.stubGlobal("document", { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, removeEventListener() {} });
     // @ts-expect-error Native browser JavaScript module.
-    const { openOverlay } = await import("../web/ui/components/guide.js");
+    const { openOverlay } = await import("../ui/components/guide.js");
     const el = (hidden: boolean, rects = 1) => ({ closest: (sel: string) => (sel === "[hidden]" && hidden ? {} : null), getClientRects: () => ({ length: rects }) });
     const root = (...els: unknown[]) => ({ querySelectorAll: () => els });
     expect(openOverlay(root(el(true, 0)))).toBe(false);

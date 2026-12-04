@@ -10,7 +10,7 @@
 // 环境变量：
 //   PLAYWRIGHT_CORE   playwright-core 的目录（默认 site/node_modules/playwright-core）
 //   CHROMIUM_PATH     Chromium 可执行文件（默认用 playwright-core 自带的查找规则）
-//   AMB_NODE_MODULES  装了 preact 和 htm 的 node_modules（默认仓库根目录的 node_modules）
+//   Browser dependencies are installed by npm ci at the repository root.
 //   REC_TMP           帧和中间文件放哪里（默认系统临时目录下的 amb-record）
 //   REC_FONT_DIR      额外的字体目录（机器上没装 emoji 字体时用）
 //   REC_KEEP_FRAMES=1 编码后保留原始帧

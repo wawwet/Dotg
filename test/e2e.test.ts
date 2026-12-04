@@ -201,9 +201,9 @@ describe("Web 界面 / API", () => {
     expect(html).toContain("importmap");
     // index.html 里引用的每一个样式与脚本、以及脚本之间的相对 import 都能取到
     const refs = [...html.matchAll(/(?:href|src)="(\/amb\/[^"]+)"/g)].map((m) => m[1]);
-    expect(refs).toContain("/amb/static/main.js");
+    expect(refs).toContain("/amb/static/entry.js");
     const seen = new Set<string>();
-    const queue = [...refs, "/amb/vendor/preact.mjs", "/amb/vendor/hooks.mjs", "/amb/vendor/htm.mjs"];
+    const queue = [...refs, "/amb/vendor/react-runtime.mjs", "/amb/vendor/htm.mjs"];
     while (queue.length) {
       const p = queue.shift()!;
       if (seen.has(p)) continue;

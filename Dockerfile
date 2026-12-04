@@ -20,7 +20,7 @@ RUN npm ci --ignore-scripts
 COPY tsconfig.json tsconfig.build.json ./
 COPY src ./src
 COPY web/src ./web/src
-COPY web/ui/locales/manifest.json ./web/ui/locales/manifest.json
+COPY ui/locales/manifest.json ./ui/locales/manifest.json
 COPY bots ./bots
 COPY scripts/build-catalog.ts ./scripts/build-catalog.ts
 RUN npm run build
@@ -46,7 +46,7 @@ ENV NODE_ENV=production \
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --from=build /app/dist ./dist
-COPY web/ui ./web/ui
+COPY ui ./ui
 COPY assets ./assets
 COPY --from=magpie /out/magpie ./bin/magpie
 COPY --from=dsh /app/dsh-runtime/node_modules ./dsh-runtime/node_modules

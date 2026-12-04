@@ -5,10 +5,10 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
 
-const main = read("web/ui/main.js");
-const shell = read("web/ui/css/shell.css");
-const hero = read("web/ui/css/discover-hero.css");
-const sharedUI = read("web/ui/components/ui.js");
+const main = read("ui/main.js");
+const shell = read("ui/css/shell.css");
+const hero = read("ui/css/discover-hero.css");
+const sharedUI = read("ui/components/ui.js");
 
 describe("Studio (formerly Discover) edge-to-edge presentation", () => {
   it("applies the bleed class only on the Studio route", () => {

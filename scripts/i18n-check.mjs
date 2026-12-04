@@ -16,12 +16,12 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "web/ui/locales/manifest.json"), "utf8"));
+const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "ui/locales/manifest.json"), "utf8"));
 export const TARGET_LANGS = manifest.locales.map((l) => l.code);
 export const LANGS = manifest.locales.filter((l) => l.ready).map((l) => l.code);
 const CJK = /[　-〿㐀-䶿一-鿿＀-￯]/;
 /** 只给开发者看的页面（设计库展示页），不进多语言 */
-const SKIP = new Set(["web/ui/design/gallery.js"]);
+const SKIP = new Set(["ui/design/gallery.js"]);
 
 /** 界面代码：ui/ 下的 .js，去掉词典和第三方 */
 export function uiFiles() {
@@ -30,11 +30,11 @@ export function uiFiles() {
     for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
       const rel = `${dir}/${e.name}`;
       if (e.isDirectory()) {
-        if (rel !== "web/ui/locales" && rel !== "web/ui/vendor") walk(rel);
+        if (rel !== "ui/locales" && rel !== "ui/vendor") walk(rel);
       } else if (e.name.endsWith(".js") && !SKIP.has(rel)) out.push(rel);
     }
   };
-  walk("web/ui");
+  walk("ui");
   return out.sort();
 }
 
@@ -161,7 +161,7 @@ export function usedKeys(rel) {
 
 export async function loadDicts(languages = LANGS) {
   const dicts = {};
-  for (const l of languages) dicts[l] = (await import(pathToFileURL(path.join(ROOT, "web/ui/locales", l, "index.js")).href)).default;
+  for (const l of languages) dicts[l] = (await import(pathToFileURL(path.join(ROOT, "ui/locales", l, "index.js")).href)).default;
   return dicts;
 }
 

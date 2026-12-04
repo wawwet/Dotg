@@ -20,6 +20,6 @@ describe.each(ids)("Bot %s", (id) => {
   it("has a valid SVG avatar key", () => {
     const avatar = manifest(id).avatar;
     expect(avatar).toMatch(/^soft-/);
-    expect(fs.readFileSync(path.join(ROOT, "web/ui/components/bot-shapes.js"), "utf8")).toContain(`"${avatar}"`);
+    expect(fs.readFileSync(path.join(ROOT, "ui/components/bot-shapes.js"), "utf8")).toContain(`"${avatar}"`);
   });
 });

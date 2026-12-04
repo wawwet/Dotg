@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const root = path.resolve(import.meta.dirname, "../web/ui");
+const root = path.resolve(import.meta.dirname, "../ui");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const composer = read("components/composer.js");
 const editor = read("lib/composer-editor.js");
@@ -45,7 +45,8 @@ describe("source-based Composer replacement", () => {
     expect(placement).not.toMatch(/@container|anchor|position: absolute/);
     expect(homeTokens).toContain("--home-composer-width: 560px");
     expect(homeTokens).toContain("--home-title-gap: 22px");
-    expect(home).toContain('<h1 class="home-title">Make anything you can describe</h1>');
+    expect(home).toContain("<${HairlineHome}>");
+    expect(read("components/hairline/home.tsx")).toContain("Work that comes <em>together.</em>");
     expect(read("assets/fonts/fraunces-light-latin.woff2").length).toBeGreaterThan(0);
     expect(page).toContain('/amb/static/css/home.css');
     const orline = read("components/make-it-in.js");

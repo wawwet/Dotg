@@ -20,7 +20,7 @@ npm run setup
 npm run start
 ```
 
-Web HTTP server uses `AMB_UI_HOST`, `AMB_UI_PORT` and a persistent `AMB_DATA_DIR`. The existing repository Dockerfile also runs the real server together with agents. All UI resources are served from `web/ui/`.
+Web HTTP server uses `AMB_UI_HOST`, `AMB_UI_PORT` and a persistent `AMB_DATA_DIR`. The existing repository Dockerfile also runs the real server together with agents. All UI resources are served from `ui/`.
 
 ## Cloudflare Pages
 

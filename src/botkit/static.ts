@@ -83,11 +83,6 @@ export interface StaticDeps {
 
 const KIT_DESIGN_EXT = /\.(css|webp|png|woff2)$/i;
 
-/**
- * Preact 的 hooks 按裸名字引用 preact；沙箱页不能写内联 import map（CSP 不放行），这里把引用改成相对路径。
- * 只改第三方文件的这一处，界面套件自己用相对路径。
- */
-const rewriteVendor = (text: string) => text.replace(/from\s*["']preact["']/g, 'from"./preact.mjs"');
 const vendorCache = new Map<string, Buffer>();
 
 /** 处理了返回 true */
@@ -113,17 +108,23 @@ export function serveBotAppStatic(req: http.IncomingMessage, res: http.ServerRes
       const name = parts[2];
       const f = d.vendor[name];
       if (!f || parts.length !== 3) return res.writeHead(404).end(), true;
-      let body = vendorCache.get(name);
+      let body = vendorCache.get(f);
       if (!body) {
         try {
-          body = Buffer.from(rewriteVendor(fs.readFileSync(f, "utf8")));
-          vendorCache.set(name, body);
+          body = fs.readFileSync(f);
+          vendorCache.set(f, body);
         } catch {
           return res.writeHead(404).end(), true;
         }
       }
       res.writeHead(200, headers(f, origin, "no-cache"));
       res.end(body);
+      return true;
+    }
+    if (a === "assets" && parts[2] === "hairline") {
+      const rel = parts.slice(3).join("/");
+      if (!/^[a-z-]+\.woff2$/.test(rel)) return res.writeHead(404).end(), true;
+      serve(res, path.join(d.uiDir, "assets", "hairline"), rel, origin, "no-cache");
       return true;
     }
     if (a === "design") {

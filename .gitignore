@@ -24,16 +24,16 @@ catalog.lock.json
 src/workspace/board/viewer.generated.html
 
 # Generated Board web assets (same sources serve Node and Cloudflare Pages).
-web/ui/board/engine/
-web/ui/board/board.css
-web/ui/board/cards.css
-web/ui/board/elk.bundled.js
+ui/board/engine/
+ui/board/board.css
+ui/board/cards.css
+ui/board/elk.bundled.js
 
-web/ui/board/workflow-cards.css
+ui/board/workflow-cards.css
 
 # Workflow cards are compiled from src/workspace/workflow/ui/.
-web/ui/workflow/cards.js
-web/ui/workflow/cards.css
+ui/workflow/cards.js
+ui/workflow/cards.css
 
 # Generated Workflow browser distribution (source lives in src/workspace/workflow).
-/web/ui/workflow/
+/ui/workflow/

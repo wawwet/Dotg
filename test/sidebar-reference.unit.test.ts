@@ -4,10 +4,10 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
-const sidebar = read("web/ui/screens/sidebar.js");
-const shell = read("web/ui/css/shell.css");
-const main = read("web/ui/main.js");
-const chat = read("web/ui/screens/chat.js");
+const sidebar = read("ui/screens/sidebar.js");
+const shell = read("ui/css/shell.css");
+const main = read("ui/main.js");
+const chat = read("ui/screens/chat.js");
 
 describe("reference sidebar replacement", () => {
   it("renders one complete sidebar, not a standalone duplicate header", () => {

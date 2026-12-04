@@ -7,9 +7,9 @@ beforeEach(async () => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
   vi.stubGlobal("location", { hash: "#/templates/writer" });
   // @ts-expect-error Unbundled browser JS.
-  flow = await import("../web/ui/lib/template-flow.js");
+  flow = await import("../ui/lib/template-flow.js");
   // @ts-expect-error Unbundled browser JS.
-  ({ dialog } = await import("../web/ui/lib/store.js"));
+  ({ dialog } = await import("../ui/lib/store.js"));
 });
 afterEach(() => vi.unstubAllGlobals());
 describe("模板导航与草稿", () => {

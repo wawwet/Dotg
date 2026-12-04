@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const root = path.resolve(import.meta.dirname, "../web/ui");
+const root = path.resolve(import.meta.dirname, "../ui");
 const source = fs.readFileSync(path.join(root, "screens/settings.js"), "utf8");
 const css = fs.readFileSync(path.join(root, "css/settings.css"), "utf8");
 
@@ -39,9 +39,9 @@ describe("Appearance theme reference", () => {
     expect(css).toContain("width: 6px;");
     expect(css).toContain("height: 6px;");
     expect(css).toContain("transition: transform var(--dur-exact-200) var(--ease-native-ease-out);");
-    const visualTokens = fs.readFileSync(path.resolve(import.meta.dirname, "../web/ui/design/tokens/site-visual.css"), "utf8");
+    const visualTokens = fs.readFileSync(path.resolve(import.meta.dirname, "../ui/design/tokens/site-visual.css"), "utf8");
     for (const token of ["--dur-exact-200: 200ms;","--ease-native-ease-out: ease-out;"]) expect(visualTokens).toContain(token);
-    const primitives = fs.readFileSync(path.resolve(import.meta.dirname, "../web/ui/design/tokens/primitives.css"), "utf8");
+    const primitives = fs.readFileSync(path.resolve(import.meta.dirname, "../ui/design/tokens/primitives.css"), "utf8");
     expect(primitives).toContain("--space-1-5: 6px;");
     expect(primitives).toContain("--space-3: 12px;");
     expect(css).toContain("transform: scale(1.03);");

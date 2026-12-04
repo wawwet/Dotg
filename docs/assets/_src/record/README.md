@@ -12,7 +12,7 @@
 | 依赖 | 说明 |
 |---|---|
 | Node.js ≥ 22 | 模拟后端零依赖，只用内置模块 |
-| preact、htm | 界面的运行时。仓库根目录 `npm ci` 之后在 `node_modules` 里；或用 `AMB_NODE_MODULES` 指向任何装了这两个包的 `node_modules` |
+| React、esbuild、htm | 界面的运行时。仓库根目录 `npm ci` 之后在 `node_modules` 里 |
 | playwright-core 1.64 + 对应的 Chromium | 默认找 `site/node_modules/playwright-core`（`cd site && npm install`）；或用 `PLAYWRIGHT_CORE` 指定目录、`CHROMIUM_PATH` 指定浏览器（headless shell 156 / revision 1248） |
 | Python 3 + Pillow ≥ 10 | 编码与核对（`encode.py`）、生图演示的成图（`make-illustration.py`）。不需要 ffmpeg、gifski、cwebp |
 | 字体 | Noto Sans SC（`/usr/share/fonts/truetype/noto-cjk/`）和 DejaVu Sans Mono。录制时自动生成一份 fontconfig，把界面字体栈落到的 `system-ui` / `sans-serif` 指向 Noto Sans SC。还要 Noto Color Emoji（`fonts-noto-color-emoji`），否则 ✅ 这类符号显示成方块；不想装到系统就解压到某个目录，用 `REC_FONT_DIR` 指过去 |

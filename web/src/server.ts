@@ -1,10 +1,10 @@
+import { uiFiles } from "../../src/botkit/ui-runtime.js";
 import { boardRoutes } from "./routes/boards.js";
 import { workBinding } from "../../src/session/continuation.js";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { createRequire } from "node:module";
 import type { App } from "../../src/app.js";
 import type { InboundEvent, ReplySession } from "../../src/core/types.js";
 import { eventText } from "../../src/core/types.js";
@@ -43,7 +43,6 @@ import { mySkillsRoutes } from "./routes/my-skills.js";
 import { FilePreviews } from "./file-previews.js";
 
 const log = logger("web");
-const require = createRequire(import.meta.url);
 
 export interface WebServer {
   url: string;
@@ -65,31 +64,10 @@ const MIME: Record<string, string> = {
   ".woff2": "font/woff2",
 };
 
-function vendorFiles(): Record<string, string> {
-  const resolve = (spec: string) => {
-    try {
-      return require.resolve(spec);
-    } catch {
-      return "";
-    }
-  };
-  const preact = resolve("preact");
-  const preactDir = preact ? path.dirname(path.dirname(preact)) : "";
-  return {
-    "preact.mjs": preactDir ? path.join(preactDir, "dist", "preact.mjs") : "",
-    "hooks.mjs": preactDir ? path.join(preactDir, "hooks", "dist", "hooks.mjs") : "",
-    "htm.mjs": (() => {
-      const h = resolve("htm");
-      return h ? path.join(path.dirname(h), "htm.mjs") : "";
-    })(),
-  };
-}
-
 export async function startWebServer(app: App, opts: { port?: number; host?: string } = {}): Promise<WebServer> {
   const cfg = app.config;
   const host = opts.host ?? cfg.ui.host;
-  const uiDir = path.join(findAppRoot(), "web", "ui");
-  const vendor = vendorFiles();
+  const uiDir = path.join(findAppRoot(), "ui");
   const filePreviews = new FilePreviews();
   // 非回环地址（如 Docker 0.0.0.0）必须带访问令牌；未配置则生成并写入数据目录（不打印到日志）
   let token = cfg.ui.token;
@@ -351,16 +329,29 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
       });
       return;
     }
-    if (serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog })) return;
+    // Browser compilation is separate from bringing up the local API. A
+    // headless client never needs the runtime bundle or a TSX compiler run.
+    const servePrepared = (use: (assets: Awaited<ReturnType<typeof uiFiles>>) => void) => {
+      void uiFiles(uiDir).then(use).catch((error) => {
+        log.error("UI asset compilation failed", { message: String(error) });
+        if (!res.headersSent) res.writeHead(503).end("UI assets unavailable");
+      });
+    };
+    if (url.pathname.startsWith("/amb/botapp/kit/vendor/")) {
+      return servePrepared(({ vendor }) => { serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog }); });
+    }
+    if (serveBotAppStatic(req, res, url, { uiDir, vendor: {}, catalog: app.catalog })) return;
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
     if (url.pathname.startsWith("/amb/static/")) {
       const rel = path.normalize(url.pathname.slice("/amb/static/".length)).replace(/^(\.\.[/\\])+/, "");
+      if (["entry.js", "components/hairline/home.js", "components/hairline/assembly.js"].includes(rel))
+        return servePrepared(({ modules }) => serveFile(res, modules[rel]));
       return serveFile(res, path.join(uiDir, rel));
     }
     if (url.pathname.startsWith("/amb/vendor/")) {
-      const f = vendor[url.pathname.slice("/amb/vendor/".length)];
-      if (!f) return void res.writeHead(404).end();
-      return serveFile(res, f);
+      const name = url.pathname.slice("/amb/vendor/".length);
+      if (!["react-runtime.mjs", "htm.mjs"].includes(name)) return void res.writeHead(404).end();
+      return servePrepared(({ vendor }) => serveFile(res, vendor[name]));
     }
     if (url.pathname === "/amb/healthz") return send(res, 200, { ok: true });
     // 不再反代内置网关的界面或 /v1：网关只供本进程内部调用

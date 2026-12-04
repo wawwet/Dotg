@@ -6,7 +6,7 @@ beforeEach(async () => {
   vi.stubGlobal("document", { documentElement: { dataset: {} } });
   vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "140ms" }));
   // @ts-expect-error Browser module, exercised without mounting the UI.
-  store = await import("../web/ui/lib/store.js");
+  store = await import("../ui/lib/store.js");
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe("全局提示的生命周期", () => {

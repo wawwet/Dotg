@@ -32,7 +32,7 @@ describe("模板目录与八种语言", () => {
 describe("模板模型推荐", () => {
   const load = async () => {
     // @ts-expect-error Native browser JS module.
-    return await import("../web/ui/lib/templates.js");
+    return await import("../ui/lib/templates.js");
   };
   const ids = ["a", "b", "c", "d", "e"];
   const info = Object.fromEntries(ids.map((id, i) => [id, { quality: { intelligence: i + 1, costPerTask: i + 1 }, factors: { balanced: 1 }, tools: true, reasoning: true, context: 1000 }]));

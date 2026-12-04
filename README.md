@@ -60,7 +60,7 @@ npm test
 
 تجد تفاصيل البناء والتطوير في [`docs/development.md`](docs/development.md)، وخيارات البيئة في [`.env.example`](.env.example).
 
-للمطورين: [Colab والتعاون والمزامنة](docs/colab.md) · [Composition](docs/composition.md) · [Boards API](docs/boards.md).
+للمطورين: [Colab والتعاون والمزامنة](docs/colab.md) · [Composition](docs/composition.md) · [Boards API](docs/boards.md) · [React UI](docs/hairline-ui.md).
 
 ## الخصوصية والأمان
 

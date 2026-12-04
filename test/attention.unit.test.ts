@@ -29,17 +29,17 @@ describe("界面：侧栏的「需要你」行", () => {
     // 界面模块在浏览器里跑：只补上它们加载时要的那一点
     (globalThis as any).window ??= { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    const { NeedsRow } = await import("../web/ui/screens/needs-you.js");
+    const { NeedsRow } = await import("../ui/screens/needs-you.js");
     // @ts-expect-error 同上
-    const ui = await import("../web/ui/lib/i18n.js");
+    const ui = await import("../ui/lib/i18n.js");
     expect(NeedsRow({ count: 0 })).toBeNull();
     expect(NeedsRow({ count: undefined })).toBeNull();
     ui.setLangPref("zh-CN");
     const row = NeedsRow({ count: 3, on: true, onClick: () => {} }) as any;
-    expect(row.props.class).toBe("nav-item needs-row sel");
+    expect(row.props.className).toBe("nav-item needs-row sel");
     expect(textOf(row)).toBe("需要你");
     expect(row.props.title).toBe("3 件事需要你");
-    const dot = [row.props.children].flat(Infinity).find((c: any) => c?.props?.class === "needs-dot");
+    const dot = [row.props.children].flat(Infinity).find((c: any) => c?.props?.className === "needs-dot");
     expect(dot?.props["aria-label"]).toBe("3 件事需要你");
     // 文字跟着界面语言
     ui.setLangPref("en");

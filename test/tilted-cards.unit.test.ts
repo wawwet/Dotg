@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const UI = path.resolve(import.meta.dirname, "..", "web", "ui");
+const UI = path.resolve(import.meta.dirname, "..", "ui");
 const read = (p: string) => fs.readFileSync(path.join(UI, p), "utf8");
 const component = read("components/tilted-cards/index.js");
 const css = read("css/tilted-cards.css");

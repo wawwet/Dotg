@@ -222,9 +222,9 @@ describe("界面：任务那一行、每次运行、胶囊都是一句话", () =
   it("进行中说做了多久、花了多少；等你的、结束了的说什么时候怎么了；每次运行说用了多久；英文同样是一句话", async () => {
     (globalThis as any).window ??= { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    const { taskSub, runLabel } = await import("../web/ui/components/tasks.js");
+    const { taskSub, runLabel } = await import("../ui/components/tasks.js");
     // @ts-expect-error 同上
-    const ui = await import("../web/ui/lib/i18n.js");
+    const ui = await import("../ui/lib/i18n.js");
     const now = new Date(2026, 10, 2, 15, 30).getTime();
     const MIN = 60_000;
     const task = (key: string, group: string, o: Record<string, unknown> = {}) => ({ stage: { key, label: "?", group }, createdAt: now - 12 * MIN, updatedAt: now - 5 * MIN, endedAt: 0, spentUsd: 0, ...o });

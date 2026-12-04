@@ -15,10 +15,10 @@ export interface TemplateCopy {
 }
 const root = () => findAppRoot();
 export function templateCatalog(): BotTemplate[] {
-  return JSON.parse(fs.readFileSync(path.join(root(), "web/ui/data/bot-templates.json"), "utf8"));
+  return JSON.parse(fs.readFileSync(path.join(root(), "ui/data/bot-templates.json"), "utf8"));
 }
 export function templateStrings(language: Lang = lang()): { roles: Record<string, TemplateCopy>; errors: Record<string, string> } {
-  return JSON.parse(fs.readFileSync(path.join(root(), "web/ui/locales", language, "templates.json"), "utf8"));
+  return JSON.parse(fs.readFileSync(path.join(root(), "ui/locales", language, "templates.json"), "utf8"));
 }
 /** Names remain non-unique for ordinary creation. Only template creation uses a suffix. */
 export function templateName(raw: string, existing: readonly string[]): string {

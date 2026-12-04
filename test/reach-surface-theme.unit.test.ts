@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const ui = (p: string) => fs.readFileSync(path.join(root, "web/ui", p), "utf8");
+const ui = (p: string) => fs.readFileSync(path.join(root, "ui", p), "utf8");
 const tokens = ui("design/tokens/site-visual.css");
 const light = tokens.split(':root, [data-theme="light"] {')[1]?.split('[data-theme="dark"] {')[0] || "";
 const dark = tokens.split('[data-theme="dark"] {')[1]?.split("/* Keep reduced-transparency")[0] || "";

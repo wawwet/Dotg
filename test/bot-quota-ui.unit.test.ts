@@ -3,7 +3,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-/** 组件返回的 vnode 树里找节点（htm 生成的是 preact 的 vnode：type + props.children） */
+/** 组件返回的 vnode 树里找节点（htm 生成的是 React element：type + props.children） */
 function find(node: any, pred: (n: any) => boolean, out: any[] = []): any[] {
   if (Array.isArray(node)) node.forEach((n) => find(n, pred, out));
   else if (node && typeof node === "object") {
@@ -26,12 +26,12 @@ const load = async (lang = "zh-CN") => {
   (globalThis as any).document ??= { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, removeEventListener() {} };
   (globalThis as any).localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
   // @ts-expect-error 界面代码是不经构建的 JS
-  const i18n = await import("../web/ui/lib/i18n.js");
+  const i18n = await import("../ui/lib/i18n.js");
   i18n.setLangPref(lang);
   // @ts-expect-error 同上
-  const balance = await import("../web/ui/components/account-balance.js");
+  const balance = await import("../ui/components/account-balance.js");
   // @ts-expect-error 同上
-  const links = await import("../web/ui/lib/links.js");
+  const links = await import("../ui/lib/links.js");
   return { ...balance, ...links };
 };
 
@@ -47,7 +47,7 @@ const account = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("设置中的余额概览", () => {
-  const cls = (v: any, c: string) => find(v, (n) => n.props?.class === c);
+  const cls = (v: any, c: string) => find(v, (n) => n.props?.className === c);
   it("直接展示余额和 Bot 额度，充值链接带当前账户标识", async () => {
     const { AccountBalance } = await load();
     const v = AccountBalance({ account: account() });
@@ -122,7 +122,7 @@ describe("处理完一件事后刷新额度的节流", () => {
   it("第一次等 delay 再刷新；间隔内的多次并成一次，并且在最后那次之后补一次", async () => {
     vi.useFakeTimers();
     // @ts-expect-error 界面代码是不经构建的 JS
-    const { trailingThrottle } = await import("../web/ui/lib/throttle.js");
+    const { trailingThrottle } = await import("../ui/lib/throttle.js");
     const fn = vi.fn();
     const run = trailingThrottle(fn, 10_000, 1500);
     run();

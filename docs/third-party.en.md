@@ -94,7 +94,8 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ## npm dependencies (runtime)
 
 - @larksuiteoapi/node-sdk 1.76.0 — MIT
-- preact 11.0.2 — MIT
+- react 19.3.1 and react-dom 19.3.1 — MIT
+- esbuild 0.28.2 — MIT
 - htm 3.1.1 — Apache-2.0
 - qrcode 1.5.4 — MIT
 - qrcode-terminal 0.12.0 — Apache-2.0 (see the LICENSE in the package)

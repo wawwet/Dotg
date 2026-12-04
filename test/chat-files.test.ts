@@ -431,7 +431,7 @@ describe("preview authorization", () => {
 });
 
 describe("界面：交付的文件", () => {
-  /** 组件返回的 vnode 树里找节点（htm 生成的是 preact 的 vnode：type + props.children） */
+  /** 组件返回的 vnode 树里找节点（htm 现在生成 React element：type + props.children） */
   function find(node: any, pred: (n: any) => boolean, out: any[] = []): any[] {
     if (Array.isArray(node)) node.forEach((n) => find(n, pred, out));
     else if (node && typeof node === "object") {
@@ -443,9 +443,9 @@ describe("界面：交付的文件", () => {
   const load = async () => {
     (globalThis as any).window ??= { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    const files = await import("../web/ui/components/files.js");
+    const files = await import("../ui/components/files.js");
     // @ts-expect-error 同上
-    const ui = await import("../web/ui/lib/i18n.js");
+    const ui = await import("../ui/lib/i18n.js");
     ui.setLangPref("zh-CN");
     return files;
   };
@@ -458,8 +458,8 @@ describe("界面：交付的文件", () => {
     expect(fileUrl(conv, pdf.path)).toBe(url);
     const v = FileCard({ file: pdf, conv, canOpen: false });
     expect(v.type).toBe("a");
-    expect(v.props).toMatchObject({ class: "file-card", href: url, target: "_blank", rel: "noopener", title: "在右侧预览" });
-    expect(find(v, (n) => n.props?.class === "fsub num")[0].props.children).toBe("1.2 MB");
+    expect(v.props).toMatchObject({ className: "file-card", href: url, target: "_blank", rel: "noopener", title: "在右侧预览" });
+    expect(find(v, (n) => n.props?.className === "fsub num")[0].props.children).toBe("1.2 MB");
     expect(find(v, (n) => n.props?.icon === "folder")).toHaveLength(0);
     const previous = window.dispatchEvent;
     const events: any[] = [];
@@ -478,12 +478,12 @@ describe("界面：交付的文件", () => {
     const { FileCard } = await load();
     const v = FileCard({ file: pdf, conv, canOpen: true });
     expect(v.type).toBe("div");
-    expect(find(v, (n) => n.type === "button" && n.props?.class === "file-open")).toHaveLength(1);
+    expect(find(v, (n) => n.type === "button" && n.props?.className === "file-open")).toHaveLength(1);
     expect(find(v, (n) => n.props?.icon === "folder")[0].props.label).toBe("在文件夹中显示");
     const gone = FileCard({ file: { ...pdf, gone: true }, conv, canOpen: true });
-    expect(gone.props.class).toBe("file-card off");
+    expect(gone.props.className).toBe("file-card off");
     expect(find(gone, (n) => n.type === "a" || n.type === "button")).toHaveLength(0);
-    expect(find(gone, (n) => n.props?.class === "fsub num")[0].props.children).toBe("找不到文件");
+    expect(find(gone, (n) => n.props?.className === "fsub num")[0].props.children).toBe("找不到文件");
   });
 
   it("图片：缩略图直接显示，网页里点开是新标签页，桌面版是按钮；其它文件是卡片", async () => {

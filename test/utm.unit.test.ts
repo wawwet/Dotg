@@ -5,7 +5,7 @@
 import { describe, it, expect } from "vitest";
 import { UTM, webUrl, SIGNUP_URL, TOPUP_URL, CONSOLE_URL } from "../src/providers/modelflare.js";
 // @ts-expect-error 前端模块是无类型的原生 ES 模块
-import { mfLink, tagLink, MF_CONSOLE, MF_DOCS_LINK, MF_PRICING, MF_SIGNUP, MF_TOPUP } from "../web/ui/lib/links.js";
+import { mfLink, tagLink, MF_CONSOLE, MF_DOCS_LINK, MF_PRICING, MF_SIGNUP, MF_TOPUP } from "../ui/lib/links.js";
 
 const params = (url: string) => Object.fromEntries(new URL(url).searchParams);
 

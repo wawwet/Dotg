@@ -1,3 +1,4 @@
+import { uiFiles } from "../botkit/ui-runtime.js";
 /**
  * amb-bot：开发和发布目录 Bot 的工具（docs/bot-framework.md）。npm run bot -- <命令>。
  *
@@ -25,7 +26,6 @@ import { renderCheck } from "../botkit/render.js";
 import { generateCatalogKeys } from "../botkit/sign.js";
 import { loadConfig } from "../config.js";
 import { findAppRoot } from "../magpie/supervisor.js";
-import { createRequire } from "node:module";
 
 const argv = process.argv.slice(2);
 const flag = (n: string) => argv.includes(`--${n}`);
@@ -56,11 +56,6 @@ function printIssues(issues: Issue[]): void {
 const appUrl = () => (opt("app") || `http://127.0.0.1:${loadConfig().ui.port}`).replace(/\/$/, "");
 const token = () => process.env.AMB_UI_TOKEN || loadConfig().ui.token || undefined;
 
-function vendorFiles(): Record<string, string> {
-  const require = createRequire(import.meta.url);
-  const preact = path.dirname(path.dirname(require.resolve("preact")));
-  return { "preact.mjs": path.join(preact, "dist", "preact.mjs"), "hooks.mjs": path.join(preact, "hooks", "dist", "hooks.mjs"), "htm.mjs": path.join(path.dirname(require.resolve("htm")), "htm.mjs") };
-}
 
 function cmdNew(): void {
   const id = positional(0) ?? die("用法：amb-bot new <id> [--dir <目录>]");
@@ -86,7 +81,8 @@ async function cmdCheck(): Promise<void> {
   }
   console.log("静态检查通过");
   if (!flag("full")) return;
-  const rendered = await renderCheck(dir, manifest, path.join(findAppRoot(), "ui"), vendorFiles());
+  const uiDir = path.join(findAppRoot(), "ui");
+  const rendered = await renderCheck(dir, manifest, uiDir, (await uiFiles(uiDir)).vendor);
   if (rendered.length) {
     console.log(`渲染检查没过（${rendered.length} 条）：`);
     printIssues(rendered);

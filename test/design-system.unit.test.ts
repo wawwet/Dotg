@@ -12,7 +12,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const UI = path.join(import.meta.dirname, "..", "web", "ui");
+const UI = path.join(import.meta.dirname, "..", "ui");
 const TOKENS = path.join(UI, "design", "tokens");
 
 const files = (ext: string) =>

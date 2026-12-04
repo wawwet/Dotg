@@ -108,7 +108,7 @@ describe("服务端", () => {
   it("界面套件和设计系统不要令牌也能读到", async () => {
     expect((await fetch(`${base}/amb/botapp/kit/kit.js`)).status).toBe(200);
     expect((await fetch(`${base}/amb/botapp/kit/kit.css`)).status).toBe(200);
-    expect((await fetch(`${base}/amb/botapp/kit/vendor/preact.mjs`)).status).toBe(200);
+    expect((await fetch(`${base}/amb/botapp/kit/vendor/react-runtime.mjs`)).status).toBe(200);
     expect((await fetch(`${base}/amb/botapp/kit/vendor/htm.mjs`)).status).toBe(200);
     expect((await fetch(`${base}/amb/botapp/kit/design/index.css`)).status).toBe(200);
   });

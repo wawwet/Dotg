@@ -8,7 +8,6 @@ import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const web = join(root, "web");
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 const env = {
   ...process.env,
@@ -26,6 +25,7 @@ const suites = [
   "test/design-system.unit.test.ts",
   "test/mobile-navigation.unit.test.ts",
   "test/tilted-cards.unit.test.ts",
+  "test/ui-react.unit.test.ts",
 ];
 
 function run(label, command, args, cwd = root) {
@@ -39,10 +39,7 @@ if (process.argv.includes("--install")) {
   // Root Vitest is already locked here; lifecycle scripts are not needed.
   run("UI test dependencies", npm,
     ["ci", "--ignore-scripts", "--include=dev", "--no-audit", "--no-fund"]);
-  if (!existsSync(join(web, "node_modules", "typescript", "package.json"))) {
-    run("Web dependencies", npm,
-      ["install", "--ignore-scripts", "--no-audit", "--no-fund"], web);
-  }
+
 }
 
 for (const suite of suites) {
@@ -51,9 +48,10 @@ for (const suite of suites) {
   }
 }
 
-for (const file of ["web/ui/main.js", "web/ui/screens/sidebar.js"]) {
+for (const file of ["ui/main.js", "ui/screens/sidebar.js"]) {
   run("Browser syntax " + file, process.execPath, ["--check", file]);
 }
+run("TypeScript JSX", npm, ["run", "typecheck:ui"]);
 run("Web UI and Pages routing tests", npm, ["test", "--", ...suites]);
 
 console.log("[pages-test] Web UI validation passed. Backend and engine suites were not run.");

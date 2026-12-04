@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { inspectLocale } from "./lib/locale-check.mjs";
 // @ts-expect-error Browser catalogs are plain JS.
 import { loadDicts, TARGET_LANGS } from "./i18n-check.mjs";
-import manifest from "../web/ui/locales/manifest.json" with { type: "json" };
+import manifest from "../ui/locales/manifest.json" with { type: "json" };
 import { catalogs } from "../src/i18n/messages/index.js";
 import { translations, type TranslatedLang } from "../src/i18n/index.js";
 

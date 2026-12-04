@@ -202,9 +202,9 @@ describe("界面：过程区的名字和往输入框里填一句话（ui/lib/usa
     vi.stubGlobal("localStorage", { getItem: () => null, setItem() {}, removeItem() {} });
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ apps: [], catalog: [] }) })));
     // @ts-expect-error Unbundled browser module.
-    i18n = await import("../web/ui/lib/i18n.js");
+    i18n = await import("../ui/lib/i18n.js");
     // @ts-expect-error Unbundled browser module.
-    usage = await import("../web/ui/lib/usage.js");
+    usage = await import("../ui/lib/usage.js");
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -240,7 +240,7 @@ describe("界面：过程区的名字和往输入框里填一句话（ui/lib/usa
     ])).toEqual([{ kind: "app", name: "notion", tool: "notion-search", toolTitle: "搜索页面", status: "ok" }, { kind: "app", name: "notion", tool: "notion-fetch", status: "running" }]);
     // 应用名来自应用目录（测试里没读到目录时就是 key 原文）
     // @ts-expect-error Unbundled browser module.
-    const apps = await import("../web/ui/lib/apps.js");
+    const apps = await import("../ui/lib/apps.js");
     apps.appsStore.set((v: any) => ({ ...v, loaded: true, catalog: [{ id: "notion", name: { zh: "Notion", en: "Notion" } }] }));
     expect(usage.usedName({ kind: "app", name: "notion", tool: "notion-search", toolTitle: "搜索页面" })).toBe("Notion · 搜索页面");
     expect(usage.usedName({ kind: "app", name: "notion", tool: "notion-fetch" })).toBe("Notion · notion-fetch");

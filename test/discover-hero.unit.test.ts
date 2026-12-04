@@ -4,14 +4,14 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
-const discover = read("web/ui/screens/home.js");
-const composer = read("web/ui/components/composer.js");
-const main = read("web/ui/main.js");
-const chat = read("web/ui/screens/chat.js");
-const css = read("web/ui/css/discover-hero.css");
-const tokens = read("web/ui/design/tokens/discover.css");
-const designEntry = read("web/ui/design/index.css");
-const entry = read("web/ui/index.html");
+const discover = read("ui/screens/home.js");
+const composer = read("ui/components/composer.js");
+const main = read("ui/main.js");
+const chat = read("ui/screens/chat.js");
+const css = read("ui/css/discover-hero.css");
+const tokens = read("ui/design/tokens/discover.css");
+const designEntry = read("ui/design/index.css");
+const entry = read("ui/index.html");
 
 describe("Discover reference fidelity", () => {
   it("reuses the real Composer and sends via ChatScreen rather than inventing an image engine", () => {

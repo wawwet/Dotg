@@ -4,7 +4,7 @@ import path from "node:path";
 
 /** Guards the Midjourney styling transplanted into the existing Dotg design
  *  system. The JS application is intentionally NOT replaced or imported. */
-const ui = path.resolve(import.meta.dirname, "../web/ui");
+const ui = path.resolve(import.meta.dirname, "../ui");
 const tokens = fs.readFileSync(path.join(ui, "design/tokens/site-visual.css"), "utf8");
 const primitives = fs.readFileSync(path.join(ui, "design/tokens/primitives.css"), "utf8");
 const composer = fs.readFileSync(path.join(ui, "css/chat.css"), "utf8");

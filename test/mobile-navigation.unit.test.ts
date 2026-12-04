@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-const root = path.resolve(import.meta.dirname, "../web/ui");
+const root = path.resolve(import.meta.dirname, "../ui");
 const main = fs.readFileSync(path.join(root, "main.js"), "utf8");
 const nav = fs.readFileSync(path.join(root, "components/capsule.js"), "utf8");
 const shell = fs.readFileSync(path.join(root, "css/shell.css"), "utf8");
@@ -28,7 +28,7 @@ describe("mobile bottom navigation (Capsule)", () => {
     expect(main).not.toContain("MobileBottomNav");
     expect(shell).not.toContain(".mobile-bottom-nav");
     expect(shell).toContain(".capsule { display: none; }");
-    expect(main).toContain("const sideOff = mobile ? true : sideHidden;");
+    expect(main).toContain("const sideOff = mobile || home ? true : sideHidden;");
   });
 
   it("has four icon-only entrances with aria-labels and one icon source", () => {

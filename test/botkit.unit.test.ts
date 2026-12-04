@@ -1,3 +1,4 @@
+import { uiFiles } from "../src/botkit/ui-runtime.js";
 // 目录 Bot 框架：格式校验、约束检查、打包签名、目录同步、实例的安装升级下架、静态路由的沙箱头。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
@@ -23,7 +24,7 @@ import { readSkillZip } from "../src/skills/archive.js";
 import { skillZip, skillMd } from "./skill-fixture.js";
 import { botAppCsp, serveBotAppStatic } from "../src/botkit/static.js";
 // @ts-expect-error 前端模块是无类型的原生 ES 模块
-import { safeExternalUrl } from "../web/ui/lib/bot-bridge.js";
+import { safeExternalUrl } from "../ui/lib/bot-bridge.js";
 
 const TEMPLATE = path.join(import.meta.dirname, "..", "assets", "bot-template");
 let tmp: string;
@@ -769,10 +770,8 @@ describe("界面的静态路由", () => {
   let base: string;
   beforeEach(async () => {
     dir = makeBot(path.join(tmp, "bot"));
-    const uiDir = path.join(import.meta.dirname, "..", "web", "ui");
-    const preact = path.dirname(import.meta.resolve("preact").replace("file://", ""));
-    const root = path.dirname(preact);
-    const vendor = { "preact.mjs": path.join(root, "dist", "preact.mjs"), "hooks.mjs": path.join(root, "hooks", "dist", "hooks.mjs") };
+    const uiDir = path.join(import.meta.dirname, "..", "ui");
+    const { vendor } = await uiFiles(uiDir);
     const catalog = { get: (id: string) => (id === "fixture-bot" ? { dev: dir } : undefined), uiDirIfPresent: () => undefined, thumb: async () => undefined } as any;
     server = http.createServer((req, res) => {
       if (!serveBotAppStatic(req, res, new URL(req.url!, "http://x"), { uiDir, vendor, catalog })) res.writeHead(418).end();
@@ -798,10 +797,12 @@ describe("界面的静态路由", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
   });
-  it("hooks 里的裸引用改成相对路径（沙箱页不能写 import map）", async () => {
-    const text = await (await fetch(`${base}/kit/vendor/hooks.mjs`)).text();
-    expect(text).toContain('"./preact.mjs"');
-    expect(text).not.toMatch(/from\s*["']preact["']/);
+  it("serves a self-contained React runtime to the sandbox without an import map", async () => {
+    const response = await fetch(`${base}/kit/vendor/react-runtime.mjs`);
+    expect(response.status).toBe(200);
+    const text = await response.text();
+    expect(text).toContain("as createRoot");
+    expect(text).not.toMatch(/from\s*["'](?:react|preact)["']/);
   });
   it("设计系统能读，别的文件不给；不能走出目录", async () => {
     expect((await fetch(`${base}/kit/design/index.css`)).status).toBe(200);

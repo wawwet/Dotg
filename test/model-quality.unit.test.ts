@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import fs from "node:fs";
 // @ts-expect-error 界面代码是不经构建的 JS
-import { candidates, paretoFrontier, pickStops, levelOf, defaultStop, anchorOf, tiers } from "../web/ui/lib/frontier.js";
+import { candidates, paretoFrontier, pickStops, levelOf, defaultStop, anchorOf, tiers } from "../ui/lib/frontier.js";
 // @ts-expect-error 脚本是不经构建的 JS
 import * as upd from "../scripts/update-model-quality.mjs";
 import { loadModelInfo, strategyFactors, type PricingCatalog, type PricingEntry } from "../src/account/model-info.js";
@@ -263,11 +263,11 @@ describe("界面：选择器的两个滑块", () => {
     // 界面模块在浏览器里跑：只补上它们加载时要的那一点
     (globalThis as any).window ??= { matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }), addEventListener() {}, removeEventListener() {} };
     // @ts-expect-error 界面代码是不经构建的 JS
-    mp = await import("../web/ui/components/model-picker.js");
+    mp = await import("../ui/components/model-picker.js");
     // @ts-expect-error 同上
-    ui = await import("../web/ui/components/ui.js");
+    ui = await import("../ui/components/ui.js");
     // @ts-expect-error 同上
-    lib = await import("../web/ui/lib/i18n.js");
+    lib = await import("../ui/lib/i18n.js");
   });
   const stops = [pt("gpt-6-luna", 18, 0.002), pt("gpt-6.1-terra", 38, 0.02), pt("gpt-6.1-sol", 46, 0.04), pt("gpt-6-astra", 51, 0.3), pt("claude-opus-5-5", 58, 3)];
   const panel = (o: Record<string, unknown> = {}) =>
@@ -293,11 +293,11 @@ describe("界面：选择器的两个滑块", () => {
     const [s2, more] = sliders(v);
     expect(more).toBeUndefined();
     expect(s2.props).toMatchObject({ value: -1, anchor: 2.5, valueText: "自定义", fallback: 2 });
-    expect(find(v, (n) => n.props?.class === "tier-val custom")).toBeTruthy();
+    expect(find(v, (n) => n.props?.className === "tier-val custom")).toBeTruthy();
   });
 
   it("彩蛋：看得见的滑块都拉到最右才有（质量 + 最强）；差一档都没有", () => {
-    const maxed = (v: any) => v.props.class === "tiers maxed";
+    const maxed = (v: any) => v.props.className === "tiers maxed";
     const sparks = (v: any) => all(v, (n) => typeof n.type === "function" && n.type.name === "Sparks");
     expect(maxed(panel({ strategy: "stable", cur: 4, model: "claude-opus-5-5" }))).toBe(true);
     expect(sparks(panel({ strategy: "stable", cur: 4, model: "claude-opus-5-5" }))).toHaveLength(1);
@@ -316,10 +316,10 @@ describe("界面：选择器的两个滑块", () => {
     const [s1, s2] = sliders(v);
     s1.props.onChange(0);
     s2.props.onChange(4);
-    find(v, (n) => n.props?.class === "tier-model").props.onClick();
+    find(v, (n) => n.props?.className === "tier-model").props.onClick();
     expect(got).toEqual(["strategy:low_cost", "stop:claude-opus-5-5", "list"]);
-    expect(find(v, (n) => String(n.props?.class).includes("tiers-reset"))).toBeTruthy();
-    expect(find(panel({ canReset: false }), (n) => String(n.props?.class).includes("tiers-reset"))).toBeUndefined();
+    expect(find(v, (n) => String(n.props?.className).includes("tiers-reset"))).toBeTruthy();
+    expect(find(panel({ canReset: false }), (n) => String(n.props?.className).includes("tiers-reset"))).toBeUndefined();
   });
 
   it("前沿不到两档：没有第二个滑块，只剩模型名", () => {

@@ -16,7 +16,7 @@ const load = async () => {
   (globalThis as any).document ??= { documentElement: { dataset: {}, style: { setProperty() {}, removeProperty() {} }, setAttribute() {}, removeAttribute() {} }, addEventListener() {}, removeEventListener() {} };
   (globalThis as any).localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
   // @ts-expect-error 界面代码是不经构建的 JS
-  return await import("../web/ui/lib/sections.js");
+  return await import("../ui/lib/sections.js");
 };
 
 const bot = (id: string, catalogId?: string) => ({ id, name: id, ...(catalogId ? { app: { catalogId } } : {}) });

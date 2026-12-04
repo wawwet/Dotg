@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Dotg web server/API source and the original browser application",
+  "description": "DotG web server and static UI build",
   "engines": {
     "node": ">=22.13"
   },
@@ -12,10 +12,5 @@
     "dev": "npm --prefix .. run dev",
     "start": "npm --prefix .. run start",
     "typecheck": "npm --prefix .. run typecheck"
-  },
-  "dependencies": {
-    "preact": "^11.0.2",
-    "htm": "^3.1.1",
-    "typescript": "^5.9.3"
   }
 }

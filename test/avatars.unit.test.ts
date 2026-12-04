@@ -4,12 +4,12 @@ import path from "node:path";
 import { describe, it, expect } from "vitest";
 import { BOT_AVATARS, CATALOG_AVATARS, PICKABLE_AVATARS, LEGACY_AVATARS, normalizeSettings } from "../src/agent/settings.js";
 // @ts-expect-error Native browser JS module.
-import { SOFT_KEYS, SOFT_SHAPES, SOFT_CHARS } from "../web/ui/components/bot-shapes.js";
+import { SOFT_KEYS, SOFT_SHAPES, SOFT_CHARS } from "../ui/components/bot-shapes.js";
 
 const root = process.cwd();
 const read = (p: string) => fs.readFileSync(path.join(root,p),"utf8");
-const avatarSource = read("web/ui/components/avatar.js");
-const style = read("web/ui/design/components/avatar.css");
+const avatarSource = read("ui/components/avatar.js");
+const style = read("ui/design/components/avatar.css");
 
 describe("Dotg SVG avatars", () => {
   it("offers 25 SVG characters, including 4 exclusive catalog identities", () => {

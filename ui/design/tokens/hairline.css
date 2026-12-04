@@ -1,0 +1,30 @@
+/* Hairline source palette and geometry. MIT (c) Lucas Marques. */
+:root {
+  --hl-canvas: #fff; --hl-stone: #f4f4f4; --hl-ink: #0a0a0a; --hl-muted: #737373;
+  --hl-faint: #a3a3a3; --hl-line: rgb(0 0 0 / .07); --hl-edge: #3f3f46;
+  --hl-rule: #ebebeb; --hl-dot: #d9d9d9; --hl-part: #bdbdc2; --hl-drop: #f3f3f4;
+  --hl-card: 0 0 0 1px #0000000f, 0 1px 2px -1px #0000000f, 0 2px 4px #0000000a; /* 描边：Hairline card ring */
+  --hl-lift: 0 1px 2px #00000008, 0 10px 28px -16px #00000024;
+  --hl-topbar: 54px; --hl-gutter: clamp(18px, 5vw, 28px);
+  --hl-ease: cubic-bezier(.23, 1, .32, 1);
+  --hl-sans: "DotG Geist", ui-sans-serif, system-ui, sans-serif;
+  --hl-mono: "DotG Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --hl-serif: "DotG Instrument Serif", Georgia, serif;
+}
+[data-theme="dark"] {
+  --hl-canvas: #101010; --hl-stone: #1b1b1b; --hl-ink: #ededed; --hl-muted: #aaa;
+  --hl-faint: #878787; --hl-line: rgb(255 255 255 / .13); --hl-edge: #aaaab0;
+  --hl-rule: #2b2b2b; --hl-dot: #454545; --hl-part: #606065; --hl-drop: #070707;
+  --hl-card: 0 0 0 1px #ffffff1f, 0 1px 3px #0006; /* 描边：Hairline card ring */
+  --hl-lift: 0 1px 2px #0003, 0 10px 28px -16px #000a;
+}
+
+:root {
+  --hl-r-btn: 8px; --hl-r-card: 9px; --hl-r-surface: 12px; --hl-r-composer: 13px;
+  --hl-title-size: clamp(26px, 4vw, 34px); --hl-text-size: 15px; --hl-label-size: 13px;
+  --hl-small-size: 12px; --hl-content-pad: clamp(48px, 9vh, 96px);
+  --hl-space-6: 6px; --hl-space-8: 8px; --hl-space-10: 10px; --hl-space-12: 12px;
+  --hl-space-13: 13px; --hl-space-14: 14px; --hl-space-18: 18px; --hl-space-20: 20px;
+  --hl-space-22: 22px; --hl-space-26: 26px; --hl-space-28: 28px; --hl-space-74: 74px;
+  --hl-space-96: 96px;
+}

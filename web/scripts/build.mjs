@@ -1,3 +1,4 @@
+import { prepareUi, writeUiModules } from "../../ui/build.mjs";
 /**
  * Cloudflare Pages build for the actual Dotg application UI.
  * The original src/web Node backend remains the only API/agent implementation.
@@ -9,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const src = join(root, "ui");
+const src = join(root, "..", "ui");
 const output = join(root, "dist");
 const require = createRequire(import.meta.url);
 
@@ -24,7 +25,10 @@ if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
 
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
-await cp(src, join(output, "amb", "static"), { recursive: true });
+await cp(src, join(output, "amb", "static"), { recursive: true, filter: (file) =>
+  !file.endsWith(".tsx") && !file.endsWith("/build.mjs") && !file.endsWith("/runtime-entry.js") });
+const { modules, runtime } = await prepareUi(src);
+await writeUiModules(modules, join(output, "amb", "static"));
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "composition", "apps", "catalog.ts"), "utf8");
@@ -43,21 +47,14 @@ const builtinApps = matches.flatMap((m, i) => {
     keywords: [...keywords[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]), docs: docs[1] }];
 });
 await writeFile(join(output, "amb", "static", "data", "builtin-apps.json"), JSON.stringify(builtinApps));
-for (const asset of ["main.js", "design/index.css", "locales/manifest.json"]) {
+for (const asset of ["entry.js", "design/index.css", "locales/manifest.json"]) {
   await readFile(join(output, "amb", "static", asset));
 }
 
-// Mirror precisely the module aliases served by web/src/server.ts.
-const preact = require.resolve("preact");
-const preactRoot = dirname(dirname(preact));
+// Same runtime and browser module names as the local DotG web server.
 const htmMain = require.resolve("htm");
-for (const [source, target] of [
-  [join(preactRoot, "dist", "preact.mjs"), "preact.mjs"],
-  [join(preactRoot, "hooks", "dist", "hooks.mjs"), "hooks.mjs"],
-  [join(dirname(htmMain), "htm.mjs"), "htm.mjs"],
-]) {
-  await cp(source, join(output, "amb", "vendor", target));
-}
+await writeFile(join(output, "amb", "vendor", "react-runtime.mjs"), runtime);
+await cp(join(dirname(htmMain), "htm.mjs"), join(output, "amb", "vendor", "htm.mjs"));
 
 // Serve authentic built-in bot workspaces in Pages-only mode.
 const botsRoot = join(root, "..", "bots");
@@ -84,26 +81,25 @@ for (const { id } of bundledBots) {
   await readFile(join(output, "amb", "static", "bot-covers", id, "light.png"));
   await readFile(join(output, "amb", "static", "bot-covers", id, "dark.png"));
 }
-await cp(join(root, "ui", "botkit"), join(output, "amb", "botapp", "kit"), { recursive: true });
-await cp(join(root, "ui", "design"), join(output, "amb", "botapp", "kit", "design"), { recursive: true });
+await cp(join(src, "botkit"), join(output, "amb", "botapp", "kit"), { recursive: true });
+await cp(join(src, "design"), join(output, "amb", "botapp", "kit", "design"), { recursive: true });
+await cp(join(src, "assets", "hairline"), join(output, "amb", "botapp", "kit", "assets", "hairline"), { recursive: true });
 await mkdir(join(output, "amb", "botapp", "kit", "vendor"), { recursive: true });
-for (const name of ["preact.mjs", "hooks.mjs", "htm.mjs"]) {
-  const contents = await readFile(join(output, "amb", "vendor", name), "utf8");
-  const patched = contents.replace(/from\s*["\u0027]preact["\u0027]/g, 'from"./preact.mjs"');
-  await writeFile(join(output, "amb", "botapp", "kit", "vendor", name), patched);
+for (const name of ["react-runtime.mjs", "htm.mjs"]) {
+  await cp(join(output, "amb", "vendor", name), join(output, "amb", "botapp", "kit", "vendor", name));
 }
 
-for (const asset of ["kit.js", "kit.css", "vendor/preact.mjs", "vendor/hooks.mjs", "vendor/htm.mjs"]) {
+for (const asset of ["kit.js", "kit.css", "vendor/react-runtime.mjs", "vendor/htm.mjs"]) {
   await readFile(join(output, "amb", "botapp", "kit", asset));
 }
 
 const index = await readFile(join(src, "index.html"), "utf8");
-if (!index.includes('/amb/static/main.js')) {
+if (!index.includes('/amb/static/entry.js')) {
   throw new Error("Dotg ui/index.html entry point changed; check the Pages build mapping.");
 }
 // Only the Pages build loads the small runtime switch. The Node-hosted
 // original ui/index.html remains untouched.
-const entry = '<script type="module" src="/amb/static/main.js"></script>';
+const entry = '<script type="module" src="/amb/static/entry.js"></script>';
 if (!index.includes(entry)) throw new Error("UI module entry not found");
 await writeFile(join(output, "index.html"), index.replace(entry, '<script src="/amb/runtime-config.js"></script>\n  ' + entry));
 await cp(join(root, "_worker.js"), join(output, "_worker.js"));

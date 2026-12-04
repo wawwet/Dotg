@@ -165,7 +165,7 @@ cwebp -q 82 -resize 1600 1093 in.png -o chat-light.webp
 
 ### `_src/record/`：截图与 GIF 的录制工具
 
-上表来源写着「录制脚本」的 19 个素材由 [`_src/record/`](./_src/record/README.md) 生成：加载仓库里真实的 `ui/` 界面，接一个用演示数据实现 `/amb/api/*` 的模拟后端，无头 Chromium 驱动鼠标键盘并逐帧录制，再用 Pillow 按上面的规格编码。依赖：Node.js ≥ 22、preact 与 htm（`npm ci`）、playwright-core 1.64 及对应的 Chromium、Python 3 + Pillow ≥ 10、Noto Sans SC 字体。
+上表来源写着「录制脚本」的 19 个素材由 [`_src/record/`](./_src/record/README.md) 生成：加载仓库里真实的 `ui/` 界面，接一个用演示数据实现 `/amb/api/*` 的模拟后端，无头 Chromium 驱动鼠标键盘并逐帧录制，再用 Pillow 按上面的规格编码。依赖：Node.js ≥ 22、React、esbuild 与 htm（`npm ci`）、playwright-core 1.64 及对应的 Chromium、Python 3 + Pillow ≥ 10、Noto Sans SC 字体。
 
 ```bash
 node docs/assets/_src/record/record.mjs                # 录全部

@@ -43,7 +43,7 @@ The Library content page has a reference-matched folder grid and 178px asset til
 - `PUT /amb/api/library/:assetId/folder` moves a file between virtual folders, or returns it to the root with `{"folderId":null}`.
 - `GET /amb/api/library?folder=` shows root files; `?folder=<id>` shows files in a particular folder. Without `folder`, existing clients still see all files.
 
-Native drag-and-drop moves a real Library file into a folder. It never moves or copies bytes, changes the file owner, or changes the Synapse Unit ID. Folder icon, hover-selection, action button, and thumbnail tile presentation remain isolated in `web/ui/components/library-content.js` so the design can be refined without touching Meta.
+Native drag-and-drop moves a real Library file into a folder. It never moves or copies bytes, changes the file owner, or changes the Synapse Unit ID. Folder icon, hover-selection, action button, and thumbnail tile presentation remain isolated in `ui/components/library-content.js` so the design can be refined without touching Meta.
 
 ## Boundary guarantees
 

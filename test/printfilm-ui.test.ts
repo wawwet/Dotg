@@ -1,3 +1,4 @@
+import { uiFiles } from "../src/botkit/ui-runtime.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import fs from "node:fs";
 import http from "node:http";
@@ -23,12 +24,11 @@ describe.skipIf(!available)("PRINTFILM sandbox UI", () => {
     const file = path.join(tmp, "preview.mp4");
     const made = spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=64x64:d=0.4", "-c:v", "libx264", file]);
     video = made.status === 0 ? fs.readFileSync(file).toString("base64") : "";
-    const preact = path.dirname(path.dirname(require.resolve("preact")));
-    const vendor = { "preact.mjs": path.join(preact, "dist/preact.mjs"), "hooks.mjs": path.join(preact, "hooks/dist/hooks.mjs"), "htm.mjs": path.join(path.dirname(require.resolve("htm")), "htm.mjs") };
+    const { vendor } = await uiFiles(path.join(root, "ui"));
     const catalog = { get: () => ({ dev: bot }), uiDirIfPresent: () => undefined } as unknown as BotCatalog;
     server = http.createServer((req, res) => {
       const u = new URL(req.url || "/", "http://localhost");
-      if (serveBotAppStatic(req, res, u, { uiDir: path.join(root, "web", "ui"), vendor, catalog })) return;
+      if (serveBotAppStatic(req, res, u, { uiDir: path.join(root, "ui"), vendor, catalog })) return;
       const lang = ["zh-CN", "en", "ja", "ko", "ru", "es", "pt", "tr"].includes(u.searchParams.get("lang") || "") ? u.searchParams.get("lang")! : "en";
       const sample = JSON.parse(fs.readFileSync(path.join(bot, `sample.${lang}.json`), "utf8"));
       const messages = JSON.parse(fs.readFileSync(path.join(bot, `ui/locales/${lang}.json`), "utf8"));

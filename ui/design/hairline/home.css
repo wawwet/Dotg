@@ -1,0 +1,42 @@
+/* Hairline's original home/topbar/assembly visual rules, scoped to DotG's home. */
+.hairline-home { min-height: 100%; background: var(--hl-canvas); color: var(--hl-ink); }
+.hairline-topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--hl-space-8); min-height: var(--hl-topbar);
+  padding-inline: var(--hl-gutter); border-bottom: 1px solid var(--hl-line);
+  position: sticky; top: 0; z-index: var(--z-float); background: var(--hl-canvas);
+}
+.hairline-wordmark { font-size: var(--hl-text-size); font-weight: 500; letter-spacing: -.02em; color: var(--hl-ink); text-decoration: none; }
+.hairline-topbar nav { display: flex; align-items: center; flex-wrap: wrap; justify-content: end; }
+.hairline-topbar nav a { display: inline-flex; align-items: center; height: 30px; padding: 0 var(--hl-space-10); border-radius: var(--hl-r-btn); font-size: var(--hl-label-size); line-height: 1; color: var(--hl-muted); text-decoration: none; }
+.hairline-topbar nav a:hover { color: var(--hl-ink); background: var(--hl-stone); }
+.hairline-content { margin-inline: auto; max-width: 1080px; padding: var(--hl-content-pad) var(--hl-gutter) var(--hl-space-96); }
+.hairline-hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+.hairline-hero h1 { max-width: 18ch; font-size: var(--hl-title-size); font-weight: 500; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; margin: 0; }
+.hairline-hero h1 em { font-family: var(--hl-serif); font-size: 1.1em; font-weight: 400; letter-spacing: -.01em; }
+.hairline-sub { margin-top: var(--hl-space-12); max-width: 40ch; font-size: var(--hl-text-size); line-height: 1.6; color: var(--hl-muted); text-wrap: pretty; }
+.hairline-actions { margin-top: var(--hl-space-28); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--hl-space-8); width: 100%; }
+.hairline-actions .btn { height: 36px; padding: 0 var(--hl-space-13); }
+.hairline-art { width: 100%; margin-top: var(--hl-space-14); }
+.hairline-art .assembly { width: 100%; max-width: 760px; aspect-ratio: 760 / 388; margin: 0 auto; }
+.hairline-art .assembly svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.hairline-art .assembly path { fill: none; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.hairline-art .assembly .rule { stroke: var(--hl-rule); stroke-dasharray: 1 1; }
+.hairline-art .assembly .dots { stroke: var(--hl-dot); stroke-width: 1.6; }
+.hairline-art .assembly .foot { stroke: var(--hl-part); stroke-dasharray: 1 1; }
+.hairline-art .assembly .drop { fill: var(--hl-drop); stroke: none; }
+.hairline-art .assembly :is(.band,.face) { fill: var(--hl-canvas); }
+.hairline-art .assembly .band { stroke: none; }
+.hairline-art .assembly .edge { stroke: var(--hl-edge); stroke-width: 1.15; }
+.hairline-art .assembly .part { stroke: var(--hl-part); stroke-dasharray: 1 1; }
+.hairline-art .assembly .pip { stroke: var(--hl-edge); }
+.hairline-art .assembly .lit { stroke: var(--hl-ink); stroke-width: 1.15; stroke-dasharray: 1 1; }
+.hairline-home .home-composer { width: min(100%, 680px); margin: var(--hl-space-20) auto 0; padding-top: var(--hl-space-22); gap: var(--hl-space-12); border-top: 1px solid var(--hl-line); scroll-margin-top: var(--hl-space-74); }
+.hairline-section-label, .hairline-examples summary { font-size: var(--hl-label-size); color: var(--hl-muted); text-align: start; }
+.hairline-examples { width: min(100%, 680px); margin: var(--hl-space-26) auto 0; border-top: 1px solid var(--hl-line); padding-top: var(--hl-space-18); }
+.hairline-examples summary { cursor: pointer; }
+@media (max-width: 640px) {
+  .hairline-topbar nav a { padding-inline: var(--hl-space-6); font-size: var(--hl-small-size); }
+  .hairline-content { overflow: clip; }
+  .hairline-art { width: 100vw; overflow-x: clip; }
+  .hairline-art .assembly { width: 175%; margin-left: 50%; translate: -50% 0; }
+}
