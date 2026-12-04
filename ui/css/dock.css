@@ -3,14 +3,14 @@
 @media (max-width: 700px) {
   .hl-dock {
     --hl-dock-height: 49px;
-    --hl-dock-width: min(65vw, 252px);
+    --hl-dock-width: min(calc(var(--hl-dock-viewport-width, 100vw) * 0.65), 252px);
     --hl-dock-icon-size: 24px;
     --hl-dock-chat-size: 23px;
     --hl-dock-veil-color: #f6f6f6;
     --hl-dock-selected: #ebebeb;
     --hl-dock-ink: var(--color-ink);
     --hl-dock-muted: var(--color-muted);
-    --hl-dock-veil-height: clamp(180px, 33dvh, 230px);
+    --hl-dock-veil-height: clamp(180px, calc(var(--hl-dock-viewport-height, 100dvh) * 0.33), 230px);
     --hl-dock-veil-blur: blur(12px);
     --hl-dock-lift: max(16px, env(safe-area-inset-bottom, 0px));
   }
@@ -25,8 +25,8 @@
   .hl-dock {
     position: fixed; z-index: 20;
     /* Layout can overflow while other screens migrate; pin to the viewport. */
-    top: calc(100dvh - var(--hl-dock-height) - var(--hl-dock-lift));
-    left: calc((100vw - var(--hl-dock-width)) / 2);
+    top: calc(var(--hl-dock-viewport-bottom, 100dvh) - var(--hl-dock-height) - var(--hl-dock-lift));
+    left: calc(var(--hl-dock-viewport-left, 0px) + (var(--hl-dock-viewport-width, 100vw) - var(--hl-dock-width)) / 2);
     width: var(--hl-dock-width); height: var(--hl-dock-height);
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center; justify-items: center;
@@ -38,8 +38,9 @@
     content: "";
     position: fixed; z-index: -1; pointer-events: none;
     --veil-height: calc(var(--hl-dock-veil-height) + env(safe-area-inset-bottom, 0px));
-    top: calc(100dvh - var(--veil-height)); left: 0;
-    width: 100vw; height: var(--veil-height);
+    top: calc(var(--hl-dock-viewport-bottom, 100dvh) - var(--veil-height));
+    left: var(--hl-dock-viewport-left, 0px);
+    width: var(--hl-dock-viewport-width, 100vw); height: var(--veil-height);
     background: color-mix(in srgb, var(--hl-dock-veil-color) 96%, transparent);
     -webkit-backdrop-filter: var(--hl-dock-veil-blur);
     backdrop-filter: var(--hl-dock-veil-blur);

@@ -34,7 +34,7 @@ describe("mobile bottom navigation", () => {
     expect(style).toContain('[aria-current="page"]');
     expect(style).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
     expect(style).toContain('height: 44px');
-    expect(style).toContain('--hl-dock-width: min(65vw, 252px);');
+    expect(style).toContain('--hl-dock-width: min(calc(var(--hl-dock-viewport-width, 100vw) * 0.65), 252px);');
     expect(style).toContain('inset: 2px 1px;');
     expect(icons).toContain('phosphorPaths[tab][variant]');
     expect(style).toContain('--hl-dock-icon-size: 24px;');
@@ -45,6 +45,9 @@ describe("mobile bottom navigation", () => {
 
   it("hides only the dock for the keyboard without styling the Composer", () => {
     expect(nav).toContain('window.visualViewport');
+    expect(nav).toContain('viewport.offsetTop + viewport.height');
+    expect(nav).toContain('viewport.addEventListener("scroll", update)');
+    expect(style.match(/top: calc\(var\(--hl-dock-viewport-bottom, 100dvh\)/g)).toHaveLength(2);
     expect(nav).toContain('removeEventListener("resize", update)');
     expect(style).toContain('env(safe-area-inset-bottom, 0px)');
     expect(style).toContain('.hl-dock[hidden] { display: none; }');

@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { DockIcon, type DockTab } from "./icons";
 
 const items = [
@@ -10,14 +10,20 @@ const items = [
 const plainClick = (e: MouseEvent<HTMLAnchorElement>) =>
   e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
-/** The visual viewport shrinks for a software keyboard without changing the layout viewport on some phones. */
-function useKeyboardOpen() {
+/** The visible viewport can differ from the CSS viewport in mobile browsers. */
+function useDockViewport() {
+  const dock = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    const element = dock.current;
+    if (!viewport || !element) return;
     const root = document.documentElement;
     const update = () => {
+      element.style.setProperty("--hl-dock-viewport-left", `${viewport.offsetLeft}px`);
+      element.style.setProperty("--hl-dock-viewport-width", `${viewport.width}px`);
+      element.style.setProperty("--hl-dock-viewport-height", `${viewport.height}px`);
+      element.style.setProperty("--hl-dock-viewport-bottom", `${viewport.offsetTop + viewport.height}px`);
       const editorFocused = document.activeElement?.matches('input:not([type="button"],[type="file"],[type="checkbox"],[type="radio"],[type="range"]), textarea, [contenteditable="true"], [contenteditable="plaintext-only"]');
       const inset = Math.max(0, root.clientHeight - viewport.height - viewport.offsetTop);
       const keyboard = !!editorFocused && viewport.scale === 1 && inset >= 120;
@@ -35,13 +41,13 @@ function useKeyboardOpen() {
       window.removeEventListener("focusout", update);
     };
   }, []);
-  return open;
+  return { dock, keyboardOpen: open };
 }
 
 export function Dock({ view, actions }: { view: string; actions: Record<DockTab, () => void> }) {
-  const keyboardOpen = useKeyboardOpen();
+  const { dock, keyboardOpen } = useDockViewport();
   return (
-    <nav className="hl-dock" hidden={keyboardOpen} aria-label="Main navigation" data-hairline-component="mobile-dock">
+    <nav ref={dock} className="hl-dock" hidden={keyboardOpen} aria-label="Main navigation" data-hairline-component="mobile-dock">
       {items.map(({ id, label, href, views }) => {
         const active = views.some(v => v === view);
         return <a key={id} className="hl-dock-item" href={href} draggable={false} aria-label={label} title={label}
