@@ -64,6 +64,15 @@ describe("mobile bottom navigation", () => {
     expect(style).toContain('[data-glass="off"] .hl-dock::before');
   });
 
+  it("follows the live canvas palette instead of an independent dark-mode override", () => {
+    expect(style).toContain("--hl-dock-veil-color: color-mix(in srgb, var(--color-canvas)");
+    expect(style).toContain("--hl-dock-selected: color-mix(in srgb, var(--color-canvas)");
+    expect(style).toContain("--hl-dock-ink: var(--color-ink)");
+    expect(style).toContain("--hl-dock-muted: var(--color-muted)");
+    expect(style).not.toContain("data-theme=");
+    expect(style).not.toContain("prefers-color-scheme");
+  });
+
   it("uses one mobile Settings dropdown linked to existing TABS, while keeping the desktop sidebar", () => {
     expect(main).toContain('!mobile && (view === "settings"');
     expect(main).toContain('<${SettingsSide} tab=${route.tab}');

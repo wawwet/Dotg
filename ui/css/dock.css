@@ -6,20 +6,14 @@
     --hl-dock-width: min(calc(var(--hl-dock-viewport-width, 100vw) * 0.65), 252px);
     --hl-dock-icon-size: 24px;
     --hl-dock-chat-size: 23px;
-    --hl-dock-veil-color: #f6f6f6;
-    --hl-dock-selected: #ebebeb;
+    /* Match the rendered surface; the legacy theme flag can differ from it. */
+    --hl-dock-veil-color: color-mix(in srgb, var(--color-canvas) 96.3%, var(--color-ink));
+    --hl-dock-selected: color-mix(in srgb, var(--color-canvas) 92%, var(--color-ink));
     --hl-dock-ink: var(--color-ink);
     --hl-dock-muted: var(--color-muted);
     --hl-dock-veil-height: clamp(180px, calc(var(--hl-dock-viewport-height, 100dvh) * 0.33), 230px);
     --hl-dock-veil-blur: blur(12px);
     --hl-dock-lift: var(--layout-dock-lift, max(16px, env(safe-area-inset-bottom, 0px)));
-  }
-
-  [data-theme="dark"] .hl-dock {
-    --hl-dock-veil-color: #141414;
-    --hl-dock-selected: #292929;
-    --hl-dock-ink: #fafafa;
-    --hl-dock-muted: #a3a3a3;
   }
 
   .hl-dock {
