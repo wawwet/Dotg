@@ -102,6 +102,8 @@ export interface RuntimeOptions {
   session?: Session;
   /** Trusted host resolution after channel admission, before any model call. */
   synapse?: (event: InboundEvent, conversationId: string) => VerifiedInput;
+  /** Read-only Colab context for the trusted work identity at model dispatch. */
+  sharedWorkContext?: (botId: string, conversationId: string, workId?: string) => string;
   models: ModelClient;
   defaultModel: () => string;
   contextMessages: number;
@@ -508,11 +510,23 @@ export class BotRuntime {
     await out.apply({ type: "stream.start" });
     let acc = "";
     const reasoningEffort = await this.opts.reasoningEffort?.(routed).catch(() => undefined);
-    const call = () =>
-      this.opts.models.streamChat({ model: routed, messages, signal, reasoningEffort }, (delta) => {
+    const call = () => {
+      const shared = this.sharedWorkContext(bot.id, conv.id, run.workId);
+      const fresh = messages.slice();
+      const current = fresh.at(-1);
+      if (shared && current?.role === "user") {
+        fresh[fresh.length - 1] = {
+          ...current,
+          content: typeof current.content === "string"
+            ? current.content + "\n\n" + shared
+            : [...current.content, { type: "text", text: shared }],
+        };
+      }
+      return this.opts.models.streamChat({ model: routed, messages: fresh, signal, reasoningEffort }, (delta) => {
         acc += delta;
         void out.apply({ type: "stream.update", text: acc });
       });
+    };
     try {
       const full = await call().catch(async (e: Error) => {
         // 一个字都还没出来就失败：Key 若刚被换掉，就用新 Key 再发一次
@@ -706,6 +720,16 @@ export class BotRuntime {
     return { toast: t("runtime.unknownAction"), ok: false };
   }
 
+  private sharedWorkContext(botId: string, conversationId: string, workId?: string): string {
+    try {
+      return this.opts.sharedWorkContext?.(botId, conversationId, workId) ?? "";
+    } catch {
+      // A read-side collaboration failure must not grant access or break a bot turn.
+      log.warn("Colab workspace context unavailable", { bot: botId });
+      return "";
+    }
+  }
+
   /**
    * 代理回合；返回 false 表示宿主不可用且尚无任何输出（调用方回退到纯对话），
    * "starting" 表示代理进程在等待时限内没有启动好（同样回退，启动在后台继续）。
@@ -827,6 +851,7 @@ export class BotRuntime {
           workId: inflight.workId,
                     senderId,
           text: input,
+          readSharedWorkContext: () => this.sharedWorkContext(botId, convId, inflight.workId),
           model,
           ...(images.length ? { images } : {}),
           onStep,

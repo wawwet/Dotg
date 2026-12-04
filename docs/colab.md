@@ -32,3 +32,23 @@ workspace synchronization. This change does not wire the Board or Chat UI,
 execute compositions, or replicate filesystem-only changes that do not update
 the canonical Meta graph. The old authoring test suite is now
 `test/collab-operations.test.ts`.
+
+## Connect existing bots without a Board
+
+1. Create a workspace. Attach an authorized resource with
+   `PUT /amb/api/collab/workspaces/:id/resources/:unitId`.
+2. Add each bot via `PUT /amb/api/collab/workspaces/:id/members/:botId`.
+3. Bind an existing web conversation's current work using
+   `PUT /amb/api/collab/workspaces/:id/sessions/:conversationId`. URL-encode
+   the conversation ID. Send an empty JSON object on each PUT.
+4. Send an ordinary message to that bot. Before each normal dispatch, the host
+   builds a bounded snapshot of the current resource IDs, kinds, and
+   revisions the bot can read. The snapshot is not a new workspace attachment,
+   a write grant, or part of the user's stored message.
+5. To unlink the active work use DELETE on the same session route. Removing
+   the bot as a member also removes its bindings. A new manual work boundary
+   is not bound automatically. A saved continuation uses the original work ID.
+
+This does not start agent turns automatically on resource updates, expose
+another bot's memory, or feed raw file content to a model. It does not change
+existing model selection, handoffs, Board or Chat UI, or background jobs.

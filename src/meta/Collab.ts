@@ -106,6 +106,12 @@ CREATE TABLE IF NOT EXISTS collab_workspace_members (
   workspace_id TEXT NOT NULL, actor_id TEXT NOT NULL,
   PRIMARY KEY (workspace_id, actor_id)
 );
+CREATE TABLE IF NOT EXISTS collab_workspace_sessions (
+  workspace_id TEXT NOT NULL, bot_id TEXT NOT NULL, work_id TEXT NOT NULL,
+  PRIMARY KEY (bot_id, work_id)
+);
+CREATE INDEX IF NOT EXISTS collab_sessions_by_workspace
+  ON collab_workspace_sessions(workspace_id, bot_id);
 CREATE TABLE IF NOT EXISTS collab_workspace_resources (
   workspace_id TEXT NOT NULL, unit_id TEXT NOT NULL,
   PRIMARY KEY (workspace_id, unit_id)
@@ -192,6 +198,17 @@ export class CollabStore {
       BEGIN
         INSERT INTO collab_workspace_events(workspace_id, at) VALUES (OLD.workspace_id, ${clock});
       END;
+      CREATE TRIGGER IF NOT EXISTS collab_workspace_unbind_member AFTER DELETE ON collab_workspace_members
+      WHEN OLD.actor_id LIKE 'bot:%'
+      BEGIN
+        DELETE FROM collab_workspace_sessions
+          WHERE workspace_id = OLD.workspace_id AND bot_id = substr(OLD.actor_id, 5);
+      END;
+      CREATE TRIGGER IF NOT EXISTS collab_workspace_remove_bot AFTER DELETE ON bots
+      BEGIN
+        DELETE FROM collab_workspace_members WHERE actor_id = 'bot:' || OLD.id;
+        DELETE FROM collab_workspace_sessions WHERE bot_id = OLD.id;
+      END;
       CREATE TRIGGER IF NOT EXISTS collab_workspace_resource_attach AFTER INSERT ON collab_workspace_resources
       BEGIN
         INSERT INTO collab_workspace_events(workspace_id, at) VALUES (NEW.workspace_id, ${clock});
@@ -235,15 +252,29 @@ export class CollabStore {
       : "DELETE FROM collab_workspace_members WHERE workspace_id = ? AND actor_id = ?").run(id, actorId);
   }
 
+  setWorkspaceSession(id: string, botId: string, workId: string, present: boolean): void {
+    this.db.prepare(present
+      ? `INSERT INTO collab_workspace_sessions(workspace_id, bot_id, work_id) VALUES (?, ?, ?)
+         ON CONFLICT (bot_id, work_id) DO UPDATE SET workspace_id = excluded.workspace_id`
+      : "DELETE FROM collab_workspace_sessions WHERE workspace_id = ? AND bot_id = ? AND work_id = ?")
+      .run(id, botId, workId);
+  }
+
+  workspaceForSession(botId: string, workId: string): string | undefined {
+    const row = this.db.prepare("SELECT workspace_id FROM collab_workspace_sessions WHERE bot_id = ? AND work_id = ?")
+      .get(botId, workId);
+    return row ? String(row.workspace_id) : undefined;
+  }
+
   setWorkspaceResource(id: string, unitId: string, present: boolean): void {
     this.db.prepare(present
       ? "INSERT OR IGNORE INTO collab_workspace_resources(workspace_id, unit_id) VALUES (?, ?)"
       : "DELETE FROM collab_workspace_resources WHERE workspace_id = ? AND unit_id = ?").run(id, unitId);
   }
 
-  workspaceResources(id: string): string[] {
-    return this.db.prepare("SELECT unit_id FROM collab_workspace_resources WHERE workspace_id = ? ORDER BY unit_id")
-      .all(id).map(row => String(row.unit_id));
+  workspaceResources(id: string, limit = -1): string[] {
+    return this.db.prepare("SELECT unit_id FROM collab_workspace_resources WHERE workspace_id = ? ORDER BY unit_id LIMIT ?")
+      .all(id, limit).map(row => String(row.unit_id));
   }
 
   workspaceEvents(id: string, after: number, limit: number): WorkspaceEventRow[] {

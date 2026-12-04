@@ -553,6 +553,8 @@ export class App {
       agent: this.agent,
       session: this.session,
       synapse: (ev, conversationId) => this.synapseDotg.prepare(ev, conversationId),
+      sharedWorkContext: (botId, conversationId, workId) =>
+        this.collabWorkspaces.botContext(this.session, botId, conversationId, workId),
       store: this.store,
       models: this.models,
       defaultModel: () => this.config.llm.defaultModel,

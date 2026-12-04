@@ -33,6 +33,11 @@ export function collabRoutes(ctx: WebContext): Route {
         }
         if ((m === "PUT" || m === "DELETE") && rest.length === 4) {
           const key = decodeURIComponent(rest[3]);
+          if (rest[2] === "sessions") {
+            if (!key || key.length > 512 || /[\u0000-\u001f\u007f]/.test(key)) throw new HttpError(400, "Invalid conversation ID");
+            const workId = workspaces.setWebSession(id, app.session, key, m === "PUT", actor);
+            return send(res, 200, { workId, linked: m === "PUT" });
+          }
           if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(key)) throw new HttpError(400, "Invalid identifier");
           if (rest[2] === "resources") {
             workspaces.setResource(id, key, m === "PUT", actor);

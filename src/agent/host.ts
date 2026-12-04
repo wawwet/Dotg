@@ -496,6 +496,8 @@ export interface TurnInput {
     /** 可信渠道入站的操作者，供宿主判断跨会话规则权限；不从模型工具参数读取。 */
   senderId?: string;
   text: string;
+  /** Host-only observation, resolved at dispatch after runtime/model setup. */
+  readSharedWorkContext?: () => string;
   model: string;
   observer?: TurnObserver;
   /** 只在模型能看图时传（acceptsImages），否则模型只拿到文字里的工作区路径 */
@@ -1705,7 +1707,9 @@ exec "$REAL" "$@"
         if (r.bot === this.o.botId && /\/v1\/(responses|messages)$/.test(r.path)) rejections.push(r);
       }) ?? (() => {});
     try {
-      const prompt = images.length ? [{ type: "text", text: input.text }, ...images.map((i) => ({ type: "image", data: i.data, mimeType: i.mimeType }))] : input.text;
+      const context = input.readSharedWorkContext?.();
+      const text = context ? input.text + "\n\n" + context : input.text;
+      const prompt = images.length ? [{ type: "text", text }, ...images.map((i) => ({ type: "image", data: i.data, mimeType: i.mimeType }))] : text;
       input.observer?.onStart?.();
       const run = s.run(prompt, { onNotification: trk.onNotification });
       const r = await this.awaitTurn(turn, run, input.signal);
