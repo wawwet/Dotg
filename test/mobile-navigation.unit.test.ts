@@ -34,7 +34,7 @@ describe("mobile bottom navigation", () => {
     expect(style).toContain('[aria-current="page"]');
     expect(style).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
     expect(style).toContain('height: 44px');
-    expect(style).toContain('width: min(65%, 252px);');
+    expect(style).toContain('--hl-dock-width: min(65vw, 252px);');
     expect(style).toContain('inset: 2px 1px;');
     expect(icons).toContain('phosphorPaths[tab][variant]');
     expect(style).toContain('--hl-dock-icon-size: 24px;');

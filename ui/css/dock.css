@@ -3,6 +3,7 @@
 @media (max-width: 700px) {
   .hl-dock {
     --hl-dock-height: 49px;
+    --hl-dock-width: min(65vw, 252px);
     --hl-dock-icon-size: 24px;
     --hl-dock-chat-size: 23px;
     --hl-dock-veil-color: #f6f6f6;
@@ -23,8 +24,10 @@
 
   .hl-dock {
     position: fixed; z-index: 20;
-    inset-inline: 0; margin-inline: auto; bottom: var(--hl-dock-lift);
-    width: min(65%, 252px); height: var(--hl-dock-height);
+    /* Layout can overflow while other screens migrate; pin to the viewport. */
+    top: calc(100dvh - var(--hl-dock-height) - var(--hl-dock-lift));
+    left: calc((100vw - var(--hl-dock-width)) / 2);
+    width: var(--hl-dock-width); height: var(--hl-dock-height);
     display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center; justify-items: center;
     background: transparent; border-radius: 999px;
@@ -34,8 +37,9 @@
   .hl-dock::before {
     content: "";
     position: fixed; z-index: -1; pointer-events: none;
-    inset-inline: 0; bottom: 0;
-    height: calc(var(--hl-dock-veil-height) + env(safe-area-inset-bottom, 0px));
+    --veil-height: calc(var(--hl-dock-veil-height) + env(safe-area-inset-bottom, 0px));
+    top: calc(100dvh - var(--veil-height)); left: 0;
+    width: 100vw; height: var(--veil-height);
     background: color-mix(in srgb, var(--hl-dock-veil-color) 96%, transparent);
     -webkit-backdrop-filter: var(--hl-dock-veil-blur);
     backdrop-filter: var(--hl-dock-veil-blur);
