@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { nearbyIndex, nextCue } from "../ui/components/board/motion";
+
+describe("Board motion cues", () => {
+  const items = [{ bounds: { x: 0, y: 0, width: 24, height: 20 } },
+    { bounds: { x: 16, y: 5, width: 24, height: 20 } }];
+
+  it("chooses the front element on a precise hit and the nearest edge only for a cue", () => {
+    expect(nearbyIndex(items, { x: 20, y: 10 })).toBe(1);
+    expect(nearbyIndex(items, { x: 26, y: 2 })).toBe(-1);
+    expect(nearbyIndex(items, { x: 26, y: 2 }, 8)).toBe(0);
+    expect(nearbyIndex(items, { x: 50, y: 10 }, 8)).toBe(-1);
+  });
+
+  it("settles cleanly and immediately respects reduced motion", () => {
+    const one = nextCue(0, 1, 16, false);
+    expect(one).toBeGreaterThan(0);
+    expect(one).toBeLessThan(1);
+    expect(nextCue(0, 1, 16, true)).toBe(1);
+    expect(nextCue(.008, 0, 16, false)).toBe(0);
+    expect(nextCue(.36, 0, 16, false)).toBeLessThan(.36);
+  });
+});

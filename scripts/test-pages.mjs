@@ -24,6 +24,7 @@ const suites = [
   "test/guide-ui.unit.test.ts",
   "test/composer-next.unit.test.ts",
   "test/extensions-ui.unit.test.ts",
+  "test/board-motion.unit.test.ts",
   "test/design-system.unit.test.ts",
   "test/mobile-navigation.unit.test.ts",
   "test/tilted-cards.unit.test.ts",
