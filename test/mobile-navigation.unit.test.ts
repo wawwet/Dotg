@@ -11,7 +11,7 @@ const style = fs.readFileSync(path.resolve(import.meta.dirname, "../ui/css/dock.
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const chat = fs.readFileSync(path.join(root, "css/chat.css"), "utf8");
 const settings = fs.readFileSync(path.join(root, "screens/settings.js"), "utf8");
-const settingsCss = fs.readFileSync(path.join(root, "css/settings.css"), "utf8");
+const menuCss = fs.readFileSync(path.resolve(import.meta.dirname, "../ui/css/menu.css"), "utf8");
 
 describe("mobile bottom navigation", () => {
   it("mounts one React dock below the mobile layout with dock styles compiled into globals.css", () => {
@@ -74,28 +74,20 @@ describe("mobile bottom navigation", () => {
     expect(settings).toContain('<${SettingsMobileNav} tab=${tab} onTab=${onTab} onQuery=${setQ} />');
     expect(settings).toContain('class="settings-mobile-nav-trigger"');
     expect(settings).toContain('aria-haspopup="menu" aria-expanded=${open}');
-    expect(settings).toContain('class="settings-mobile-select-pop"');
-    expect(settings).toContain('<${Menu} anchor=${trigger.current}');
-    expect(settings).toContain('width=${trigger.current?.offsetWidth || 280} align="left"');
-    expect(settings).toContain('align="left" maxHeight=${600}');
-    expect(settings).toContain('cur: id === tab');
+    expect(settings).toContain('<${HairlineMenu} id="settings-mobile-menu" anchor=${trigger.current}');
+    expect(settings).toContain('width="anchor" maxHeight=${600}');
+    expect(settings).toContain('checked: id === tab');
     expect(settings).toContain('onSelect: () => { onQuery(""); if (id !== tab) onTab(id); }');
+    expect(menuCss).toContain('.settings-mobile-nav { display: none; }');
+    expect(menuCss).toContain('@media (max-width: 700px)');
+    expect(menuCss).toContain('.settings-mobile-nav { display: block;');
+    expect(menuCss).toContain('box-shadow: var(--lift-lg)');
     const groups = settings.split("const MOBILE_SETTINGS_GROUPS = [")[1]?.split("];")[0] || "";
     const ids = ["aboutMe", "general", "appearance", "modelflare", "computer", "connections",
       "collab", "privacy", "network", "data", "troubleshoot", "about"];
     for (const id of ids) {
       expect((groups.match(new RegExp('"' + id + '"', "g")) || [])).toHaveLength(1);
     }
-    expect(settingsCss).toContain('.settings-mobile-nav { display: none; }');
-    expect(settingsCss).toContain('@media (max-width: 700px) {');
-    expect(settingsCss).toContain('.settings[data-screen="settings"] > .settings-mobile-nav {');
-    expect(settingsCss).toContain('height: 36px;');
-    expect(settingsCss).toContain('--pop-r: 12px;');
-    expect(settingsCss).toContain('backdrop-filter: blur(40px);');
-    expect(settingsCss).toContain("background: color-mix(in srgb, var(--glass-menu) 94%, transparent);");
-    expect(settingsCss).toContain("--ic-size: 20;");
-    expect(settingsCss).not.toContain("--ic-size: 20px;");
-    expect(settingsCss).toContain('.settings[data-screen="settings"] > .set-head { display: none; }');
   });
 
 });

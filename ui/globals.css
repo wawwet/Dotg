@@ -3,6 +3,7 @@
 @import "./css/button.css";
 @import "./css/icon-button.css";
 @import "./css/field.css";
+@import "./css/menu.css";
 @source "./components";
 @source "./live";
 @source "./preview.tsx";

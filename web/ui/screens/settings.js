@@ -4,7 +4,8 @@
 // 外观（主题、字体、动画…）和对话习惯（发送键、通知）是本机界面偏好，存在浏览器里（lib/theme.js、lib/prefs.js）；
 // 其余设置走服务端 /settings。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import {html, Button, Icon, IconButton, Seg, Sheet, CopyButton, Skeleton, Menu} from "../components/ui.js";
+import { Menu as HairlineMenu } from "/amb/vendor/hairline-live.mjs";
+import {html, Button, Icon, IconButton, Seg, Sheet, CopyButton, Skeleton} from "../components/ui.js";
 import { Dropdown } from "../components/dropdown.js";
 import { Switch } from "../components/switch.js";
 import { AccountButton, SideActions } from "./sidebar.js";
@@ -267,7 +268,7 @@ export function SettingsSide({ tab, query, onQuery, onTab, onBack, username, acc
 }
 
 // Mobile Settings navigation: one compact dropdown backed by the SAME TABS
-// and the existing Menu/Popover, with no copy of the settings pages or router.
+// and the shared Hairline Menu, with no copy of the settings pages or router.
 const MOBILE_SETTINGS_GROUPS = [
   ["settings.groups.account", ["aboutMe", "general", "appearance", "modelflare"]],
   ["settings.mobileNav.workspace", ["computer", "connections", "collab", "privacy", "network", "data"]],
@@ -285,22 +286,23 @@ function SettingsMobileNav({ tab, onTab, onQuery }) {
     return () => mobile.removeEventListener("change", onChange);
   }, []);
   const options = MOBILE_SETTINGS_GROUPS.flatMap(([heading, ids], index) => [
-    ...(index ? [{ sep: true }] : []),
+    ...(index ? [{ separator: true }] : []),
     { group: t(heading) },
     ...ids.map((id) => {
       const entry = TABS.find(([key]) => key === id);
       if (!entry) return null;
       return {
+        id,
         label: tabLabel(entry[1]),
-        icon: entry[2],
-        cur: id === tab,
+        icon: html`<${Icon} name=${entry[2]} size="md" />`,
+        checked: id === tab,
         onSelect: () => { onQuery(""); if (id !== tab) onTab(id); },
       };
     }).filter(Boolean),
   ]);
   return html`<div class="settings-mobile-nav" data-slot="settings-mobile-nav">
     <button type="button" ref=${trigger} class="settings-mobile-nav-trigger"
-      aria-label=${t("settings.side.nav")} aria-haspopup="menu" aria-expanded=${open}
+      aria-label=${t("settings.side.nav")} aria-haspopup="menu" aria-expanded=${open} aria-controls=${open ? "settings-mobile-menu" : undefined}
       onClick=${() => setOpen((v) => !v)}
       onKeyDown=${(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); } }}>
       <span class="settings-mobile-nav-current">
@@ -309,9 +311,8 @@ function SettingsMobileNav({ tab, onTab, onQuery }) {
       </span>
       <${Icon} name="chevDown" size="sm" />
     </button>
-    ${open && html`<${Menu} anchor=${trigger.current}
-      width=${trigger.current?.offsetWidth || 280} align="left" maxHeight=${600}
-      class="settings-mobile-select-pop" label=${t("settings.side.nav")}
+    ${open && html`<${HairlineMenu} id="settings-mobile-menu" anchor=${trigger.current}
+      width="anchor" maxHeight=${600} label=${t("settings.side.nav")}
       onClose=${() => setOpen(false)} items=${options} />`}
   </div>`;
 }

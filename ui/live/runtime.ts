@@ -3,6 +3,7 @@ export { h, render } from "./compat";
 export { HomeHero, RouteFrame } from "./layout";
 export { Button } from "../modules/button";
 export { Field } from "../modules/field";
+export { Menu } from "../modules/menu";
 export { Icon } from "../modules/icon";
 export { IconButton } from "../modules/icon-button";
 export { Topbar } from "../components/chrome";
