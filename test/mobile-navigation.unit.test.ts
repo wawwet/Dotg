@@ -33,6 +33,9 @@ describe("mobile bottom navigation", () => {
     expect(style).toContain('[aria-current="page"]');
     expect(style).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
     expect(style).toContain('height: 44px');
+    expect(style).toContain('--hl-dock-icon-size: 20px;');
+    expect(style).toContain('--hl-dock-chat-size: 22px;');
+    expect(nav).toContain('hl-dock-icon--${tab}');
     expect(style).toContain('prefers-reduced-motion');
   });
 

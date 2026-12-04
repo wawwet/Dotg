@@ -6,6 +6,8 @@
   @media (max-width: 700px) {
     :root {
       --hl-dock-height: 49px;
+      --hl-dock-icon-size: 20px;
+      --hl-dock-chat-size: 22px;
       --hl-dock-lift: max(var(--space-2), env(safe-area-inset-bottom, 0px));
       --mobile-bottom-nav-h: calc(var(--hl-dock-height) + var(--space-2));
       --mobile-composer-nav-gap: var(--space-2);
@@ -27,6 +29,10 @@
       text-decoration: none; -webkit-tap-highlight-color: transparent;
       transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
     }
+
+    /* Size the artwork independently of its 44px touch target. */
+    .hl-dock-icon { display: block; inline-size: var(--hl-dock-icon-size); block-size: var(--hl-dock-icon-size); }
+    .hl-dock-icon--chat { inline-size: var(--hl-dock-chat-size); block-size: var(--hl-dock-chat-size); }
 
     .hl-dock-item[aria-current="page"] { background: var(--pill); color: var(--fg); }
     .hl-dock-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
