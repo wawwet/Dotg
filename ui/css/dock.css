@@ -1,0 +1,75 @@
+.hl-dock { display: none; }
+
+@media (max-width: 700px) {
+  .hl-dock {
+    --hl-dock-height: 49px;
+    --hl-dock-icon-size: 24px;
+    --hl-dock-chat-size: 23px;
+    --hl-dock-veil-color: #f6f6f6;
+    --hl-dock-selected: #ebebeb;
+    --hl-dock-ink: var(--color-ink);
+    --hl-dock-muted: var(--color-muted);
+    --hl-dock-veil-height: clamp(180px, 33dvh, 230px);
+    --hl-dock-veil-blur: blur(12px);
+    --hl-dock-lift: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+
+  [data-theme="dark"] .hl-dock {
+    --hl-dock-veil-color: #141414;
+    --hl-dock-selected: #292929;
+    --hl-dock-ink: #fafafa;
+    --hl-dock-muted: #a3a3a3;
+  }
+
+  .hl-dock {
+    position: fixed; z-index: 20;
+    inset-inline: 0; margin-inline: auto; bottom: var(--hl-dock-lift);
+    width: min(65%, 252px); height: var(--hl-dock-height);
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center; justify-items: center;
+    background: transparent; border-radius: 999px;
+  }
+
+  /* Fade only the backdrop behind the controls. It never accepts input. */
+  .hl-dock::before {
+    content: "";
+    position: fixed; z-index: -1; pointer-events: none;
+    inset-inline: 0; bottom: 0;
+    height: calc(var(--hl-dock-veil-height) + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--hl-dock-veil-color) 96%, transparent);
+    -webkit-backdrop-filter: var(--hl-dock-veil-blur);
+    backdrop-filter: var(--hl-dock-veil-blur);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 72%);
+    mask-image: linear-gradient(to bottom, transparent, #000 72%);
+  }
+
+  :root[data-glass="off"] .hl-dock::before {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+
+  .hl-dock-item {
+    position: relative; isolation: isolate;
+    display: grid; place-items: center;
+    width: min(100%, 66px); height: 44px;
+    border-radius: 999px; color: var(--hl-dock-muted);
+    text-decoration: none; -webkit-tap-highlight-color: transparent;
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+
+  /* Size the artwork independently of its 44px touch target. */
+  .hl-dock-icon { display: block; inline-size: var(--hl-dock-icon-size); block-size: var(--hl-dock-icon-size); }
+  .hl-dock-icon--chat { inline-size: var(--hl-dock-chat-size); block-size: var(--hl-dock-chat-size); }
+
+  .hl-dock-item[aria-current="page"] { color: var(--hl-dock-ink); }
+  .hl-dock-item[aria-current="page"]::before {
+    content: ""; position: absolute; z-index: -1;
+    inset: 2px 1px; border-radius: inherit; background: var(--hl-dock-selected);
+  }
+  .hl-dock-item:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  .hl-dock-chat-eyes { stroke: var(--hl-dock-selected); }
+  .app.panel-expanded .hl-dock, .hl-dock[hidden] { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-dock-item { transition: none; }
+}

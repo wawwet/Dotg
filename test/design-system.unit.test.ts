@@ -325,6 +325,8 @@ describe("the live Hairline theme", () => {
     const css = await prepareGlobalCss();
     expect(css).toContain("--color-canvas:");
     expect(css).toContain(".hero-title");
+    expect(css).toContain(".hl-dock");
+    expect(css).toContain(".hl-dock-item");
     expect(css).toContain(".sr-only");
     expect(css).not.toMatch(/@(?:import|source|theme)\b/);
   });

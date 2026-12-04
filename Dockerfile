@@ -49,6 +49,7 @@ COPY --from=build /app/dist ./dist
 COPY web/ui ./web/ui
 COPY ui/live ./ui/live
 COPY ui/components ./ui/components
+COPY ui/css ./ui/css
 COPY ui/globals.css ui/build-css.mjs ui/preview.tsx ./ui/
 COPY assets ./assets
 COPY --from=magpie /out/magpie ./bin/magpie

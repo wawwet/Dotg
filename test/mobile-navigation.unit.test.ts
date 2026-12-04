@@ -7,14 +7,14 @@ const main = fs.readFileSync(path.join(root, "main.js"), "utf8");
 const dock = path.join(import.meta.dirname, "../ui/live");
 const nav = fs.readFileSync(path.join(dock, "mobile-dock.tsx"), "utf8");
 const icons = fs.readFileSync(path.join(dock, "mobile-dock-icons.tsx"), "utf8");
-const style = fs.readFileSync(path.join(dock, "mobile-dock.css"), "utf8");
+const style = fs.readFileSync(path.resolve(import.meta.dirname, "../ui/css/dock.css"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const chat = fs.readFileSync(path.join(root, "css/chat.css"), "utf8");
 const settings = fs.readFileSync(path.join(root, "screens/settings.js"), "utf8");
 const settingsCss = fs.readFileSync(path.join(root, "css/settings.css"), "utf8");
 
 describe("mobile bottom navigation", () => {
-  it("mounts one React dock below the mobile layout without loading the old dock stylesheet", () => {
+  it("mounts one React dock below the mobile layout with dock styles compiled into globals.css", () => {
     expect(main.match(/<\$\{MobileDock\}/g)).toHaveLength(1);
     expect(main).toContain('${mobile && html`<${MobileDock} view=${view}');
     expect(main).toContain('home: openDiscover, chat: () => openChat(), customize: openExtensions');

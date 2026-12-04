@@ -1,4 +1,5 @@
 @import "tailwindcss" source(none);
+@import "./css/dock.css" layer(components);
 @source "./components";
 @source "./live";
 @source "./preview.tsx";
