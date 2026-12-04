@@ -361,6 +361,37 @@ describe("the live Hairline theme", () => {
     expect(catalogue).toContain('<IconButton ref={closeRef} size="sm" className="detail-close" label="Close"');
   });
 
+  it("shares native input and textarea styling and accessible field states", async () => {
+    const { prepareLiveUi } = await import("../ui/live/build.mjs");
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const bundle = await prepareLiveUi();
+    const { Field } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
+    const input = renderToStaticMarkup(createElement(Field, {
+      id: "bot-name", label: "Name", hint: "Up to 60 characters", error: "Name is required", maxLength: 60,
+      "aria-describedby": "external-help",
+    }));
+    expect(input).toContain('for="bot-name"');
+    expect(input).toContain('<input id="bot-name"');
+    expect(input).toContain('aria-describedby="external-help bot-name-hint bot-name-error"');
+    expect(input).toContain('aria-invalid="true"');
+    expect(input).toContain('role="alert"');
+    const textarea = renderToStaticMarkup(createElement(Field, {
+      id: "prompt", label: "Prompt", as: "textarea", disabled: true, rows: 3, defaultValue: "Saved text",
+    }));
+    expect(textarea).toContain('<textarea id="prompt"');
+    expect(textarea).toContain('disabled=""');
+    expect(textarea).toContain('>Saved text</textarea>');
+    const css = await prepareGlobalCss();
+    expect(css).toContain('.ui-field-control:focus-visible');
+    expect(css).toContain('.ui-field-control[aria-invalid="true"]');
+    const screen = fs.readFileSync(path.join(UI, "screens/new-bot.js"), "utf8");
+    expect(screen.match(/<\$\{Field\}/g)).toHaveLength(1);
+    expect(screen).toContain('<${Field} id="new-bot-name"');
+    expect(screen).toContain('<textarea class="field"');
+  });
+
   it("loads only the compiled root globals.css on every app route", async () => {
     const html = fs.readFileSync(path.join(UI, "index.html"), "utf8");
     const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
