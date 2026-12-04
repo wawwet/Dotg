@@ -1,8 +1,9 @@
-// AnyModelBot 界面：Preact + htm，无构建步骤（原生 ES 模块）。
+// DotG interface: React runtime with a transitional htm bridge for existing screens.
 // 没有任何模型来源（Modelflare 或官方 API Key）→ 整页引导；已连接 → 侧栏 + 对话（信息面板按需），设置与机器人设置占满主区。
 import { render } from "preact";
+import { Action, HomeHero, RouteFrame, Topbar } from "/amb/vendor/hairline-live.mjs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Icon, IconButton, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
+import { html, Icon, IconButton, Notice, Toasts, Splitter, tokenPx, setLiveAction } from "./components/ui.js";
 import { Capsule } from "./components/capsule.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
 import { ChatScreen } from "./screens/chat.js";
@@ -780,13 +781,20 @@ function App() {
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class=${`main${view === "home" ? " discover-edge-to-edge" : ""}`} data-view=${view}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
-      <div class="route-content" inert=${searchOpen || essentialState ? true : undefined}>
+      <${Topbar} view=${view} hidden=${!!(searchOpen || essentialState)} links=${[
+        { id: "home", title: "Home", href: "#/home" },
+        { id: "chat", title: t("sidebar.chat"), action: () => openChat() },
+        { id: "apps", title: "Apps", href: "#/apps" },
+        { id: "library", title: "Library", action: sidebarFiles },
+        { id: "settings", title: t("sidebar.settings"), href: "#/settings/general" },
+      ]} />
+      <${RouteFrame} view=${view} inactive=${!!(searchOpen || essentialState)}>
       ${view === "chat" && (bot || frontendOnly) && html`<${ChatScreen} key=${bot?.id || "unconnected"} bot=${bot} newSessionRequest=${sidebarSessionRequest} onNewSessionHandled=${() => setSidebarSessionRequest(null)} discoverRun=${discoverRun} onDiscoverRunHandled=${() => setDiscoverRun(null)} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
         initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBackToSearch=${fromSearch ? () => openSearch() : undefined}
         defaultModel=${settings && settings.defaultModel} infoOpen=${panelOpen} onToggleInfo=${togglePanel} onOpenSearch=${openSearch}
         onWorking=${onWorking} pending=${bot ? pending[bot.id] || 0 : 0} serverBusy=${!!(bot && agentWorking[bot.id])} onOpenSettings=${openSettings} onOpenBotSettings=${openBotSettings} onBotUpdated=${onBotUpdated}
         account=${managed ? account : null} onAccount=${setAccount} cuBlocked=${!!(bot && cuBlocked.includes(bot.id))} />`}
-      ${view === "home" && html`<${DiscoverScreen} catalog=${catalog} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
+      ${view === "home" && html`<${DiscoverScreen} Hero=${HomeHero} catalog=${catalog} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
         bots=${bots || []} onSession=${openSidebarSession} onGenerate=${generateFromDiscover} onOpen=${openCatalog} onTemplates=${() => openTemplates("discover")} />`}
       ${view === "templates" && html`<${TemplateGallery} bots=${bots || []} />`}
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
@@ -818,7 +826,7 @@ function App() {
         account=${managed ? account : null} onAccount=${setAccount} onOpenSettings=${openSettings} onOpenApps=${(tab) => openApps(typeof tab === "string" ? tab : "")}
         onBack=${() => openChat(routedBot.id)} onBotUpdated=${onBotUpdated} onDeleted=${() => onDeleted(routedBot.id)} />`}
       ${view === "bot-settings" && bots && !routedBot && html`<div class="empty-state"><b>${t("app.botMissing")}</b><button type="button" class="text" onClick=${() => openChat()}>${t("app.backToChat")}</button></div>`}
-      </div>
+      <//>
       <${MessageSearchScreen} open=${searchOpen} query=${searchQuery} onQuery=${setSearchQuery} bots=${bots || []} groups=${groups} onClose=${closeSearch} onSelect=${openSearchHit} onBot=${openChat} onGroup=${openGroup} focusToken=${searchFocus} />
     ${essentialState && html`<${EssentialShell} context=${essentialState} form=${essentialState.form || "popup"} onClose=${closeEssential} onAction=${runEssentialAction} onPick=${onEssentialPick} />`}
       <${Toasts} />
@@ -853,6 +861,7 @@ function App() {
   </div>`;
 }
 
+setLiveAction(Action);
 render(html`<${App} />`, document.getElementById("app"));
   
 

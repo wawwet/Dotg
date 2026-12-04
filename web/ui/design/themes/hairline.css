@@ -5,3 +5,70 @@
   .home-title { font-style: italic; font-weight: 400; }
   .composer.composer-next { font-family: var(--font); }
 }
+
+/* Live structure: shared Hairline chrome + independent screen content; no
+   legacy page needs a reset or a second mount to participate. */
+@layer hairline {
+  .hl-app-topbar {
+    position: relative; display: flex; flex: none; align-items: center;
+    justify-content: space-between; gap: var(--space-4);
+    min-height: var(--hl-topbar-h); padding-inline: var(--hl-hero-gutter);
+    color: var(--fg); background: var(--glass-chrome);
+    border-bottom: var(--hairline) solid var(--line);
+  }
+  .hl-topbar-name {
+    color: var(--fg); text-decoration: none; font-size: var(--fs-md);
+    letter-spacing: var(--tracking-tight); font-weight: var(--fw-medium);
+  }
+  .hl-topbar-nav { display: flex; gap: var(--space-1); align-items: center; }
+  .hl-topbar-link {
+    display: inline-flex; align-items: center; min-height: var(--ctl-md);
+    padding-inline: var(--ctl-px-sm); border-radius: var(--r-btn);
+    color: var(--muted); text-decoration: none; font-size: var(--hl-topbar-font);
+    white-space: nowrap;
+  }
+  .hl-topbar-link:is(:hover, [aria-current="page"]) { background: var(--pill); color: var(--fg); }
+  .app.side-off > .main .hl-app-topbar { padding-left: max(var(--hl-hero-gutter), calc(var(--rail-l) + var(--rail-w) + var(--space-4))); }
+  .app > .side { border-inline-end: var(--hairline) solid var(--line); }
+  .hl-route { background: var(--surface); }
+  .hl-route .btn:not(.ghost, .danger, .glass, .primary) { box-shadow: var(--hl-card); }
+  .hl-route :is(.settings-group, .apps-card, .chat-card, .template-card, .lib-card) { box-shadow: var(--hl-card); }
+
+  .hl-home-hero {
+    display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center;
+    gap: var(--space-6); text-align: center; width: 100%; max-width: var(--hl-page-width);
+    margin-inline: auto; padding: var(--hl-hero-top) var(--hl-hero-gutter) 0;
+    overflow: clip;
+  }
+  .hl-home-copy .home-title {
+    display: block; margin: 0; color: var(--fg); font-family: var(--font); font-style: normal;
+    font-size: var(--hl-hero-size); font-weight: var(--fw-medium);
+    line-height: var(--hl-hero-leading); letter-spacing: var(--hl-hero-tracking);
+  }
+  .hl-home-copy .home-title em { font-family: var(--home-title-font); font-weight: var(--fw-regular); }
+  .hl-home-sub { margin: var(--space-4) auto 0; color: var(--muted); font-size: var(--fs-xl); }
+  .hl-home-composer { width: 100%; max-width: var(--home-composer-width); }
+  .hl-home-composer .composer { text-align: start; }
+  .hl-home-composer .composer.composer-next { box-shadow: var(--hl-card); }
+  .hl-home-art { width: 100%; }
+  .hl-home-art .assembly { width: 100%; max-width: var(--hl-hero-art); aspect-ratio: 760 / 388; margin: auto; }
+  .hl-home-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .hl-home-art path { fill: none; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .hl-home-art :is(.rule, .dots, .foot, .part) { stroke: var(--hl-svg-part); stroke-dasharray: 1 1; }
+  .hl-home-art .rule { stroke: var(--line); }
+  .hl-home-art .dots { stroke-width: var(--hl-svg-dots); }
+  .hl-home-art .drop { fill: var(--well); stroke: none; }
+  .hl-home-art :is(.band, .face) { fill: var(--surface); }
+  .hl-home-art .band { stroke: none; }
+  .hl-home-art :is(.edge, .pip, .lit) { stroke: var(--hl-svg-edge); stroke-width: var(--hl-svg-line); }
+  .hl-home-art .lit { stroke: var(--fg); stroke-dasharray: 1 1; }
+  .hl-home-examples { text-align: center; margin: 0 auto var(--space-12); width: 100%; }
+  .hl-home-examples summary { cursor: pointer; color: var(--muted); }
+  .hl-home-examples[open] summary { margin-bottom: var(--space-6); }
+  @media (max-width: 700px) {
+    .app.side-off > .main .hl-app-topbar { padding-left: var(--hl-hero-gutter); }
+    .hl-topbar-nav [href="#/home"], .hl-topbar-nav [data-link="chat"], .hl-topbar-nav [data-link="library"] { display: none; }
+    .hl-home-art .assembly { width: 145%; margin-inline: 50% 0; translate: -50% 0; }
+    .hl-home-hero { gap: var(--space-5); }
+  }
+}

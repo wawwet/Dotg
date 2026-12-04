@@ -31,8 +31,18 @@ export function Icon({ name, size, strong, class: cls }) {
     stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON_SHAPES[name].map(([tag, attrs], key) => h(tag, { ...attrs, key }))}</svg>`;
 }
 
+// The live application installs its shared React control. The isolated design
+// gallery and public bot kit can still render their own base components.
+let liveAction;
+export function setLiveAction(action) { liveAction = action; }
+
 /** 按钮：variant = "primary" | "ghost" | "danger" | "danger soft" | "glass" | "outline" | "skill-act" | "apps-add-mine"；size = "sm" | "lg"；loading 时转圈并禁用 */
 export function Button({ variant, size, block, loading, icon, class: cls, type = "button", disabled, children, ...rest }) {
+  if (liveAction) {
+    const glyph = loading ? html`<${Spinner} />` : icon && html`<${Icon} name=${icon} size="sm" />`;
+    return h(liveAction, { icon: glyph, busy: !!loading,
+      native: { type, class: cx("btn", variant, size, block && "block", cls), disabled: disabled || loading, "aria-busy": loading || undefined, ...rest } }, children);
+  }
   return html`<button type=${type} class=${cx("btn", variant, size, block && "block", cls)} disabled=${disabled || loading} aria-busy=${loading || undefined} ...${rest}>
     ${loading ? html`<${Spinner} />` : icon && html`<${Icon} name=${icon} size="sm" />`}${children}
   </button>`;

@@ -45,7 +45,7 @@ describe("source-based Composer replacement", () => {
     expect(placement).not.toMatch(/@container|anchor|position: absolute/);
     expect(homeTokens).toContain("--home-composer-width: 560px");
     expect(homeTokens).toContain("--home-title-gap: 22px");
-    expect(home).toContain('<h1 class="home-title">Make anything you can describe</h1>');
+    expect(home).toContain('<${Hero} title="Make something" accent="new"');
     expect(read("assets/fonts/fraunces-light-latin.woff2").length).toBeGreaterThan(0);
     expect(page).toContain('/amb/static/css/home.css');
     const orline = read("components/make-it-in.js");

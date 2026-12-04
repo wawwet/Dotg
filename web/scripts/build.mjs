@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { prepareLiveUi } from "../../ui/live/build.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const src = join(root, "ui");
@@ -24,6 +25,7 @@ if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
 
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
+await writeFile(join(output, "amb", "vendor", "hairline-live.mjs"), await prepareLiveUi());
 await cp(src, join(output, "amb", "static"), { recursive: true });
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.

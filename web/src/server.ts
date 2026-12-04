@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import type { App } from "../../src/app.js";
 import type { InboundEvent, ReplySession } from "../../src/core/types.js";
 import { eventText } from "../../src/core/types.js";
@@ -88,7 +89,8 @@ function vendorFiles(): Record<string, string> {
 export async function startWebServer(app: App, opts: { port?: number; host?: string } = {}): Promise<WebServer> {
   const cfg = app.config;
   const host = opts.host ?? cfg.ui.host;
-  const uiDir = path.join(findAppRoot(), "web", "ui");
+  const appRoot = findAppRoot();
+  const uiDir = path.join(appRoot, "web", "ui");
   const vendor = vendorFiles();
   const filePreviews = new FilePreviews();
   // 非回环地址（如 Docker 0.0.0.0）必须带访问令牌；未配置则生成并写入数据目录（不打印到日志）
@@ -356,6 +358,19 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     if (url.pathname.startsWith("/amb/static/")) {
       const rel = path.normalize(url.pathname.slice("/amb/static/".length)).replace(/^(\.\.[/\\])+/, "");
       return serveFile(res, path.join(uiDir, rel));
+    }
+    if (url.pathname === "/amb/vendor/hairline-live.mjs") {
+      void import(pathToFileURL(path.join(appRoot, "ui", "live", "build.mjs")).href)
+        .then((module) => module.prepareLiveUi() as Promise<string>)
+        .then((source) => {
+          res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" });
+          res.end(source);
+        }).catch((error: Error) => {
+          log.error("Hairline UI build failed", { error: error.message });
+          if (!res.headersSent) res.writeHead(500);
+          res.end();
+        });
+      return;
     }
     if (url.pathname.startsWith("/amb/vendor/")) {
       const f = vendor[url.pathname.slice("/amb/vendor/".length)];

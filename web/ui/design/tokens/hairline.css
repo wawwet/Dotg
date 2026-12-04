@@ -167,3 +167,20 @@
   --glass-filter-lg: none;
   --glass-chrome: var(--hl-surface);
 }
+
+/* Recipes for the live shell use the same measures as the standalone reference. */
+:root {
+  --hl-topbar-h: 54px;
+  --hl-topbar-font: 13px;
+  --hl-page-width: 1080px;
+  --hl-hero-size: clamp(46px, 6.8vw, 104px);
+  --hl-hero-leading: .93;
+  --hl-hero-tracking: -.068em;
+  --hl-hero-gutter: clamp(18px, 5vw, 28px);
+  --hl-hero-top: clamp(44px, 8vh, 90px);
+  --hl-hero-art: 760px;
+  --hl-svg-line: 1.15;
+  --hl-svg-dots: 1.6;
+  --hl-svg-edge: color-mix(in srgb, var(--fg) 77%, var(--surface));
+  --hl-svg-part: color-mix(in srgb, var(--fg) 28%, var(--surface));
+}
