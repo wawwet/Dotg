@@ -24,6 +24,7 @@ import { Composer } from "./components/composer.js";
 import { Gallery } from "./components/gallery.js";
 import { AppsScreen } from "./screens/apps.js";
 import { ExtensionsScreen } from "./screens/extensions.js";
+import { BoardScreen } from "./screens/board.js";
 import { DialogHost } from "./components/dialogs.js";
 import { PairChatHost } from "./components/collab.js";
 import { setKnownBots } from "./lib/collab.js";
@@ -72,6 +73,7 @@ function parseHash() {
   if (kind === "needs") return { view: "needs" };
   if (kind === "essential") return { view: "essential" }; // Essential 外壳的临时预览入口（正式入口是悬浮层：快捷键 / 侧栏搜索 / open-essential 命令）
   if (kind === "extensions") return { view: "extensions" };
+  if (kind === "board") return { view: "board" };
   if (kind === "home" || kind === "studio" || kind === "discover") return { view: "home" }; // #/studio and #/discover are old links: they land on Home
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
   if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : a === "custom" ? "custom" : "all" };
@@ -795,6 +797,7 @@ function App() {
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "essential" && html`<${EssentialShell} context=${{}} form="popup" onClose=${() => go("/home")} onAction=${runEssentialAction} onPick=${onEssentialPick} />`}
       ${view === "extensions" && html`<${ExtensionsScreen} />`}
+      ${view === "board" && html`<${BoardScreen} botId=${bot?.id || bots?.[0]?.id || "default"} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
         frameHost=${workHost} panelOpen=${panelOpen} onTogglePanel=${togglePanel} onEntry=${(entry) => setAppEntry({ catalogId: appCatalogId, entry })}

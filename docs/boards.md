@@ -1,19 +1,25 @@
 # Board Workspace API
 
 A Board is a workspace for text, shared resources, and bot work. The headless
-module in `src/board/` stores ordered references; it does not impose a canvas,
-coordinates, or a rendering layout. It has no UI or browser assets. The trusted
-DotG backend serves the JSON API at `/amb/api/boards` using the existing web
-authorization boundary.
+module in `src/board/` stores ordered references. Optional view positions are
+stored separately on each board, never on the shared resource. The `#/board`
+route projects the workspace onto a browser Canvas 2D, for free movement and
+navigation rather than drawing. Text edits use an HTML editor; the Node build
+can pick shared Library items and Synapse mentions. Static Pages has a clearly
+labelled local scratch workspace for notes and positions, not a live Library.
+
+The trusted DotG backend serves the JSON API at `/amb/api/boards` using the
+existing web authorization boundary.
 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /boards` | List persisted boards. |
 | `POST /boards` | Create a board with `{ name, botId }`. |
 | `GET /boards/mentions?bot=…&q=…` | Discover Synapse references available to the bot. |
-| `GET /boards/:id` | Fetch the board, its ordered elements, and revision. |
-| `POST /boards/:id/elements` | Add a shared Library Unit with `{ revision, unitId }`. |
-| `POST /boards/:id/text` | Create text with `{ revision, botId, text, mentions }`. Include `elementId` and `assetRevision` to edit. |
+| `GET /boards/:id` | Fetch the board, its ordered elements, view positions, and revision. |
+| `POST /boards/:id/elements` | Add a shared Library Unit with `{ revision, unitId, position? }`. |
+| `POST /boards/:id/text` | Create text with `{ revision, botId, text, mentions, position? }`. Include `elementId` and `assetRevision` to edit. |
+| `POST /boards/:id/position` | Move one element freely with `{ revision, elementId, position: { x, y } }`. |
 | `POST /boards/:id/reorder` | Set the order with `{ revision, order }`, listing each current element ID exactly once. |
 | `POST /boards/:id/run` | Submit `{ revision, botId, selected, prompt }` and append the confirmed result. |
 
@@ -31,5 +37,5 @@ vision-capable model can receive up to four selected raster images within the
 The initial version retains the same bot for subsequent runs on that work.
 
 Verify with `npm test -- test/board.e2e.test.ts`. It exercises the real HTTP
-and chat paths against a local mock model and verifies that Board browser
-assets are not served.
+and chat paths against a local mock model, including saved positions and
+the separation between view positions and workspace elements.

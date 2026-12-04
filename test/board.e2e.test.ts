@@ -7,7 +7,7 @@ import { App } from "../src/app.js";
 import { loadConfig } from "../src/config.js";
 import { mockOpenAI } from "./helpers.js";
 
-it("uses workspace elements without bounds and keeps inline references and bot results", async () => {
+it("stores view positions separately from workspace elements and keeps inline references and bot results", async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "dotg-board-e2e-"));
   const model = await mockOpenAI({ key: "board-key", models: ["gpt-4o-mini"],
     reply: messages => JSON.stringify(messages).includes("Board test brief") ? "Board test result" : "Unexpected request" });
@@ -45,19 +45,25 @@ it("uses workspace elements without bounds and keeps inline references and bot r
       expect(r.status, JSON.stringify(r.value)).toBe(200);
       board = r.value.board;
     };
-    await mutation("elements", { unitId: image.unitId });
+    await mutation("elements", { unitId: image.unitId, position: { x: 20, y: 45 } });
     const mention = (await api("/boards/mentions?bot=default&q=Sunset")).value.items.find((m: any) => m.unitId === image.unitId);
     expect(mention?.kind).toBe("image");
     await mutation("text", { botId: "default", text: "Board test brief " + mention.label,
       mentions: [{ unitId: mention.unitId, label: mention.label }] });
     const [picture, note] = board.elements;
     const textId = note.unitId;
+    expect(board.positions[picture.id]).toEqual({ x: 20, y: 45 });
+    await mutation("position", { elementId: picture.id, position: { x: -18200, y: 6150 } });
+    expect(board.positions[picture.id]).toEqual({ x: -18200, y: 6150 });
+    expect((await api(url + "/position", { revision: 0, elementId: picture.id, position: { x: 13, y: 33 } })).status).toBe(409);
+    expect((await api(url + "/position", { revision: board.revision, elementId: picture.id, position: { x: "13", y: 33 } })).status).toBe(400);
     expect((await api(url + "/move", { revision: board.revision, elements: [{ id: picture.id, x: 111, y: 122 }] })).status).toBe(404);
     expect((await api(url + "/reorder", { revision: 0, order: [note.id, picture.id] })).status).toBe(409);
     expect((await api(url + "/reorder", { revision: board.revision, order: [note.id, note.id] })).status).toBe(400);
     expect((await api(url + "/reorder", { revision: board.revision, order: [note.id, randomUUID()] })).status).toBe(400);
     await mutation("reorder", { order: [note.id, picture.id] });
     expect(board.elements.map((e: any) => e.id)).toEqual([note.id, picture.id]);
+    expect(board.positions[picture.id]).toEqual({ x: -18200, y: 6150 });
     expect(board.elements[0].unitId).toBe(textId);
     expect(board.elements[0].asset.mentions[0].unitId).toBe(image.unitId);
     expect(Object.keys(board.elements[0]).sort()).toEqual(["asset", "id", "unitId"]);

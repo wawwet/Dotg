@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BoardSurface } from "../components/board/surface";
+import { positionOf, toWorld, type Board, type BoardClient, type BoardEdit, type BoardSummary, type Camera,
+  type Element, type Mention, type Point, type Resource } from "../components/board/types";
+import { Button } from "../modules/button";
+
+const origin: Camera = { x: 0, y: 0, zoom: 1 };
+type Draft = { element?: Element; point: Point; text: string; mentions: Mention[] };
+const explain = (cause: unknown) => cause instanceof Error ? cause.message : String(cause);
+
+function useOptions(options: BoardClient["options"], query: string | null) {
+  const [result, setResult] = useState<{ query: string; items: Resource[]; error?: string } | null>(null);
+  useEffect(() => {
+    if (!options || query === null) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void options(query).then(
+        items => { if (active) setResult({ query, items }); },
+        cause => { if (active) setResult({ query, items: [], error: explain(cause) }); },
+      );
+    }, 140);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [options, query]);
+  return result?.query === query ? result : null;
+}
+
+export function BoardPage({ client }: { client: BoardClient }) {
+  const [boards, setBoards] = useState<BoardSummary[]>([]);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [camera, setCamera] = useState<Camera>(origin);
+  const [size, setSize] = useState<Point>({ x: 0, y: 0 });
+  const [selected, setSelected] = useState<string | null>(null);
+  const [createName, setCreateName] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [cursor, setCursor] = useState(0);
+  const [picker, setPicker] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(true);
+  const inFlight = useRef(true);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const measure = useCallback((p: Point) => setSize(p), []);
+  const mentionMatch = draft?.text.slice(0, cursor).match(/(?:^|\s)(@[^\s@]*)$/);
+  const mentionToken = mentionMatch?.[1];
+  const library = useOptions(client.options, picker);
+  const suggestions = useOptions(client.options, mentionToken === undefined ? null : mentionToken.slice(1));
+
+  function setCurrent(next: Board | null) {
+    setBoard(next);
+    setCamera(origin);
+    setSelected(null);
+    setDraft(null);
+    setPicker(null);
+  }
+  useEffect(() => {
+    let live = true;
+    inFlight.current = true;
+    setBusy(true);
+    void (async () => {
+      try {
+        const list = await client.list();
+        const first = list[0] ? await client.read(list[0].id) : null;
+        if (live) { setBoards(list); setCurrent(first); }
+      } catch (cause) { if (live) setError(explain(cause)); }
+      finally { if (live) { inFlight.current = false; setBusy(false); } }
+    })();
+    return () => { live = false; };
+  }, [client]);
+  useEffect(() => { input.current?.focus(); }, [draft?.element?.id, !!draft]);
+
+  async function task(fn: () => Promise<void>) {
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    setBusy(true);
+    setError("");
+    try { await fn(); return true; }
+    catch (cause) { setError(explain(cause)); return false; }
+    finally { inFlight.current = false; setBusy(false); }
+  }
+  const apply = async (action: BoardEdit) => board ? task(async () => setBoard(await client.edit(board, action))) : false;
+  const spawn = () => {
+    const p = toWorld({ x: Math.max(24, (size.x - 260) / 2), y: Math.max(24, size.y / 3) }, camera);
+    // Offset a new entry if another one already starts at this point.
+    for (let i = 0; board && i < board.elements.length; i++) {
+      if (!board.elements.some(e => {
+        const at = positionOf(board, e.id);
+        return Math.abs(at.x - p.x) < 24 && Math.abs(at.y - p.y) < 24;
+      })) break;
+      p.x += 26;
+      p.y += 26;
+    }
+    return p;
+  };
+  const edit = (element: Element) => {
+    if (!board || element.asset?.mimeText === undefined) return;
+    setPicker(null);
+    setCursor(0);
+    setDraft({ element, point: positionOf(board, element.id), text: element.asset.mimeText, mentions: element.asset.mentions ?? [] });
+  };
+  const chooseMention = (option: Resource) => {
+    if (!draft || mentionToken === undefined) return;
+    const start = cursor - mentionToken.length;
+    const text = draft.text.slice(0, start) + option.label + " " + draft.text.slice(cursor);
+    const next = start + option.label.length + 1;
+    setDraft({ ...draft, text, mentions: [...draft.mentions.filter(m => m.label !== option.label), option] });
+    setCursor(next);
+    requestAnimationFrame(() => { input.current?.focus(); input.current?.setSelectionRange(next, next); });
+  };
+  const saveNote = async () => {
+    if (!draft || !draft.text.trim()) return;
+    const tokens = new Set(draft.text.match(/@[A-Za-z0-9][A-Za-z0-9._:-]*/g) ?? []);
+    const ok = await apply({ kind: "text", elementId: draft.element?.id, assetRevision: draft.element?.asset?.revision,
+      position: draft.element ? undefined : draft.point, text: draft.text,
+      mentions: draft.mentions.filter(m => tokens.has(m.label)).map(({ unitId, label }) => ({ unitId, label })) });
+    if (ok) setDraft(null);
+  };
+  const zoom = (factor: number) => {
+    const next = Math.min(2.5, Math.max(.35, camera.zoom * factor));
+    const anchor = { x: size.x / 2, y: size.y / 2 };
+    const point = toWorld(anchor, camera);
+    setCamera({ x: anchor.x - point.x * next, y: anchor.y - point.y * next, zoom: next });
+  };
+  const chosen = board?.elements.find(e => e.id === selected);
+  const editorTop = draft ? Math.max(10, Math.min(camera.y + draft.point.y * camera.zoom, size.y - 182)) : 0;
+  const overlay = draft ? {
+    left: Math.max(10, Math.min(camera.x + draft.point.x * camera.zoom, size.x - 290)),
+    top: editorTop,
+    maxHeight: size.y - editorTop - 10,
+  } : undefined;
+
+  return <section className="board-workspace" data-screen="board" aria-label="Board workspace">
+    <div className="board-toolbar">
+      <h1>Board</h1>
+      {boards.length > 0 && <select aria-label="Current board" disabled={busy} value={board?.id ?? ""}
+        onChange={e => { const id = e.currentTarget.value; void task(async () => setCurrent(await client.read(id))); }}>
+        {boards.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>}
+      <Button size="sm" disabled={busy} onClick={() => { setDraft(null); setPicker(null); setCreateName(""); }}>New board</Button>
+      {board && <>
+        <Button size="sm" disabled={busy} onClick={() => { setPicker(null); setCursor(0); setDraft({ point: spawn(), text: "", mentions: [] }); }}>Add text</Button>
+        {client.options && <Button size="sm" disabled={busy} onClick={() => { setDraft(null); setPicker(value => value === null ? "" : null); }}>Library</Button>}
+        {chosen?.asset?.mimeText !== undefined && <Button size="sm" disabled={busy} onClick={() => edit(chosen)}>Edit text</Button>}
+        <div className="board-view-controls">
+          <Button variant="ghost" size="sm" aria-label="Zoom out" onClick={() => zoom(1 / 1.25)}>−</Button>
+          <Button variant="ghost" size="sm" aria-label="Reset view" onClick={() => setCamera(origin)}>{Math.round(camera.zoom * 100)}%</Button>
+          <Button variant="ghost" size="sm" aria-label="Zoom in" onClick={() => zoom(1.25)}>+</Button>
+        </div>
+      </>}
+    </div>
+    {client.local && <p className="board-note">Local preview. Notes and positions are saved in this browser.</p>}
+    {error && <p className="board-note" role="alert">{error}</p>}
+    {createName !== null && <form className="board-toolbar" onSubmit={e => {
+      e.preventDefault();
+      const name = createName.trim();
+      if (name) void task(async () => {
+        const next = await client.create(name);
+        setBoards(list => [next, ...list]);
+        setCurrent(next);
+        setCreateName(null);
+      });
+    }}>
+      <input aria-label="Board name" placeholder="Board name" autoFocus maxLength={100} value={createName}
+        onChange={e => setCreateName(e.target.value)} />
+      <Button size="sm" variant="primary" type="submit" disabled={busy || !createName.trim()}>Create</Button>
+      <Button size="sm" variant="ghost" onClick={() => setCreateName(null)}>Cancel</Button>
+    </form>}
+    {board ? <BoardSurface key={board.id} board={board} camera={camera} selected={selected} locked={busy || !!draft || picker !== null}
+      onSize={measure} onCamera={setCamera} onSelect={setSelected} onEdit={edit}
+      onMove={(elementId, position) => apply({ kind: "position", elementId, position })}>
+      {picker !== null && <div className="board-picker">
+        <input aria-label="Find a Library item" placeholder="Search shared resources" autoFocus value={picker} onChange={e => setPicker(e.target.value)} />
+        <div className="board-options" aria-label="Library items">
+          {library?.items.map(item => <Button key={item.unitId} size="sm" variant="ghost" disabled={busy}
+            onClick={() => { void apply({ kind: "elements", unitId: item.unitId, position: spawn() }).then(ok => { if (ok) setPicker(null); }); }}>
+            {item.name}
+          </Button>)}
+        </div>
+        <p className="board-note">{library?.error ?? (!library ? "Loading…" : library.items.length ? "" : "No shared resources found.")}</p>
+        <Button size="sm" variant="ghost" onClick={() => setPicker(null)}>Close</Button>
+      </div>}
+      {draft && <form className="board-editor" style={overlay} onSubmit={e => { e.preventDefault(); void saveNote(); }}>
+        <textarea ref={input} aria-label="Board text" dir="auto" rows={4} value={draft.text} maxLength={12000}
+          onSelect={e => setCursor(e.currentTarget.selectionStart)}
+          onChange={e => { setCursor(e.target.selectionStart); setDraft({ ...draft, text: e.target.value }); }}
+          onKeyDown={e => { if (e.key === "Escape") setDraft(null); }} />
+        {!!suggestions?.items.length && <div className="board-options" aria-label="Mention suggestions">
+          {suggestions.items.slice(0, 8).map(item => <Button size="sm" variant="ghost" key={item.unitId} onClick={() => chooseMention(item)}>{item.name}</Button>)}
+        </div>}
+        {suggestions?.error && <p className="board-note" role="alert">{suggestions.error}</p>}
+        <div className="board-editor-actions">
+          <Button size="sm" type="submit" variant="primary" disabled={busy || !draft.text.trim()}>Save</Button>
+          <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>Cancel</Button>
+        </div>
+      </form>}
+      {!board.elements.length && !draft && picker === null && <p className="board-surface-hint">Add text to start. Drag empty space to pan.</p>}
+    </BoardSurface> : <p className="board-note">{busy ? "Loading boards…" : "Create a board to start."}</p>}
+  </section>;
+}

@@ -4,6 +4,32 @@ import { jsonValue } from "../meta/Contract.js";
 import type { Asset } from "../library/Asset.js";
 import type { Library } from "../library/Library.js";
 
+export type BoardPoint = { x: number; y: number };
+const coordinateLimit = 1_000_000_000;
+
+function boardPoint(value: unknown): BoardPoint {
+  const p = value as Partial<BoardPoint> | null;
+  if (!p || typeof p.x !== "number" || typeof p.y !== "number" ||
+      !Number.isFinite(p.x) || !Number.isFinite(p.y) ||
+      Math.abs(p.x) > coordinateLimit || Math.abs(p.y) > coordinateLimit)
+    throw new BoardError(400, "Invalid board position");
+  return { x: p.x, y: p.y };
+}
+
+function layoutOf(board: Asset): Record<string, BoardPoint> {
+  const value = board.properties.positions;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const points: Record<string, BoardPoint> = {};
+  for (const element of elementsOf(board)) {
+    const point = (value as Record<string, unknown>)[element.id];
+    if (point == null) continue;
+    try { points[element.id] = boardPoint(point); } catch (error) {
+      if (!(error instanceof BoardError)) throw error;
+    }
+  }
+  return points;
+}
+
 export type BoardElement = { id: string; unitId: string };
 export type BoardMention = { unitId: string; label: string };
 export const BOARD_MAX_ITEMS = 128;
@@ -58,6 +84,7 @@ export class Boards {
     return {
       id: board.unitId, name: board.name, revision: board.revision!,
       ...(work && typeof work === "object" && !Array.isArray(work) ? { work } : {}),
+      positions: layoutOf(board),
       elements: elementsOf(board).map(p => {
         const a = this.shared(p.unitId);
         return { ...p, asset: a ? { id: a.id, kind: a.kind, name: boardLabel(a.name), storage: a.storage, revision: a.revision,
@@ -80,24 +107,39 @@ export class Boards {
     return board;
   }
 
-  private replace(board: Asset, elements: BoardElement[]) {
+  private replace(board: Asset, elements: BoardElement[], positions?: Record<string, BoardPoint>) {
     if (elements.length > BOARD_MAX_ITEMS) throw new BoardError(400, "Board is full");
-    this.library.updateAsset(board.id, { properties: { ...board.properties, elements: jsonValue(elements) } }, board.revision!);
+    this.library.updateAsset(board.id, { properties: { ...board.properties, elements: jsonValue(elements),
+      ...(positions ? { positions: jsonValue(positions) } : {}),
+    } }, board.revision!);
     return this.read(board.id);
   }
 
-  add(id: string, revision: unknown, unitId: string) {
+  add(id: string, revision: unknown, unitId: string, position?: unknown) {
     const board = this.check(id, revision);
     if (!this.shared(unitId)) throw new BoardError(404, "Shared Library element not found");
-    return this.replace(board, [...elementsOf(board), { id: randomUUID(), unitId }]);
+    return this.insert(board, elementsOf(board), unitId, position === undefined ? undefined : boardPoint(position));
   }
 
-  createText(id: string, revision: unknown, botId: string, text: string, mentions: readonly BoardMention[]) {
+  private insert(board: Asset, elements: BoardElement[], unitId: string, position?: BoardPoint) {
+    const entry = { id: randomUUID(), unitId };
+    return this.replace(board, [...elements, entry], position ? { ...layoutOf(board), [entry.id]: position } : undefined);
+  }
+
+  move(id: string, revision: unknown, elementId: string, position: unknown) {
+    const board = this.check(id, revision);
+    const elements = elementsOf(board);
+    if (!elements.some(element => element.id === elementId)) throw new BoardError(404, "Board element not found");
+    return this.replace(board, elements, { ...layoutOf(board), [elementId]: boardPoint(position) });
+  }
+
+  createText(id: string, revision: unknown, botId: string, text: string, mentions: readonly BoardMention[], position?: unknown) {
     const board = this.check(id, revision);
     const elements = elementsOf(board);
     if (elements.length >= BOARD_MAX_ITEMS) throw new BoardError(400, "Board is full");
+    const point = position === undefined ? undefined : boardPoint(position);
     const unitId = this.textAsset(botId, text, mentions).unitId;
-    return this.replace(board, [...elements, { id: randomUUID(), unitId }]);
+    return this.insert(board, elements, unitId, point);
   }
 
   private textAsset(botId: string, text: string, mentions: readonly BoardMention[]) {

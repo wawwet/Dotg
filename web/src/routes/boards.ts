@@ -45,13 +45,14 @@ export function boardRoutes(ctx: WebContext): Route {
       if (seg.length !== 3 || method !== "POST") return false;
       const body = await readJson(req);
       if (seg[2] === "reorder") return send(res, 200, { board: boards.reorder(id, body.revision, body.order) });
-      if (seg[2] === "elements") return send(res, 200, { board: boards.add(id, body.revision, body.unitId) });
+      if (seg[2] === "elements") return send(res, 200, { board: boards.add(id, body.revision, body.unitId, body.position) });
+      if (seg[2] === "position") return send(res, 200, { board: boards.move(id, body.revision, body.elementId, body.position) });
       if (seg[2] === "text") {
         boards.check(id, body.revision);
         const botId = bot(body.botId);
         const mentions = refs(botId, body.text, body.mentions);
         const board = body.elementId === undefined
-          ? boards.createText(id, body.revision, botId, body.text, mentions)
+          ? boards.createText(id, body.revision, botId, body.text, mentions, body.position)
           : boards.updateText(id, body.revision, body.elementId, body.assetRevision, body.text, mentions);
         return send(res, 200, { board });
       }
