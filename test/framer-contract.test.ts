@@ -7,8 +7,8 @@ import { Store } from "../src/meta/Store.js";
 import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse, synapseActor } from "../src/synapse/Integration.js";
-import { Library, libraryFormationOwner } from "../src/library/Library.js";
-import { Formation } from "../src/formation/formation.js";
+import { Library, libraryOperationOwner } from "../src/library/Library.js";
+import { CollabOperations } from "../src/collab/operations.js";
 import { Session } from "../src/session/session.js";
 import { UserSkills } from "../src/skills/service.js";
 import { CodrawProjects } from "../src/codraw/core/index.js";
@@ -48,14 +48,14 @@ function fixture() {
   const owner = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
   const library = new Library(store, owner, path.join(root, "library"), workspace);
   const session = new Session(store, synapse);
-  const formation = new Formation(synapse, [libraryFormationOwner(library)]);
-  const framer = new Framer(new CodrawProjects(session, library, workspace, () => kit), formation, new FramerCapabilities(() => kit));
+  const operations = new CollabOperations(synapse, [libraryOperationOwner(library)]);
+  const framer = new Framer(new CodrawProjects(session, library, workspace, () => kit), operations, new FramerCapabilities(() => kit));
   cleanup.push(() => { store.close(); fs.rmSync(root, { recursive: true, force: true }); });
   const invoke = (input: unknown) => framer.invoke("one", conversation.id, input);
   return { root, store, workspace, library, session, framer, conversation, other, foreign, invoke };
 }
 
-describe("Framer capability contract and real Library/Formation/Session owner", () => {
+describe("Framer capability contract and real Library/CollabOperations/Session owner", () => {
   it("declares authoring targets without claiming an installed runtime", () => {
     expect(FRAMER_SERVICE_CAPABILITIES.authoring).toEqual(["draw", "paint", "compose", "model", "animate", "effects"]);
     expect(FRAMER_SERVICE_CAPABILITIES.production.interactive).toBe("unavailable");
@@ -293,7 +293,7 @@ describe("Framer capability contract and real Library/Formation/Session owner", 
     const stale=await inspect();
     expect(stale.workflow.graph.nodes.some((n:any)=>n.id==="ref:"+unitId)).toBe(false);
   });
-  it("commits only declared parameter values through Formation",async()=>{
+  it("commits only declared parameter values through CollabOperations",async()=>{
     const f=fixture();
     const source={entry:"index.html",files:[{path:"index.html",content:html("red")}],
       parameters:{light:{type:"number",default:1,min:0,max:2},visible:{type:"boolean",default:true}}};

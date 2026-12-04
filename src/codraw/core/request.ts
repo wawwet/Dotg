@@ -71,7 +71,7 @@ export function workflowPrompt(request: WorkflowRequest, question: string, workI
     ].join(' ')
     : [
       'The user requests a change.',
-      'Use existing authorized owner tools, Framer and Formation; prefer edit.sourcePatch for a targeted structured source edit using exact read evidence.',
+      'Use existing authorized owner tools, Framer and CollabOperations; prefer edit.sourcePatch for a targeted structured source edit using exact read evidence.',
       'For generated media use existing approved media tools; only adopt completed current-work outputs with canonical produces links.',
       'For reference-based edits provide inputUnitId or inputUnitIds for the actual declared source references and verify their uses links.',
       'For new media additions the input list may be omitted; do not infer absence of provider inputs.',

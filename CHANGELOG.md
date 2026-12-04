@@ -4,6 +4,10 @@
 
 这里只写用户能感受到的变化。更早的版本见 [GitHub 发布页](https://github.com/modelflare-ai/AnyModelBot/releases)。
 
+## Unreleased
+
+- Colab now coordinates shared resource edits and provides durable workspace updates through the web API, without requiring a chat or a Modelflare sign-in. Existing bot handoffs are unchanged.
+
 ## 0.1.42 - 2026-11-18
 
 ### 新增

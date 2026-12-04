@@ -4,7 +4,6 @@ import type { Library } from '../library/Library.js';
 import type { WorkflowSource, WorkflowIdentity, WorkIdentity } from './projection.js';
 import type { ElementImplementation, GraphResource } from '../synapse/query.js';
 import { synapseActor } from '../synapse/Integration.js';
-import { observeFormation } from '../formation/observe.js';
 import { resourcePorts } from '../synapse/ports.js';
 import { readCreativeConfiguration } from '../library/configuration.js';
 /** Read-only Media Journal port, supplied by Framer; no dependency on tools. */
@@ -45,7 +44,9 @@ function readIdentity(session: Session, library: Library, botId: string, convers
     return session.synapse.resolve({ unitId, label }, actor);
   });
   const resources: GraphResource[] = references.map(ref => {
-    const { unit } = observeFormation(session.synapse, ref.unitId, actor);
+    // The reference was already admitted by Synapse above; the Unit remains canonical.
+    const unit = session.synapse.meta.graph.unit(ref.unitId, actor);
+    if (!unit) throw new Error("Session: unavailable resource");
     const ports = resourcePorts(unit),
       asset = assets.get(ref.unitId);
     const kind = asset?.kind;

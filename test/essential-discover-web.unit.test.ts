@@ -8,8 +8,8 @@ import { Meta } from "../src/meta/Meta.js";
 import { Synapse } from "../src/synapse/Synapse.js";
 import { DotgSynapse } from "../src/synapse/Integration.js";
 import { UserSkills } from "../src/skills/service.js";
-import { Library, libraryFormationOwner } from "../src/library/Library.js";
-import { Formation } from "../src/formation/formation.js";
+import { Library, libraryOperationOwner } from "../src/library/Library.js";
+import { CollabOperations } from "../src/collab/operations.js";
 import { Essential } from "../src/essential/index.js";
 import { essentialRoutes } from "../web/src/routes/essential.js";
 
@@ -22,8 +22,8 @@ async function fixture() {
   const synapse = new Synapse(new Meta(store));
   const refs = new DotgSynapse(synapse, store, new UserSkills(root, store), workspace);
   const library = new Library(store, refs, path.join(root, "library"), workspace);
-  const formation = new Formation(synapse, [libraryFormationOwner(library)]);
-  const essential = new Essential(synapse, formation);
+  const operations = new CollabOperations(synapse, [libraryOperationOwner(library)]);
+  const essential = new Essential(synapse, operations);
   const asset = library.createAsset("one", { name: "Scene", kind: "frame" });
   const route = essentialRoutes({ app: { essential } } as any);
   const server = http.createServer(async (req, res) => {

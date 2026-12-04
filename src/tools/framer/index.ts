@@ -1,12 +1,12 @@
 /**
  * Framer: native source-first authoring tools, beside Image and Video.
  * Codraw owns production files and capture; the existing Library, Session and
- * Formation own identity, authorization and commits. No Board dependency.
+ * CollabOperations own identity, authorization and commits. No Board dependency.
  */
 import { CodrawRuntime, validateSourceInput, validateParameterPatch, type ParameterValues, type CodrawProjects, type SourceInput, type SearchFn } from "../../codraw/core/index.js";
 import { validateOperations, type SourceOperation } from "../../codraw/core/operations.js";
 import { validateSourcePatch, type SourcePatch } from "../../codraw/core/source.js";
-import type { Formation } from "../../formation/formation.js";
+import type { CollabOperations } from "../../collab/operations.js";
 import { assertToken, type JsonValue } from "../../meta/Contract.js";
 import { codrawKit } from "../../skills/codraw.js";
 import { CAPS, UNINTEGRATED, type Capability, type Field, type Parameters } from "./caps.js";
@@ -353,7 +353,7 @@ export class FramerCapabilities {
 
 /** Only the admitted host supplies the bot and conversation. */
 export class Framer {
-  constructor(private readonly codraw: CodrawProjects, private readonly formation: Formation,
+  constructor(private readonly codraw: CodrawProjects, private readonly operations: CollabOperations,
     private readonly capabilities = new FramerCapabilities()) {}
   discover(group?: string) {
     return this.capabilities.discover(group);
@@ -366,7 +366,7 @@ export class Framer {
         botId,
         conversationId,
         r.workflowQuery,
-        this.formation,
+        this.operations,
         validateFramerRequest,
         mediaOperation
       );
@@ -374,6 +374,6 @@ export class Framer {
     const capability = capabilityRequest(input);
     if (capability) return this.capabilities.invoke(capability, { botId, conversationId, codraw: this.codraw });
     validateFramerRequest(input);
-    return this.codraw.creative(botId, conversationId, input, this.formation, validateFramerRequest, mediaOperation);
+    return this.codraw.creative(botId, conversationId, input, this.operations, validateFramerRequest, mediaOperation);
   }
 }

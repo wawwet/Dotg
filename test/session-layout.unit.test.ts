@@ -40,7 +40,7 @@ describe("one Session package and canonical work identity", () => {
       "test/session-execution.unit.test.ts", "test/work-continuation.unit.test.ts",
       "test/work-continuation-web.unit.test.ts",
       "test/codraw-project.test.ts",
-      "test/formation.test.ts",
+      "test/collab-operations.test.ts",
     ];
     for (const file of paths) {
       const content = read(file);
