@@ -34,10 +34,10 @@ describe("Tilted cards: general component + one content file", () => {
     expect(code).not.toMatch(/deg|px|rem|style=|onPress/);
   });
 
-  it("renders the original cards immediately between the Home copy and composer", () => {
+  it("renders the original cards above the Home copy and composer", () => {
     expect(home).toContain('examples=${examples}');
     expect(home).not.toContain("<details");
-    expect(layout.indexOf('className="hl-home-copy"')).toBeLessThan(layout.indexOf("{examples}"));
+    expect(layout.indexOf("{examples}")).toBeLessThan(layout.indexOf('className="hl-home-copy"'));
     expect(layout.indexOf("{examples}")).toBeLessThan(layout.indexOf('className="hl-home-composer"'));
   });
 
