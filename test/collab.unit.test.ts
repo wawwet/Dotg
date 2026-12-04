@@ -61,6 +61,7 @@ describe("机器人之间发消息", () => {
   /** A 被叫醒的那几轮：输入；during 在那一轮里做点什么（比如让 B 重做） */
   let turns: Array<{ botId: string; input: string }>;
   let during: ((input: string) => Promise<void>) | undefined;
+  let handoffLinks: Array<[string, string, string]>;
   const A = "a";
   const B = "b";
   const CONV = `${A}:web:console`;
@@ -80,6 +81,7 @@ describe("机器人之间发消息", () => {
     offset = 0;
     turns = [];
     during = undefined;
+    handoffLinks = [];
     const approvals = new ApprovalCenter(store);
     tasks = new TaskService({
       store,
@@ -106,6 +108,7 @@ describe("机器人之间发消息", () => {
       slots: () => 2,
       now: () => Date.now() + offset,
       timeZone: () => "Asia/Shanghai",
+      onHandoff: (f, t, h) => handoffLinks.push([f, t, h]),
       turn: async (botId, conv, input, keep) => {
         turns.push({ botId, input });
         await during?.(input);
@@ -126,6 +129,25 @@ describe("机器人之间发消息", () => {
   const say = (text: string) => store.addMessage(CONV, "user", text);
   const send = (args: Record<string, unknown> = {}) =>
     collab.send(A, CONV, true, { bot: "产品助理", title: "重画第三节作者浮层", task: "请按新数据重画第三节作者浮层，只放头像和简介。", points: "技能共 231 个\n附件 catalog.csv", done_when: "有空状态和长简介两种", ...args });
+
+  it("records the handoff through onHandoff with both bot ids", () => {
+    say("交给产品助理吧。");
+    expect(send().error).toBeUndefined();
+    expect(handoffLinks).toHaveLength(1);
+    expect(handoffLinks[0][0]).toBe(A);
+    expect(handoffLinks[0][1]).toBe(B);
+    expect(typeof handoffLinks[0][2]).toBe("string");
+  });
+
+  it("invoke() hands off outside the chat tool with the same guards", () => {
+    const ok = collab.invoke(A, CONV, { bot: "产品助理", title: "t", task: "do it", done_when: "done" });
+    expect(ok.error).toBeUndefined();
+    expect(handoffLinks).toHaveLength(1);
+    // the chat tool's explicit-ask gate does not apply, the one-at-a-time limit does
+    const dup = collab.invoke(A, CONV, { bot: "产品助理", title: "t2", task: "do it again", done_when: "done" });
+    expect(dup.error ?? dup.text).toBeTruthy();
+    expect(handoffLinks).toHaveLength(1);
+  });
   const ev = (sessionId: string, type: string, data: any = {}): TaskNotification => ({ method: "session.event", params: { sessionId, event: { type, data, time: Date.now() } } });
   const status = (sessionId: string, s: "running" | "idle"): TaskNotification => ({ method: "session.status", params: { sessionId, status: s } });
   /** B 的任务会话跑一轮（during 里报结果） */

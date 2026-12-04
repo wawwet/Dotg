@@ -8,11 +8,12 @@ import { saveConfigFile, type AppConfig, type ReasoningEffort } from "./config.j
 import { Store, type Bot, type ChannelAccount } from "./store/db.js";
 import { Meta } from "./meta/Meta.js";
 import { Synapse } from "./synapse/Synapse.js";
-import { DotgSynapse } from "./synapse/Integration.js";
+import { DotgSynapse, userActor } from "./synapse/Integration.js";
 import { Session } from "./session/session.js";
 import { CodrawProjects } from "./codraw/core/index.js";
 import { Framer } from "./tools/framer/index.js";
 import { Library, libraryFormationOwner } from "./library/Library.js";
+import { botFormationOwner } from "./botkit/bot-formation.js";
 import { Formation } from "./formation/formation.js";
 import { Essential } from "./essential/index.js";
 import { LibraryTools } from "./tools/library/index.js";
@@ -216,6 +217,8 @@ export class App {
   readonly library: Library;
   /** Single, shared UI/agent change coordinator; canonical owners still perform writes. */
   readonly formation: Formation;
+  /** Buffered Formation events the next agent turn reads (formationNotes option). */
+  private readonly formationNotes: string[] = [];
   /** The one Essential surface over Meta/Synapse and Formation; the UI reads through it. */
   readonly essential: Essential;
   readonly magpie: MagpieSupervisor | undefined;
@@ -317,7 +320,15 @@ export class App {
     this.codraw = new CodrawProjects(this.session, this.library,
       (botId) => path.join(config.dataDir, "workspaces", botId));
     // One Formation authority for resources; display modes never register owners.
-    this.formation = new Formation(this.synapse, [libraryFormationOwner(this.library)]);
+    this.formation = new Formation(this.synapse, [
+      libraryFormationOwner(this.library),
+      botFormationOwner(this.store, (botId) => this.synapseDotg.syncBot(botId)),
+    ]);
+    this.formation.subscribe((event) => {
+      this.formationNotes.push(
+        `[sync] a ${event.owner} resource was edited (${event.kind}, revision ${event.revision}); use the latest state, not what you remember.`);
+      if (this.formationNotes.length > 50) this.formationNotes.splice(0, this.formationNotes.length - 50);
+    });
     this.essential = new Essential(this.synapse, this.formation);
     this.framer = new Framer(this.codraw, this.formation);
     this.outbox = new Outbox(this.store);
@@ -429,7 +440,14 @@ export class App {
             onSaved: (botId, _kind, relativePath) => {
               try {
                 const item = this.library.index(relativePath);
-                if (item) this.synapseDotg.trackSavedFile(botId, relativePath, item.unitId);
+                if (item) {
+                  this.synapseDotg.trackSavedFile(botId, relativePath, item.unitId);
+                  // An agent-side save still goes on the Formation event bus,
+                  // so subscribed surfaces refresh (advisory, not a log).
+                  const unit = this.store.graph.unit(item.unitId, userActor());
+                  this.formation.changed({ targetUnitId: item.unitId, owner: "library",
+                    kind: "asset.create", revision: unit?.revision ?? 0 });
+                }
               }
               catch (e) { log.warn("media saved but Synapse indexing failed", { botId, message: (e as Error).message }); }
             },
@@ -522,6 +540,7 @@ export class App {
       turn: (botId, conv, input, keep) => this.runtime.collabTurn(botId, conv, input, keep),
       timeZone: () => this.delivery.timeZone,
       onChange: () => this.attention.kick(),
+      onHandoff: (fromBot, toBot, handoffId) => this.synapseDotg.linkHandoff(fromBot, toBot, handoffId),
     });
     this.agent.collab = this.collab;
     this.agent.collabOn = () => !!this.account?.signedIn && this.collab.settings().enabled;
@@ -564,6 +583,7 @@ export class App {
       recoverKey: () => (this.account?.signedIn ? this.account.repairKeys(15_000) : Promise.resolve(false)),
       skillInstalls: this.skillInstalls,
       skillDrafts: this.skillDrafts,
+      formationNotes: () => this.formationNotes.splice(0).join("\n"),
     });
   }
 

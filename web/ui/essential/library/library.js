@@ -171,6 +171,15 @@ export function LibraryComposition(props) {
   const selectedNames = selectedAssets.map((i) => displayName(i));
 
   const refresh = () => onRetry();
+
+  // Live sync: any Formation edit (another surface, an agent-side save)
+  // refetches the rows instead of trusting what this surface remembers.
+  useEffect(() => {
+    const source = new EventSource("/essential/events");
+    source.onmessage = () => refresh();
+    return () => source.close();
+  }, []);
+
   const runAct = async (kind, targetUnitId, input) => {
     await actOnLibrary(kind, targetUnitId, input);
     onRowMode(null);

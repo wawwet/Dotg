@@ -110,6 +110,8 @@ export interface RuntimeOptions {
   reasoningEffort?: (model: string) => Promise<string | undefined>;
   /** DSH 代理宿主；缺省或不可用时走纯对话路径 */
   agent?: AgentManager;
+  /** Formation 改动的待读便条（用户/别处刚编辑过资源）：取走并清空，随下一回合带给代理 */
+  formationNotes?: () => string;
   /**
    * 发给模型网关前把模型 id 限定到该机器人用的 Key（共用 Key 或它自己的预算 Key）。
    * 会话与界面里保存的仍是不带 provider 的 id。缺省原样发送。
@@ -818,7 +820,7 @@ export class BotRuntime {
             const first = store.getAgentSession(convId) ? text : firstInput(agent, botId, convId, text, place);
       // 后台任务的结果发出去之后，下一条聊天消息带上那张便条：聊天代理知道发生了什么；
       // 关于我在这段开始之后变了（别的机器人刚记下的）：带上新的全文
-      const notes = [takeTaskNotes(store, convId), store.getAgentSession(convId) ? (agent.aboutMeUpdate?.(botId, convId) ?? "") : "", agent.collab?.chatNote(botId, convId) ?? ""].filter(Boolean).join("\n\n");
+      const notes = [takeTaskNotes(store, convId), store.getAgentSession(convId) ? (agent.aboutMeUpdate?.(botId, convId) ?? "") : "", agent.collab?.chatNote(botId, convId) ?? "", this.opts.formationNotes?.() ?? ""].filter(Boolean).join("\n\n");
       const input = [notes, first, inflight.synapse?.note].filter(Boolean).join("\n\n");
       const runOnce = async () => {
         // runTurn 同步登记回合，之后的停止交给代理（TurnStopped，会重启代理进程）
@@ -1025,7 +1027,7 @@ export class BotRuntime {
       try {
         if (!store.getAgentSession(convId)) await agent.seedReady?.(convId);
         const first = store.getAgentSession(convId) ? input : firstInput(agent, botId, convId, input, { channel: conv.channel, kind: conv.kind === "group" ? "group" : "dm" });
-        const notes = [takeTaskNotes(store, convId), store.getAgentSession(convId) ? (agent.aboutMeUpdate?.(botId, convId) ?? "") : "", agent.collab?.chatNote(botId, convId) ?? ""].filter(Boolean).join("\n\n");
+        const notes = [takeTaskNotes(store, convId), store.getAgentSession(convId) ? (agent.aboutMeUpdate?.(botId, convId) ?? "") : "", agent.collab?.chatNote(botId, convId) ?? "", this.opts.formationNotes?.() ?? ""].filter(Boolean).join("\n\n");
         r = await agent.runTurn(botId, { conversationId: convId, text: notes ? `${notes}\n\n${first}` : first, model: routed, onStep: (step) => void steps.set(step.id, step), observer: {} });
       } catch (e) {
         log.warn("collab turn failed", { bot: botId, message: (e as Error).message.slice(0, 200) });

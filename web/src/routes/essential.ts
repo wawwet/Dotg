@@ -22,6 +22,21 @@ export function essentialRoutes(ctx: WebContext): Route {
   const { app } = ctx;
   return async (req, res, url, seg, _path, method) => {
     if (seg[0] !== "essential") return false;
+    // GET /essential/events — live edit feed: every Formation change as SSE,
+    // so subscribed surfaces refetch instead of trusting what they remember.
+    if (seg.length === 2 && seg[1] === "events" && method === "GET") {
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+      });
+      res.write("retry: 3000\n\n");
+      const off = app.essential.subscribe((event) => {
+        res.write(`data: ${JSON.stringify(event)}\n\n`);
+      });
+      req.on("close", off);
+      return true;
+    }
     // GET /essential/discover?owner=&q=&limit=&bot=
     // owner is the context scope (omitted = global, every owner); bot selects
     // the bot actor (chat/composer), omitted = the user actor (settings).

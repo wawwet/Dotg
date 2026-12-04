@@ -82,6 +82,8 @@ export interface CollabOptions {
   timeZone?: () => string;
   now?: () => number;
   onChange?: () => void;
+  /** Trusted-host hook: record the handoff as a Synapse link between the two bot Units. */
+  onHandoff?: (fromBot: string, toBot: string, handoffId: string) => void;
 }
 
 const hex = (n: number) => crypto.randomBytes(n).toString("hex");
@@ -295,15 +297,16 @@ export class CollabService {
   }
 
   /** message_bot：args 来自模型（bot、ask、title、task、points、files、done_when） */
-  send(fromBot: string, conversationId: string, sessionChat: boolean, a: Record<string, unknown>): { text?: string; error?: string } {
+  send(fromBot: string, conversationId: string, sessionChat: boolean, a: Record<string, unknown>, viaHost = false): { text?: string; error?: string } {
     const conv = this.store.getConversation(conversationId);
     const bName = String(a.bot ?? "").trim();
     // 在哪发起：只在应用里的单聊；定时规则、后台任务和别的机器人发来的事里不能（这些会话里根本没有这个工具，这里再挡一次）
-    if (!sessionChat || !conv || conv.botId !== fromBot)
+    if (!viaHost && (!sessionChat || !conv || conv.botId !== fromBot))
       return { error: "Only your chat with the user can message other bots. This work came from somewhere else, so you cannot pass it on; say in your result which step the user should ask the other bot about directly." };
-    if (conv.kind === "group")
+    if (viaHost && !conv) return { error: "Unknown conversation." };
+    if (!viaHost && conv!.kind === "group")
       return { text: `Not sent: in a group chat, bots hand over with @ instead (mention ${bName || "the other bot"} in your reply if it should take over); messaging another bot works only in the app's one-to-one chat.` };
-    if (conv.channel !== "web")
+    if (!viaHost && conv!.channel !== "web")
       return { text: `Not sent: bots can only message each other from the app's one-to-one chat. Tell the user in one sentence that they need to say it in the app to hand it to ${bName || "the other bot"}, and offer to do it yourself now (e.g. "这个要在应用里说，我才能发给${bName || "它"}；这次我先自己来？").` };
     // 使用条件
     if (!this.o.signedIn()) {
@@ -316,7 +319,7 @@ export class CollabService {
     if (!found.id) return { text: found.closest ? `No bot is called "${bName}". Ask the user in one sentence whether they mean ${found.closest} (e.g. "没找到叫${bName}的机器人，你是说${found.closest}吗？"). Do not send yet.` : `No bot is called "${bName}". Ask the user which bot they mean.` };
     const to = this.store.getBot(found.id)!;
     if (to.id === fromBot) return { error: "You cannot message yourself. Do it yourself, or ask which other bot the user means." };
-    if (!this.explicit(conversationId, to.name))
+    if (!viaHost && !this.explicit(conversationId, to.name))
       return { error: `Only message ${to.name} when the user explicitly asks in this chat ("hand this to ${to.name}", "ask ${to.name} …") or says yes to your suggestion. If you think ${to.name} fits better, suggest it in one sentence instead; do not send.` };
     const badA = !this.modelOk(fromBot, conversationId);
     const badB = !this.modelOk(to.id);
@@ -383,6 +386,8 @@ export class CollabService {
       return { error: `Could not send: ${r.error ?? "unknown error"}. Do it yourself or tell the user.` };
     }
     this.db.update(id, { taskId: r.task.id });
+    try { this.o.onHandoff?.(fromBot, to.id, id); }
+    catch (e) { log.warn("handoff link failed", { message: (e as Error).message }); }
     // 为什么先排着：B 手上已有 3 件、后台名额满了、暂停了后台工作、预算不够
     const busy = this.db.list({ toBot: to.id, states: BUSY }).length;
     const paused = !!this.store.getBot(to.id)?.settings.paused;
@@ -445,6 +450,15 @@ export class CollabService {
    * bot_request：A 的对话里（或 A 核对那一轮）redo / add / stop / continue；B 的主对话里 add / stop。
    * id 不给或对不上时，只有一件进行中的就是它。
    */
+  /**
+   * Non-chat entry (board, workflow): the same budget, review, redo and limits
+   * as the chat tool. The caller (trusted host) vouches that this is a
+   * user-initiated handoff, so only the 1:1-chat gates are skipped.
+   */
+  invoke(fromBot: string, conversationId: string, a: Record<string, unknown>): { text?: string; error?: string } {
+    return this.send(fromBot, conversationId, true, a, true);
+  }
+
   async request(botId: string, conversationId: string, a: Record<string, unknown>): Promise<{ text?: string; error?: string }> {
     const action = String(a.action ?? "");
     const text = clip(String(a.text ?? "").trim(), 2000);

@@ -124,6 +124,24 @@ describe("Bot as a full Synapse unit", () => {
     store.close();
   });
 
+  it("records a handoff as a uses link between the two bot Units", () => {
+    const { store, synapse, refs } = fixture();
+    store.createBot({ id: "one", name: "One" });
+    store.createBot({ id: "two", name: "Two" });
+    refs.linkHandoff("one", "two", "h1");
+    const links = synapse.meta.graph.linksAmong(
+      [resourceNodeId("agents", "one"), resourceNodeId("agents", "two")], userActor());
+    expect(links).toHaveLength(1);
+    expect(links[0].relation).toBe("uses");
+    expect(links[0].from).toBe(resourceNodeId("agents", "one"));
+    expect(links[0].to).toBe(resourceNodeId("agents", "two"));
+    // Idempotent: the same handoff recorded again keeps one link.
+    refs.linkHandoff("one", "two", "h1");
+    expect(synapse.meta.graph.linksAmong(
+      [resourceNodeId("agents", "one"), resourceNodeId("agents", "two")], userActor())).toHaveLength(1);
+    store.close();
+  });
+
   it("syncBots covers every stored bot", () => {
     const { store, synapse, refs } = fixture();
     store.createBot({ id: "one", name: "One" });

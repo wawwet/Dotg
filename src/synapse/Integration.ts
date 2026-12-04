@@ -11,6 +11,7 @@ import { resourceOf, RESOURCE_FACET, type ResourceRef } from "../meta/Resource.j
 import { createUnit, changeFacet } from "../meta/Unit.js";
 import { createFacet, type Facet } from "../meta/Facet.js";
 import { portFacet } from "./ports.js";
+import { RELATIONS } from "./Relations.js";
 import type { UserSkills } from "../skills/service.js";
 import type { InboundEvent } from "../core/types.js";
 import { Synapse } from "./Synapse.js";
@@ -93,9 +94,9 @@ export class DotgSynapse {
       owner: "agents",
       exists: id => !!store.getBot(id),
       // Bots are user-owned: the user reads every bot Unit (board, picker,
-      // workflow). Only the bot itself may write its own resource.
+      // workflow) and edits it through Formation; the bot writes its own.
       canRead: (actor, id) => actor === SCOPE(id) || actor === USER_SCOPE,
-      canWrite: (actor, id) => actor === SCOPE(id),
+      canWrite: (actor, id) => actor === SCOPE(id) || actor === USER_SCOPE,
     });
     synapse.registerProvider({
       owner: "skills",
@@ -306,6 +307,15 @@ export class DotgSynapse {
     const alias = token.test(bot.name) ? bot.name : botId;
     if (!isLocalReference(alias)) this.synapse.alias(SCOPE(botId), alias, id, synapseActor(botId));
     return id;
+  }
+
+  /** Record a bot-to-bot handoff as a graph link between the two bot Units. */
+  linkHandoff(fromBot: string, toBot: string, handoffId: string): void {
+    const from = this.syncBot(fromBot);
+    const to = this.syncBot(toBot);
+    const id = "l:" + createHash("sha256").update("handoff").update("\0").update(handoffId).digest("hex").slice(0, 40);
+    const user = userActor();
+    if (!this.synapse.meta.graph.link(id, user)) this.synapse.link(id, from, to, RELATIONS.uses, user);
   }
 
   /** Sync every existing Bot into its user-scoped Unit (boot and after changes). */
