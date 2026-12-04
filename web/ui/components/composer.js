@@ -1,6 +1,6 @@
 // 输入框（参考 Codex 的输入框）：对话页和目录 Bot 的专属界面用的是同一个。上面是文字；下面一行左边 ＋ 菜单和文件权限，
 // 右边模型和发送 / 停止；打 / 弹出命令。草稿、发送和停止由页面管（发出去以后两边显示的地方不一样）；模型和文件权限在这里读写。
-import { useEffect, useRef, useState } from "preact/hooks";
+import { Compressor, useEffect, useRef, useState } from "/amb/vendor/hairline-live.mjs";
 import { html, Icon, Menu, Popover, Spinner, autoGrow } from "./ui.js";
 import { ModelPicker, prefetchModelInfo, shortModel, sameModel } from "./model-picker.js";
 import { api } from "../lib/api.js";
@@ -55,7 +55,6 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
   const [focused, setFocused] = useState(false);
   const [editorHeight, setEditorHeight] = useState(48);
   const shellRef = useRef(null);
-  const fileRef = useRef(null);
   const promptRef = useRef(null);
   const [perm, setPerm] = useState("");
   const [slashSel, setSlashSel] = useState(0);
@@ -197,7 +196,7 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     else insertNewline();
   };
   const onKey = (e) => {
-    if (e.isComposing || e.keyCode === 229) return;
+    if ((e.nativeEvent || e).isComposing || e.keyCode === 229) return;
     if (slashOpen) {
       if (e.key === "ArrowDown") {
         e.preventDefault();
@@ -230,8 +229,6 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     }
   };
 
-  // 点发送 / 停止不抢输入框的焦点：光标留在原处，接着就能打下一句（键盘 Tab 过去照样能按）
-  const keepFocus = (e) => e.preventDefault();
   const key = sendKey === "mod" ? MOD_ENTER : "Enter";
   const permMap = perms();
   const permChip = showPerm && bot && permMap[perm];
@@ -280,104 +277,31 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
     container.style.setProperty("--composer-h", (expanded ? 116 + editorHeight - 48 : 52) + "px");
     return () => container.style.removeProperty("--composer-h");
   }, [expanded, editorHeight]);
-  return html`<div class=${`composer composer-next${hero ? " discover-composer" : ""}`}
-      ref=${shellRef} style=${{ "--composer-next-extra-height": (editorHeight - 48) + "px" }}
-      data-view-composer="true" data-composer-state=${expanded ? "expanded" : "initial"}
-      data-guide=${guide ? "composer" : undefined} data-has-references=${hero && references.length > 0 ? "true" : "false"}>
-      <input ref=${fileRef} type="file" multiple accept=${hero ? "image/*" : "*/*"} hidden
-        onChange=${(e) => { if (hero) onAddReferences?.(e); }} />
-      ${hero && references.length > 0 && html`<div class="composer-next-refs" aria-label="Reference images">
-        ${references.map((reference, i) => html`<div key=${reference.id} class="composer-next-ref">
-          <img src=${reference.src} alt=${reference.label || reference.name || "Reference image"} draggable="false" />
-          <span aria-hidden="true" class="composer-next-ref-index">${i + 1}</span>
-          <button type="button" class="composer-next-ref-remove" aria-label=${"Remove " + (reference.name || reference.label || "reference image")}
-            onClick=${() => onRemoveReference?.(reference.id)}><${Icon} name="close" size="xs" /></button>
-        </div>`)}
-        ${references.length < 6 && html`<button type="button" class="composer-next-ref-add" disabled=${referenceBusy}
-          aria-label="Add a reference image" onClick=${() => fileRef.current?.click()}><${Icon} name="plus" size="sm" /></button>`}
-      </div>`}
-      <div class="composer-next-edit" data-view-composer-edit-area="true"
-        data-compressor-expansion-region="prompt" data-expanded="true" aria-hidden="false">
-        <div class="composer-next-edit-shell">
-          <div data-view-composer-editor="true" class="composer-next-editor" ref=${bindEditor}
-            contentEditable="plaintext-only" role="textbox" aria-label=${expanded ? "Create prompt" : "AI prompt"}
-            aria-multiline=${expanded} spellcheck="true" translate="no" data-empty=${!text?.trim()}
-            tabIndex="0" onBeforeInput=${onBeforeEdit} onInput=${onEditorInput} onKeyDown=${onKey}
-            onFocus=${() => setFocused(true)} onBlur=${() => setFocused(false)}></div>
-          ${!text?.trim() && html`<span class="composer-next-placeholder" data-view-composer-placeholder="true" aria-hidden="true">
-            ${expanded ? editorPlaceholder : html`<span class="composer-next-example-wrap">
-              <span>${"Create\u00a0"}</span><span data-view-composer-example="true">${editorPlaceholder.slice(7)}</span>
-            </span>`}
-          </span>`}
-        </div>
-      </div>
-      <button type="button" class="composer-next-add" data-view-composer-attach="true"
-        data-compressor-expansion-region="actions" data-expanded="true" aria-hidden="false"
-        aria-label="Add" aria-haspopup=${hero ? undefined : "menu"} aria-expanded=${menu === "plus"}
-        disabled=${hero && referenceBusy} ref=${plusRef}
-        onClick=${() => {
-          if (hero) fileRef.current?.click();
-          else if (plusItems) { setFocused(true); setMenu(menu === "plus" ? null : "plus"); }
-        }}>
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
-          <path d=${expanded ? "M12 5.5L12 18.5M5.5 12H18.5" : "M5 12h14M12 5v14"}
-            stroke="currentColor" stroke-width=${expanded ? "1.5" : "2"} stroke-linecap="round" stroke-linejoin="round"></path>
-        </svg>
-      </button>
-      <div class="composer-next-controls" data-view-composer-expanded-controls="true"
-        data-compressor-expansion-region="actions" data-expanded=${expanded} aria-hidden=${!expanded}>
-        ${hero && originalAvailable && html`<button type="button" class="composer-next-original" onClick=${onShowOriginal}
-            title="Show original">Show original</button>`}
-        <button type="button" class="composer-next-model" data-view-composer-model="true" ref=${modelRef}
-          data-guide=${guide ? "model" : undefined} aria-label="Select model"
-          title=${effective ? t("chat.composer.currentModel", { model: effective }) : t("chat.composer.pickModel")}
-          aria-haspopup="dialog" aria-expanded=${menu === "model"} tabIndex=${expanded ? 0 : -1}
-          onClick=${() => { setFocused(true); setMenu(menu === "model" ? null : "model"); }}>
-          <span>${convModel ? shortModel(effective) : "Auto"}</span>
-          ${!convModel && effective && html`<span class="composer-next-model-detail">${shortModel(effective)}</span>`}
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
-            stroke="#959595" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m6 9 6 6 6-6"></path>
-          </svg>
-        </button>
-        <button type="button" class="composer-next-mic" data-view-composer-microphone="true"
-          aria-label="Dictate" title="Voice input is not connected" disabled tabIndex=${expanded ? 0 : -1}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="2" width="6" height="13" rx="3"></rect>
-            <path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"></path>
-          </svg>
-        </button>
-      </div>
-      <div class="composer-next-send-wrap" data-view-composer-send-wrap="true"
-        data-compressor-expansion-region="actions" data-expanded="true" aria-hidden="false">
-        ${steer && generating && text.trim() && !text.trim().startsWith("/") && !stopping && html`<button
-          type="button" class="composer-next-steer" title=${t("chat.composer.steerTitle", { key })}
-          aria-label=${t("chat.composer.steer")} onMouseDown=${keepFocus} onClick=${() => onSend()}>
-          <${Icon} name="arrowUp" size="sm" />
-        </button>`}
-        <button type="button" class="composer-next-send" data-view-composer-send="true"
-          aria-label=${generating ? t("chat.composer.stop") : hero ? "Generate" : t("chat.composer.send")}
-          title=${generating ? t("chat.composer.stopTitle") : hero ? "Generate" : t("chat.composer.sendTitle", { key })}
-          disabled=${generating ? stopping : !hero && !text.trim()}
-          aria-busy=${stopping} onMouseDown=${keepFocus}
-          onClick=${generating ? onStop : () => onSend()}>
-          <span class="composer-next-send-circle">
-            ${generating
-              ? (stopping ? html`<${Spinner} />` : html`<${Icon} name="stop" size="md" />`)
-              : html`<svg class="composer-next-arrow" viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
-                  <g transform="translate(4.47485 3.5)"><path d="M7.52515 1V16M7.52515 1L1 7.52515M7.52515 1L14.0503 7.52515"
-                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></g>
-                </svg>`}
-            ${!generating && html`<svg class="composer-next-spark" viewBox="0 0 24 24" width="18" height="18"
-              fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true">
-              <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path>
-            </svg>`}
-          </span>
-        </button>
-      </div>
-    </div>
-    ${slashOpen && ta.current && html`<${Popover} anchor=${ta.current} prefer="up" width=${320} keepFocus label=${t("chat.commandsLabel")} onClose=${() => setSlashOff(true)}>
+  return html`<${Compressor} expanded=${expanded} hero=${hero} guide=${guide}
+    text=${text} placeholder=${editorPlaceholder} extraHeight=${editorHeight - 48}
+    shellRef=${shellRef} plusRef=${plusRef} modelRef=${modelRef}
+    bindEditor=${bindEditor} onBeforeEdit=${onBeforeEdit} onEditorInput=${onEditorInput}
+    onKey=${onKey} setFocused=${setFocused}
+    add=${{ enabled: !!plusItems, open: menu === "plus", onToggle: () => { setFocused(true); setMenu(menu === "plus" ? null : "plus"); } }}
+    model=${{ text: convModel ? shortModel(effective) : "Auto",
+      detail: !convModel && effective ? shortModel(effective) : undefined,
+      title: effective ? t("chat.composer.currentModel", { model: effective }) : t("chat.composer.pickModel"),
+      open: menu === "model", onToggle: () => { setFocused(true); setMenu(menu === "model" ? null : "model"); } }}
+    send=${{
+      label: generating ? t("chat.composer.stop") : hero ? "Generate" : t("chat.composer.send"),
+      title: generating ? t("chat.composer.stopTitle") : hero ? "Generate" : t("chat.composer.sendTitle", { key }),
+      disabled: generating ? stopping : !hero && !text.trim(),
+      busy: stopping, onClick: generating ? onStop : () => onSend(),
+      status: generating ? (stopping ? html`<${Spinner} />` : html`<${Icon} name="stop" size="md" />`) : undefined,
+      steer: steer && generating && text.trim() && !text.trim().startsWith("/") && !stopping
+        ? { title: t("chat.composer.steerTitle", { key }), label: t("chat.composer.steer"), onClick: () => onSend(),
+          icon: html`<${Icon} name="arrowUp" size="sm" />` } : undefined,
+    }}
+    referenceImages=${{ items: references, busy: referenceBusy, onAdd: onAddReferences,
+      onRemove: onRemoveReference, onShowOriginal, originalAvailable,
+      closeIcon: html`<${Icon} name="close" size="xs" />`, addIcon: html`<${Icon} name="plus" size="sm" />`,
+    }} />
+    ${slashOpen && ta.current && html`<${Popover} anchor=${ta.current} prefer="up" width=${320} class="compressor-pop" keepFocus label=${t("chat.commandsLabel")} onClose=${() => setSlashOff(true)}>
       <ul role="listbox" aria-label=${t("chat.commandsLabel")}>
         ${slashHits.map(([c, d], i) => html`<li role="option" aria-selected=${i === slashSel} class=${`explained${i === Math.min(slashSel, slashHits.length - 1) ? " sel" : ""}`}
           onPointerDown=${(e) => e.preventDefault()} onPointerMove=${() => setSlashSel(i)} onClick=${() => completeSlash(c)}>
@@ -389,14 +313,14 @@ export function Composer({ bot, modelKey = bot?.id, text, setText, taRef, placeh
       onOpenSkills=${() => onOpenBotSettings?.(botId, "skills")} onOpenApps=${() => (location.hash = "#/apps")} />`}
     ${menu === "reference" && ta.current && html`<${ComposerCommand} anchor=${ta.current} bot=${bot} perm=${perm} onPick=${pickReference} onClose=${() => setMenu(null)}
       onOpenSkills=${() => onOpenBotSettings?.(botId, "skills")} onOpenApps=${() => (location.hash = "#/apps")} />`}
-    ${menu === "perm" && permChip && html`<${Menu} anchor=${permRef.current} prefer="up" width=${280} label=${t("chat.perm.menu")} onClose=${() => setMenu(null)}
+    ${menu === "perm" && permChip && html`<${Menu} anchor=${permRef.current} prefer="up" width=${280} class="compressor-pop" label=${t("chat.perm.menu")} onClose=${() => setMenu(null)}
       items=${[
         { group: t("chat.perm.menu") },
         ...Object.entries(permMap).map(([k, p]) => ({ label: p.label, note: p.note, icon: p.icon, danger: p.danger, cur: k === perm, onSelect: () => k !== perm && pickPerm(k) })),
         { sep: true },
         { label: t("chat.perm.more"), onSelect: () => onOpenBotSettings?.(botId, "permission") },
       ]} />`}
-    ${menu === "model" && html`<${ModelPicker} anchor=${modelRef.current} prefer="up" align="right" models=${models} error=${modelsError} onRetry=${reloadModels}
+    ${menu === "model" && html`<${ModelPicker} anchor=${modelRef.current} class="compressor-pop" prefer="up" align="right" models=${models} error=${modelsError} onRetry=${reloadModels}
       current=${convModel || botDefault || defaultModel} onPick=${pickModel} onClose=${() => setMenu(null)} account=${account} onAccount=${onAccount || (() => {})}
       reset=${{ label: t("chat.model.followBot"), note: shortModel(botDefault || defaultModel) || t("common.auto"), onSelect: () => pickModel("") }}
       foot=${bot ? { label: t("chat.model.setDefault"), disabled: !effective || sameModel(effective, botDefault), onClick: setBotDefault } : undefined} />`}`;

@@ -5,6 +5,7 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "../web/ui");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const composer = read("components/composer.js");
+const compressor = read("../../ui/components/compressor/index.tsx");
 const editor = read("lib/composer-editor.js");
 const css = read("css/composer-next.css");
 const page = read("index.html");
@@ -14,21 +15,21 @@ const midjourneyTokens = read("design/tokens/site-visual.css");
 
 describe("source-based Composer replacement", () => {
   it("replaces the old active DOM with one contenteditable and explicit states", () => {
-    expect(composer).toContain('data-view-composer="true"');
-    expect(composer).toContain('data-composer-state=${expanded ? "expanded" : "initial"}');
-    expect(composer).toContain('contentEditable="plaintext-only"');
-    expect(composer).toContain('data-view-composer-editor="true"');
-    expect(composer).toContain('data-view-composer-edit-area="true"');
-    expect(composer).toContain('data-compressor-expansion-region="prompt"');
-    expect(composer).toContain('data-view-composer-expanded-controls="true"');
-    expect(composer).toContain('data-view-composer-attach="true"');
-    expect(composer).toContain('data-view-composer-model="true"');
-    expect(composer).toContain('data-view-composer-microphone="true"');
-    expect(composer).toContain('data-view-composer-send="true"');
-    expect(composer).not.toContain("<textarea");
+    expect(compressor).toContain('data-view-composer="true"');
+    expect(compressor).toContain('data-composer-state={expanded ? "expanded" : "initial"}');
+    expect(compressor).toContain('contentEditable="plaintext-only"');
+    expect(compressor).toContain('data-view-composer-editor="true"');
+    expect(compressor).toContain('data-view-composer-edit-area="true"');
+    expect(compressor).toContain('data-compressor-expansion-region="prompt"');
+    expect(compressor).toContain('data-view-composer-expanded-controls="true"');
+    expect(compressor).toContain('data-view-composer-attach="true"');
+    expect(compressor).toContain('data-view-composer-model="true"');
+    expect(compressor).toContain('data-view-composer-microphone="true"');
+    expect(compressor).toContain('data-view-composer-send="true"');
+    expect(compressor).not.toContain("<textarea");
     expect(composer).toContain('const expanded = alwaysExpanded || focused || !!(text || "").trim()');
     expect(composer).toContain("setEditorHeight");
-    expect(composer).toContain('"--composer-next-extra-height"');
+    expect(compressor).toContain('"--composer-next-extra-height"');
   });
 
   it("Home opts into persistent expansion without changing Chat's default", () => {
@@ -69,6 +70,19 @@ describe("source-based Composer replacement", () => {
     expect(css).toContain("letter-spacing: -.068em");
     expect(css).toContain(".hl-home-copy .home-title em");
     expect(css).toContain(".hl-home-copy .hl-home-sub");
+  });
+
+  it("compiles the shared React Compressor style through the sole global entry", async () => {
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toContain(".composer-next[data-composer-state=\"expanded\"]");
+    expect(css).toContain("--compressor-shadow: var(--card)");
+    expect(css).toContain("height: 52px");
+    expect(css).toContain("height: calc(116px + var(--compressor-reference-height) + var(--composer-next-extra-height, 0px))");
+    expect(css).toContain(".pop.compressor-pop");
+    expect(read("../../ui/live/runtime.ts")).toContain('export { Compressor } from "../components/compressor"');
+    expect(composer).toContain("return html`<${Compressor}");
+    expect(compressor).toContain('from "react"');
   });
 
   it("routes an empty hash to Home while keeping explicit Chat and legacy Home links", () => {
@@ -115,8 +129,8 @@ describe("source-based Composer replacement", () => {
     for (const token of ["--space-exact-52: 52px;", "--space-exact-68: 68px;", "--space-exact-15: 15px;", "--fs-fixed-16px: 16px;"]) expect(midjourneyTokens).toContain(token);
     expect(composer).toContain('"Create a visual identity"');
     expect(composer).toContain('"Create anything..."');
-    expect(composer).toContain('Create\\u00a0');
-    expect(composer).not.toContain("Create&nbsp;");
+    expect(compressor).toContain('Create\\u00a0');
+    expect(compressor).not.toContain("Create&nbsp;");
   });
 
   it("keeps the exact 32px pill in both states and one shared Composer", () => {
@@ -172,8 +186,8 @@ describe("source-based Composer replacement", () => {
     expect(composer).toContain('<${Menu} anchor=${permRef.current}');
     expect(composer).toContain('onSend()');
     expect(composer).toContain('onStop');
-    expect(composer).toContain('onAddReferences?.(e)');
-    expect(composer).toContain('onRemoveReference?.(reference.id)');
+    expect(compressor).toContain('referenceImages.onAdd?.(e)');
+    expect(compressor).toContain('referenceImages.onRemove?.(reference.id)');
     expect(chat).toContain('<${Composer} bot=${bot}');
     expect(chat).toContain('onSelectReference=${selectReference}');
     expect(page).not.toContain('/amb/static/css/composer-next.css');
@@ -188,14 +202,14 @@ describe("source-based Composer replacement", () => {
     expect(editor).toContain("get: () => composerText(el)");
     expect(composer).toContain("if (taRef) taRef.current = el;");
     expect(composer).toContain("setText(next);");
-    expect(composer).toContain("onBeforeInput=${onBeforeEdit}");
+    expect(compressor).toContain('addEventListener("beforeinput", onBeforeEdit)');
     expect(composer).toContain('"insertParagraph", "insertLineBreak"');
     expect(composer).toContain("insertNewline();");
     expect(ui).toContain("if (!el || el.isContentEditable) return;");
   });
 
   it("does not introduce a fictional microphone backend or second prompt store", () => {
-    expect(composer).toContain('title="Voice input is not connected" disabled');
+    expect(compressor).toContain('title="Voice input is not connected" disabled');
     expect(composer).toContain("const convModels = createStore({});");
     expect(composer).toContain("export const useConvModel");
     expect(composer).not.toContain("navigator.mediaDevices.getUserMedia");

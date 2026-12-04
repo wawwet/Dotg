@@ -6,6 +6,7 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
 const discover = read("ui/pages/home.tsx");
 const composer = read("web/ui/components/composer.js");
+const compressor = read("ui/components/compressor/index.tsx");
 const main = read("web/ui/main.js");
 const chat = read("web/ui/screens/chat.js");
 const css = read("web/ui/css/discover-hero.css");
@@ -15,12 +16,12 @@ const entry = read("web/ui/index.html");
 
 describe("Discover reference fidelity", () => {
   it("reuses the real Composer and sends via ChatScreen rather than inventing an image engine", () => {
-    expect(composer).toContain("composer-next-refs");
-    expect(composer).toContain("onRemoveReference?.(reference.id)");
+    expect(compressor).toContain("composer-next-refs");
+    expect(compressor).toContain("referenceImages.onRemove?.(reference.id)");
     expect(composer).toContain('const hero = variant === "discover-hero"');
     expect(composer).toContain("onAddReferences");
-    expect(composer).toContain("if (hero) onAddReferences?.(e)");
-    expect(composer).toContain("else if (plusItems)");
+    expect(compressor).toContain("if (hero) referenceImages.onAdd?.(e)");
+    expect(compressor).toContain("else if (add.enabled)");
     expect(composer).toContain('menu === "plus" && plusItems');
     expect(composer).toContain('menu === "perm" && permChip');
     expect(main).toContain("generateFromDiscover");
