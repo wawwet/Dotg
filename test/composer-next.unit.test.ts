@@ -74,6 +74,15 @@ describe("source-based Composer replacement", () => {
     expect(css).toContain(".hl-home-copy .hl-home-sub");
   });
 
+  it("serves the Home model links at the original icon size using the UI palette", async () => {
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toMatch(/\.hl-home-composer \.home-orline\s*\{\s*margin-block-start: 18px/);
+    expect(css).toMatch(/\.home-orline-text\s*\{[^}]*font-family: var\(--font-sans\)[^}]*color: var\(--color-muted\)/);
+    expect(css).toMatch(/\.home-orline-link\s*\{[^}]*color: var\(--color-ink\)/);
+    expect(css).toMatch(/\.home-orline-icon\s*\{[^}]*inline-size: 14px[^}]*block-size: 14px/);
+  });
+
   it("compiles the shared React Compressor style through the sole global entry", async () => {
     const { prepareGlobalCss } = await import("../ui/build-css.mjs");
     const css = await prepareGlobalCss();
