@@ -1,7 +1,7 @@
 // DotG interface: React runtime with a transitional htm bridge for existing screens.
 // 没有任何模型来源（Modelflare 或官方 API Key）→ 整页引导；已连接 → 侧栏 + 对话（信息面板按需），设置与机器人设置占满主区。
 import { render } from "preact";
-import { Button as HairlineButton, HomeHero, Dock, RouteFrame, Topbar } from "/amb/vendor/hairline-live.mjs";
+import { Button as HairlineButton, HomePage, Dock, RouteFrame, Topbar } from "/amb/vendor/hairline-live.mjs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, Notice, Toasts, Splitter, tokenPx, setLiveAction } from "./components/ui.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
@@ -20,7 +20,9 @@ import { openTemplates, mayLeaveTemplate, templateFlow, blankBotDraft } from "./
 import { NewBotScreen } from "./screens/new-bot.js";
 import { NeedsYouScreen } from "./screens/needs-you.js";
 import { BotAppScreen } from "./screens/bot-app.js";
-import { DiscoverScreen } from "./screens/home.js";
+import { Composer } from "./components/composer.js";
+import { MakeItInLine } from "./components/make-it-in.js";
+import { Gallery } from "./components/gallery.js";
 import { AppsScreen } from "./screens/apps.js";
 import { ExtensionsScreen } from "./screens/extensions.js";
 import { DialogHost } from "./components/dialogs.js";
@@ -786,8 +788,8 @@ function App() {
         defaultModel=${settings && settings.defaultModel} infoOpen=${panelOpen} onToggleInfo=${togglePanel} onOpenSearch=${openSearch}
         onWorking=${onWorking} pending=${bot ? pending[bot.id] || 0 : 0} serverBusy=${!!(bot && agentWorking[bot.id])} onOpenSettings=${openSettings} onOpenBotSettings=${openBotSettings} onBotUpdated=${onBotUpdated}
         account=${managed ? account : null} onAccount=${setAccount} cuBlocked=${!!(bot && cuBlocked.includes(bot.id))} />`}
-      ${view === "home" && html`<${DiscoverScreen} Hero=${HomeHero} catalog=${catalog} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
-        bots=${bots || []} onSession=${openSidebarSession} onGenerate=${generateFromDiscover} onOpen=${openCatalog} onTemplates=${() => openTemplates("discover")} />`}
+      ${view === "home" && html`<${HomePage} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
+        onGenerate=${generateFromDiscover} Composer=${Composer} MakeItInLine=${MakeItInLine} Gallery=${Gallery} />`}
       ${view === "templates" && html`<${TemplateGallery} bots=${bots || []} />`}
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}

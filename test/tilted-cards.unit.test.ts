@@ -3,12 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const UI = path.resolve(import.meta.dirname, "..", "web", "ui");
-const read = (p: string) => fs.readFileSync(path.join(UI, p), "utf8");
 const ROOT_UI = path.resolve(UI, "../../ui");
 const component = fs.readFileSync(path.join(ROOT_UI, "components/tilted-cards/index.tsx"), "utf8");
 const css = fs.readFileSync(path.join(ROOT_UI, "css/tilted-cards.css"), "utf8");
 const content = fs.readFileSync(path.join(ROOT_UI, "components/tilted-cards/content.ts"), "utf8");
-const home = read("screens/home.js");
+const home = fs.readFileSync(path.join(ROOT_UI, "pages/home.tsx"), "utf8");
 const layout = fs.readFileSync(path.join(ROOT_UI, "live/layout.tsx"), "utf8");
 
 describe("Tilted cards: general component + one content file", () => {
@@ -27,15 +26,16 @@ describe("Tilted cards: general component + one content file", () => {
     expect(mod.tiltedCards[4].mobile).toBeNull();
   });
 
-  it("home.js holds no design values; it only passes content to the component", () => {
-    expect(home).toContain('import { TiltedCards, tiltedCards, tiltedCardsConfig } from "/amb/vendor/hairline-live.mjs"');
+  it("the React Home page passes content to the card component without design values", () => {
+    expect(home).toContain('import { TiltedCards } from "../components/tilted-cards"');
+    expect(home).toContain('import { tiltedCards, tiltedCardsConfig } from "../components/tilted-cards/content"');
     const code = home.replace(/\/\/.*$/gm, "").replace(/<\/?h1\b/g, "<h");   // the h1 tag name is markup, not a number
-    expect(code).not.toMatch(/\d/);                       // no numbers at all
-    expect(code).not.toMatch(/deg|px|rem|style=|onPress/);
+    expect(code).not.toMatch(/(?<![\w$])\d/);              // no numeric literals (media.mp4 is a field)
+    expect(code).not.toMatch(/deg|px|rem|style=/);
   });
 
   it("renders the original cards above the Home copy and composer", () => {
-    expect(home).toContain('examples=${examples}');
+    expect(home).toContain('examples={examples}');
     expect(home).not.toContain("<details");
     expect(layout.indexOf("{examples}")).toBeLessThan(layout.indexOf('className="hl-home-copy"'));
     expect(layout.indexOf("{examples}")).toBeLessThan(layout.indexOf('className="hl-home-composer"'));

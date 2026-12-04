@@ -4,7 +4,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), "utf8");
-const discover = read("web/ui/screens/home.js");
+const discover = read("ui/pages/home.tsx");
 const composer = read("web/ui/components/composer.js");
 const main = read("web/ui/main.js");
 const chat = read("web/ui/screens/chat.js");
@@ -32,10 +32,13 @@ describe("Discover reference fidelity", () => {
   });
 
   it("Home composes tilted cards and the shared expanded Composer", () => {
-    expect(discover).toContain("export function DiscoverScreen({");
+    expect(discover).toContain("export function HomePage({");
     expect(discover).toContain('data-screen="discover"');
-    expect(discover).toContain("<${TiltedCards}");
-    expect(discover).toContain("<${Composer} alwaysExpanded");
+    expect(discover).toContain('from "react"');
+    expect(discover).not.toContain("preact");
+    expect(main).toContain('<${HomePage}');
+    expect(discover).toContain("<TiltedCards");
+    expect(discover).toContain("<Composer alwaysExpanded");
     for (const gone of ["DiscoverHero", "StudioBotDefinition", "discover-catalog", "discover-grid", "template-entry", "discoverScroll", 'type="search"'])
       expect(discover).not.toContain(gone);
   });

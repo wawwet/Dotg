@@ -32,10 +32,10 @@ describe("source-based Composer replacement", () => {
   });
 
   it("Home opts into persistent expansion without changing Chat's default", () => {
-    const home = read("screens/home.js");
+    const home = read("../../ui/pages/home.tsx");
     const placement = read("css/home.css");
     expect(composer).toContain("alwaysExpanded = false");
-    expect(home).toContain("<${Composer} alwaysExpanded bot=${bot}");
+    expect(home).toContain("<Composer alwaysExpanded bot={bot}");
     expect(home).not.toContain('variant=');
     expect(home).toContain("onGenerate?.(text.trim())");
     expect(chat).not.toContain("alwaysExpanded");
@@ -45,12 +45,12 @@ describe("source-based Composer replacement", () => {
     expect(placement).not.toMatch(/@container|anchor|position: absolute/);
     expect(homeTokens).toContain("--home-composer-width: 560px");
     expect(homeTokens).toContain("--home-title-gap: 22px");
-    expect(home).toContain('<${Hero} title="Make something" accent="new"');
+    expect(home).toContain('<HomeHero title="Make something" accent="new"');
     expect(read("assets/fonts/fraunces-light-latin.woff2").length).toBeGreaterThan(0);
     expect(page).not.toContain('/amb/static/css/home.css');
     const orline = read("components/make-it-in.js");
-    expect(home).toContain("<${MakeItInLine} />");
-    expect(home.indexOf("<${Composer}")).toBeLessThan(home.indexOf("<${MakeItInLine}"));
+    expect(home).toContain("<MakeItInLine />");
+    expect(home.indexOf("<Composer")).toBeLessThan(home.indexOf("<MakeItInLine"));
     expect(orline).toContain("or make it in");
     expect(orline).toMatch(/href="https:\/\/chatgpt\.com\/" target="_blank" rel="noopener"/);
     expect(orline).toMatch(/href="https:\/\/claude\.ai\/" target="_blank" rel="noopener"/);

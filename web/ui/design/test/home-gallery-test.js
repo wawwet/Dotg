@@ -1,12 +1,8 @@
-// Wiring test (not production): renders the real DiscoverScreen so a press on a Home tilted card
-// can be verified to open the shared Gallery lightbox. Props are stubs; only the cards matter here.
-import { h, render } from "preact";
-import htm from "htm";
-import { DiscoverScreen } from "../../screens/home.js";
+// Render the real Home page to test opening its gallery without a configured backend.
+import { h, render, HomePage } from "/amb/vendor/hairline-live.mjs";
+import { Composer } from "../../components/composer.js";
+import { Gallery } from "../../components/gallery.js";
+import { MakeItInLine } from "../../components/make-it-in.js";
 
-const html = htm.bind(h);
-window.addEventListener("error", (e) => { (window.__errs = window.__errs || []).push(String(e.message)); });
-render(
-  html`<${DiscoverScreen} bot=${null} models=${[]} bots=${[]} defaultModel=${null} onGenerate=${() => {}} onSession=${() => {}} reloadModels=${() => {}} />`,
-  document.getElementById("app"),
-);
+window.addEventListener("error", (event) => { (window.__errs = window.__errs || []).push(String(event.message)); });
+render(h(HomePage, { bot: null, models: [], defaultModel: "", Composer, Gallery, MakeItInLine }), document.getElementById("app"));

@@ -50,6 +50,7 @@ COPY web/ui ./web/ui
 COPY ui/live ./ui/live
 COPY ui/components ./ui/components
 COPY ui/modules ./ui/modules
+COPY ui/pages ./ui/pages
 COPY ui/css ./ui/css
 COPY ui/assets/tilted-cards ./ui/assets/tilted-cards
 COPY ui/globals.css ui/build-css.mjs ui/preview.tsx ./ui/

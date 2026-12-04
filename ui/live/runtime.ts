@@ -10,3 +10,4 @@ export { Topbar } from "../components/chrome";
 export { Dock } from "../components/dock";
 export { TiltedCards } from "../components/tilted-cards";
 export { tiltedCards, tiltedCardsConfig } from "../components/tilted-cards/content";
+export { HomePage } from "../pages/home";
