@@ -8,3 +8,5 @@ export { Icon } from "../modules/icon";
 export { IconButton } from "../modules/icon-button";
 export { Topbar } from "../components/chrome";
 export { Dock } from "../components/dock";
+export { TiltedCards } from "../components/tilted-cards";
+export { tiltedCards, tiltedCardsConfig } from "../components/tilted-cards/content";

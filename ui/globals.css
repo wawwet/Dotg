@@ -5,6 +5,7 @@
 @import "./css/field.css";
 @import "./css/menu.css";
 @import "./css/layout.css";
+@import "./css/tilted-cards.css";
 @source "./components";
 @source "./live";
 @source "./preview.tsx";

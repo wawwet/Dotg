@@ -1,7 +1,7 @@
 // Gallery wiring for Home: converts the non-decorative placeholder cards to Gallery items and binds the card
 // press handler, so screens/home.js passes content only and holds no numbers and no handler names.
 // Item shape follows the shared Gallery component (components/gallery.js).
-import { tiltedCards } from "../content/tilted-cards-content.js";
+import { tiltedCards } from "/amb/vendor/hairline-live.mjs";
 
 const live = tiltedCards.filter((c) => !c.decorative);
 

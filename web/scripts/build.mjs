@@ -32,6 +32,7 @@ await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await writeFile(join(output, "amb", "vendor", "hairline-live.mjs"), await prepareLiveUi());
 await writeFile(join(output, "amb", "vendor", "globals.css"), await prepareGlobalCss());
 await cp(src, join(output, "amb", "static"), { recursive: true });
+await cp(join(root, "..", "ui", "assets", "tilted-cards"), join(output, "amb", "static", "assets", "placeholder-tilted-cards"), { recursive: true });
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "composition", "apps", "catalog.ts"), "utf8");

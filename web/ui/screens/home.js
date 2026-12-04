@@ -1,10 +1,9 @@
 import { useState } from "preact/hooks";
 import { html } from "../components/ui.js";
-import { TiltedCards } from "../components/tilted-cards/index.js";
+import { TiltedCards, tiltedCards, tiltedCardsConfig } from "/amb/vendor/hairline-live.mjs";
 import { Gallery } from "../components/gallery.js";
 import { Composer } from "../components/composer.js";
 import { MakeItInLine } from "../components/make-it-in.js";
-import { tiltedCards, tiltedCardsConfig } from "../content/tilted-cards-content.js";
 import { homeGalleryPress } from "./home-gallery.js";
 
 export function DiscoverScreen({ bot, models, modelsError, reloadModels, defaultModel, onGenerate, Hero }) {

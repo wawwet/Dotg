@@ -1,5 +1,5 @@
 // PLACEHOLDER (temporary): the five cards below are the reference content from cardboard.ai (prompt-hero), copied verbatim as a
-// stand-in. Their videos belong to Cardboard. Replace this file's cards and the files in assets/placeholder-tilted-cards/ with
+// stand-in. Their videos belong to Cardboard. Replace this file's cards and the files in ui/assets/tilted-cards/ with
 // Dotg's own content before any release.
 //
 // This file is the single source of the tilted-card data: videos, ratios, tilt angles, positions, labels, opacity and timing.
@@ -10,17 +10,19 @@
 // top reaches above the stage). desktop.{width,height,top} are px; desktop.left is a CSS length measured from the left edge of the
 // stage (max 1440px wide, centred). The reference used 720px + N vw on a full-width page; here that is 50cqw + N cqw so the
 // cluster follows the stage width instead of the window (the app has a sidebar). At a 1440px stage the values are identical. tilt is in degrees (physical, it does not flip in RTL).
-const asset = (file) => new URL(`../assets/placeholder-tilted-cards/${file}`, import.meta.url).href;
-const media = (name, poster = `${name}-poster.jpg`) => ({ webm: asset(`${name}.webm`), mp4: asset(`${name}.mp4`), poster: asset(poster) });
+import type { TiltedCard, TiltedCardsConfig } from "./index";
 
-export const tiltedCardsConfig = {
+const asset = (file: string) => `/amb/static/assets/placeholder-tilted-cards/${file}`;
+const media = (name: string, poster = `${name}-poster.jpg`) => ({ webm: asset(`${name}.webm`), mp4: asset(`${name}.mp4`), poster: asset(poster) });
+
+export const tiltedCardsConfig: TiltedCardsConfig = {
   concurrent: 2,          // how many of the interactive cards play at once; the others hold a frame
   rotateMs: 4000,         // the playing pair moves one card along every rotateMs
   longPressMs: 450,       // touch: hold this long to show the label
   ariaLabelPrefix: "Play with sound: ",
 };
 
-export const tiltedCards = [
+export const tiltedCards: readonly TiltedCard[] = [
   {
     id: "product-ad", label: "Product Ad", ratio: [16, 9], tilt: -7.164,
     opacity: { mobile: 0.9, desktop: 0.8 },

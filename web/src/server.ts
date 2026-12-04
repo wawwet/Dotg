@@ -61,6 +61,9 @@ const MIME: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
   ".webp": "image/webp",
   ".json": "application/json",
   ".woff2": "font/woff2",
@@ -355,6 +358,8 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     }
     if (serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog })) return;
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
+    const tiltedCardAsset = /^\/amb\/static\/assets\/placeholder-tilted-cards\/([a-z0-9-]+\.(?:jpg|mp4|webm))$/.exec(url.pathname);
+    if (tiltedCardAsset) return serveFile(res, path.join(appRoot, "ui", "assets", "tilted-cards", tiltedCardAsset[1]));
     if (url.pathname.startsWith("/amb/static/")) {
       const rel = path.normalize(url.pathname.slice("/amb/static/".length)).replace(/^(\.\.[/\\])+/, "");
       return serveFile(res, path.join(uiDir, rel));
@@ -429,4 +434,3 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
       }),
   };
 }
-
