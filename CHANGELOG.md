@@ -6,6 +6,8 @@
 
 ## Unreleased
 
+- Boards are free spatial workspaces. Write or move text directly on the canvas, reference real resources with `@`, move an image and its brief together, and send selected elements to a bot.
+
 - Publish a saved composition as a read-only bot from the local API. Mention it by name in group chat; it uses the composition's instructions and model, with optional read-only Library access.
 
 - Save reusable compositions that combine text, shared resources, capability references, and nested compositions. The Library API, bot Library tools, and the workflow work snapshot use the same definition.

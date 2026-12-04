@@ -1,3 +1,6 @@
+import { stripTypeScriptTypes } from "node:module";
+import { readFileSync } from "node:fs";
+import { boardRoutes } from "./routes/boards.js";
 import { workBinding } from "../../src/session/continuation.js";
 import http from "node:http";
 import fs from "node:fs";
@@ -259,7 +262,7 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     publicGroup,
     groupMembers,
   };
-  const routes: Route[] = [systemRoutes(ctx), modelsRoutes(ctx), framerRoutes(ctx, filePreviews), accountRoutes(ctx), feedbackRoutes(ctx), settingsRoutes(ctx), aboutMeRoutes(ctx), collabRoutes(ctx), computerRoutes(ctx), channelsRoutes(ctx), connectionsRoutes(ctx), appsRoutes(ctx), tasksRoutes(ctx), routinesRoutes(ctx), chatRoutes(ctx, filePreviews), libraryRoutes(ctx), essentialRoutes(ctx), botsRoutes(ctx, filePreviews), skillInstallsRoutes(ctx), mySkillsRoutes(ctx)];
+  const routes: Route[] = [systemRoutes(ctx), modelsRoutes(ctx), framerRoutes(ctx, filePreviews), accountRoutes(ctx), feedbackRoutes(ctx), settingsRoutes(ctx), aboutMeRoutes(ctx), collabRoutes(ctx), computerRoutes(ctx), channelsRoutes(ctx), connectionsRoutes(ctx), appsRoutes(ctx), tasksRoutes(ctx), routinesRoutes(ctx), chatRoutes(ctx, filePreviews), libraryRoutes(ctx), boardRoutes(ctx), essentialRoutes(ctx), botsRoutes(ctx, filePreviews), skillInstallsRoutes(ctx), mySkillsRoutes(ctx)];
 
   async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<void> {
     const p = url.pathname.slice("/amb/api".length);
@@ -352,6 +355,13 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
     }
     if (serveBotAppStatic(req, res, url, { uiDir, vendor, catalog: app.catalog })) return;
     if (url.pathname === "/" || url.pathname === "/index.html") return serveFile(res, path.join(uiDir, "index.html"));
+    if (url.pathname === "/amb/static/board/board.js") {
+      try {
+        const source = stripTypeScriptTypes(readFileSync(path.join(uiDir, "board", "board.ts"), "utf8"));
+        res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" }).end(source);
+      } catch { res.writeHead(500).end("Board source unavailable"); }
+      return;
+    }
     if (url.pathname.startsWith("/amb/static/")) {
       const rel = path.normalize(url.pathname.slice("/amb/static/".length)).replace(/^(\.\.[/\\])+/, "");
       return serveFile(res, path.join(uiDir, rel));

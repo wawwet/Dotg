@@ -3,7 +3,7 @@
  * The original src/web Node backend remains the only API/agent implementation.
  */
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createRequire, stripTypeScriptTypes } from "node:module";
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +25,10 @@ if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await cp(src, join(output, "amb", "static"), { recursive: true });
+const boardSource = join(output, "amb", "static", "board", "board.ts");
+await writeFile(join(output, "amb", "static", "board", "board.js"),
+  stripTypeScriptTypes(await readFile(boardSource, "utf8")));
+await rm(boardSource);
 
 // Read real, checked-in backend metadata for the Pages UI; no mock API.
 const appSource = await readFile(join(root, "..", "src", "composition", "apps", "catalog.ts"), "utf8");
