@@ -23,6 +23,11 @@ export function nextCue(current: number, target: number, ms: number, reduced: bo
   return target + (current - target) * Math.exp(-Math.max(0, ms) / 44);
 }
 
+// A finger can drift slightly even during a stationary tap.
+export function movedForDrag(start: Point, next: Point, touch: boolean): boolean {
+  return Math.hypot(next.x - start.x, next.y - start.y) >= (touch ? 10 : 4);
+}
+
 export type Tap = Point & { at: number; id?: string };
 
 export function isDoubleTap(previous: Tap | null, next: Tap): boolean {

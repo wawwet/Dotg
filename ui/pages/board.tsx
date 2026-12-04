@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { BoardSurface } from "../components/board/surface";
 import { positionOf, toWorld, type Board, type BoardClient, type BoardEdit, type BoardSummary, type Camera,
   type Element, type Mention, type Point, type Resource } from "../components/board/types";
@@ -66,7 +67,6 @@ export function BoardPage({ client }: { client: BoardClient }) {
     })();
     return () => { live = false; };
   }, [client]);
-  useLayoutEffect(() => { input.current?.focus({ preventScroll: true }); }, [draft?.element?.id, !!draft]);
   useLayoutEffect(() => {
     const el = input.current;
     if (!el) return;
@@ -99,15 +99,17 @@ export function BoardPage({ client }: { client: BoardClient }) {
   };
   const insertText = (point: Point) => {
     if (!board || inFlight.current || draft || picker !== null) return;
-    setCursor(0);
-    // Anchor the visible text/caret to the tapped point, not to the editor padding.
-    setDraft({ point: { x: point.x - 8, y: point.y - 5 }, text: "", mentions: [] });
+    // Mount and focus inside the trusted double-tap so mobile browsers can open the keyboard.
+    openDraft({ point: { x: point.x - 8, y: point.y - 5 }, text: "", mentions: [] });
   };
+  function openDraft(next: Draft) {
+    flushSync(() => { setCursor(0); setDraft(next); });
+    input.current?.focus({ preventScroll: true });
+    input.current?.setSelectionRange(0, 0);
+  }
   const edit = (element: Element) => {
     if (!board || element.asset?.mimeText === undefined) return;
-    setPicker(null);
-    setCursor(0);
-    setDraft({ element, point: positionOf(board, element.id), text: element.asset.mimeText, mentions: element.asset.mentions ?? [] });
+    openDraft({ element, point: positionOf(board, element.id), text: element.asset.mimeText, mentions: element.asset.mentions ?? [] });
   };
   const chooseMention = (option: Resource) => {
     if (!draft || mentionToken === undefined) return;
@@ -202,7 +204,7 @@ export function BoardPage({ client }: { client: BoardClient }) {
       {draft && <div ref={inline} className="board-inline-text" style={overlay}
         onBlur={e => { if (!inline.current?.contains(e.relatedTarget)) void saveNote(); }}>
         <textarea ref={input} aria-label="Board text" aria-keyshortcuts="Control+Enter Meta+Enter Escape"
-          dir={draft.text ? "auto" : "ltr"} placeholder="text" rows={1} value={draft.text} maxLength={12000} readOnly={busy}
+          dir={draft.text ? "auto" : "ltr"} placeholder="Lorem ipsum" rows={1} value={draft.text} maxLength={12000} readOnly={busy}
           style={{ padding: `${5 * camera.zoom}px ${8 * camera.zoom}px` }}
           onSelect={e => setCursor(e.currentTarget.selectionStart)}
           onChange={e => { setCursor(e.target.selectionStart); setDraft({ ...draft, text: e.target.value }); }}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDoubleTap, nearbyIndex, nextCue } from "../ui/components/board/motion";
+import { isDoubleTap, movedForDrag, nearbyIndex, nextCue } from "../ui/components/board/motion";
 
 describe("Board motion cues", () => {
   const items = [{ bounds: { x: 0, y: 0, width: 24, height: 20 } },
@@ -19,6 +19,13 @@ describe("Board motion cues", () => {
     expect(isDoubleTap(first, { x: 96, y: 95, at: 500 })).toBe(false);
     expect(isDoubleTap(first, { x: 96, y: 95, at: 320, id: "existing" })).toBe(false);
     expect(isDoubleTap(null, { x: 96, y: 95, at: 320 })).toBe(false);
+  });
+
+  it("allows small finger drift without turning a tap into a pan", () => {
+    const at = { x: 80, y: 90 };
+    expect(movedForDrag(at, { x: 86, y: 94 }, true)).toBe(false);
+    expect(movedForDrag(at, { x: 86, y: 94 }, false)).toBe(true);
+    expect(movedForDrag(at, { x: 90, y: 90 }, true)).toBe(true);
   });
 
   it("settles cleanly and immediately respects reduced motion", () => {

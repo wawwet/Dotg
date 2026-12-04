@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { isDoubleTap, nextCue, nearbyIndex, type Tap } from "./motion";
+import { isDoubleTap, movedForDrag, nextCue, nearbyIndex, type Tap } from "./motion";
 import { positionOf, toWorld, type Board, type Camera, type Element, type Point } from "./types";
 
 const itemWidth = 260;
@@ -237,6 +237,8 @@ export function BoardSurface({ board, camera, onCamera, selected, editingId, loc
         const start = screenPoint(e);
         const hit = pick(local(e.currentTarget, start));
         if (hit && (locked || drag.current)) return;
+        // Prevent touch compatibility mouse events from taking focus back from the editor.
+        if (e.pointerType === "touch") e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
         gesture.current = { pointer: e.pointerId, start, initial: hit?.bounds ?? camera, id: hit?.element.id, moving: false };
         setHover(null);
@@ -254,7 +256,7 @@ export function BoardSurface({ board, camera, onCamera, selected, editingId, loc
         }
         if (g.pointer !== e.pointerId) return;
         if (!g.moving) {
-          if (Math.hypot(p.x - g.start.x, p.y - g.start.y) < 4) return;
+          if (!movedForDrag(g.start, p, e.pointerType === "touch")) return;
           g.moving = true;
           lastTap.current = null;
           if (!g.id) setPanning(true);
