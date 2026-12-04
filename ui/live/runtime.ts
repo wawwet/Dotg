@@ -2,4 +2,4 @@ export { Fragment, createContext, useCallback, useContext, useEffect, useLayoutE
 export { h, render } from "./compat";
 export { Action, HomeHero, RouteFrame } from "./layout";
 export { Topbar } from "../components/chrome";
-export { MobileDock } from "./mobile-dock";
+export { Dock } from "../components/dock";

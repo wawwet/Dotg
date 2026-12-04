@@ -1,7 +1,7 @@
 // DotG interface: React runtime with a transitional htm bridge for existing screens.
 // 没有任何模型来源（Modelflare 或官方 API Key）→ 整页引导；已连接 → 侧栏 + 对话（信息面板按需），设置与机器人设置占满主区。
 import { render } from "preact";
-import { Action, HomeHero, MobileDock, RouteFrame, Topbar } from "/amb/vendor/hairline-live.mjs";
+import { Action, HomeHero, Dock, RouteFrame, Topbar } from "/amb/vendor/hairline-live.mjs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html, Icon, IconButton, Notice, Toasts, Splitter, tokenPx, setLiveAction } from "./components/ui.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
@@ -824,7 +824,7 @@ function App() {
       <${Toasts} />
     </main>
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openEssential} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
-    ${mobile && html`<${MobileDock} view=${view} actions=${{ home: openDiscover, chat: () => openChat(), customize: openExtensions }} />`}
+    ${mobile && html`<${Dock} view=${view} actions=${{ home: openDiscover, chat: () => openChat(), customize: openExtensions }} />`}
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}
     ${shownPanel && html`<div class=${`panel-scrim${panelFx.leaving ? " leaving" : ""}`} onClick=${() => setPanelOpen(false)}></div>`}
