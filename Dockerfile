@@ -48,7 +48,8 @@ RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY web/ui ./web/ui
 COPY ui/live ./ui/live
-COPY ui/components/assembly.tsx ./ui/components/assembly.tsx
+COPY ui/components ./ui/components
+COPY ui/globals.css ui/build-css.mjs ui/preview.tsx ./ui/
 COPY assets ./assets
 COPY --from=magpie /out/magpie ./bin/magpie
 COPY --from=dsh /app/dsh-runtime/node_modules ./dsh-runtime/node_modules

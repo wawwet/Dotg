@@ -47,7 +47,7 @@ describe("source-based Composer replacement", () => {
     expect(homeTokens).toContain("--home-title-gap: 22px");
     expect(home).toContain('<${Hero} title="Make something" accent="new"');
     expect(read("assets/fonts/fraunces-light-latin.woff2").length).toBeGreaterThan(0);
-    expect(page).toContain('/amb/static/css/home.css');
+    expect(page).not.toContain('/amb/static/css/home.css');
     const orline = read("components/make-it-in.js");
     expect(home).toContain("<${MakeItInLine} />");
     expect(home.indexOf("<${Composer}")).toBeLessThan(home.indexOf("<${MakeItInLine}"));
@@ -166,8 +166,7 @@ describe("source-based Composer replacement", () => {
     expect(composer).toContain('onRemoveReference?.(reference.id)');
     expect(chat).toContain('<${Composer} bot=${bot}');
     expect(chat).toContain('onSelectReference=${selectReference}');
-    expect(page).toContain('/amb/static/css/composer-next.css');
-    expect(page.indexOf("composer-next.css")).toBeGreaterThan(page.indexOf("discover-hero.css"));
+    expect(page).not.toContain('/amb/static/css/composer-next.css');
   });
 
   it("keeps existing ref and selection consumers wired to the editor itself", () => {

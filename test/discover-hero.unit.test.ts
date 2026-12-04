@@ -59,6 +59,6 @@ describe("Discover reference fidelity", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain(".discover-hero .composer.discover-composer");
     expect(css).not.toContain("body .composer {");
-    expect(entry).toContain('/amb/static/css/discover-hero.css');
+    expect(entry).not.toContain('/amb/static/css/discover-hero.css');
   });
 });

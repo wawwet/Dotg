@@ -359,8 +359,18 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
       const rel = path.normalize(url.pathname.slice("/amb/static/".length)).replace(/^(\.\.[/\\])+/, "");
       return serveFile(res, path.join(uiDir, rel));
     }
-    if (url.pathname === "/amb/vendor/hairline-dock.css") {
-      return serveFile(res, path.join(appRoot, "ui", "live", "mobile-dock.css"));
+    if (url.pathname === "/amb/vendor/globals.css") {
+      void import(pathToFileURL(path.join(appRoot, "ui", "build-css.mjs")).href)
+        .then((module) => module.prepareGlobalCss() as Promise<string>)
+        .then((css) => {
+          res.writeHead(200, { "content-type": MIME[".css"], "cache-control": "no-cache" });
+          res.end(css);
+        }).catch((error: Error) => {
+          log.error("Hairline CSS build failed", { error: error.message });
+          if (!res.headersSent) res.writeHead(500);
+          res.end();
+        });
+      return;
     }
     if (url.pathname === "/amb/vendor/hairline-live.mjs") {
       void import(pathToFileURL(path.join(appRoot, "ui", "live", "build.mjs")).href)

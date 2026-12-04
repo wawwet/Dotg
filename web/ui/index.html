@@ -48,34 +48,8 @@
       if (/Electron/.test(navigator.userAgent) && /Windows/.test(navigator.userAgent)) root.classList.add("win-app");
     })();
   </script>
-  <!-- 设计库（token / 基础 / 组件 / 工具类，见 ui/design/README.md）+ 页面样式（@layer app） -->
   <link rel="preload" href="/amb/static/assets/fonts/hairline-geist.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/amb/static/design/index.css" />
-  <link rel="stylesheet" href="/amb/static/design/themes/hairline.css" />
-  <link rel="stylesheet" href="/amb/static/css/shell.css" />
-  <link rel="stylesheet" href="/amb/static/css/chat.css" />
-  <link rel="stylesheet" href="/amb/static/css/scheduled.css" />
-  <link rel="stylesheet" href="/amb/static/css/preview.css" />
-  <link rel="stylesheet" href="/amb/static/css/search.css" />
-  <link rel="stylesheet" href="/amb/static/css/settings.css" />
-  <link rel="stylesheet" href="/amb/static/css/guide.css" />
-  <link rel="stylesheet" href="/amb/static/css/templates.css" />
-  <link rel="stylesheet" href="/amb/static/css/botapp.css" />
-  <link rel="stylesheet" href="/amb/static/css/discover-hero.css" />
-  <link rel="stylesheet" href="/amb/static/css/tilted-cards.css" />
-  <link rel="stylesheet" href="/amb/static/css/home.css" />
-  <link rel="stylesheet" href="/amb/static/css/apps.css" />
-  <link rel="stylesheet" href="/amb/static/css/connector.css" />
-  <link rel="stylesheet" href="/amb/static/css/tools.css" />
-  <link rel="stylesheet" href="/amb/static/essential/shell.css" />
-  <link rel="stylesheet" href="/amb/static/essential/library/library.css" />
-  <link rel="stylesheet" href="/amb/static/css/skills.css" />
-  <link rel="stylesheet" href="/amb/static/css/my-skills.css" />
-  <!-- Standalone tabs loaded after page styles: no legacy .tabs or theme inheritance. -->
-  <link rel="stylesheet" href="/amb/static/css/library.css" />
-  <!-- Composer v2 overrides both legacy chat and Discover variants with the shared source-based states. -->
-  <link rel="stylesheet" href="/amb/static/css/composer-next.css" />
-  <link rel="stylesheet" href="/amb/vendor/hairline-dock.css" />
+  <link rel="stylesheet" href="/amb/vendor/globals.css" />
   <script type="importmap">
     { "imports": { "preact": "/amb/vendor/hairline-live.mjs", "preact/hooks": "/amb/vendor/hairline-live.mjs", "htm": "/amb/vendor/htm.mjs" } }
   </script>

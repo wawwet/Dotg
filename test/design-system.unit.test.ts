@@ -298,16 +298,17 @@ describe("设计规范", () => {
 });
 
 describe("the live Hairline theme", () => {
-  it("loads after the common design layer without swapping the live application entry", () => {
+  it("loads only the compiled root globals.css on every app route", async () => {
     const html = fs.readFileSync(path.join(UI, "index.html"), "utf8");
-    const base = html.indexOf("/amb/static/design/index.css");
-    const theme = html.indexOf("/amb/static/design/themes/hairline.css");
-    expect(base).toBeGreaterThan(0);
-    expect(theme).toBeGreaterThan(base);
+    const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
+    expect(styles.map((match) => match[1])).toEqual(["/amb/vendor/globals.css"]);
     expect(html).toContain('type="module" src="/amb/static/main.js"');
-    const layer = fs.readFileSync(path.join(UI, "design/themes/hairline.css"), "utf8");
-    expect(layer).toContain("@layer tokens, base, components, app, utilities, hairline;");
-    expect(layer).toContain('@import url("../tokens/hairline.css") layer(hairline);');
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toContain("--color-canvas:");
+    expect(css).toContain(".hero-title");
+    expect(css).toContain(".sr-only");
+    expect(css).not.toMatch(/@(?:import|source|theme)\b/);
   });
   it("keeps local fonts, license notices and light/dark theme assets together", () => {
     const tokens = fs.readFileSync(path.join(TOKENS, "hairline.css"), "utf8");

@@ -14,12 +14,12 @@ const settings = fs.readFileSync(path.join(root, "screens/settings.js"), "utf8")
 const settingsCss = fs.readFileSync(path.join(root, "css/settings.css"), "utf8");
 
 describe("mobile bottom navigation", () => {
-  it("mounts one React dock below the mobile layout and loads its own stylesheet", () => {
+  it("mounts one React dock below the mobile layout without loading the old dock stylesheet", () => {
     expect(main.match(/<\$\{MobileDock\}/g)).toHaveLength(1);
     expect(main).toContain('${mobile && html`<${MobileDock} view=${view}');
     expect(main).toContain('home: openDiscover, chat: () => openChat(), customize: openExtensions');
     expect(main).toContain('id: "library", title: "Library", action: sidebarFiles');
-    expect(html).toContain('href="/amb/vendor/hairline-dock.css"');
+    expect(html).not.toContain('/amb/vendor/hairline-dock.css');
     expect(style).toContain('.hl-dock { display: none; }');
     expect(main).not.toContain("Capsule");
   });

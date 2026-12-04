@@ -1,6 +1,26 @@
 @import "tailwindcss" source(none);
 @source "./components";
+@source "./live";
 @source "./preview.tsx";
+
+@font-face {
+  font-family: "Geist Variable";
+  src: url("/amb/static/assets/fonts/hairline-geist.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geist Mono Variable";
+  src: url("/amb/static/assets/fonts/hairline-geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/amb/static/assets/fonts/hairline-instrument-serif.woff2") format("woff2");
+  font-style: italic;
+  font-display: swap;
+}
 
 /* Black and white: a white canvas, chroma-free greys, one serif word in the hero, mono only for code. */
 @theme {

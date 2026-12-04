@@ -10,4 +10,8 @@ npm --prefix ui run dev
 npm --prefix ui run build
 ```
 
-This isolated preview does not call DotG APIs. The reusable component source and examples come from [Hairline at `034f4bf`](https://github.com/lucasmarkes/hairline/tree/034f4bf9902c6adcf3cf39d82f85e6010cb4e094/apps/site); see `license.txt`. The live app reuses the original assembly illustration and the Hairline visual language without loading Next.js, the Tailwind reset or preview assets into the app.
+This isolated preview does not call DotG APIs. The reusable component source and examples come from [Hairline at `034f4bf`](https://github.com/lucasmarkes/hairline/tree/034f4bf9902c6adcf3cf39d82f85e6010cb4e094/apps/site); see `license.txt`. The live app reuses the original assembly illustration and the Hairline visual language without loading Next.js or the preview app.
+
+## DotG site stylesheet
+
+The DotG app loads only `/amb/vendor/globals.css`, compiled from `ui/globals.css` by the same builder in Pages and the Node server. The old app CSS is not imported into this stylesheet. The standalone design gallery and isolated bot workspaces are unchanged.
