@@ -341,6 +341,26 @@ describe("the live Hairline theme", () => {
     expect(main).toContain("setLiveAction(HairlineButton)");
   });
 
+  it("keeps the Hairline close glyph and its larger labelled click target", async () => {
+    const { prepareLiveUi } = await import("../ui/live/build.mjs");
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const bundle = await prepareLiveUi();
+    const { Icon, IconButton } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
+    const html = renderToStaticMarkup(createElement(IconButton, { label: "Close", size: "sm" },
+      createElement(Icon, { size: 14 }, createElement("path", { d: "m4 4 8 8M12 4l-8 8" }))));
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Close"');
+    expect(html).toContain('width="14" height="14"');
+    expect(html).toContain('aria-hidden="true"');
+    const css = await prepareGlobalCss();
+    expect(css).toContain("--icon-button-size: 30px");
+    expect(css).toContain("--icon-button-hit-inset: -5px");
+    const catalogue = fs.readFileSync(path.resolve(UI, "../../ui/components/catalogue.tsx"), "utf8");
+    expect(catalogue).toContain('<IconButton ref={closeRef} size="sm" className="detail-close" label="Close"');
+  });
+
   it("loads only the compiled root globals.css on every app route", async () => {
     const html = fs.readFileSync(path.join(UI, "index.html"), "utf8");
     const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];

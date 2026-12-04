@@ -1,5 +1,8 @@
 "use client";
 
+import { Icon } from "../modules/icon";
+import { IconButton } from "../modules/icon-button";
+
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Basket, Branches, Cabinet, Dish, Drawer, Elevator, Exploded, Format, Hub, Keyboard, Laptop, Lockers, Loupe, Padlock, Patch, Phone, Phosphor, Plot, Plug, Query, Rail, Rebuild, Relay, Riffle, Router, Settle, Sieve, Slow, Stack, Terminal, Terrain, Turntable, Vault } from "@lucasmarkes/hairline/react";
 import { ENTRIES, NOTICE, SHELVES, type Entry, type Shelf, type ShelfId } from "../lib/catalogue";
@@ -357,11 +360,9 @@ function Detail({
             {entry.drawn || made ? null : <span className="detail-tag">planned</span>}
           </p>
         </div>
-        <button ref={closeRef} type="button" className="detail-close" aria-label="Close" onClick={(event) => onClose(event.detail === 0)}>
-          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </svg>
-        </button>
+        <IconButton ref={closeRef} size="sm" className="detail-close" label="Close" onClick={(event) => onClose(event.detail === 0)}>
+          <Icon size={14}><path d="m4 4 8 8M12 4l-8 8" /></Icon>
+        </IconButton>
       </div>
       {/* a made page brings its own plate and controls, so it sits outside the stage's box */}
       {made ? (
