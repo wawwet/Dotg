@@ -6,7 +6,7 @@
 
 ## Unreleased
 
-- Add a headless Boards API for spatial placement, shared text and Synapse references. Send selected elements through the existing bot and Session runtime, and save the result beside the selection. No Board UI is included.
+- Boards are workspaces for shared resources and text. The browser view uses Canvas 2D for free movement and panning, not drawing, and keeps display positions separate from the resources. Existing Board items and the Session API are preserved.
 
 - Publish a saved composition as a read-only bot from the local API. Mention it by name in group chat; it uses the composition's instructions and model, with optional read-only Library access.
 

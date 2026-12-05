@@ -5,6 +5,7 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "../web/ui");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 const composer = read("components/composer.js");
+const compressor = read("../../ui/components/compressor/index.tsx");
 const editor = read("lib/composer-editor.js");
 const css = read("css/composer-next.css");
 const page = read("index.html");
@@ -14,28 +15,28 @@ const midjourneyTokens = read("design/tokens/site-visual.css");
 
 describe("source-based Composer replacement", () => {
   it("replaces the old active DOM with one contenteditable and explicit states", () => {
-    expect(composer).toContain('data-view-composer="true"');
-    expect(composer).toContain('data-composer-state=${expanded ? "expanded" : "initial"}');
-    expect(composer).toContain('contentEditable="plaintext-only"');
-    expect(composer).toContain('data-view-composer-editor="true"');
-    expect(composer).toContain('data-view-composer-edit-area="true"');
-    expect(composer).toContain('data-compressor-expansion-region="prompt"');
-    expect(composer).toContain('data-view-composer-expanded-controls="true"');
-    expect(composer).toContain('data-view-composer-attach="true"');
-    expect(composer).toContain('data-view-composer-model="true"');
-    expect(composer).toContain('data-view-composer-microphone="true"');
-    expect(composer).toContain('data-view-composer-send="true"');
-    expect(composer).not.toContain("<textarea");
+    expect(compressor).toContain('data-view-composer="true"');
+    expect(compressor).toContain('data-composer-state={expanded ? "expanded" : "initial"}');
+    expect(compressor).toContain('contentEditable="plaintext-only"');
+    expect(compressor).toContain('data-view-composer-editor="true"');
+    expect(compressor).toContain('data-view-composer-edit-area="true"');
+    expect(compressor).toContain('data-compressor-expansion-region="prompt"');
+    expect(compressor).toContain('data-view-composer-expanded-controls="true"');
+    expect(compressor).toContain('data-view-composer-attach="true"');
+    expect(compressor).toContain('data-view-composer-model="true"');
+    expect(compressor).toContain('data-view-composer-microphone="true"');
+    expect(compressor).toContain('data-view-composer-send="true"');
+    expect(compressor).not.toContain("<textarea");
     expect(composer).toContain('const expanded = alwaysExpanded || focused || !!(text || "").trim()');
     expect(composer).toContain("setEditorHeight");
-    expect(composer).toContain('"--composer-next-extra-height"');
+    expect(compressor).toContain('"--composer-next-extra-height"');
   });
 
   it("Home opts into persistent expansion without changing Chat's default", () => {
-    const home = read("screens/home.js");
+    const home = read("../../ui/pages/home.tsx");
     const placement = read("css/home.css");
     expect(composer).toContain("alwaysExpanded = false");
-    expect(home).toContain("<${Composer} alwaysExpanded bot=${bot}");
+    expect(home).toContain("<Composer alwaysExpanded bot={bot}");
     expect(home).not.toContain('variant=');
     expect(home).toContain("onGenerate?.(text.trim())");
     expect(chat).not.toContain("alwaysExpanded");
@@ -45,13 +46,15 @@ describe("source-based Composer replacement", () => {
     expect(placement).not.toMatch(/@container|anchor|position: absolute/);
     expect(homeTokens).toContain("--home-composer-width: 560px");
     expect(homeTokens).toContain("--home-title-gap: 22px");
-    expect(home).toContain('<h1 class="home-title">Make anything you can describe</h1>');
+    expect(home).toContain('<HomeHero title="Make something" accent="new"');
     expect(read("assets/fonts/fraunces-light-latin.woff2").length).toBeGreaterThan(0);
-    expect(page).toContain('/amb/static/css/home.css');
-    const orline = read("components/make-it-in.js");
-    expect(home).toContain("<${MakeItInLine} />");
-    expect(home.indexOf("<${Composer}")).toBeLessThan(home.indexOf("<${MakeItInLine}"));
+    expect(page).not.toContain('/amb/static/css/home.css');
+    const orline = home;
+    expect(home).toContain("<MakeItInLine />");
+    expect(home.indexOf("<Composer")).toBeLessThan(home.indexOf("<MakeItInLine"));
+    expect(orline).toContain("function MakeItInLine()");
     expect(orline).toContain("or make it in");
+    expect(read("main.js")).not.toContain("MakeItInLine");
     expect(orline).toMatch(/href="https:\/\/chatgpt\.com\/" target="_blank" rel="noopener"/);
     expect(orline).toMatch(/href="https:\/\/claude\.ai\/" target="_blank" rel="noopener"/);
     expect(orline).toContain('dir="ltr"');
@@ -59,6 +62,51 @@ describe("source-based Composer replacement", () => {
     expect(placement).toContain("var(--fg) 45%");
     expect(placement).toContain("var(--fg) 80%");
     expect(homeTokens).toContain("--home-or-line-gap: 18px");
+  });
+
+  it("restores the Home copy's Hairline typography from the active root CSS", async () => {
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toContain(".hl-home-copy .home-title");
+    expect(css).toContain("font-size: clamp(46px, 6.8vw, 104px)");
+    expect(css).toContain("letter-spacing: -.068em");
+    expect(css).toContain(".hl-home-copy .home-title em");
+    expect(css).toContain(".hl-home-copy .hl-home-sub");
+  });
+
+  it("serves the Home model links at the original icon size using the UI palette", async () => {
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toMatch(/\.hl-home-composer \.home-orline\s*\{\s*margin-block-start: 18px/);
+    expect(css).toMatch(/\.home-orline-text\s*\{[^}]*font-family: var\(--font-sans\)[^}]*color: var\(--color-muted\)/);
+    expect(css).toMatch(/\.home-orline-link\s*\{[^}]*color: var\(--color-ink\)/);
+    expect(css).toMatch(/\.home-orline-icon\s*\{[^}]*inline-size: 14px[^}]*block-size: 14px/);
+  });
+
+  it("compiles the shared React Compressor style through the sole global entry", async () => {
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toContain(".composer-next[data-composer-state=\"expanded\"]");
+    expect(css).toContain("box-shadow: var(--card)");
+    expect(css).toContain("height: 52px");
+    expect(css).toContain("height: calc(116px + var(--compressor-reference-height) + var(--composer-next-extra-height, 0px))");
+    expect(css).toContain(".pop.compressor-pop");
+    expect(read("../../ui/live/runtime.ts")).toContain('export { Compressor } from "../components/compressor"');
+    expect(composer).toContain("return html`<${Compressor}");
+    expect(compressor).toContain('from "react"');
+  });
+
+  it("uses the UI system primitives instead of a Compressor palette", () => {
+    expect(compressor).toContain('import { Button } from "../../modules/button"');
+    expect(compressor).toContain('import { IconButton } from "../../modules/icon-button"');
+    expect(compressor).toContain('import { Icon } from "../../modules/icon"');
+    expect(compressor).toContain('<Button variant="primary" className="composer-next-send"');
+    expect(compressor).toContain('<Button variant="ghost" size="sm" className="composer-next-model"');
+    expect(compressor).toContain('<IconButton className="composer-next-add"');
+    const style = read("../../ui/css/compressor.css");
+    expect(style).toContain("background: var(--color-canvas)");
+    expect(style).toContain("box-shadow: var(--card)");
+    expect(style).not.toMatch(/--compressor-(ink|bg|muted|fill|line|shadow)/);
   });
 
   it("routes an empty hash to Home while keeping explicit Chat and legacy Home links", () => {
@@ -105,8 +153,8 @@ describe("source-based Composer replacement", () => {
     for (const token of ["--space-exact-52: 52px;", "--space-exact-68: 68px;", "--space-exact-15: 15px;", "--fs-fixed-16px: 16px;"]) expect(midjourneyTokens).toContain(token);
     expect(composer).toContain('"Create a visual identity"');
     expect(composer).toContain('"Create anything..."');
-    expect(composer).toContain('Create\\u00a0');
-    expect(composer).not.toContain("Create&nbsp;");
+    expect(compressor).toContain('Create\\u00a0');
+    expect(compressor).not.toContain("Create&nbsp;");
   });
 
   it("keeps the exact 32px pill in both states and one shared Composer", () => {
@@ -162,12 +210,11 @@ describe("source-based Composer replacement", () => {
     expect(composer).toContain('<${Menu} anchor=${permRef.current}');
     expect(composer).toContain('onSend()');
     expect(composer).toContain('onStop');
-    expect(composer).toContain('onAddReferences?.(e)');
-    expect(composer).toContain('onRemoveReference?.(reference.id)');
+    expect(compressor).toContain('referenceImages.onAdd?.(e)');
+    expect(compressor).toContain('referenceImages.onRemove?.(reference.id)');
     expect(chat).toContain('<${Composer} bot=${bot}');
     expect(chat).toContain('onSelectReference=${selectReference}');
-    expect(page).toContain('/amb/static/css/composer-next.css');
-    expect(page.indexOf("composer-next.css")).toBeGreaterThan(page.indexOf("discover-hero.css"));
+    expect(page).not.toContain('/amb/static/css/composer-next.css');
   });
 
   it("keeps existing ref and selection consumers wired to the editor itself", () => {
@@ -179,14 +226,14 @@ describe("source-based Composer replacement", () => {
     expect(editor).toContain("get: () => composerText(el)");
     expect(composer).toContain("if (taRef) taRef.current = el;");
     expect(composer).toContain("setText(next);");
-    expect(composer).toContain("onBeforeInput=${onBeforeEdit}");
+    expect(compressor).toContain('addEventListener("beforeinput", onBeforeEdit)');
     expect(composer).toContain('"insertParagraph", "insertLineBreak"');
     expect(composer).toContain("insertNewline();");
     expect(ui).toContain("if (!el || el.isContentEditable) return;");
   });
 
   it("does not introduce a fictional microphone backend or second prompt store", () => {
-    expect(composer).toContain('title="Voice input is not connected" disabled');
+    expect(compressor).toContain('title="Voice input is not connected" disabled');
     expect(composer).toContain("const convModels = createStore({});");
     expect(composer).toContain("export const useConvModel");
     expect(composer).not.toContain("navigator.mediaDevices.getUserMedia");

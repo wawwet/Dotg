@@ -1,0 +1,22 @@
+/* Original Extensions dimensions; local to the page and its existing dialogs. */
+:is(.extensions[data-screen="extensions"], [data-app-layout]:has(> .main[data-view="extensions"]) > .scrim) {
+  --extensions-space-4: 4px;
+  --extensions-space-6: 6px;
+  --extensions-space-8: 8px;
+  --extensions-space-12: 12px;
+  --extensions-space-16: 16px;
+  --extensions-space-20: 20px;
+  --extensions-space-24: 24px;
+  --extensions-space-32: 32px;
+  --extensions-space-60: 60px;
+  --extensions-space-64: 64px;
+  --extensions-space-80: 80px;
+  --extensions-mark: 28px;
+  --extensions-glyph: 20px;
+  --extensions-text: 13px;
+  --extensions-title: 28px;
+  --extensions-subtitle: 17px;
+  --extensions-action-icon: 32px;
+  --extensions-dialog-radius: 16px;
+  --extensions-dialog-layer: 50;
+}

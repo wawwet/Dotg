@@ -47,6 +47,13 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY web/ui ./web/ui
+COPY ui/live ./ui/live
+COPY ui/components ./ui/components
+COPY ui/modules ./ui/modules
+COPY ui/pages ./ui/pages
+COPY ui/css ./ui/css
+COPY ui/assets/tilted-cards ./ui/assets/tilted-cards
+COPY ui/globals.css ui/build-css.mjs ui/preview.tsx ./ui/
 COPY assets ./assets
 COPY --from=magpie /out/magpie ./bin/magpie
 COPY --from=dsh /app/dsh-runtime/node_modules ./dsh-runtime/node_modules

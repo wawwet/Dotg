@@ -6,36 +6,37 @@ const root = path.resolve(import.meta.dirname, "..");
 const source = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 
 const composer = source("web/ui/components/composer.js");
+const compressor = source("ui/components/compressor/index.tsx");
 const command = source("web/ui/components/command-picker.js");
 const upload = source("web/ui/lib/composer-attachments.js");
 const css = source("web/ui/css/discover-hero.css");
 const tokens = source("web/ui/design/tokens/discover.css");
-const discover = source("web/ui/screens/home.js");
+const discover = source("ui/pages/home.tsx");
 const main = source("web/ui/main.js");
 
 describe("Discover Composer Krea 3 variant", () => {
   it("uses one shared source-based Composer for Chat and Discover", () => {
     expect(composer).toContain('const hero = variant === "discover-hero"');
-    expect(composer).toContain('composer composer-next');
-    expect(composer).toContain('data-composer-state=${expanded ? "expanded" : "initial"}');
-    expect(composer).toContain('class="composer-next-refs"');
-    expect(composer).toContain('class="composer-next-model"');
-    expect(composer).toContain('class="composer-next-original"');
-    expect(composer).toContain('contentEditable="plaintext-only"');
+    expect(compressor).toContain('composer composer-next');
+    expect(compressor).toContain('data-composer-state={expanded ? "expanded" : "initial"}');
+    expect(compressor).toContain('className="composer-next-refs"');
+    expect(compressor).toContain('className="composer-next-model"');
+    expect(compressor).toContain('className="composer-next-original"');
+    expect(compressor).toContain('contentEditable="plaintext-only"');
     expect(composer).toContain('bindComposerEditor(el)');
-    expect(composer).toContain('onAddReferences?.(e)');
-    expect(composer).toContain('onRemoveReference?.(reference.id)');
-    expect(composer).toContain('onShowOriginal');
+    expect(compressor).toContain('referenceImages.onAdd?.(e)');
+    expect(compressor).toContain('referenceImages.onRemove?.(reference.id)');
+    expect(compressor).toContain('onShowOriginal');
     expect(composer).toContain('onSend()');
     expect(composer).toContain('onStop');
     expect(composer).not.toContain('leading = null');
   });
 
   it("wires real reference upload and numbered context, not placeholder attachments", () => {
-    expect(composer).toContain('type="file" multiple accept=${hero ? "image/*" : "*/*"} hidden');
-    expect(composer).toContain("onChange=${(e) => { if (hero) onAddReferences?.(e); }}");
-    expect(composer).toContain("onClick=${() => onRemoveReference?.(reference.id)}");
-    expect(composer).toContain("references.map((reference, i)");
+    expect(compressor).toContain('type="file" multiple accept={hero ? "image/*" : "*/*"} hidden');
+    expect(compressor).toContain("onChange={(e) => { if (hero) referenceImages.onAdd?.(e); }}");
+    expect(compressor).toContain("onClick={() => referenceImages.onRemove?.(reference.id)}");
+    expect(compressor).toContain("references.map((reference, i)");
     expect(upload).toContain('"/chat/attachments?name="');
     expect(upload).toContain('"application/octet-stream"');
     expect(upload).toContain("10 * 1024 * 1024");

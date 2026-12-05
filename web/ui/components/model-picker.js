@@ -171,7 +171,7 @@ function Sparks() {
  * account / onAccount：给了就先打开两个滑块（对话、机器人设置）；前沿不到两档时直接是列表。
  * effective：current 为空（跟随默认）时实际用的模型，滑块按它定位。
  */
-export function ModelPicker({ anchor, models, error, current, onPick, onClose, reset, foot, onRetry, prefer = "down", align = "left", account, onAccount, effective = "", draftOnly = false }) {
+export function ModelPicker({ anchor, models, error, current, onPick, onClose, reset, foot, onRetry, prefer = "down", align = "left", account, onAccount, effective = "", draftOnly = false, class: cls = "" }) {
   const panelWanted = onAccount !== undefined;
   const infoRaw = useModelInfoRaw();
   const info = infoRaw || {};
@@ -225,7 +225,7 @@ export function ModelPicker({ anchor, models, error, current, onPick, onClose, r
     body = html`<${ModelList} models=${models} error=${error} current=${current} onPick=${onPick} onClose=${onClose} reset=${reset} foot=${foot}
       onRetry=${onRetry} info=${info} onBack=${view === "list" && panelWanted && tier && tier.stops.length >= 2 ? () => setView("panel") : undefined} />`;
   }
-  return html`<${Popover} anchor=${anchor} onClose=${onClose} class=${`model-picker${view === "panel" && tier ? "" : " site-model-list"}`} width=${320} maxHeight=${420} prefer=${prefer} align=${align} label=${t("models.choose")}>${body}<//>`;
+  return html`<${Popover} anchor=${anchor} onClose=${onClose} class=${`model-picker${view === "panel" && tier ? "" : " site-model-list"} ${cls}`} width=${320} maxHeight=${420} prefer=${prefer} align=${align} label=${t("models.choose")}>${body}<//>`;
 }
 
 /** 完整的模型列表（选择器原来的样子）；onBack：从滑块面板进来时，搜索框左边有返回 */

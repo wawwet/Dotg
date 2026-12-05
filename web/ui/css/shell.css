@@ -901,47 +901,16 @@ a.text { display: inline-flex; align-items: center; text-decoration: none; }
   }
 }
 
-/* Capsule: the mobile bottom navigation pill (components/capsule.js). Fixed, centered, ink surface.
-   The old full-width glass bar is gone, but the --mobile-bottom-nav-h token still reserves its space under the Composer. */
+/* Reserve space for mobile navigation in scrolling screen routes. */
 @layer app {
-  .capsule { display: none; }
-
   @media (max-width: 700px) {
     .app:not(.panel-expanded) { grid-template-rows: minmax(0, 1fr); }
     .app.side-off > .main .chat-head { padding-left: var(--head-px); }
 
-    /* Screens that do not pin their own footer end above the Capsule (chat, settings and Home use --mobile-bottom-nav-h themselves). */
+    /* Screens that do not pin their own footer end above the dock (chat, settings and Home use --mobile-bottom-nav-h themselves). */
     .main:is([data-view="library"], [data-view="apps"], [data-view="scheduled"], [data-view="templates"], [data-view="template-preview"], [data-view="new"], [data-view="needs"], [data-view="preview"], [data-view="bot-settings"]) {
       padding-bottom: calc(var(--mobile-bottom-nav-h) + env(safe-area-inset-bottom, 0px));
     }
-    .capsule {
-      position: fixed; z-index: var(--mobile-bottom-nav-z);
-      inset-inline: 0; margin-inline: auto; bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-      /* Extra 16px lift measured on the user's phone (2026-12-01): Chrome Android anchors fixed bottoms near the
-         screen edge, so 12px left the pill sunk under the gesture bar; margin keeps the bottom line above intact. */
-      margin-bottom: var(--space-4);
-      display: flex; align-items: center; width: max-content; height: var(--capsule-h); padding-inline: var(--capsule-pad);
-      border-radius: var(--r-pill); background: var(--capsule-bg); color: var(--capsule-fg);
-      border: .5px solid var(--capsule-border); /* 描边：Composer glass edge, same as composer-next */ -webkit-backdrop-filter: var(--capsule-blur); backdrop-filter: var(--capsule-blur);
-      box-shadow: var(--capsule-shadow); user-select: none; -webkit-user-select: none;
-      transition: transform var(--dur-capsule-move) var(--ease-capsule);
-    }
-    .app.panel-expanded .capsule { transform: translateY(calc(var(--capsule-h) + var(--space-12))); }
-    .capsule-indicator {
-      position: absolute; inset-block: var(--capsule-pad); inset-inline-start: var(--capsule-pad);
-      width: var(--capsule-item-w); border-radius: var(--r-pill); background: var(--capsule-indicator);
-      transform: translateX(calc(var(--tab-i, 0) * var(--capsule-item-w)));
-      transition: transform var(--dur-capsule-indicator) var(--ease-capsule-spring), opacity var(--dur-capsule-move) var(--ease-capsule);
-    }
-    :dir(rtl) > .capsule-indicator, .capsule:dir(rtl) .capsule-indicator { transform: translateX(calc(var(--tab-i, 0) * var(--capsule-item-w) * -1)); }
-    .capsule-idle .capsule-indicator { opacity: 0; }
-    .capsule-item {
-      position: relative; display: flex; align-items: center; justify-content: center; flex: none;
-      width: var(--capsule-item-w); height: var(--capsule-item-h); color: inherit;
-      text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
-    }
-    .capsule-item svg { width: var(--ic-xl); height: var(--ic-xl); display: block; stroke-width: var(--capsule-stroke); }
-    .capsule-item:focus-visible { outline: 2px solid var(--capsule-fg); outline-offset: -2px; border-radius: var(--r-pill); }
   }
 }
 

@@ -1,0 +1,77 @@
+/* Restore the live Hairline Home copy without importing the legacy theme. */
+.hl-home-copy {
+  padding-inline: var(--gutter);
+  text-align: center;
+}
+
+.hl-home-copy .home-title {
+  display: block;
+  min-block-size: 0;
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: clamp(46px, 6.8vw, 104px);
+  font-weight: 500;
+  line-height: .93;
+  letter-spacing: -.068em;
+}
+
+.hl-home-copy .home-title em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.hl-home-copy .hl-home-sub {
+  margin: 16px auto 0;
+  color: var(--color-muted);
+  font-size: calc(16px * var(--home-copy-scale, 1));
+}
+
+:root[data-text="sm"] .hl-home-copy { --home-copy-scale: .92; }
+:root[data-text="lg"] .hl-home-copy { --home-copy-scale: 1.1; }
+:root[data-text="xl"] .hl-home-copy { --home-copy-scale: 1.2; }
+
+/* Home's links to external tools, below the Compressor. */
+.hl-home-composer .home-orline { margin-block-start: 18px; }
+
+.home-orline-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 8px;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(13px * var(--home-copy-scale, 1));
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.home-orline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 24px;
+  padding-inline: 2px;
+  border-radius: 6px;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .home-orline-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+.home-orline-link:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+.home-orline-icon {
+  display: block;
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root[data-text="sm"] .home-orline { --home-copy-scale: .92; }
+:root[data-text="lg"] .home-orline { --home-copy-scale: 1.1; }
+:root[data-text="xl"] .home-orline { --home-copy-scale: 1.2; }

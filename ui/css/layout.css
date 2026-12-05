@@ -1,0 +1,167 @@
+/* App chrome only. Screens own their content and controls. */
+@property --side-col { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --panel-track { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+:root:has(#app > [data-app-layout]) {
+  /* The existing splitters read the width limits from the document. */
+  --side-w: 256px;
+  --side-w-min: 220px;
+  --side-w-max: 400px;
+  --side-w-cap: 36vw;
+  --panel-w: 320px;
+  --panel-w-min: 280px;
+  --panel-w-max: 440px;
+  --panel-w-cap: 34vw;
+  --work-w: 46vw;
+  --work-w-min: 400px;
+  --work-w-max: 1200px;
+  --work-w-cap: 64vw;
+  --main-w-min: 420px;
+  overflow: hidden;
+}
+body:has(#app > [data-app-layout]) { min-block-size: 0; overflow: hidden; }
+
+[data-app-layout] {
+  --side-col: 0px;
+  --panel-track: 0px;
+  --layout-panel-width: clamp(var(--panel-w-min), var(--panel-w-user, var(--panel-w)), min(var(--panel-w-max), var(--panel-w-cap)));
+  --layout-dock-height: 49px;
+  --layout-dock-lift: max(16px, env(safe-area-inset-bottom, 0px));
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--side-col) minmax(0, 1fr) var(--panel-track);
+  grid-template-rows: minmax(0, 1fr);
+  inline-size: 100%;
+  block-size: 100dvh;
+  overflow: clip;
+}
+[data-app-layout] > :where(*) { grid-area: 1 / 2; min-inline-size: 0; min-block-size: 0; }
+[data-app-layout]:not(.side-off):has(> .side) {
+  --side-col: clamp(var(--side-w-min), var(--side-w-user, var(--side-w)), min(var(--side-w-max), var(--side-w-cap)));
+}
+[data-app-layout] > .side {
+  grid-area: 1 / 1;
+  overflow: auto;
+  border-inline-end: 1px solid var(--color-line);
+}
+[data-app-layout].side-off > .side { display: none; }
+
+[data-app-layout] > .main {
+  grid-area: 1 / 2;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+[data-app-layout] > .main > .topbar { flex: none; }
+[data-app-layout] .route-content {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* Chat, group and history already manage their own message scrolling. */
+[data-app-layout] .route-content > :has(> .chat-scroll) {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-inline-size: 0;
+}
+[data-app-layout] .route-content > * > .chat-scroll {
+  flex: 1 1 auto;
+  min-block-size: 64px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+[data-app-layout] > .side-rail {
+  position: absolute;
+  z-index: 11;
+  inset-block-start: 0;
+  inset-inline-start: 12px;
+  min-block-size: var(--topbar);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+[data-app-layout]:has(> .side-rail) > .main > .topbar { padding-inline-start: max(128px, var(--gutter)); }
+
+[data-app-layout].panel-wide {
+  --layout-panel-width: clamp(var(--work-w-min), var(--work-w-user, var(--work-w)), min(var(--work-w-max), var(--work-w-cap)));
+}
+[data-app-layout] > .panel {
+  grid-area: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-canvas);
+  border-inline-start: 1px solid var(--color-line);
+}
+[data-app-layout] > .panel > .panel-head { flex: none; }
+[data-app-layout] > .panel > .panel-body { flex: 1; min-block-size: 0; overflow: auto; }
+[data-app-layout] > .panel-scrim { display: none; }
+
+[data-app-layout] > .splitter {
+  position: absolute;
+  z-index: 12;
+  inset-block: 0;
+  inline-size: 10px;
+  cursor: col-resize;
+  touch-action: none;
+}
+[data-app-layout] > .split-side { inset-inline-start: calc(var(--side-col) - 5px); }
+[data-app-layout] > .split-panel { inset-inline-end: calc(var(--panel-track) - 5px); }
+[data-app-layout] > .splitter:is(:hover, :focus-visible) { background: var(--color-line); }
+
+[data-app-layout] > .main > :is(.search-scrim, .esx-scrim):not([hidden]) {
+  position: absolute;
+  z-index: 25;
+  inset: 0;
+  overflow: auto;
+  background: var(--color-canvas);
+}
+
+@media (min-width: 1181px) {
+  [data-app-layout].with-panel {
+    --panel-track: min(var(--layout-panel-width), max(0px, 100vw - var(--side-col) - var(--main-w-min)));
+  }
+}
+
+@media (max-width: 1180px) {
+  [data-app-layout] > .panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 32;
+    inline-size: min(100%, var(--layout-panel-width));
+    box-shadow: var(--lift-lg);
+  }
+  [data-app-layout] > .panel.leaving { visibility: hidden; }
+  [data-app-layout] > .panel-scrim:not(.leaving) {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 31;
+    background: color-mix(in srgb, var(--color-ink) 16%, transparent);
+  }
+  [data-app-layout] > .split-panel { display: none; }
+}
+
+@media (max-width: 700px) {
+  [data-app-layout] { --side-col: 0px; }
+  [data-app-layout]:not(.panel-expanded):has(> .hl-dock:not([hidden])) .route-content {
+    padding-block-end: calc(var(--layout-dock-height) + var(--layout-dock-lift) + 8px);
+  }
+}
+
+[data-app-layout].panel-expanded { grid-template-columns: minmax(0, 1fr); }
+[data-app-layout].panel-expanded > :is(.side, .side-rail, .main, .splitter, .panel-scrim) { display: none; }
+[data-app-layout].panel-expanded > .panel {
+  grid-area: 1 / 1;
+  position: relative;
+  inset: auto;
+  inline-size: 100%;
+  border: 0;
+}

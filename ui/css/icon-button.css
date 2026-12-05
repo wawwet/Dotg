@@ -1,0 +1,35 @@
+.ui-icon-button {
+  --icon-button-size: 36px;
+  --icon-button-hit-inset: -2px;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: var(--icon-button-size);
+  block-size: var(--icon-button-size);
+  border-radius: 50%;
+  color: var(--color-muted);
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.ui-icon-button[data-size="sm"] {
+  --icon-button-size: 30px;
+  --icon-button-hit-inset: -5px;
+}
+
+.ui-icon-button::after {
+  content: "";
+  position: absolute;
+  inset: var(--icon-button-hit-inset);
+}
+
+@media (hover: hover) {
+  .ui-icon-button:not(:disabled):hover {
+    color: var(--color-ink);
+    background: var(--color-stone);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-icon-button { transition: none; }
+}

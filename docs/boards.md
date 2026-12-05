@@ -1,33 +1,44 @@
-# Boards API
+# Board Workspace API
 
-Board is a headless spatial module in `src/board/`. It has no UI, shell page,
-browser assets, or build step. The trusted DotG backend serves its JSON API at
-`/amb/api/boards` using the existing web authorization boundary.
+A Board is a workspace for text, shared resources, and bot work. The headless
+module in `src/board/` stores ordered references. Optional view positions are
+stored separately on each board, never on the shared resource. The `#/board`
+route projects the workspace onto a browser Canvas 2D, for free movement and
+navigation rather than drawing. Double-tap or double-click an empty spot to start writing at that point.
+The faint `text` hint disappears as soon as you type. A second tap pair on
+existing text opens it in place, without a card. Tap an empty spot or
+use Ctrl/Cmd+Enter to save; Escape cancels. The Node build
+can pick shared Library items and Synapse mentions. Static Pages has a clearly
+labelled local scratch workspace for notes and positions, not a live Library.
+
+The trusted DotG backend serves the JSON API at `/amb/api/boards` using the
+existing web authorization boundary.
 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /boards` | List persisted boards. |
 | `POST /boards` | Create a board with `{ name, botId }`. |
 | `GET /boards/mentions?bot=…&q=…` | Discover Synapse references available to the bot. |
-| `GET /boards/:id` | Fetch the board, placements, and revision. |
-| `POST /boards/:id/place` | Place a shared Library Unit with `{ revision, unitId, bounds }`. |
-| `POST /boards/:id/text` | Create a shared text element with `{ revision, botId, bounds, text, mentions }`. Edit with `elementId` and `assetRevision` instead of `bounds`. |
-| `POST /boards/:id/move` | Move one or more placements with `{ revision, elements: [{ id, x, y }] }`. |
-| `POST /boards/:id/run` | Submit `{ revision, botId, selected, prompt }` and return the confirmed result on the board. |
+| `GET /boards/:id` | Fetch the board, its ordered elements, view positions, and revision. |
+| `POST /boards/:id/elements` | Add a shared Library Unit with `{ revision, unitId, position? }`. |
+| `POST /boards/:id/text` | Create text with `{ revision, botId, text, mentions, position? }`. Include `elementId` and `assetRevision` to edit. |
+| `POST /boards/:id/position` | Move one element freely with `{ revision, elementId, position: { x, y } }`. |
+| `POST /boards/:id/reorder` | Set the order with `{ revision, order }`, listing each current element ID exactly once. |
+| `POST /boards/:id/run` | Submit `{ revision, botId, selected, prompt }` and append the confirmed result. |
 
-All endpoint paths in the table are relative to `/amb/api`. Placement bounds
-are `{ x, y, width, height }`; `selected` contains placement IDs. Positions
-belong to a Board. Text and pictures remain their original Library Units,
-so multiple boards can refer to the same resource without a copy. Writes
-check revisions, and selected mentions must resolve through Synapse.
+Endpoint paths are relative to `/amb/api`. Each element has its own ID and
+references a Library Unit, so multiple boards can refer to the same text,
+images, or files without copying them. Writes check revisions. The former
+`/place` and coordinate-based `/move` routes are replaced by `/elements` and
+`/reorder`. For old records, the API preserves the element IDs, resources, and
+stored order, but does not expose the old bounds or rewrite legacy metadata.
 
-Moving things does not start a session or create execution bindings. An
-explicit run sends at most ten selected elements through the existing
-Session and bot runtime. A vision-capable model can receive up to four
-selected raster images within the 10 MiB request budget. Confirmed results
-are also retained in that work's chat. The initial version retains the
-same bot for subsequent runs on that work.
+Adding or reordering entries does not start a session. A run sends at most ten
+selected elements through the existing Session and bot runtime. A
+vision-capable model can receive up to four selected raster images within the
+10 MiB request budget. Confirmed results are also retained in that work's chat.
+The initial version retains the same bot for subsequent runs on that work.
 
 Verify with `npm test -- test/board.e2e.test.ts`. It exercises the real HTTP
-and chat paths against a local mock model and verifies that Board browser
-assets are not served.
+and chat paths against a local mock model, including saved positions and
+the separation between view positions and workspace elements.

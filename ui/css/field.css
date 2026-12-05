@@ -1,0 +1,39 @@
+.ui-field {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  inline-size: 100%;
+  color: var(--color-ink);
+}
+
+.ui-field-label { font-size: 14px; font-weight: 500; }
+.ui-field-hint, .ui-field-error { font-size: 13px; line-height: 1.4; }
+.ui-field-hint { color: var(--color-muted); }
+.ui-field-error { color: #9f231b; }
+
+.ui-field-control {
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--color-line);
+  border-radius: 9px;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  box-shadow: var(--card);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+textarea.ui-field-control { resize: vertical; }
+.ui-field-control::placeholder { color: var(--color-muted); }
+.ui-field-control:focus { border-color: var(--color-ink); }
+.ui-field-control:focus-visible { outline: 1.5px solid var(--color-ink); outline-offset: 2px; }
+.ui-field-control[aria-invalid="true"] { border-color: #b42318; }
+.ui-field-control[aria-invalid="true"]:focus-visible { outline-color: #b42318; }
+.ui-field-control:disabled {
+  background: var(--color-stone);
+  color: var(--color-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}

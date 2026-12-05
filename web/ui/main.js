@@ -1,9 +1,9 @@
-// AnyModelBot 界面：Preact + htm，无构建步骤（原生 ES 模块）。
+// DotG interface: React runtime with a transitional htm bridge for existing screens.
 // 没有任何模型来源（Modelflare 或官方 API Key）→ 整页引导；已连接 → 侧栏 + 对话（信息面板按需），设置与机器人设置占满主区。
 import { render } from "preact";
+import { Button as HairlineButton, HomePage, Dock, RouteFrame, Topbar } from "/amb/vendor/hairline-live.mjs";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { html, Icon, IconButton, Notice, Toasts, Splitter, tokenPx } from "./components/ui.js";
-import { Capsule } from "./components/capsule.js";
+import { html, Icon, IconButton, Notice, Toasts, Splitter, tokenPx, setLiveAction } from "./components/ui.js";
 import { Sidebar, SideRail } from "./screens/sidebar.js";
 import { ChatScreen } from "./screens/chat.js";
 import { ScheduledPage, ScheduledSync, NewRuleHost, newRule } from "./screens/scheduled.js";
@@ -20,9 +20,11 @@ import { openTemplates, mayLeaveTemplate, templateFlow, blankBotDraft } from "./
 import { NewBotScreen } from "./screens/new-bot.js";
 import { NeedsYouScreen } from "./screens/needs-you.js";
 import { BotAppScreen } from "./screens/bot-app.js";
-import { DiscoverScreen } from "./screens/home.js";
+import { Composer } from "./components/composer.js";
+import { Gallery } from "./components/gallery.js";
 import { AppsScreen } from "./screens/apps.js";
 import { ExtensionsScreen } from "./screens/extensions.js";
+import { BoardScreen } from "./screens/board.js";
 import { DialogHost } from "./components/dialogs.js";
 import { PairChatHost } from "./components/collab.js";
 import { setKnownBots } from "./lib/collab.js";
@@ -71,6 +73,7 @@ function parseHash() {
   if (kind === "needs") return { view: "needs" };
   if (kind === "essential") return { view: "essential" }; // Essential 外壳的临时预览入口（正式入口是悬浮层：快捷键 / 侧栏搜索 / open-essential 命令）
   if (kind === "extensions") return { view: "extensions" };
+  if (kind === "board") return { view: "board" };
   if (kind === "home" || kind === "studio" || kind === "discover") return { view: "home" }; // #/studio and #/discover are old links: they land on Home
   if (kind === "scheduled") return { view: "scheduled", sub: a === "library" ? "library" : "" };
   if (kind === "apps") return { view: "apps", tab: a === "connected" ? "connected" : a === "custom" ? "custom" : "all" };
@@ -136,7 +139,7 @@ function App() {
   // 订阅界面语言：切换语言时整棵树跟着重渲染（子组件里的 t() 都在渲染时取）
   const lang = useLang();
   const [route, setRoute] = useState(parseHash);
-  // The legacy sidebar is desktop-only; on phones the Capsule is the only navigation.
+  // The legacy sidebar is desktop-only; on phones the mobile dock replaces the sidebar navigation.
   const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 700px)").matches);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 700px)");
@@ -555,7 +558,6 @@ function App() {
     setSidebarSessionRequest({ botId: target, nonce: Date.now() });
     openChat(target);
   };
-  const sidebarFiles = () => openEssential({ owner: "library" });
   // 清单里点一项：回到对话页，引导卡片指着要点的地方
   // 清单步骤（侧栏的上手清单菜单）：切到当前机器人的对话页显示这一步的引导；被挡住时只提示原因
   const startGuide = (id) => {
@@ -765,7 +767,7 @@ function App() {
   const sideOff = mobile ? true : sideHidden;
   const sideView = !frontendOnly && view === "chat" && bots && !bots.length ? "new" : view;
   // SideRail 放在 main 后面：Electron 依次合并 drag / no-drag 区域，主区顶栏不能覆盖浮动按钮的 no-drag。
-  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef}>
+  return html`<div class=${`app${panel ? " with-panel" : ""}${wide ? " panel-wide" : ""}${workExpanded ? " panel-expanded" : ""}${sideOff ? " side-off" : ""}${fromSearch && route.messageId ? " search-reading" : ""}`} ref=${appRef} data-app-layout>
     ${!mobile && (view === "settings"
       ? html`<${SettingsSide} tab=${route.tab} query=${settingsQ} onQuery=${setSettingsQ} onTab=${(t) => openSettings(t)} onBack=${() => openChat()}
           nav=${{ bots, view, onToggleSide: toggleSide, onOpenSearch: openEssential, onNew: newBot, onTemplates: () => openTemplates(), onNewGroup: () => setGroupSheet({}) }}
@@ -780,20 +782,22 @@ function App() {
     ${!sideOff && !mobile && html`<${Splitter} class="split-side" size="--side-w" label=${t("app.resizeSide")} value=${sideW} room=${room("--panel-track")} onCommit=${(v) => setPrefs({ sideW: v })} />`}
     <main class=${`main${view === "home" ? " discover-edge-to-edge" : ""}`} data-view=${view}>
       ${mf.keyChangeNotice && html`<div class="key-change-note"><${Notice} action=${html`<${IconButton} icon="close" label=${t("common.close")} onClick=${async () => { await api("/account/key-notice", { method: "DELETE" }); reloadMf(); }} />`}>${t("firstUse.keyChanged")}<//></div>`}
-      <div class="route-content" inert=${searchOpen || essentialState ? true : undefined}>
+      <${Topbar} inactive=${!!(searchOpen || essentialState)} />
+      <${RouteFrame} view=${view} inactive=${!!(searchOpen || essentialState)}>
       ${view === "chat" && (bot || frontendOnly) && html`<${ChatScreen} key=${bot?.id || "unconnected"} bot=${bot} newSessionRequest=${sidebarSessionRequest} onNewSessionHandled=${() => setSidebarSessionRequest(null)} discoverRun=${discoverRun} onDiscoverRunHandled=${() => setDiscoverRun(null)} models=${models} modelsError=${modelsError} reloadModels=${reloadModels}
         initialFocus=${{ id: route.messageId, query: route.query, nonce: messageJump }} onBackToSearch=${fromSearch ? () => openSearch() : undefined}
         defaultModel=${settings && settings.defaultModel} infoOpen=${panelOpen} onToggleInfo=${togglePanel} onOpenSearch=${openSearch}
         onWorking=${onWorking} pending=${bot ? pending[bot.id] || 0 : 0} serverBusy=${!!(bot && agentWorking[bot.id])} onOpenSettings=${openSettings} onOpenBotSettings=${openBotSettings} onBotUpdated=${onBotUpdated}
         account=${managed ? account : null} onAccount=${setAccount} cuBlocked=${!!(bot && cuBlocked.includes(bot.id))} />`}
-      ${view === "home" && html`<${DiscoverScreen} catalog=${catalog} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
-        bots=${bots || []} onSession=${openSidebarSession} onGenerate=${generateFromDiscover} onOpen=${openCatalog} onTemplates=${() => openTemplates("discover")} />`}
+      ${view === "home" && html`<${HomePage} bot=${bot} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""}
+        onGenerate=${generateFromDiscover} Composer=${Composer} Gallery=${Gallery} />`}
       ${view === "templates" && html`<${TemplateGallery} bots=${bots || []} />`}
       ${view === "template-preview" && html`<${TemplatePreview} key=${route.catalogId} id=${route.catalogId} bots=${bots || []} models=${models} modelsError=${modelsError} reloadModels=${reloadModels} defaultModel=${settings?.defaultModel || ""} account=${account} onCreated=${onCreated} />`}
       ${view === "scheduled" && (route.sub === "library" ? html`<${RoutineLibraryPage} />` : html`<${ScheduledPage} bots=${bots || []} />`)}
       ${view === "apps" && html`<${AppsScreen} initialTab=${route.tab} bot=${bot} />`}
       ${view === "essential" && html`<${EssentialShell} context=${{}} form="popup" onClose=${() => go("/home")} onAction=${runEssentialAction} onPick=${onEssentialPick} />`}
       ${view === "extensions" && html`<${ExtensionsScreen} />`}
+      ${view === "board" && html`<${BoardScreen} botId=${bot?.id || bots?.[0]?.id || "default"} />`}
       ${appCatalogId && html`<${BotAppScreen} key=${appCatalogId} catalogId=${appCatalogId} catalogEntry=${catalog.find((entry) => entry.id === appCatalogId)} bot=${appBot}
         expanded=${workExpanded && expandedState?.via === "app"} onExpand=${(open) => setExpandedState(open ? { scope: resourceScope, via: "app" } : null)}
         frameHost=${workHost} panelOpen=${panelOpen} onTogglePanel=${togglePanel} onEntry=${(entry) => setAppEntry({ catalogId: appCatalogId, entry })}
@@ -818,13 +822,13 @@ function App() {
         account=${managed ? account : null} onAccount=${setAccount} onOpenSettings=${openSettings} onOpenApps=${(tab) => openApps(typeof tab === "string" ? tab : "")}
         onBack=${() => openChat(routedBot.id)} onBotUpdated=${onBotUpdated} onDeleted=${() => onDeleted(routedBot.id)} />`}
       ${view === "bot-settings" && bots && !routedBot && html`<div class="empty-state"><b>${t("app.botMissing")}</b><button type="button" class="text" onClick=${() => openChat()}>${t("app.backToChat")}</button></div>`}
-      </div>
+      <//>
       <${MessageSearchScreen} open=${searchOpen} query=${searchQuery} onQuery=${setSearchQuery} bots=${bots || []} groups=${groups} onClose=${closeSearch} onSelect=${openSearchHit} onBot=${openChat} onGroup=${openGroup} focusToken=${searchFocus} />
     ${essentialState && html`<${EssentialShell} context=${essentialState} form=${essentialState.form || "popup"} onClose=${closeEssential} onAction=${runEssentialAction} onPick=${onEssentialPick} />`}
       <${Toasts} />
     </main>
     ${sideOff && !mobile && html`<${SideRail} bots=${bots} view=${sideView} onToggleSide=${toggleSide} onOpenSearch=${openEssential} onNew=${newBot} onTemplates=${() => openTemplates()} onNewGroup=${() => setGroupSheet({})} />`}
-    ${mobile && html`<${Capsule} view=${view} actions=${{ home: openDiscover, chat: () => openChat(), customize: openExtensions, library: sidebarFiles }} />`}
+    ${mobile && html`<${Dock} view=${view} actions=${{ home: openDiscover, chat: () => openChat(), customize: openExtensions }} />`}
     ${panel && html`<${Splitter} key=${wide ? "work" : "info"} class="split-panel" size=${wide ? "--work-w" : "--panel-w"} edge="end" label=${t("app.resizePanel")} value=${wide ? workW : panelW} room=${room("--side-col")}
       onCommit=${(v) => setPrefs(wide ? { workW: v } : { panelW: v })} />`}
     ${shownPanel && html`<div class=${`panel-scrim${panelFx.leaving ? " leaving" : ""}`} onClick=${() => setPanelOpen(false)}></div>`}
@@ -853,7 +857,5 @@ function App() {
   </div>`;
 }
 
+setLiveAction(HairlineButton);
 render(html`<${App} />`, document.getElementById("app"));
-  
-
-

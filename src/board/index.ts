@@ -1,38 +1,58 @@
-/** Board owns spatial placement; Library and Synapse own the referenced resources. */
+/** Board is a workspace for ordered references. Library and Synapse own the resources. */
 import { randomUUID } from "node:crypto";
 import { jsonValue } from "../meta/Contract.js";
 import type { Asset } from "../library/Asset.js";
 import type { Library } from "../library/Library.js";
 
-export type Position = { x: number; y: number; width: number; height: number };
-export type Placement = Position & { id: string; unitId: string };
+export type BoardPoint = { x: number; y: number };
+const coordinateLimit = 1_000_000_000;
+
+function boardPoint(value: unknown): BoardPoint {
+  const p = value as Partial<BoardPoint> | null;
+  if (!p || typeof p.x !== "number" || typeof p.y !== "number" ||
+      !Number.isFinite(p.x) || !Number.isFinite(p.y) ||
+      Math.abs(p.x) > coordinateLimit || Math.abs(p.y) > coordinateLimit)
+    throw new BoardError(400, "Invalid board position");
+  return { x: p.x, y: p.y };
+}
+
+function layoutOf(board: Asset): Record<string, BoardPoint> {
+  const value = board.properties.positions;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const points: Record<string, BoardPoint> = {};
+  for (const element of elementsOf(board)) {
+    const point = (value as Record<string, unknown>)[element.id];
+    if (point == null) continue;
+    try { points[element.id] = boardPoint(point); } catch (error) {
+      if (!(error instanceof BoardError)) throw error;
+    }
+  }
+  return points;
+}
+
+export type BoardElement = { id: string; unitId: string };
 export type BoardMention = { unitId: string; label: string };
 export const BOARD_MAX_ITEMS = 128;
 export const boardLabel = (name: string) => name.replace(/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}-/i, "");
-const limit = 100000;
 const uid = /^r:[0-9a-f]{40}$/;
 
 export class BoardError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
 }
 
-export function position(value: unknown): Position {
-  const p = value as Position | undefined;
-  if (!p || ![p.x, p.y, p.width, p.height].every(n => Number.isFinite(n) && Math.abs(n) <= limit) ||
-      p.width < 48 || p.height < 24 || p.width > 2400 || p.height > 2400)
-    throw new BoardError(400, "Invalid element bounds");
-  return { x: p.x, y: p.y, width: p.width, height: p.height };
-}
-
-function placements(value: unknown): Placement[] {
-  if (!Array.isArray(value) || value.length > BOARD_MAX_ITEMS) throw new BoardError(400, "Invalid board layout");
+function elementsOf(board: Asset): BoardElement[] {
+  // Legacy boards used 'layout' with canvas bounds. Keep membership and the
+  // stored order, leaving the original metadata untouched for existing boards.
+  const value = board.properties.elements ?? board.properties.layout;
+  if (!Array.isArray(value) || value.length > BOARD_MAX_ITEMS) throw new BoardError(400, "Invalid board elements");
   const ids = new Set<string>();
   return value.map(raw => {
-    if (!raw || typeof raw.id !== "string" || !/^[0-9a-f-]{36}$/.test(raw.id) ||
-        ids.has(raw.id) || typeof raw.unitId !== "string" || !uid.test(raw.unitId))
-      throw new BoardError(400, "Invalid placement");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) ||
+        typeof raw.id !== "string" || !/^[0-9a-f-]{36}$/.test(raw.id) || ids.has(raw.id) ||
+        typeof raw.unitId !== "string" || !uid.test(raw.unitId))
+      throw new BoardError(400, "Invalid board element");
     ids.add(raw.id);
-    return { ...position(raw), id: raw.id, unitId: raw.unitId };
+    return { id: raw.id, unitId: raw.unitId };
   });
 }
 
@@ -64,7 +84,8 @@ export class Boards {
     return {
       id: board.unitId, name: board.name, revision: board.revision!,
       ...(work && typeof work === "object" && !Array.isArray(work) ? { work } : {}),
-      elements: placements(board.properties.layout).map(p => {
+      positions: layoutOf(board),
+      elements: elementsOf(board).map(p => {
         const a = this.shared(p.unitId);
         return { ...p, asset: a ? { id: a.id, kind: a.kind, name: boardLabel(a.name), storage: a.storage, revision: a.revision,
           mimeText: a.kind === "text" && typeof a.properties.text === "string" ? a.properties.text : undefined,
@@ -75,7 +96,7 @@ export class Boards {
   }
 
   create(botId: string, name: string) {
-    const asset = this.library.createAsset(botId, { kind: "board", name, properties: { layout: [] } });
+    const asset = this.library.createAsset(botId, { kind: "board", name, properties: { elements: [] } });
     return this.read(asset.unitId);
   }
 
@@ -86,24 +107,39 @@ export class Boards {
     return board;
   }
 
-  private replace(board: Asset, layout: Placement[]) {
-    if (layout.length > BOARD_MAX_ITEMS) throw new BoardError(400, "Board is full");
-    this.library.updateAsset(board.id, { properties: { ...board.properties, layout: jsonValue(layout) } }, board.revision!);
+  private replace(board: Asset, elements: BoardElement[], positions?: Record<string, BoardPoint>) {
+    if (elements.length > BOARD_MAX_ITEMS) throw new BoardError(400, "Board is full");
+    this.library.updateAsset(board.id, { properties: { ...board.properties, elements: jsonValue(elements),
+      ...(positions ? { positions: jsonValue(positions) } : {}),
+    } }, board.revision!);
     return this.read(board.id);
   }
 
-  place(id: string, revision: unknown, unitId: string, bounds: unknown) {
+  add(id: string, revision: unknown, unitId: string, position?: unknown) {
     const board = this.check(id, revision);
     if (!this.shared(unitId)) throw new BoardError(404, "Shared Library element not found");
-    return this.replace(board, [...placements(board.properties.layout), { ...position(bounds), id: randomUUID(), unitId }]);
+    return this.insert(board, elementsOf(board), unitId, position === undefined ? undefined : boardPoint(position));
   }
 
-  createText(id: string, revision: unknown, botId: string, bounds: unknown, text: string, mentions: readonly BoardMention[]) {
+  private insert(board: Asset, elements: BoardElement[], unitId: string, position?: BoardPoint) {
+    const entry = { id: randomUUID(), unitId };
+    return this.replace(board, [...elements, entry], position ? { ...layoutOf(board), [entry.id]: position } : undefined);
+  }
+
+  move(id: string, revision: unknown, elementId: string, position: unknown) {
     const board = this.check(id, revision);
-    const at = position(bounds);
-    if (placements(board.properties.layout).length >= BOARD_MAX_ITEMS) throw new BoardError(400, "Board is full");
+    const elements = elementsOf(board);
+    if (!elements.some(element => element.id === elementId)) throw new BoardError(404, "Board element not found");
+    return this.replace(board, elements, { ...layoutOf(board), [elementId]: boardPoint(position) });
+  }
+
+  createText(id: string, revision: unknown, botId: string, text: string, mentions: readonly BoardMention[], position?: unknown) {
+    const board = this.check(id, revision);
+    const elements = elementsOf(board);
+    if (elements.length >= BOARD_MAX_ITEMS) throw new BoardError(400, "Board is full");
+    const point = position === undefined ? undefined : boardPoint(position);
     const unitId = this.textAsset(botId, text, mentions).unitId;
-    return this.place(id, revision, unitId, at);
+    return this.insert(board, elements, unitId, point);
   }
 
   private textAsset(botId: string, text: string, mentions: readonly BoardMention[]) {
@@ -115,9 +151,9 @@ export class Boards {
     });
   }
 
-  updateText(id: string, revision: unknown, placementId: string, assetRevision: unknown, text: string, mentions: readonly BoardMention[]) {
+  updateText(id: string, revision: unknown, elementId: string, assetRevision: unknown, text: string, mentions: readonly BoardMention[]) {
     const board = this.check(id, revision);
-    const p = placements(board.properties.layout).find(e => e.id === placementId);
+    const p = elementsOf(board).find(e => e.id === elementId);
     const asset = p && this.shared(p.unitId);
     if (!asset || asset.kind !== "text" || asset.storage !== "meta" || !Object.hasOwn(asset.properties, "text"))
       throw new BoardError(404, "Text element not found");
@@ -129,38 +165,34 @@ export class Boards {
       name: text.trim().replace(/\s+/g, " ").slice(0, 64),
       properties: { ...asset.properties, text, mentions: jsonValue(mentions) },
     }, asset.revision!);
-    return this.replace(board, placements(board.properties.layout));
+    return this.replace(board, elementsOf(board));
   }
 
-  move(id: string, revision: unknown, changes: unknown) {
+  reorder(id: string, revision: unknown, order: unknown) {
     const board = this.check(id, revision);
-    const layout = placements(board.properties.layout);
-    if (!Array.isArray(changes) || !changes.length || changes.length > layout.length)
-      throw new BoardError(400, "Invalid movement");
-    const positions = new Map<string, Position>();
-    for (const update of changes) {
-      const p = update && layout.find(el => el.id === update.id);
-      if (!p || positions.has(p.id)) throw new BoardError(400, "Unknown or duplicate placement");
-      positions.set(p.id, position({ ...p, x: update.x, y: update.y }));
-    }
-    return this.replace(board, layout.map(p => ({ ...p, ...positions.get(p.id) })));
+    const elements = elementsOf(board);
+    if (!Array.isArray(order) || order.length !== elements.length || new Set(order).size !== elements.length)
+      throw new BoardError(400, "Provide every board element once");
+    const byId = new Map(elements.map(element => [element.id, element]));
+    return this.replace(board, order.map(key => {
+      const element = typeof key === "string" ? byId.get(key) : undefined;
+      if (!element) throw new BoardError(400, "Unknown board element");
+      return element;
+    }));
   }
 
-  appendReply(id: string, botId: string, text: string, selected: readonly Placement[],
+  appendReply(id: string, botId: string, text: string,
     work: { botId: string; conversationId: string; workId: string }, outputIds: readonly string[] = []) {
     const board = this.board(id);
-    const layout = placements(board.properties.layout);
-    const current = selected.map(s => layout.find(p => p.id === s.id) ?? s);
-    const x = Math.min(limit - 420, current.length ? Math.max(...current.map(p => p.x + p.width)) + 32 : 56);
-    const y = current.length ? Math.min(...current.map(p => p.y)) : 115;
-    const units = [...(text.trim() ? [this.textAsset(botId, text.slice(0, 12000), []).unitId] : []),
-      ...outputIds.filter(id => !!this.shared(id))];
-    if (layout.length + units.length > BOARD_MAX_ITEMS) throw new BoardError(409, "Board is full; result is in the chat");
-    const added = units.map((unitId, i) => ({
-      id: randomUUID(), unitId, x, y: Math.min(limit - 250, y + i * 260), width: 350, height: 220,
-    }));
+    const elements = elementsOf(board);
+    const files = outputIds.filter(unitId => !!this.shared(unitId));
+    const reply = text.trim() ? text.slice(0, 12000) : "";
+    if (elements.length + files.length + Number(!!reply) > BOARD_MAX_ITEMS)
+      throw new BoardError(409, "Board is full; result is in the chat");
+    const units = [...(reply ? [this.textAsset(botId, reply, []).unitId] : []), ...files];
+    const added = units.map(unitId => ({ id: randomUUID(), unitId }));
     this.library.updateAsset(board.id, { properties: {
-      ...board.properties, layout: jsonValue([...layout, ...added]), work,
+      ...board.properties, elements: jsonValue([...elements, ...added]), work,
     } }, board.revision!);
     return { board: this.read(id), added };
   }

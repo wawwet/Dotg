@@ -3,6 +3,7 @@
 // 只放默认模型这一行：后台小任务模型和预算有合理的默认值，创建后到机器人设置里改。
 // 默认头像是天天。头像只管长相，选模板不会换头像：机器人做什么由人设决定。
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { Field } from "/amb/vendor/hairline-live.mjs";
 import { html, Icon, IconButton, Button, Notice, autoGrow } from "../components/ui.js";
 import { shortModel, sameModel } from "../components/model-picker.js";
 import { ModelButton } from "./bot-settings.js";
@@ -82,11 +83,8 @@ export function NewBotScreen({ first, onCreated, onCancel, models, modelsError, 
         <h1 class="new-title">${first ? t("newBot.firstTitle") : t("newBot.title")}</h1>
         <p class="new-lead">${t("newBot.lead")}</p>
         <${AvatarPicker} value=${avatar} onChange=${choose} size=${40} />
-        <label class="set-field">
-          <span class="k">${t("newBot.name")}</span>
-          <input class="field" ref=${nameRef} maxlength="60" placeholder=${t("newBot.namePlaceholder")} value=${name} onInput=${(e) => setName(e.target.value)}
+        <${Field} id="new-bot-name" label=${t("newBot.name")} ref=${nameRef} maxLength=${60} placeholder=${t("newBot.namePlaceholder")} value=${name} onInput=${(e) => setName(e.target.value)}
             onKeyDown=${(e) => e.key === "Escape" && name && (e.stopPropagation(), setName(""))} />
-        </label>
         <label class="set-field">
           <span class="k">${t("newBot.persona")}<span class="hint">${t("newBot.personaHint")}</span></span>
           <textarea class="field" ref=${promptRef} rows="3" placeholder=${t("newBot.personaPlaceholder")} value=${prompt}

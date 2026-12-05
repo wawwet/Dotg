@@ -288,6 +288,144 @@ describe("设计规范", () => {
     const want = ["tokens", "base", "components"].flatMap((d) =>
       fs.readdirSync(path.join(UI, "design", d)).filter((f) => f.endsWith(".css")).map((f) => `${d}/${f}`),
     );
-    expect(want.filter((f) => !entry.includes(`"${f}"`))).toEqual([]);
+    // Theme layers have their own entry so sandboxed bot apps can keep the base design only.
+    const themeDir = path.join(UI, "design", "themes");
+    const themes = fs.readdirSync(themeDir).filter((f) => f.endsWith(".css"))
+      .map((f) => fs.readFileSync(path.join(themeDir, f), "utf8"));
+    expect(want.filter((f) => !entry.includes(`"${f}"`) &&
+      !themes.some((theme) => theme.includes(`"../${f}"`)))).toEqual([]);
+  });
+});
+
+describe("the live Hairline theme", () => {
+  it("renders the shared Hairline Topbar without site navigation links", async () => {
+    const main = fs.readFileSync(path.join(UI, "main.js"), "utf8");
+    expect(main.match(/<\$\{Topbar\}[^\n]+/g)).toEqual([
+      '<${Topbar} inactive=${!!(searchOpen || essentialState)} />',
+    ]);
+    const { prepareLiveUi } = await import("../ui/live/build.mjs");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const bundle = await prepareLiveUi();
+    const { Topbar } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
+    const html = renderToStaticMarkup(createElement(Topbar));
+    expect(html).toContain('<header class="topbar"');
+    expect(html).toContain(">DotG</span>");
+    expect(html).not.toMatch(/<a\b|<nav\b|<button\b/);
+    const preview = renderToStaticMarkup(createElement(Topbar, { previewVersion: "0.5.1" }));
+    expect(preview).toContain('href="#figures"');
+  });
+
+  it("uses the Hairline button module for all shared button variants", async () => {
+    const { prepareLiveUi } = await import("../ui/live/build.mjs");
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const bundle = await prepareLiveUi();
+    const { Button } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
+    const css = await prepareGlobalCss();
+    const variants = ["primary", "secondary", "outline", "ghost", "danger", "danger-soft", "glass", "link"];
+    for (const variant of variants) {
+      const rendered = renderToStaticMarkup(createElement(Button, { variant, size: "lg", type: "submit" }, "Confirm"));
+      expect(rendered).toContain(`data-variant="${variant}"`);
+      expect(rendered).toContain('data-size="lg"');
+      expect(rendered).toContain('type="submit"');
+      if (variant !== "secondary") expect(css).toContain(`[data-variant="${variant}"]`);
+    }
+    const loading = renderToStaticMarkup(createElement(Button, { loading: true, block: true }, "Saving"));
+    expect(loading).toContain('aria-busy="true"');
+    expect(loading).toContain('disabled=""');
+    expect(loading).toContain('data-block="true"');
+    expect(loading).toContain("ui-button-spinner");
+    const main = fs.readFileSync(path.join(UI, "main.js"), "utf8");
+    expect(main).toContain("setLiveAction(HairlineButton)");
+  });
+
+  it("keeps the Hairline close glyph and its larger labelled click target", async () => {
+    const { prepareLiveUi } = await import("../ui/live/build.mjs");
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const bundle = await prepareLiveUi();
+    const { Icon, IconButton } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
+    const html = renderToStaticMarkup(createElement(IconButton, { label: "Close", size: "sm" },
+      createElement(Icon, { size: 14 }, createElement("path", { d: "m4 4 8 8M12 4l-8 8" }))));
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="Close"');
+    expect(html).toContain('width="14" height="14"');
+    expect(html).toContain('aria-hidden="true"');
+    const css = await prepareGlobalCss();
+    expect(css).toContain("--icon-button-size: 30px");
+    expect(css).toContain("--icon-button-hit-inset: -5px");
+    const catalogue = fs.readFileSync(path.resolve(UI, "../../ui/components/catalogue.tsx"), "utf8");
+    expect(catalogue).toContain('<IconButton ref={closeRef} size="sm" className="detail-close" label="Close"');
+  });
+
+  it("shares native input and textarea styling and accessible field states", async () => {
+    const { prepareLiveUi } = await import("../ui/live/build.mjs");
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const bundle = await prepareLiveUi();
+    const { Field } = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
+    const input = renderToStaticMarkup(createElement(Field, {
+      id: "bot-name", label: "Name", hint: "Up to 60 characters", error: "Name is required", maxLength: 60,
+      "aria-describedby": "external-help",
+    }));
+    expect(input).toContain('for="bot-name"');
+    expect(input).toContain('<input id="bot-name"');
+    expect(input).toContain('aria-describedby="external-help bot-name-hint bot-name-error"');
+    expect(input).toContain('aria-invalid="true"');
+    expect(input).toContain('role="alert"');
+    const textarea = renderToStaticMarkup(createElement(Field, {
+      id: "prompt", label: "Prompt", as: "textarea", disabled: true, rows: 3, defaultValue: "Saved text",
+    }));
+    expect(textarea).toContain('<textarea id="prompt"');
+    expect(textarea).toContain('disabled=""');
+    expect(textarea).toContain('>Saved text</textarea>');
+    const css = await prepareGlobalCss();
+    expect(css).toContain('.ui-field-control:focus-visible');
+    expect(css).toContain('.ui-field-control[aria-invalid="true"]');
+    const screen = fs.readFileSync(path.join(UI, "screens/new-bot.js"), "utf8");
+    expect(screen.match(/<\$\{Field\}/g)).toHaveLength(1);
+    expect(screen).toContain('<${Field} id="new-bot-name"');
+    expect(screen).toContain('<textarea class="field"');
+  });
+
+  it("uses one bounded app layout and reserves room for the mobile dock", async () => {
+    const main = fs.readFileSync(path.join(UI, "main.js"), "utf8");
+    expect(main.match(/data-app-layout/g)).toHaveLength(1);
+    expect(main.match(/<\$\{RouteFrame\}/g)).toHaveLength(1);
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toContain("grid-template-columns: var(--side-col) minmax(0, 1fr) var(--panel-track)");
+    expect(css).toContain(".route-content > * > .chat-scroll");
+    expect(css).toContain("var(--layout-dock-height) + var(--layout-dock-lift)");
+    expect(css).toContain("[data-app-layout].panel-expanded");
+  });
+
+  it("loads only the compiled root globals.css on every app route", async () => {
+    const html = fs.readFileSync(path.join(UI, "index.html"), "utf8");
+    const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
+    expect(styles.map((match) => match[1])).toEqual(["/amb/vendor/globals.css"]);
+    expect(html).toContain('type="module" src="/amb/static/main.js"');
+    const { prepareGlobalCss } = await import("../ui/build-css.mjs");
+    const css = await prepareGlobalCss();
+    expect(css).toContain("--color-canvas:");
+    expect(css).toContain(".hero-title");
+    expect(css).toContain(".hl-dock");
+    expect(css).toContain(".hl-dock-item");
+    expect(css).toContain(".sr-only");
+    expect(css).not.toMatch(/@(?:import|source|theme)\b/);
+  });
+  it("keeps local fonts, license notices and light/dark theme assets together", () => {
+    const tokens = fs.readFileSync(path.join(TOKENS, "hairline.css"), "utf8");
+    expect(tokens).toContain('[data-theme="dark"]');
+    for (const name of ["geist", "geist-mono", "instrument-serif"]) {
+      expect(tokens).toContain(`hairline-${name}.woff2`);
+      for (const file of [`hairline-${name}.woff2`, `hairline-${name}-ofl.txt`]) {
+        expect(fs.statSync(path.join(UI, "assets/fonts", file)).size).toBeGreaterThan(0);
+      }
+    }
   });
 });

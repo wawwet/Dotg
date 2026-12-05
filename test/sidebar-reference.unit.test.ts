@@ -56,7 +56,7 @@ describe("reference sidebar replacement", () => {
     expect(main).toContain('tab === "custom" ? "/apps/custom"');
     expect(main).toContain('kind === "home" || kind === "studio" || kind === "discover"');
     expect(main).toContain('go("/home")');
-    expect(main).toContain('view === "home" && html`<${DiscoverScreen}');
+    expect(main).toContain('view === "home" && html`<${HomePage}');
   });
 
   it("retains legacy bot, group, section and account operations", () => {
