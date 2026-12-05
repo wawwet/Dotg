@@ -2,10 +2,10 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 
 let cached;
-export function prepareLiveUi() {
-  cached ??= build({
+function buildEntry(entry) {
+  return build({
     absWorkingDir: fileURLToPath(new URL("./", import.meta.url)),
-    entryPoints: ["runtime.ts"],
+    entryPoints: [entry],
     bundle: true,
     jsx: "automatic",
     format: "esm",
@@ -15,9 +15,14 @@ export function prepareLiveUi() {
     write: false,
     legalComments: "inline",
     define: { "process.env.NODE_ENV": '"production"' },
-  }).then(({ outputFiles }) => outputFiles[0].text).catch(error => {
-    cached = undefined;
-    throw error;
-  });
-  return cached;
+  }).then(({ outputFiles }) => outputFiles[0].text);
+}
+export function prepareLiveUi() {
+  return cached ??= buildEntry("runtime.ts").catch(error => { cached = undefined; throw error; });
+}
+
+let composition;
+export function prepareCompositionView() {
+  return composition ??= buildEntry("../components/composition/scene.ts")
+    .catch(error => { composition = undefined; throw error; });
 }

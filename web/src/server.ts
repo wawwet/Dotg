@@ -377,9 +377,10 @@ export async function startWebServer(app: App, opts: { port?: number; host?: str
         });
       return;
     }
-    if (url.pathname === "/amb/vendor/hairline-live.mjs") {
+    if (url.pathname === "/amb/vendor/hairline-live.mjs" || url.pathname === "/amb/vendor/composition-view.mjs") {
+      const composition = url.pathname.endsWith("/composition-view.mjs");
       void import(pathToFileURL(path.join(appRoot, "ui", "live", "build.mjs")).href)
-        .then((module) => module.prepareLiveUi() as Promise<string>)
+        .then((module) => (composition ? module.prepareCompositionView() : module.prepareLiveUi()) as Promise<string>)
         .then((source) => {
           res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" });
           res.end(source);

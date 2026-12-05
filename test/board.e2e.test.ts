@@ -9,8 +9,11 @@ import { mockOpenAI } from "./helpers.js";
 
 it("stores view positions separately from workspace elements and keeps inline references and bot results", async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "dotg-board-e2e-"));
+  let compositionId = "";
   const model = await mockOpenAI({ key: "board-key", models: ["gpt-4o-mini"],
-    reply: messages => JSON.stringify(messages).includes("Board test brief") ? "Board test result" : "Unexpected request" });
+    reply: messages => JSON.stringify(messages).includes("Show saved composition")
+      ? "Board reference:\n\n```composition\n" + compositionId + "\n```"
+      : JSON.stringify(messages).includes("Board test brief") ? "Board test result" : "Unexpected request" });
   const app = new App(loadConfig({ dataDir, env: {
     AMB_MAGPIE_BASE_URL: model.url + "/v1", AMB_MAGPIE_API_KEY: "board-key",
     AMB_UI_PORT: "0", AMB_AGENT: "off", AMB_DEFAULT_MODEL: "gpt-4o-mini",
@@ -80,6 +83,36 @@ it("stores view positions separately from workspace elements and keeps inline re
     expect(app.session.hasResource("default", board.work.conversationId, board.elements[2].unitId)).toBe(true);
     expect(app.store.listMessages(board.work.conversationId, 10).at(-1)?.content).toBe("Board test result");
     expect((await api(url)).value.board).toEqual(board);
+    const save = (name: string, elements: object[]) => api("/library/assets?bot=default", { name, kind: "composition",
+      composition: { version: 1, elements, relations: [], bindings: [], inputs: [], outputs: [] } });
+    const child = await save("Nested frame", [
+      { id: "title", kind: "text", source: { type: "literal", value: "نص مشترك" } },
+    ]);
+    expect(child.status).toBe(201);
+    const parent = await save("Shared scene", [
+      { id: "image", kind: "image", source: { type: "resource", id: image.unitId } },
+      { id: "nested", kind: "frame", source: { type: "composition", id: child.value.item.unitId } },
+      { id: "generator", kind: "tool", source: { type: "capability", id: "media:generate_video" } },
+    ]);
+    expect(parent.status).toBe(201);
+    compositionId = parent.value.item.unitId;
+    const preview = await api("/library/assets/" + encodeURIComponent(compositionId) + "/preview");
+    expect(preview).toEqual({ status: 200, value: { preview: {
+      unitId: compositionId, title: "Shared scene", items: [
+        { kind: "image", label: image.name, assetId: image.id },
+        { kind: "frame", label: "Nested frame", items: [{ kind: "text", label: "نص مشترك" }] },
+      ],
+    } } });
+    expect((await api("/library/assets/" + encodeURIComponent(image.unitId) + "/preview")).status).toBe(404);
+    const picker = await api("/boards/mentions?bot=default&q=Shared%20scene");
+    expect(picker.value.items).toEqual(expect.arrayContaining([expect.objectContaining({ unitId: compositionId })]));
+    await mutation("elements", { unitId: compositionId, position: { x: 10, y: 12 } });
+    const placement = board.elements.at(-1);
+    expect(placement).toMatchObject({ unitId: preview.value.preview.unitId, asset: { name: "Shared scene", kind: "composition" } });
+    await mutation("run", { botId: "default", selected: [placement.id], prompt: "Show saved composition" });
+    const reply = app.store.listMessages(board.work.conversationId, 20).at(-1)?.content;
+    expect(reply).toBe("Board reference:\n\n```composition\n" + placement.unitId + "\n```");
+    expect(app.library.getAsset(compositionId)?.revision).toBe(parent.value.item.revision);
     const oldLayout = [
       { id: randomUUID(), unitId: image.unitId, x: 20, y: 200, width: 300, height: 150 },
       { id: randomUUID(), unitId: textId, x: 400, y: 10, width: 300, height: 150 },

@@ -14,3 +14,4 @@ export { HomePage } from "../pages/home";
 export { Compressor } from "../components/compressor";
 export { ExtensionsPage } from "../pages/extensions";
 export { BoardPage } from "../pages/board";
+export { CompositionPreview } from "../components/composition/preview";

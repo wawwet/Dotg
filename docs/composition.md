@@ -59,3 +59,22 @@ twice. Bot- or chat-level model overrides are disabled for the pilot.
 Runtime is read-only; external apps, media, and memory are not enabled by
 this pilot. Deleting the published bot removes the binding but leaves the
 saved composition in the Library. An in-use definition cannot be deleted.
+
+## Display a composition in chat or on a board
+
+After reading or saving a shared composition with the Library tools, an
+assistant can put its verified Unit ID in a closed Markdown fence with
+language `composition`:
+
+```composition
+r:0123456789abcdef0123456789abcdef01234567
+```
+
+The authenticated Library preview returns a read-only display projection
+of literal text, existing shared Library images/files, and nested
+compositions. It never runs capabilities or changes a board. Place the
+same composition from the Board's Library picker to see the same
+projection; only the placement and its position are stored on the board.
+Normal chat text stays selectable HTML. The Leafer bundle loads when a
+composition reaches the viewport. Local-only Pages workspaces cannot
+resolve Library references without an attached DotG backend.

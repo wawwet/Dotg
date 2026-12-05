@@ -8,6 +8,8 @@ import { parseMarkdown, linkify, safeHref } from "../lib/markdown.js";
 import { html, CopyButton, Icon } from "./ui.js";
 import { appFileResource, fileResource, localFilePath, resourceFileUrl, openResource, plainClick, previewWebsite, webImageResource } from "../lib/resource-preview.js";
 import { highlightLines } from "../lib/highlight.js";
+import { CompositionPreview } from "/amb/vendor/hairline-live.mjs";
+import { compositionReference } from "../lib/composition-reference.js";
 import { t } from "../lib/i18n.js";
 
 const IMAGE_EXT = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
@@ -132,8 +134,12 @@ function blocks(list, ctx) {
         return h("h" + b.level, { key: i, "data-h": ctx.top ? ctx.heads.n++ : undefined }, inline(b.c, ctx));
       case "hr":
         return h("hr", { key: i });
-      case "code":
-        return h(CodeBlock, { key: i, lang: b.lang, text: b.text, color: !!ctx.doc && !b.open });
+      case "code": {
+        const unitId = ctx.compositions && compositionReference(b);
+        return unitId
+          ? h(CompositionPreview, { key: i + ":" + unitId, unitId })
+          : h(CodeBlock, { key: i, lang: b.lang, text: b.text, color: !!ctx.doc && !b.open });
+      }
       case "quote":
         return h("blockquote", { key: i }, blocks(b.c, { ...ctx, top: false }));
       case "ul":
@@ -155,8 +161,8 @@ function blocks(list, ctx) {
 }
 
 /** document：右侧预览里的整篇文档（图片放大一些、代码块着色、顶层标题带 data-h 序号给大纲用）；默认是对话里的消息 */
-export function Markdown({ text, conv, botId, filePath, canOpen, document: doc = false }) {
-  return h("div", { class: `md${doc ? " md-doc" : ""}` }, blocks(parseMarkdown(text, !!(conv || botId)), { conv, botId, filePath, canOpen, doc, top: doc, heads: { n: 0 } }));
+export function Markdown({ text, conv, botId, filePath, canOpen, compositions = false, document: doc = false }) {
+  return h("div", { class: `md${doc ? " md-doc" : ""}` }, blocks(parseMarkdown(text, !!(conv || botId)), { conv, botId, filePath, canOpen, compositions: !doc && compositions, doc, top: doc, heads: { n: 0 } }));
 }
 
 export function Linkified({ text }) {
