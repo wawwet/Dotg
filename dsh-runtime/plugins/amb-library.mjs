@@ -37,7 +37,7 @@ export function apply(ctx) {
   if (process.env.AMB_LIBRARY_READONLY !== '1') {
     ctx.tools.register(defineTool({
       name: 'library_create_component',
-      description: 'Create an explicit creative element with existing Library inputs and an optional chosen implementation. Uses one Meta Unit and real Synapse dependencies. Creation configures an element, not an executed result. Use existing authorized Codraw or Media tools separately for execution. Never register code internals as elements.',
+      description: 'Create an explicit creative element with existing Library inputs and an optional chosen implementation. Uses one Meta Unit and real Synapse dependencies. Creation configures an element, not an executed result. Use existing authorized Codraw or Media tools separately for execution. Never register code internals as elements. To show a saved composition in a chat reply, use a closed Markdown code fence with language composition and only its verified r: Unit ID inside. This displays it; it does not execute or add it to a board.',
       parameters: {
         name: { type: 'string', required: true },
         kind: { type: 'string', enum: ['character','environment','motion','effect','geometry','material','component','image','video','audio','text','camera','scene','composition'], required: true },
@@ -92,7 +92,7 @@ export function apply(ctx) {
   }
   ctx.tools.register(defineTool({
     name: 'library_asset',
-    description: 'Check that a stable Dotg Library asset ID still belongs to this bot and exists. Returns verified workspace path and Synapse Unit ID.',
+    description: 'Check that a stable Dotg Library asset ID still belongs to this bot and exists. Returns verified workspace path and Synapse Unit ID. To show a saved composition in a chat reply, use a closed Markdown code fence with language composition and only its verified r: Unit ID inside. This displays it; it does not execute or add it to a board.',
     parameters: {
       id: { type: 'string', required: true, description: 'Exact Library asset ID returned by library_search.' },
     },

@@ -24,12 +24,13 @@ if (process.env.CF_PAGES === "1" && process.env.DOTG_PAGES_TEST_CHILD !== "1") {
 
 // On Pages with Root Directory = web, the validation step installs root dependencies.
 // Resolve the shared runtime builder only after that install.
-const { prepareLiveUi } = await import("../../ui/live/build.mjs");
+const { prepareLiveUi, prepareCompositionView } = await import("../../ui/live/build.mjs");
 const { prepareGlobalCss } = await import("../../ui/build-css.mjs");
 
 await rm(output, { recursive: true, force: true });
 await mkdir(join(output, "amb", "vendor"), { recursive: true });
 await writeFile(join(output, "amb", "vendor", "hairline-live.mjs"), await prepareLiveUi());
+await writeFile(join(output, "amb", "vendor", "composition-view.mjs"), await prepareCompositionView());
 await writeFile(join(output, "amb", "vendor", "globals.css"), await prepareGlobalCss());
 await cp(src, join(output, "amb", "static"), { recursive: true });
 await cp(join(root, "..", "ui", "assets", "tilted-cards"), join(output, "amb", "static", "assets", "placeholder-tilted-cards"), { recursive: true });

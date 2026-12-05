@@ -927,7 +927,7 @@ export function ChatScreen({ bot, models, modelsError, reloadModels, defaultMode
                 steps=${it.activity} count=${it.steps} used=${it.used} botId=${bot?.id} load=${it.mid ? loadActivity(it.mid) : undefined} />`}
               ${it.permissionWait && html`<${CuPermissionCard} botId=${bot?.id} messageId=${it.mid} />`}
               ${it.ruleSource && html`<${RuleSource} source=${it.ruleSource} botId=${bot?.id} />`}
-              ${shown && html`<div class="msg"><${Markdown} text=${shown} conv=${convId.current || `${bot?.id}:web:console`} canOpen=${canOpen} /></div>`}
+              ${shown && html`<div class="msg"><${Markdown} text=${shown} compositions=${true} conv=${convId.current || `${bot?.id}:web:console`} canOpen=${canOpen} /></div>`}
               ${files(it)}
               ${chips(it)}
               <${AboutMeNotes} list=${notes.get(it.id)} onChanged=${loadAboutMe} />

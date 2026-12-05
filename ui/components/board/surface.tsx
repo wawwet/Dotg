@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { CompositionPreview } from "../composition/preview";
 import { isDoubleTap, movedForDrag, nextCue, nearbyIndex, type Tap } from "./motion";
 import { positionOf, toWorld, type Board, type Camera, type Element, type Point } from "./types";
 
@@ -26,7 +27,7 @@ function visibleLines(ctx: CanvasRenderingContext2D, text: string, width: number
 }
 
 function rectFor(element: Element, position: Point, lines: number): Box {
-  return { ...position, width: itemWidth, height: element.asset?.kind === "image" ? 156 : Math.max(32, lines * lineHeight + 10) };
+  return { ...position, width: itemWidth, height: element.asset?.kind === "composition" ? 160 : element.asset?.kind === "image" ? 156 : Math.max(32, lines * lineHeight + 10) };
 }
 
 type Props = {
@@ -46,6 +47,9 @@ type Props = {
 
 export function BoardSurface({ board, camera, onCamera, selected, editingId, locked, onSize, onSelect, onEdit, onInsertText, onMove, children }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const compositionPlane = useRef<HTMLDivElement>(null);
+  const compositionSlots = useRef(new Map<string, HTMLDivElement>());
+  const compositionItems = board.elements.filter(element => element.asset?.kind === "composition");
   const hits = useRef<Hit[]>([]);
   const gesture = useRef<Gesture | null>(null);
   const lastTap = useRef<Tap | null>(null);
@@ -156,6 +160,14 @@ export function BoardSurface({ board, camera, onCamera, selected, editingId, loc
         measured.current = { board, font, items };
       }
       const activeDrag = drag.current;
+      const plane = compositionPlane.current;
+      if (plane) {
+        plane.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.zoom})`;
+        for (const [id, item] of compositionSlots.current) {
+          const point = activeDrag?.id === id ? activeDrag.point : positionOf(board, id);
+          item.style.transform = `translate(${point.x}px,${point.y}px)`;
+        }
+      }
       hits.current = measured.current.items;
       const dt = previousFrame.current === null ? 16 : Math.min(32, now - previousFrame.current);
       let animating = false;
@@ -174,7 +186,7 @@ export function BoardSurface({ board, camera, onCamera, selected, editingId, loc
         if (img) {
           const ratio = Math.min(bounds.width / img.naturalWidth, bounds.height / img.naturalHeight);
           ctx.drawImage(img, bounds.x, bounds.y, img.naturalWidth * ratio, img.naturalHeight * ratio);
-        } else {
+        } else if (element.asset?.kind !== "composition") {
           ctx.fillStyle = element.asset?.kind === "text" ? ink : muted;
           for (const [i, line] of lines.entries()) {
             ctx.direction = /^[\s\p{P}]*[\u0590-\u08ff]/u.test(line) ? "rtl" : "ltr";
@@ -318,6 +330,12 @@ export function BoardSurface({ board, camera, onCamera, selected, editingId, loc
           void onMove(selected, { x: p.x + delta * offset[0], y: p.y + delta * offset[1] });
         } else onCamera({ ...camera, x: camera.x - delta * offset[0], y: camera.y - delta * offset[1] });
       }} />
+    {compositionItems.length > 0 && <div ref={compositionPlane} className="board-compositions">
+      {compositionItems.map(element => <div key={element.id} className="board-composition-item" ref={node => {
+        if (node) compositionSlots.current.set(element.id, node);
+        else compositionSlots.current.delete(element.id);
+      }}><CompositionPreview unitId={element.unitId} compact /></div>)}
+    </div>}
     {children}
   </div>;
 }

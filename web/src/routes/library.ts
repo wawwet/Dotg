@@ -8,6 +8,8 @@ import { HttpError, readJson, send, type Route, type WebContext } from "../http.
 import type { AssetInput, AssetPatch } from "../../../src/library/Asset.js";
 import { configureWorkComponent, connectWorkComponent, createWorkComponent } from "../../../src/composition/library/index.js";
 
+import { projectComposition } from "../../../src/composition/preview.js";
+
 export const MAX_LIBRARY_UPLOAD_BYTES = 200 * 1024 * 1024;
 const mediaTypes: Record<string, string> = {
   ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/mp4",
@@ -193,6 +195,11 @@ export function libraryRoutes(ctx: WebContext): Route {
         catch (error) { throw new HttpError(400, (error as Error).message); }
       }
       const assetId = decodeURIComponent(seg[2] ?? "");
+      if (seg.length === 4 && seg[3] === "preview" && method === "GET") {
+        const preview = projectComposition(assetId, id => app.library.assetForUnit(id));
+        if (!preview) throw new HttpError(404, "Composition not available");
+        return send(res, 200, { preview });
+      }
       if (seg.length === 4 && seg[3] === "configuration" && method === "PATCH") {
         const conversationId = url.searchParams.get("conversation");
         const workId = url.searchParams.get("work");

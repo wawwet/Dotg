@@ -6,6 +6,8 @@
 
 ## Unreleased
 
+- Show saved Library compositions in assistant replies and on a board using the same reference and a lazy-loaded Leafer preview.
+
 - Boards are workspaces for shared resources and text. The browser view uses Canvas 2D for free movement and panning, not drawing, and keeps display positions separate from the resources. Existing Board items and the Session API are preserved.
 
 - Publish a saved composition as a read-only bot from the local API. Mention it by name in group chat; it uses the composition's instructions and model, with optional read-only Library access.

@@ -1,0 +1,6 @@
+.composition-preview { position: relative; color: var(--color-ink); }
+.composition-preview:not([data-compact]) { margin-block: 8px; border: 1px solid var(--color-line); border-radius: 8px; }
+.composition-scene { height: min(280px, 55vh); overflow: hidden; }
+.composition-preview[data-compact] .composition-scene { height: 160px; }
+.composition-status { position: absolute; inset: 10px auto auto 10px; color: var(--color-muted); font-size: 13px; }
+.composition-controls { display: flex; gap: 4px; padding: 4px; border-top: 1px solid var(--color-line); }

@@ -401,7 +401,7 @@ export function GroupScreen({ group, bots, onEdit, onOpenSettings, onChanged, in
           ${(it.live || it.steps) && html`<${WorkLine} live=${it.live} stopping=${it.live && stopping} text=${it.text} startedAt=${it.startedAt} steps=${it.activity} count=${it.steps} used=${it.used} botId=${it.botId} load=${it.mid ? loadActivity(it) : undefined} />`}
           ${(it.prompts || []).map((p) => (p.kind === "skill_install" ? html`<${SkillInstallCard} key=${p.requestId} id=${p.requestId} />` : p.kind === "skill_draft" ? html`<${SkillDraftCard} key=${p.requestId} id=${p.requestId} />` : html`<${PromptCard} key=${p.requestId} requestId=${p.requestId} fallback=${p.prompt} />`))}
           ${it.ruleSource && html`<${RuleSource} source=${it.ruleSource} botId=${it.botId} />`}
-          ${shown && html`<div class="msg"><${Markdown} text=${shown} conv=${it.conv} canOpen=${canOpen} /></div>`}
+          ${shown && html`<div class="msg"><${Markdown} text=${shown} compositions=${true} conv=${it.conv} canOpen=${canOpen} /></div>`}
           ${files(it)}
           <${AboutMeNotes} list=${notes.get(it.id)} onChanged=${loadAboutMe} />
           ${ruleActions.filter((a) => a.messageId === it.mid).map((a) => html`<${RuleCard} key=${a.id} action=${a} />`)}
